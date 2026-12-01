@@ -4,6 +4,34 @@ on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      history_from:
+        description: 'First Telegram message date UTC (YYYY-MM-DD); blank = normal run'
+        required: false
+        type: string
+        default: ''
+      history_to:
+        description: 'Last Telegram message date UTC, inclusive (max 30 calendar days)'
+        required: false
+        type: string
+        default: ''
+      history_channel:
+        description: 'Existing enabled channel'
+        required: true
+        type: choice
+        default: platts_digits
+        options:
+          - platts_digits
+          - Samantahlil
+      history_before:
+        description: 'Exclusive resume message ID from HISTORY_CHUNK_COMPLETE; blank = newest'
+        required: false
+        type: string
+        default: ''
+  pull_request:
+    paths:
+      - '.github/workflows/telegram-market-ingest.yml'
+      - 'scripts/telegram_market_backfill_v1.py'
 
 permissions:
   contents: read
@@ -14,7 +42,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  history_contract:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate historical cursor and date-range contracts
+        run: python scripts/telegram_market_backfill_v1.py --self-test
+
   ingest:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -60,7 +105,29 @@ jobs:
             'requests>=2.32,<3'
 
       - name: Ingest Telegram market sources
+        if: github.event_name == 'schedule' || (inputs.history_from == '' && inputs.history_to == '')
         shell: bash
         run: |
           set -euo pipefail
           python scripts/telegram_public_pdf_ingest_v3.py
+
+      - name: Checkout bounded recovery helper
+        if: github.event_name == 'workflow_dispatch' && (inputs.history_from != '' || inputs.history_to != '')
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: recovery-code
+          persist-credentials: false
+
+      - name: Recover historical Telegram PDFs
+        if: github.event_name == 'workflow_dispatch' && (inputs.history_from != '' || inputs.history_to != '')
+        shell: bash
+        env:
+          HISTORY_FROM: ${{ inputs.history_from }}
+          HISTORY_TO: ${{ inputs.history_to }}
+          HISTORY_CHANNEL: ${{ inputs.history_channel }}
+          HISTORY_BEFORE: ${{ inputs.history_before }}
+          TELEGRAM_PDF_ONLY: '1'
+        run: |
+          set -euo pipefail
+          python recovery-code/scripts/telegram_market_backfill_v1.py --production-scripts scripts
