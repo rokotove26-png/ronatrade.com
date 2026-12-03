@@ -15,6 +15,8 @@ on:
       - 'supabase/functions/rona-mcp-gateway/finance-payments-v7-extension.mjs'
       - 'supabase/functions/rona-mcp-gateway/state-projection.mjs'
       - 'tests/admin-payments-v7/finance-lk-bounded-bootstrap.test.mjs'
+      - 'scripts/finance_outgoing_bank_reversal_v7*.sql'
+      - 'tests/admin-payments-v7/bank-reversal-*.sql'
       - 'tests/admin-payments-v7/finance-controlled-write.sql'
       - 'tests/admin-payments-v7/finance-current-authority-hardening.sql'
       - 'tests/admin-payments-v7/server-materializer.sql'
@@ -111,6 +113,14 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "drop database if exists payments_v7_execution_v2 with (force)"
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "create database payments_v7_execution_v2"
           psql -h 127.0.0.1 -U postgres -d payments_v7_execution_v2 -v ON_ERROR_STOP=1 -f tests/admin-payments-v7/finance-execution-authority-v2.sql
+      - name: PostgreSQL 17 full source-locked bank reversal E2E
+        shell: bash
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "drop database if exists payments_v7_bank_reversal with (force)"
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "create database payments_v7_bank_reversal"
+          psql -h 127.0.0.1 -U postgres -d payments_v7_bank_reversal -v ON_ERROR_STOP=1 -f tests/admin-payments-v7/bank-reversal-e2e.sql
       - name: Server materializer static contract
         run: |
           node tests/admin-payments-v7/server-materializer.test.mjs
