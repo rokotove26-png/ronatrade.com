@@ -3,7 +3,7 @@
 import { SYSTEM_ADMIN_DETAIL_TOOLS, createSystemAdminDetails } from "./system-admin-details.mjs";
 import { SYSTEM_ADMIN_HANDOFF_WRITE_TOOLS, createSystemAdminHandoffWorkflow } from "./system-admin-handoff-workflow.mjs";
 import { observeRuntimeResponse } from "./runtime-continuity.mjs";
-import { buildRegistryContract, compactEnvelope, stateErrorEnvelope, addStateDetail, identityError } from "./state-projection.mjs";
+import { buildRegistryContract, compactEnvelope, stateErrorEnvelope, addStateDetail, identityError, financePolicyContext, financePolicyRequest, financePolicyDetail, annotateFinanceHistory } from "./state-projection.mjs";
 import postgres from "npm:postgres@3.4.7";
 import { createFinancePaymentsV7NativeHooks } from "./finance-payments-v7-extension.mjs";
 import { ASSISTANT_ADMIN_TOOLS, createAssistantAdminRuntime } from "./assistant-admin-tools.mjs";
@@ -866,6 +866,7 @@ async function augmentToolsListResponse(res, ctx) {
     if (ctx.role !== "ASSISTANT" && !tools.some(t => t?.name === "task_complete")) tools.push(TASK_COMPLETE_TOOL);
     if (["OPERATIONS_DIRECTOR","SYSTEM_ADMIN"].includes(ctx.role) && !tools.some(t => t?.name === "task_close")) tools.push(TASK_CLOSE_TOOL);
   }
+  annotateFinanceHistory(tools,ctx);
   return new Response(JSON.stringify(envelope), { status: res.status, statusText: res.statusText, headers: cloneHeaders(res.headers) });
 }
 async function roleExecutionRecovery(data, ctx) {
@@ -1017,6 +1018,32 @@ async function compactCurrentStateResponse(res, ctx, req) {
   return stateResponse(compactEnvelope(envelope,{...payload,data},ctx,registry),res);
 }
 
+
+async function readFinancePolicyDetail(ctx,req,msg) {
+  const ids=requestIds(req);
+  const args=msg?.params?.arguments;
+  if (!financePolicyRequest(ctx,req,args)) {
+    if (financePolicyContext(ctx)) await recordMcpEvent(ctx,ids,"history","DENIED",200,{code:"INVALID_POLICY_DETAIL_ARGUMENTS"});
+    return rpcToolResponse(msg.id,{ok:false,code:"INVALID_POLICY_DETAIL_ARGUMENTS",status:403},true);
+  }
+  if (!await rateAllowed(ctx)) return rpcToolResponse(msg.id,{ok:false,code:"RATE_LIMITED",status:429},true);
+  try {
+    const data=await loadCanonicalRoleState(ctx);
+    const detail=financePolicyDetail(data,ctx,args.policy_key);
+    const response=rpcToolResponse(msg.id,{ok:true,role:ctx.role,identity_id:ctx.identity_id,correlation_id:ids.correlationId,data:detail});
+    if (encoder.encode(await response.clone().text()).length>24000) {
+      await recordMcpEvent(ctx,ids,"history","DENIED",200,{code:"FINANCE_POLICY_DETAIL_BUDGET_EXCEEDED"});
+      return rpcToolResponse(msg.id,{ok:false,code:"FINANCE_POLICY_DETAIL_BUDGET_EXCEEDED",status:409,recovery:{tool:"history",arguments:{domain:"tasks"}}},true);
+    }
+    await recordMcpEvent(ctx,ids,"history","SUCCESS",200,{contract:"RONA_FINANCE_POLICY_DETAIL_V1",policy_key:args.policy_key,state_version:detail.state_version});
+    return response;
+  } catch(e) {
+    const allowed=["ROLE_POLICY_NOT_FOUND","ROLE_POLICY_CONFLICT","ROLE_STATE_SOURCE_INVALID","RUNTIME_IDENTITY_MISMATCH","TOOL_NOT_AUTHORIZED"];
+    const code=allowed.includes(e?.message)?e.message:"ROLE_POLICY_DETAIL_UNAVAILABLE";
+    await recordMcpEvent(ctx,ids,"history","DENIED",200,{code});
+    return rpcToolResponse(msg.id,{ok:false,code,status:code==="ROLE_POLICY_NOT_FOUND"?404:503},true);
+  }
+}
 async function historyStateDetails(res, ctx) {
   if (!res.ok) return res;
   let envelope, payload;
@@ -1128,6 +1155,7 @@ async function wrappedRequest(handler, req) {
 }
 
 async function dispatchWrappedRequest(handler, req, msg, name, ctx, segment) {
+  if (name === "history" && Object.hasOwn(msg?.params?.arguments || {},"policy_key") && financePolicyContext(ctx)) return await readFinancePolicyDetail(ctx,req,msg);
   if (ctx?.role === "ASSISTANT" && name === "current_state") {
     return await assistantCurrentState(ctx,req,msg);
   }
