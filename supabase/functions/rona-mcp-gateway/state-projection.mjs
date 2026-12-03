@@ -77,6 +77,45 @@ export async function buildRegistryContract(ctx,registeredTools,enabledTools,act
   };
 }
 
+
+/** Bounded, read-only detail mode on the existing Finance history tool. */
+export const FINANCE_LK_POLICY_KEY='FINANCE_LK_CANONICAL_ORDER';
+export function financePolicyContext(ctx) {
+  return ctx?.role==='FINANCE' && ctx?.identity_id==='AI-FINANCE' &&
+    ctx?.server_slug==='rona-mcp-finance-pilot' && hasScope(ctx,'mcp:read');
+}
+export function financePolicyRequest(ctx,req,args) {
+  if (!financePolicyContext(ctx)) return false;
+  const path=new URL(req.url).pathname.replace(/\/+$/,'');
+  if (!(path==='/finance-pilot/mcp'||path.endsWith('/rona-mcp-gateway/finance-pilot/mcp'))) return false;
+  return !!args && typeof args==='object' && !Array.isArray(args) &&
+    args.domain==='tasks' && typeof args.policy_key==='string' &&
+    /^[A-Z][A-Z0-9_]{0,127}$/.test(args.policy_key) && Object.keys(args).length===2;
+}
+export function financePolicyDetail(data,ctx,key) {
+  if (!financePolicyContext(ctx)) throw Error('TOOL_NOT_AUTHORIZED');
+  if (identityError({role:ctx.role,identity_id:ctx.identity_id,data},ctx)) throw Error('RUNTIME_IDENTITY_MISMATCH');
+  const policies=data.global_role_policies;
+  if (!Array.isArray(policies)||!data.checkpoint) throw Error('ROLE_STATE_SOURCE_INVALID');
+  const matches=policies.filter(p=>p.policy_key===key);
+  if (matches.length!==1) throw Error(matches.length?'ROLE_POLICY_CONFLICT':'ROLE_POLICY_NOT_FOUND');
+  return {contract:'RONA_FINANCE_POLICY_DETAIL_V1',state_version:data.checkpoint.state_version,
+    policy:matches[0],policy_index:policies.map(p=>select(p,['policy_key','policy_id','version','effective_at'])),
+    next:'READ_APPLICABLE_CURRENT_POLICIES_BEFORE_EXECUTION',execution_authorized_by_read:false};
+}
+export function annotateFinanceHistory(tools,ctx) {
+  if (!financePolicyContext(ctx)) return;
+  const history=tools.find(t=>t.name==='history');
+  if (history) {
+    history.inputSchema.properties.policy_key={type:'string',minLength:1,maxLength:128,pattern:'^[A-Z][A-Z0-9_]{0,127}$',description:'Only domain=tasks. Exact current policy_key. Returns one full FINANCE policy.'};
+    history.description += ' Для работы с ЛК: domain=tasks, policy_key=FINANCE_LK_CANONICAL_ORDER, затем применимые policy_key из policy_index. Без policy_key прежний полный ответ.';
+  }
+  const proposal=tools.find(t=>t.name==='business_change_proposal_submit');
+  if (proposal) proposal.description += ' Подтверждённые банковские события: TASK-манифест PAYMENTS_V7_MATERIALIZE / payments_v7_materialization_manifest (PAYMENTS_V7_MATERIALIZATION_MANIFEST_V1), затем подтверждённое заключение FINANCE на той же TASK с точной ссылкой и действующими source-lock gates. Само предложение не проводит событие.';
+  const conclusion=tools.find(t=>t.name==='functional_conclusion_submit');
+  if (conclusion) conclusion.description += ' Payments V7: при подтверждении источников заключение на той же FINANCE TASK со ссылкой BUSINESS_CHANGE_PROPOSAL:<record_id> может запустить существующую материализацию. Проверяйте фактический результат; заключение не является проведённым платежом.';
+}
+
 export function bootstrapV2(data,ctx,registry) {
   const policies = data.global_role_policies;
   const errors = [];
@@ -87,6 +126,8 @@ export function bootstrapV2(data,ctx,registry) {
   else if (registry && !registry.authorized.names.includes('history')) errors.push('TOOL_NOT_AUTHORIZED');
   if (!Array.isArray(policies) || !policies.length) errors.push('ROLE_POLICY_SOURCE_MISSING');
   const code = errors[0] || 'ROLE_POLICY_DETAIL_REQUIRED';
+  const financeFirst=financePolicyContext(ctx) && Array.isArray(policies) && policies.some(p=>p.policy_key===FINANCE_LK_POLICY_KEY);
+  const nextDetail=financeFirst?{tool:'history',arguments:{domain:'tasks',policy_key:FINANCE_LK_POLICY_KEY},result_path:'data.policy'}:STATE_DETAIL_CALL;
   return {
     ...(data.bootstrap || {}),
     contract:'RONA_AI_OFFICE_BOOTSTRAP_V2',
@@ -94,9 +135,10 @@ export function bootstrapV2(data,ctx,registry) {
     response_budget_bytes:24000,
     result:{status:errors.length ? 'BLOCKED' : 'DETAIL_REQUIRED',code,
       checks:{identity:errors.includes('RUNTIME_IDENTITY_MISMATCH') ? 'FAIL' : 'MATCH',tool_source:registry ? 'GATEWAY' : 'UNAVAILABLE',current_state:'READ',detail_tool:errors.some(e => e.startsWith('TOOL_')) ? 'BLOCKED' : 'AUTHORIZED_NOT_PROBED',role_policy:'MUST_READ_AND_APPLY',execution:'NOT_YET_AUTHORIZED_BY_THIS_CHECK'},
-      next:errors.length ? null : STATE_DETAIL_CALL,
+      next:errors.length ? null : nextDetail,
       recovery:'Continue in the same turn: use the gateway registry, perform the exact next read, apply the role policy, then execute the owner instruction within competence. A missing plugin listing is not evidence of missing MCP access. Do not repeat side-effecting calls during recovery.'},
     policy_metadata_is_execution_authority:false,
+    ...(financeFirst?{finance_policy_read_mode:'ONE_POLICY_PER_CALL',finance_policy_followup:'Read applicable policies from policy_index before action; full history(tasks) remains available. Compare state_version.'}:{}),
   };
 }
 
