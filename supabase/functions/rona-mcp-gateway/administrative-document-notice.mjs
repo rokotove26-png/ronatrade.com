@@ -100,7 +100,7 @@ export function normalizeDocumentNoticeCompatibility(a) {
 export function createDocumentNoticeReply({sql,scopeHas,requestIds,rateAllowed,recordMcpEvent,rpcToolResponse,sha256Hex,stableStringify}) {
  return async function reply(ctx,req,msg,segment,transportTool=TOOL) {
   const err=(code,status=403)=>rpcToolResponse(msg.id,{ok:false,code,status},true);
-  if(![TOOL,'functional_conclusion_submit'].includes(transportTool)||!noticeWriteContext(ctx)||segment!==ROLE_SLUG[ctx.role])return err('EXACT_NOTICE_RECIPIENT_IDENTITY_REQUIRED');
+  if(![TOOL,'functional_conclusion_submit'].includes(transportTool)||!noticeWriteContext(ctx)||(segment!==null&&segment!==ROLE_SLUG[ctx.role]))return err('EXACT_NOTICE_RECIPIENT_IDENTITY_REQUIRED');
   if(!scopeHas(ctx.scope,'mcp:read')||!scopeHas(ctx.scope,'mcp:coordinate'))return err('NOTICE_COORDINATION_SCOPE_REQUIRED',401);
   if(!await rateAllowed(ctx))return err('RATE_LIMITED',429);
   const a=msg?.params?.arguments??{};
