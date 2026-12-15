@@ -68,3 +68,9 @@ test('explicit compatibility only: ordinary DOCUMENT and TASK conclusions unchan
  assert.equal(normalizeDocumentNoticeCompatibility(legacy).outcome,'ACKNOWLEDGED');
  assert.equal(normalizeDocumentNoticeCompatibility({...legacy,status:'HOLD'}).outcome,'BLOCKED');
 });
+
+test('bearer-bound pilot on canonical gateway root permits a receipt; unauthenticated root remains denied',async()=>{
+ const x=f();assert.equal((await x.invoke(args,ctx,null)).body.ok,true);
+ const y=f();assert.equal((await y.invoke(args,null,null)).body.code,'EXACT_NOTICE_RECIPIENT_IDENTITY_REQUIRED');assert.equal(y.calls.length,0);
+ const z=f();assert.equal((await z.invoke(args,{...ctx,server_slug:'rona-mcp-finance-pilot'},null)).body.code,'EXACT_NOTICE_RECIPIENT_IDENTITY_REQUIRED');assert.equal(z.calls.length,0);
+});
