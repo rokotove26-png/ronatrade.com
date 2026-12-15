@@ -2,6 +2,7 @@
 // Lineage only. Current runtime authority is this self-contained in-repo source; no remote runtime import is performed.
 import { SYSTEM_ADMIN_DETAIL_TOOLS, createSystemAdminDetails } from "./system-admin-details.mjs";
 import { SYSTEM_ADMIN_HANDOFF_WRITE_TOOLS, createSystemAdminHandoffWorkflow } from "./system-admin-handoff-workflow.mjs";
+import { DOCUMENT_HANDOFF_REPLY_TOOL, createDocumentNoticeReply, noticeWriteContext, readAdministrativeNoticeMetadata } from "./administrative-document-notice.mjs";
 import { observeRuntimeResponse } from "./runtime-continuity.mjs";
 import { buildRegistryContract, compactEnvelope, stateErrorEnvelope, addStateDetail, identityError, financePolicyContext, financePolicyRequest, financePolicyDetail, annotateFinanceHistory } from "./state-projection.mjs";
 import postgres from "npm:postgres@3.4.7";
@@ -750,6 +751,12 @@ async function coordinationDetail(ctx, req, msg) {
     await recordMcpEvent(ctx, ids, "coordination_detail", "DENIED", 200, { code: "COORDINATION_RECORD_NOT_VISIBLE" });
     return rpcToolResponse(msg.id, { ok: false, code: "COORDINATION_RECORD_NOT_VISIBLE", status: 403 }, true);
   }
+  // Only an already-visible, precisely addressed Assistant notice can include registry metadata.
+  const sourceNotice=rows[0];
+  if(sourceNotice.from_role==="ASSISTANT" && sourceNotice.target_role===ctx.role && sourceNotice.record_type==="HANDOFF_REQUEST" && sourceNotice.target_type==="DOCUMENT"){
+    const meta=await readAdministrativeNoticeMetadata({sql,role:ctx.role,identity_id:ctx.identity_id,document_id:sourceNotice.target_id,record_id:recordId});
+    if(meta)rows[0]={...sourceNotice,administrative_document_metadata:meta.data};
+  }
   await recordMcpEvent(ctx, ids, "coordination_detail", "SUCCESS", 200, { coordination_record_id: recordId, coordination_policy: "RONA_CROSS_ROLE_COORDINATION_V1" });
   return rpcToolResponse(msg.id, { ok: true, role: ctx.role, identity_id: ctx.identity_id, correlation_id: ids.correlationId, data: primaryTechnicalCtx(ctx) ? { ...rows[0], type: rows[0].record_type, owner: rows[0].payload?.owner ?? null, gate: rows[0].payload?.gate ?? null, dependency: rows[0].payload?.dependency ?? null, required_action: rows[0].payload?.required_action ?? rows[0].payload?.requested_check ?? rows[0].payload?.recommendation ?? null } : rows[0] });
 }
@@ -857,6 +864,7 @@ async function augmentToolsListResponse(res, ctx) {
     for (const tool of SYSTEM_ADMIN_HANDOFF_WRITE_TOOLS) if (!tools.some(t => t?.name === tool.name)) tools.push(tool);
   }
 
+  if (ctx && noticeWriteContext(ctx) && scopeHas(ctx.scope,"mcp:read") && scopeHas(ctx.scope,"mcp:coordinate") && !tools.some(t => t?.name === DOCUMENT_HANDOFF_REPLY_TOOL.name)) tools.push(structuredClone(DOCUMENT_HANDOFF_REPLY_TOOL));
   const handoff = tools.find(t => t?.name === "handoff_request_submit");
   if (handoff?.inputSchema?.properties?.target_role) {
     handoff.inputSchema.properties.target_role.enum = [...CANONICAL_AI_HANDOFF_TARGETS];
@@ -880,6 +888,8 @@ async function roleExecutionRecovery(data, ctx) {
       : ["execution_checkpoint_submit","task_acknowledge","task_progress_submit","functional_conclusion_submit","handoff_request_submit","task_complete"])
     : [];
   if (coordinate && ["OPERATIONS_DIRECTOR","SYSTEM_ADMIN"].includes(ctx.role)) writeTools.push("task_close");
+  if (coordinate && noticeWriteContext(ctx) && scopeHas(ctx.scope,"mcp:read")) writeTools.push(DOCUMENT_HANDOFF_REPLY_TOOL.name);
+  const noticeReceipts = new Set(records.filter(r => r.record_type === "HANDOFF_REQUEST" && r.from_role === ctx.role && r.target_role === "ASSISTANT" && r.target_type === "DOCUMENT" && ["ACKNOWLEDGED","BLOCKED"].includes(r.status) && r.payload?.document_notice_reply?.contract === "ADMINISTRATIVE_DOCUMENT_NOTICE_REPLY_V1").map(r => r.supersedes_id));
   return {
     contract: "RONA_AI_OFFICE_EXECUTION_RECOVERY_V3",
     execution_resume: {
@@ -899,7 +909,7 @@ async function roleExecutionRecovery(data, ctx) {
     checkpoint_is_historical: true,
     checkpoint_semantics: "WORKING_SNAPSHOT_NOT_LIVE_REPOSITORY_AUTHORITY",
     latest_coordination_record_id: records[0]?.record_id || null,
-    incoming_handoff_record_ids: records.filter(r => r.record_type === "HANDOFF_REQUEST" && r.target_role === ctx.role && r.status === "REQUESTED").map(r => r.record_id),
+    incoming_handoff_record_ids: records.filter(r => r.record_type === "HANDOFF_REQUEST" && r.target_role === ctx.role && r.status === "REQUESTED" && !noticeReceipts.has(r.record_id)).map(r => r.record_id),
     resume_procedure: [
       "If chat context is uncertain, do not ask the owner to repeat the task before checking execution_resume workstreams. Resume the matching workstream from next_action.",
       "For a new substantial owner instruction without a durable task_id, create/update an execution checkpoint before long multi-tool work and after material stage transitions.",
@@ -1112,6 +1122,7 @@ async function assistantHistory(ctx, req, msg) {
 const assistantAdminRuntime = createAssistantAdminRuntime({ sql, scopeHas, requestIds, rateAllowed, recordMcpEvent, rpcToolResponse });
 const systemAdminDetails = createSystemAdminDetails({ sql, isAdmin: primaryTechnicalCtx, scopeHas, requestIds, rateAllowed, recordMcpEvent, rpcToolResponse });
 const systemAdminHandoffWorkflow = createSystemAdminHandoffWorkflow({ sql, primaryTechnicalCtx, scopeHas, requestIds, rateAllowed, recordMcpEvent, rpcToolResponse, sha256Hex, stableStringify });
+const documentNoticeReply = createDocumentNoticeReply({sql,scopeHas,requestIds,rateAllowed,recordMcpEvent,rpcToolResponse,sha256Hex,stableStringify});
 
 async function wrappedRequest(handler, req) {
   const discovery = oauthDiscoveryResponse(req);
@@ -1129,7 +1140,7 @@ async function wrappedRequest(handler, req) {
 
   const msg = await inspectMcp(req);
   const name = msg?.method === "tools/call" ? String(msg?.params?.name || "") : "";
-  const needsCtx = msg?.method === "tools/list" || name === "history" || name.startsWith("assistant_") || name.startsWith("mail_") || SYSTEM_ADMIN_COORDINATE_TOOLS.has(name) || ["current_state","coordination_detail","execution_checkpoint_read","exception_cockpit","object_detail","pr_detail","review_detail","staff_handoff_inbox_list"].includes(name);
+  const needsCtx = msg?.method === "tools/list" || name === "history" || name.startsWith("assistant_") || name.startsWith("mail_") || SYSTEM_ADMIN_COORDINATE_TOOLS.has(name) || name === DOCUMENT_HANDOFF_REPLY_TOOL.name || ["current_state","coordination_detail","execution_checkpoint_read","exception_cockpit","object_detail","pr_detail","review_detail","staff_handoff_inbox_list"].includes(name);
   let ctx;
   try { ctx = needsCtx ? await authContext(req) : null; }
   catch (e) {
@@ -1173,6 +1184,9 @@ async function dispatchWrappedRequest(handler, req, msg, name, ctx, segment) {
   if (SYSTEM_ADMIN_HANDOFF_WRITE_TOOLS.some(t => t.name === name) && ctx) {
     const direct = await systemAdminHandoffWorkflow(ctx, req, msg);
     if (direct) return direct;
+  }
+  if (name === DOCUMENT_HANDOFF_REPLY_TOOL.name) {
+    return await documentNoticeReply(ctx,req,msg,segment);
   }
   if (name === "coordination_detail" && ctx && scopeHas(ctx.scope, "mcp:read")) {
     const direct = await coordinationDetail(ctx, req, msg);
