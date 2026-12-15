@@ -252,6 +252,67 @@ export function compactEnvelope(envelope,payload,ctx,registry) {
       reference.status = 'UNKNOWN';
     }
   }
+  if (measure() > 24000) {
+    // All policy keys and versions remain visible; only redundant metadata is
+    // deferred to the mandatory full-detail read. This is not a policy limit.
+    projected.data.global_role_policies = projected.data.global_role_policies.map(p => ({
+      ...select(p,['policy_key','policy_id','version']),detail_required:true,
+    }));
+    projected.data.global_role_policy_projection = {
+      mode:'COMPLETE_INDEX',source_policy_count:payload.data.global_role_policies.length,
+      detail_tool:'history',detail_arguments:{domain:'tasks'},
+    };
+  }
+  if (measure() > 24000) {
+    // Task and coordination summaries are not execution authority. Preserve
+    // the full conflict/blocker state and the complete tool authority registry.
+    const allTasks = payload.data.active_tasks;
+    if (Array.isArray(allTasks)) {
+      projected.data.active_tasks = allTasks.slice(0,3).map(t => select(t,[
+        'task_id','title','status','priority','authority_domain','updated_at'
+      ]));
+      projected.data.active_tasks_projection = {
+        mode:'SUMMARY_LIMITED_TO_3',source_task_count:allTasks.length,
+        records_returned:projected.data.active_tasks.length,truncated:allTasks.length>3,
+        detail_tool:'history',detail_arguments:{domain:'tasks'},
+      };
+    }
+    projected.data.coordination.records = [];
+    projected.data.coordination.projection = 'COUNTS_ONLY_FULL_DETAIL_REQUIRED';
+  }
+  if (measure() > 24000) {
+    // Historical checkpoint metadata and source detail are duplicated in the
+    // mandatory history response. Never drop blockers, pending actions,
+    // open deltas, state conflicts, live technical source or identity.
+    const cp = projected.data.checkpoint;
+    projected.data.checkpoint = select(cp,[
+      'functional_role','state_version','active_task_id','updated_at',
+      'updated_by_identity','blockers','pending_actions','open_delta','last_confirmed_checkpoint'
+    ]);
+    projected.data.checkpoint_projection = {mode:'SUMMARY',detail_tool:'history',detail_arguments:{domain:'tasks'}};
+    if (projected.data.routing_capabilities) {
+      projected.data.routing_capabilities = {detail_required:true,detail_tool:'history',detail_arguments:{domain:'tasks'}};
+    }
+  }
+  if (measure() > 24000) {
+    const resume = projected.data.execution_recovery?.execution_resume;
+    if (Array.isArray(resume?.workstreams)) {
+      resume.workstreams = [];
+      resume.workstreams_truncated = true;
+      resume.workstreams_projection = 'COUNTS_ONLY';
+      resume.full_detail_tool = 'execution_checkpoint_read';
+    }
+    // Preserve all task identifiers in the mandatory history response; no
+    // missing summary can authorize execution or waive any required gate.
+    if (Array.isArray(payload.data.active_tasks)) {
+      projected.data.active_tasks = [];
+      projected.data.active_tasks_projection = {
+        mode:'COUNTS_ONLY',source_task_count:payload.data.active_tasks.length,
+        records_returned:0,truncated:payload.data.active_tasks.length>0,
+        detail_tool:'history',detail_arguments:{domain:'tasks'},
+      };
+    }
+  }
   if (measure() > 24000) return stateErrorEnvelope(envelope.id,'CURRENT_STATE_BUDGET_EXCEEDED');
   return out;
 }
