@@ -1,0 +1,2 @@
+-- Keep approved policies immutable; block additional forms on technical rollback, never restore previous forms.
+CREATE OR REPLACE FUNCTION portal_private.owner_additional_document_template_current_v1(p_kind text) RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path TO pg_catalog,portal_private AS $f$ SELECT jsonb_build_object('kind',p_kind,'ready',false,'fallback_allowed',false,'issues',jsonb_build_array('TECHNICAL_ROLLBACK_HOLD')) $f$;
