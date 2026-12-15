@@ -2,7 +2,7 @@
 // Lineage only. Current runtime authority is this self-contained in-repo source; no remote runtime import is performed.
 import { SYSTEM_ADMIN_DETAIL_TOOLS, createSystemAdminDetails } from "./system-admin-details.mjs";
 import { SYSTEM_ADMIN_HANDOFF_WRITE_TOOLS, createSystemAdminHandoffWorkflow } from "./system-admin-handoff-workflow.mjs";
-import { DOCUMENT_HANDOFF_REPLY_TOOL, createDocumentNoticeReply, noticeWriteContext, readAdministrativeNoticeMetadata } from "./administrative-document-notice.mjs";
+import { DOCUMENT_HANDOFF_REPLY_TOOL, createDocumentNoticeReply, noticeWriteContext, readAdministrativeNoticeMetadata, isDocumentNoticeCompatibility, normalizeDocumentNoticeCompatibility } from "./administrative-document-notice.mjs";
 import { observeRuntimeResponse } from "./runtime-continuity.mjs";
 import { buildRegistryContract, compactEnvelope, stateErrorEnvelope, addStateDetail, identityError, financePolicyContext, financePolicyRequest, financePolicyDetail, annotateFinanceHistory } from "./state-projection.mjs";
 import postgres from "npm:postgres@3.4.7";
@@ -865,6 +865,8 @@ async function augmentToolsListResponse(res, ctx) {
   }
 
   if (ctx && noticeWriteContext(ctx) && scopeHas(ctx.scope,"mcp:read") && scopeHas(ctx.scope,"mcp:coordinate") && !tools.some(t => t?.name === DOCUMENT_HANDOFF_REPLY_TOOL.name)) tools.push(structuredClone(DOCUMENT_HANDOFF_REPLY_TOOL));
+  const conclusionTool = tools.find(t => t?.name === "functional_conclusion_submit");
+  if (conclusionTool && ctx && noticeWriteContext(ctx) && scopeHas(ctx.scope,"mcp:coordinate")) conclusionTool.description += " Compatibility for cached catalogs ONLY: entity_type=DOCUMENT_HANDOFF_RECEIPT, entity_id=exact incoming Assistant handoff UUID, confirmed=false, status=APPROVED_WITH_CONDITIONS (acknowledgement) or HOLD (blocked), source_refs includes HANDOFF:<UUID>. Returns non-authoritative HANDOFF_REQUEST receipt, never FUNCTIONAL_CONCLUSION.";
   const handoff = tools.find(t => t?.name === "handoff_request_submit");
   if (handoff?.inputSchema?.properties?.target_role) {
     handoff.inputSchema.properties.target_role.enum = [...CANONICAL_AI_HANDOFF_TARGETS];
@@ -1187,6 +1189,11 @@ async function dispatchWrappedRequest(handler, req, msg, name, ctx, segment) {
   }
   if (name === DOCUMENT_HANDOFF_REPLY_TOOL.name) {
     return await documentNoticeReply(ctx,req,msg,segment);
+  }
+  if (name === "functional_conclusion_submit" && isDocumentNoticeCompatibility(msg?.params?.arguments)) {
+    const normalized=normalizeDocumentNoticeCompatibility(msg.params.arguments);
+    if(!normalized)return rpcToolResponse(msg.id,{ok:false,code:"INVALID_DOCUMENT_NOTICE_RECEIPT_ARGUMENTS",status:403},true);
+    return await documentNoticeReply(ctx,req,{...msg,params:{...msg.params,arguments:normalized}},segment,"functional_conclusion_submit");
   }
   if (name === "coordination_detail" && ctx && scopeHas(ctx.scope, "mcp:read")) {
     const direct = await coordinationDetail(ctx, req, msg);

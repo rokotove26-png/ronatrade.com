@@ -75,10 +75,32 @@ export async function readAdministrativeNoticeMetadata({sql,role,identity_id,doc
 const ROOT_SQL="SELECT c.record_id,c.target_id,c.version,c.payload,c.source_refs,d.registry_number,d.id::text AS registry_row_uuid,d.sha256,d.drive_file_id,d.updated_at FROM portal_private.ai_coordination_records c JOIN portal_private.assistant_document_register_v1 d ON c.target_id IN(d.registry_number,d.id::text) WHERE c.record_id=$1::uuid AND c.record_type='HANDOFF_REQUEST' AND c.functional_role::text='ASSISTANT' AND c.target_role::text=$2 AND c.target_type='DOCUMENT' AND c.status='REQUESTED' AND c.qa_only=false AND d.functional_owner::text='ASSISTANT' AND d.status='REGISTERED' AND COALESCE(d.authoritative_filename,'') NOT ILIKE 'ANNULLED_DELETED__%' FOR UPDATE OF c";
 const INSERT_SQL="INSERT INTO portal_private.ai_coordination_records(record_type,functional_role,identity_id,token_id,client_id,server_slug,tool_name,target_type,target_id,target_role,parent_record_id,version,supersedes_id,idempotency_key_hash,payload_hash,source_refs,evidence_refs,payload,status,correlation_id,mcp_request_id,qa_only) VALUES('HANDOFF_REQUEST',$1::portal_private.ai_business_role_enum,$2,$3::uuid,$4,$5,'document_handoff_reply_submit','DOCUMENT',$6,'ASSISTANT'::portal_private.ai_business_role_enum,NULL,$7,$8::uuid,$9,$10,$11::text::jsonb,$12::text::jsonb,$13::text::jsonb,$14,$15::uuid,$16::uuid,false) RETURNING record_id,status,version";
 const AUDIT_SQL="INSERT INTO portal_private.ai_coordination_audit_events(functional_role,identity_id,token_id,client_id,server_slug,tool_name,target_type,target_id,correlation_id,mcp_request_id,idempotency_key_hash,payload_hash,result,denial_code,resulting_record_id,resulting_version,qa_only,metadata) VALUES($1::portal_private.ai_business_role_enum,$2,$3::uuid,$4,$5,'document_handoff_reply_submit','DOCUMENT',$6,$7::uuid,$8::uuid,$9,$10,'SUCCESS',null,$11::uuid,$12,false,$13::text::jsonb)";
+// Explicit compatibility discriminator, not a DOCUMENT approval or generic scope bypass.
+// Old captured catalogs already expose functional_conclusion_submit with a string entity_type.
+export function isDocumentNoticeCompatibility(args) {
+ return !!args&&typeof args==='object'&&!Array.isArray(args)&&args.entity_type==='DOCUMENT_HANDOFF_RECEIPT';
+}
+export function normalizeDocumentNoticeCompatibility(a) {
+ const keys=['entity_type','entity_id','status','summary','confirmed','open_issues','risks','mandatory_conditions','recommendation','source_refs','idempotency_key'];
+ if(!isDocumentNoticeCompatibility(a)||Object.keys(a).length!==keys.length||Object.keys(a).some(k=>!keys.includes(k))||
+    !UUID.test(String(a.entity_id||''))||a.confirmed!==false||!['APPROVED_WITH_CONDITIONS','HOLD'].includes(a.status)||
+    !text(a.summary,5,2200)||!text(a.recommendation,1,800)||
+    !Array.isArray(a.source_refs)||a.source_refs.length<1||a.source_refs.length>20||
+    !a.source_refs.every(x=>text(x,1,200))||!a.source_refs.includes('HANDOFF:'+a.entity_id)||
+    !IDEM.test(String(a.idempotency_key||'')))return null;
+ const sections=[];
+ for(const k of ['open_issues','risks','mandatory_conditions']){
+  if(!Array.isArray(a[k])||a[k].length>20||!a[k].every(x=>text(x,1,200)))return null;
+  if(a[k].length)sections.push(k+': '+a[k].join('; '));
+ }
+ const note=[a.summary,...sections,'Recommendation: '+a.recommendation].join(' | ');
+ if(!text(note,5,3000))return null;
+ return {record_id:a.entity_id,outcome:a.status==='HOLD'?'BLOCKED':'ACKNOWLEDGED',note,evidence_refs:a.source_refs,idempotency_key:a.idempotency_key};
+}
 export function createDocumentNoticeReply({sql,scopeHas,requestIds,rateAllowed,recordMcpEvent,rpcToolResponse,sha256Hex,stableStringify}) {
- return async function reply(ctx,req,msg,segment) {
+ return async function reply(ctx,req,msg,segment,transportTool=TOOL) {
   const err=(code,status=403)=>rpcToolResponse(msg.id,{ok:false,code,status},true);
-  if(!noticeWriteContext(ctx)||segment!==ROLE_SLUG[ctx.role])return err('EXACT_NOTICE_RECIPIENT_IDENTITY_REQUIRED');
+  if(![TOOL,'functional_conclusion_submit'].includes(transportTool)||!noticeWriteContext(ctx)||segment!==ROLE_SLUG[ctx.role])return err('EXACT_NOTICE_RECIPIENT_IDENTITY_REQUIRED');
   if(!scopeHas(ctx.scope,'mcp:read')||!scopeHas(ctx.scope,'mcp:coordinate'))return err('NOTICE_COORDINATION_SCOPE_REQUIRED',401);
   if(!await rateAllowed(ctx))return err('RATE_LIMITED',429);
   const a=msg?.params?.arguments??{};
@@ -114,8 +136,8 @@ export function createDocumentNoticeReply({sql,scopeHas,requestIds,rateAllowed,r
     return {...w,idempotent_replay:false};
    });
   } catch(e) {return err(e?.code==='53300'?'RUNTIME_DB_CONNECTION_LIMIT':'NOTICE_SAFE_WRITE_UNAVAILABLE',503);}
-  if(result.error){await recordMcpEvent(ctx,ids,TOOL,'DENIED',200,{code:result.error,source_record_id:a.record_id});return err(result.error,/CONFLICT|SUPERSEDED/.test(result.error)?409:403);}
-  await recordMcpEvent(ctx,ids,TOOL,'SUCCESS',200,{source_record_id:a.record_id,receipt_record_id:result.record_id,contract:CONTRACT,idempotent_replay:result.idempotent_replay});
-  return rpcToolResponse(msg.id,{ok:true,role:ctx.role,identity_id:ctx.identity_id,correlation_id:ids.correlationId,contract:CONTRACT,...result,root_record_id:a.record_id,notification_only:true,authority_granted:false,no_business_fact_mutation:true});
+  if(result.error){await recordMcpEvent(ctx,ids,transportTool,'DENIED',200,{code:result.error,source_record_id:a.record_id,operation:TOOL});return err(result.error,/CONFLICT|SUPERSEDED/.test(result.error)?409:403);}
+  await recordMcpEvent(ctx,ids,transportTool,'SUCCESS',200,{source_record_id:a.record_id,receipt_record_id:result.record_id,operation:TOOL,contract:CONTRACT,idempotent_replay:result.idempotent_replay});
+  return rpcToolResponse(msg.id,{ok:true,role:ctx.role,identity_id:ctx.identity_id,correlation_id:ids.correlationId,contract:CONTRACT,...result,record_type:'HANDOFF_REQUEST',transport_tool:transportTool,root_record_id:a.record_id,notification_only:true,authority_granted:false,no_business_fact_mutation:true});
  };
 }
