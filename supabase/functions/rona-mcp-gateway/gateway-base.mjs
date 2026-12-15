@@ -1,6 +1,7 @@
 import postgres from "npm:postgres@3.4.7";
 import { createClient } from "npm:@supabase/supabase-js@2.109.0";
 import { readFinanceHandoffDocumentMetadata } from "./finance-assistant-document-read.mjs";
+import { readAdministrativeNoticeMetadata } from "./administrative-document-notice.mjs";
 
 const DB=Deno.env.get('SUPABASE_DB_URL');
 const SUPA_URL=Deno.env.get('SUPABASE_URL');
@@ -214,6 +215,11 @@ async function callReadTool(cfg,name,args,ids){if(roleArgInjected(args))return{e
     });
     if(bridge)return{data:bridge.data,backendRequestId:null,
       auditEventId:null,auditProvenance:bridge.audit_provenance};
+  }
+  // An exact administrative notice may expose metadata only after a genuine canonical 404.
+  if(name==='document_read' && res.status===404 && res.data?.code==='AI_DOCUMENT_NOT_FOUND'){
+    const bridge=await readAdministrativeNoticeMetadata({sql,role:cfg.business_role,identity_id:cfg.identity_id,document_id:args.document_id.trim()});
+    if(bridge)return{data:bridge.data,backendRequestId:null,auditEventId:null,auditProvenance:bridge.audit_provenance};
   }
   return{error:String(res.data?.code||'AI_BACKEND_DENIED'),backendRequestId,status:res.status};
 }const audit=await sql`select event_id,result from portal_private.ai_read_access_events where request_id=${backendRequestId}::uuid and correlation_id=${ids.correlationId}::uuid and ai_identity_id=${cfg.identity_id} and functional_role=${cfg.business_role}::portal_private.ai_business_role_enum order by event_at desc limit 1`;if(audit.length!==1||audit[0].result!=='SUCCESS')return{error:'AI_AUDIT_CORRELATION_MISSING',backendRequestId,status:502};let data=res.data.data??res.data;if(name==='current_state'){const feed=await coordinationFeed(cfg.business_role);data=(data&&typeof data==='object'&&!Array.isArray(data))?{...data,coordination:{records:feed}}:{current:data,coordination:{records:feed}};}return{data,backendRequestId,status:res.status,auditEventId:audit[0].event_id};}
