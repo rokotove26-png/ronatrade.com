@@ -31,7 +31,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Assistant contract tests
-        run: node --test tests/assistant-runtime-v1.test.mjs
+        run: node --test tests/assistant-runtime-v1.test.mjs tests/finance-assistant-document-read-v1.test.mjs tests/administrative-document-notice-v1.test.mjs
       - name: Gateway import graph
         run: deno check --config=supabase/functions/rona-mcp-gateway/deno.json supabase/functions/rona-mcp-gateway/index.ts
       - name: OAuth bridge import graphs
