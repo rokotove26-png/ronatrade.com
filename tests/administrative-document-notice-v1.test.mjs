@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readAdministrativeNoticeMetadata,NOTICE_SOURCE_SQL,noticeWriteContext,createDocumentNoticeReply,DOCUMENT_HANDOFF_REPLY_TOOL} from '../supabase/functions/rona-mcp-gateway/administrative-document-notice.mjs';
+import {readAdministrativeNoticeMetadata,NOTICE_SOURCE_SQL,noticeWriteContext,createDocumentNoticeReply,DOCUMENT_HANDOFF_REPLY_TOOL,isDocumentNoticeCompatibility,normalizeDocumentNoticeCompatibility} from '../supabase/functions/rona-mcp-gateway/administrative-document-notice.mjs';
 const ROOT='34b6f24f-fd94-49f8-82b6-d872d0463cef',DOC='c27c9cb9-ba91-4eac-897c-1a05d6d9ac80',RECEIPT='4a777777-7777-4777-8777-777777777777';
 const ctx={role:'LEGAL',identity_id:'AI-LEGAL',server_slug:'rona-mcp-legal-pilot',scope:'mcp:read mcp:coordinate',qaOnly:false,token_id:'8f111111-1111-4111-8111-111111111111',client_id:'test-client'};
 const args={record_id:ROOT,outcome:'ACKNOWLEDGED',note:'Source metadata read; content not independently verified.',evidence_refs:['REGISTRY:RONA-DOC-2026-000051'],idempotency_key:'qa-notice-receipt-01'};
@@ -54,4 +54,17 @@ test('foreign/missing, superseded or duplicate notice denied; same idempotency r
  }
  const hash=sha(JSON.stringify({record_id:args.record_id,outcome:args.outcome,note:args.note,evidence_refs:args.evidence_refs}));
  const x=f({prior:[{record_id:RECEIPT,status:'ACKNOWLEDGED',version:2,payload_hash:hash}]});assert.equal((await x.invoke()).body.idempotent_replay,true);assert.ok(!x.calls.some(z=>z.q.startsWith('INSERT')));
+});
+
+test('explicit compatibility only: ordinary DOCUMENT and TASK conclusions unchanged; confirmed business approval rejected',()=>{
+ const legacy={entity_type:'DOCUMENT_HANDOFF_RECEIPT',entity_id:ROOT,status:'APPROVED_WITH_CONDITIONS',confirmed:false,summary:'Metadata read; no legal or financial approval',recommendation:'Acknowledged notice only',open_issues:[],risks:[],mandatory_conditions:[],source_refs:['HANDOFF:'+ROOT],idempotency_key:'qa-compat-notice-01'};
+ assert.equal(isDocumentNoticeCompatibility({...legacy,entity_type:'DOCUMENT'}),false);
+ assert.equal(isDocumentNoticeCompatibility({...legacy,entity_type:'TASK'}),false);
+ assert.equal(normalizeDocumentNoticeCompatibility({...legacy,entity_type:'DOCUMENT'}),null);
+ assert.equal(normalizeDocumentNoticeCompatibility({...legacy,confirmed:true}),null);
+ assert.equal(normalizeDocumentNoticeCompatibility({...legacy,status:'APPROVED'}),null);
+ assert.equal(normalizeDocumentNoticeCompatibility({...legacy,source_refs:[]}),null);
+ assert.equal(normalizeDocumentNoticeCompatibility({...legacy,role:'SYSTEM_ADMIN'}),null);
+ assert.equal(normalizeDocumentNoticeCompatibility(legacy).outcome,'ACKNOWLEDGED');
+ assert.equal(normalizeDocumentNoticeCompatibility({...legacy,status:'HOLD'}).outcome,'BLOCKED');
 });
