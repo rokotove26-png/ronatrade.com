@@ -6,7 +6,10 @@ import {
   createFinancePaymentsV7NativeHooks,
   FINANCE_PILOT_LEGACY_TOOL_NAMES,
   FINANCE_PILOT_MAIL_READ_TOOL_NAMES,
+  FINANCE_PILOT_NOTICE_TOOL_NAMES,
 } from '../../supabase/functions/rona-mcp-gateway/finance-payments-v7-extension.mjs';
+
+import { DOCUMENT_HANDOFF_REPLY_TOOL } from '../../supabase/functions/rona-mcp-gateway/administrative-document-notice.mjs';
 
 const gateway = readFileSync('supabase/functions/rona-mcp-gateway/index.ts', 'utf8');
 const finance = readFileSync('supabase/functions/rona-mcp-gateway/finance-payments-v7-extension.mjs', 'utf8');
@@ -106,4 +109,24 @@ test('Finance Pilot with incomplete legacy surface fails closed without inventin
   const response = await augmentFinancePilotToolsList(mcpRequest('finance-pilot'), toolsResponse(readOnly));
   const body = await response.json();
   assert.deepEqual(body.result.tools.map(t => t.name), FINANCE_PILOT_LEGACY_TOOL_NAMES.slice(0, 3));
+});
+
+test('Finance Pilot preserves exactly the upstream-authorized administrative receipt, not a financial writer', async () => {
+  const legacy = FINANCE_PILOT_LEGACY_TOOL_NAMES.map(name => tool(name));
+  const infra = ['execution_checkpoint_read','execution_checkpoint_submit'].map(name => tool(name));
+  const mail = FINANCE_PILOT_MAIL_READ_TOOL_NAMES.map(name => tool(name));
+  assert.deepEqual(FINANCE_PILOT_NOTICE_TOOL_NAMES,['document_handoff_reply_submit']);
+  const receipt = structuredClone(DOCUMENT_HANDOFF_REPLY_TOOL);
+  const response = await augmentFinancePilotToolsList(mcpRequest('finance-pilot'),
+    toolsResponse([...legacy,...infra,...mail,receipt,receipt,tool('finance_event_submit'),tool('mail_send'),tool('document_write'),tool('coordination_detail')]));
+  assert.equal(response.headers.get('x-rona-finance-tools-count'),'8');
+  assert.equal(response.headers.get('x-rona-finance-notice-tools-count'),'1');
+  const body = await response.json();
+  assert.equal(body.result.tools.length,15);
+  assert.deepEqual(body.result.tools.at(-1),receipt);
+  assert.equal(body.result.tools.filter(x=>x.name===receipt.name).length,1);
+  assert.ok(!body.result.tools.some(x=>['finance_event_submit','mail_send','document_write','coordination_detail'].includes(x.name)));
+  const absent = await augmentFinancePilotToolsList(mcpRequest('finance-pilot'),toolsResponse([...legacy,...infra,...mail]));
+  assert.equal(absent.headers.get('x-rona-finance-notice-tools-count'),'0');
+  assert.equal((await absent.json()).result.tools.length,14);
 });
