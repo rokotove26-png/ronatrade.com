@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+const load=name=>readFileSync(new URL('../docs/owner-task-cockpit/'+name,import.meta.url),'utf8');
+const migration=load('migration.DRAFT.sql'),rollback=load('rollback.DRAFT.sql');
+const anchor=s=>s.match(/\$anchor\$([\s\S]*?)\$anchor\$/)[1];
+const delta=s=>s.match(/\$projection\$([\s\S]*?)\$projection\$/)[1];
+test('migration and rollback are exact inverses and guarded',()=>{
+ assert.equal(anchor(migration),anchor(rollback));assert.equal(delta(migration),delta(rollback));
+ const base="synthetic prior SQL "+anchor(migration)+" remaining fields";
+ assert.equal(base.replace(anchor(migration),delta(migration)).replace(delta(rollback),anchor(rollback)),base);
+ assert.match(migration,/OWNER_COCKPIT_SOURCE_LOCK_MISMATCH/);assert.match(rollback,/OWNER_COCKPIT_SOURCE_LOCK_MISMATCH/);
+ assert.match(migration,/OWNER_COCKPIT_POSTCONDITION_MISMATCH/);assert.match(rollback,/OWNER_COCKPIT_POSTCONDITION_MISMATCH/);
+ assert.match(migration,/v_security_after is distinct from v_security/);
+ assert.match(rollback,/v_security_after is distinct from v_security/);
+ assert.match(migration,/begin;[\s\S]*commit;/i);
+ assert.match(rollback,/begin;[\s\S]*commit;/i);
+});
+test('projection uses existing owner authority and selected read-only columns',()=>{
+ const sql=delta(migration);
+ assert.match(sql,/owner_r1_actor\('ADMIN'\)/);
+ assert.match(sql,/owner_gate as materialized/);
+ assert.match(sql,/st.qa_only=false/);
+ assert.match(sql,/not in \('COMPLETED','CLOSED','REJECTED'\)/);
+ assert.match(sql,/dep.status='OPEN'/);
+ assert.match(sql,/ai_role_exception_cockpit_v1/);
+ assert.match(sql,/RECONCILIATION_CANDIDATES/);
+ assert.equal((sql.match(/limit 200/g)||[]).length,2);
+ assert.doesNotMatch(sql,/\b(insert|update|delete|grant|revoke|alter|drop|truncate)\b/i);
+ assert.doesNotMatch(sql,/\b(details|payload|assigned_user_id|description|password|token|secret)\b/i);
+});
