@@ -17,6 +17,7 @@ const OWNER_COCKPIT_RUNTIME=String.raw`function buildOwnerCockpit(ops) {
   const groups=labels.map(([id,title])=>({id,title,rows:[]}));
   const ai=ops?.aiOffice;
   if(ai?.contract!=='RONA_OWNER_AI_OFFICE_V1'||!Array.isArray(ops?.tasks)||!Array.isArray(ai.dependencies)||!Array.isArray(ai.exceptionCockpits))return {ready:false,groups};
+  const partial=ops.tasks.length>=200||ai.dependencies.length>=200;
   const deps=ai.dependencies.filter(d=>key(d.status)==='OPEN');
   const blocked=new Set(),conflicts=new Set(),action=new Map(),progressRefs=new Map(),candidateByTask=new Map();
   for(const {cockpit} of ai.exceptionCockpits){
@@ -33,7 +34,7 @@ const OWNER_COCKPIT_RUNTIME=String.raw`function buildOwnerCockpit(ops) {
     const humans=ds.filter(d=>['OWNER','TREASURY'].includes(key(d.depends_on_role)));
     const technical=conflicts.has(t.task_id)||((key(t.assigned_functional_role)==='SYSTEM_ADMIN'||key(t.authority_domain)==='TECHNICAL')&&(blocked.has(t.task_id)||['WAITING','BLOCKED'].includes(key(t.status))));
     const counterparty=ds.some(d=>key(d.dependency_type)==='EXTERNAL'&&['COUNTERPARTY','CLIENT','SUPPLIER','CARRIER','FORWARDER'].includes(key(d.depends_on_entity_type)));
-    const approvedReady=key(t.status)==='DECIDED'&&humans.some(d=>key(d.dependency_type)==='APPROVAL')&&ds.every(d=>key(d.dependency_type)==='APPROVAL')&&!blocked.has(t.task_id)&&!conflicts.has(t.task_id);
+    const approvedReady=!partial&&key(t.status)==='DECIDED'&&humans.some(d=>key(d.dependency_type)==='APPROVAL')&&ds.every(d=>key(d.dependency_type)==='APPROVAL')&&!blocked.has(t.task_id)&&!conflicts.has(t.task_id);
     const group=conflicts.has(t.task_id)?'technical':approvedReady?'approval':humans.length?'decision':technical?'technical':counterparty?'counterparty':'work';
     const candidateList=candidateByTask.get(t.task_id)||[];
     const candidate=candidateList.length===1?candidateList[0]:null;
@@ -73,7 +74,7 @@ const OWNER_COCKPIT_RUNTIME=String.raw`function buildOwnerCockpit(ops) {
       else if(!emitted.has(pair.id)){g.cards.push(pair);emitted.add(pair.id)}
     }
   }
-  return {ready:true,partial:ops.tasks.length>=200||ai.dependencies.length>=200,generatedAt:ops.generated_at||null,groups};
+  return {ready:true,partial,generatedAt:ops.generated_at||null,groups};
 }
 function renderOwnerCockpit(e,ops,open,refreshError) {
   const data=buildOwnerCockpit(ops);

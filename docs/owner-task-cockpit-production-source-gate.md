@@ -18,3 +18,10 @@ The UI prefers snap.ownerTaskCockpit when present and fails closed if neither so
 ## Current gate
 
 Draft UI has synthetic contract tests and exact pinned V10 render-anchor validation. Full authenticated end-to-end testing and complete build remain open. No production SQL or deployment performed. All examples are synthetic.
+
+## Prepared guarded SQL (review-only)
+
+- [Migration](owner-task-cockpit/migration.DRAFT.sql), [rollback](owner-task-cockpit/rollback.DRAFT.sql). These review-only files are not auto-run migrations. They dynamically replace a unique existing JSON field anchor only when the exact expected source hash and owner authority match; preserve owner/ACL/security configuration; verify postcondition; rollback reverses the exact change. No new function or role, no data change.
+- Baseline definition hash: b2a6177565ae2eb272d8874595ec0074. Candidate definition hash: ca24003dcda3cd41853411061c55d441. Offline transform+reverse verified byte-exact and original hash restored.
+- PostgreSQL EXPLAIN (without ANALYZE) of the complete modified live SQL body passed. Existing owner_r1_actor resolves session and role or denies (42501); existing exception/reconciliation functions are STABLE read-only. The projection independently materializes the existing ADMIN check and narrows only known source fields.
+- Seven synthetic UI tests and two SQL contract tests passed. The UI also refuses to treat a truncated dependency projection as approval readiness. Full staged executable migration/rollback and role-based UAT still required; PostgreSQL EXPLAIN is not execution, and production is unchanged.

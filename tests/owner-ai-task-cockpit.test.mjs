@@ -55,3 +55,11 @@ test('ambiguous pair does not hide any task',()=>{
  const group=buildOwnerCockpit(snapshot(['X','Y','Z'].map(eventTask),[],{RECONCILIATION_CANDIDATES:[candidate('X',true),candidate('Y',false),candidate('Z',true)]})).groups[2];
  assert.equal(group.cards.length,3);
 });
+
+test('partial dependency projection never implies ready for approval',()=>{
+ const dependencies=[dep('A',{dependency_type:'APPROVAL',depends_on_role:'OWNER'}),...Array.from({length:199},(_,i)=>dep('T'+i))];
+ const model=buildOwnerCockpit(snapshot([task('A','DECIDED')],dependencies));
+ assert.equal(model.partial,true);
+ assert.equal(model.groups[1].rows.length,0);
+ assert.equal(model.groups[0].rows[0].id,'A');
+});
