@@ -8,7 +8,7 @@ const task=(id,status='WAITING',role='FINANCE',extra={})=>({task_id:id,title:'Sy
 const dep=(id,extra={})=>({task_id:id,status:'OPEN',dependency_type:'ROLE',required_state:'HANDOFF_RESOLVED',source_ref:'example',...extra});
 const snapshot=(tasks=[],dependencies=[],cockpit={})=>({tasks,aiOffice:{contract:'RONA_OWNER_AI_OFFICE_V1',dependencies,exceptionCockpits:[{cockpit}]}});
 test('five groups and exact evidence, no generic waiting misclassification',()=>{
- const s=snapshot([task('A'),task('B','READY_FOR_APPROVAL'),task('C'),task('D'),task('E','WAITING','SYSTEM_ADMIN'),task('F'),task('F'),task('G','CLOSED')],[dep('A',{depends_on_role:'OWNER'}),dep('B',{dependency_type:'APPROVAL',depends_on_role:'OWNER'}),dep('D',{dependency_type:'EXTERNAL',depends_on_entity_type:'CLIENT'})],{WAITING_EXTERNAL:[{task_id:'C'},{task_id:'E'}],BLOCKED:[{task_id:'E',progress_record_id:'example-progress'}]});
+ const s=snapshot([task('A'),task('B','DECIDED'),task('C'),task('D'),task('E','WAITING','SYSTEM_ADMIN'),task('F'),task('F'),task('G','CLOSED')],[dep('A',{depends_on_role:'OWNER'}),dep('B',{dependency_type:'APPROVAL',depends_on_role:'OWNER'}),dep('D',{dependency_type:'EXTERNAL',depends_on_entity_type:'CLIENT'})],{WAITING_EXTERNAL:[{task_id:'C'},{task_id:'E'}],BLOCKED:[{task_id:'E',progress_record_id:'example-progress'}]});
  const model=buildOwnerCockpit(s);
  assert.deepEqual(model.groups.map(g=>g.rows.map(r=>r.id)),[['A'],['B'],['C','F'],['D'],['E']]);
  assert.equal(model.groups[2].rows[0].due,null);
@@ -17,7 +17,7 @@ test('five groups and exact evidence, no generic waiting misclassification',()=>
 });
 test('blocked approval is not ready; partial snapshots marked; missing source fails closed',()=>{
  assert.equal(buildOwnerCockpit({}).ready,false);
- const m=buildOwnerCockpit(snapshot([task('A','READY_FOR_APPROVAL')],[dep('A',{dependency_type:'APPROVAL',depends_on_role:'OWNER'})],{BLOCKED:[{task_id:'A'}]}));
+ const m=buildOwnerCockpit(snapshot([task('A','DECIDED')],[dep('A',{dependency_type:'APPROVAL',depends_on_role:'OWNER'})],{BLOCKED:[{task_id:'A'}]}));
  assert.equal(m.groups[0].rows[0].id,'A');
  assert.equal(buildOwnerCockpit(snapshot(Array.from({length:200},(_,i)=>task('T'+i)))).partial,true);
 });
@@ -33,6 +33,25 @@ test('read-only renderer fail closed and navigation works',()=>{
  assert.ok(!flatten(valid).some(n=>n.attrs?.text?.startsWith('Срок:')));
 });
 test('existing owner center adapter integrates cockpit without a new endpoint',()=>{
- assert.match(source,/root\.append\(top,instruments,workspace,systemsBar,renderOwnerCockpit\(e,adminData\?\.operations,ronaOpsV10Open/);
+ assert.match(source,/root\.append\(top,instruments,workspace,systemsBar,renderOwnerCockpit\(e,snap\?\.ownerTaskCockpit\|\|adminData\?\.operations,ronaOpsV10Open/);
  assert.doesNotMatch(runtime,/\b(fetch|post|mutate)\s*\(/);
+});
+
+test('only exact source-confirmed financial hold pairs share one card',()=>{
+ const candidate=(id,type,ref)=>({task_id:id,event_id:'EVT-'+id,event_type:type,entity_ref:ref,source_ref:'PORTAL_REVERSE_EVENT:EVT-'+id,recommended_action:'REVIEW'});
+ const payment='PAYMENT_EXPECTATION_CANCELLATION_FINANCIAL_HOLD',deal='DEAL_CANCELLATION_FINANCIAL_HOLD';
+ const eventTask=(id,extra={})=>task(id,'WAITING','OPERATIONS_DIRECTOR',{source_type:'PORTAL_REVERSE_EVENT',source_object_id:'EVT-'+id,...extra});
+ const s=snapshot([eventTask('A'),eventTask('B'),eventTask('C'),eventTask('D',{source_object_id:'OTHER'}),eventTask('E')],[],{RECONCILIATION_CANDIDATES:[candidate('A',payment,'PAYMENT_EXPECTATION:DEAL-EXAMPLE'),candidate('B',deal,'DEAL:DEAL-EXAMPLE'),candidate('C',payment,'PAYMENT_EXPECTATION:DEAL-UNRELATED'),candidate('D',deal,'DEAL:DEAL-UNRELATED'),candidate('E',deal,'DEAL:DEAL-OTHER')]});
+ const group=buildOwnerCockpit(s).groups[2];
+ assert.equal(group.rows.length,5);
+ assert.equal(group.cards.length,4);
+ assert.deepEqual(group.cards[0].children.map(x=>x.id),['B','A']);
+ assert.ok(group.cards[0].children.every(x=>x.status==='WAITING'&&x.next==='REVIEW'&&x.evidence.length));
+ assert.equal(group.cards[1].id,'C');
+});
+test('ambiguous pair does not hide any task',()=>{
+ const eventTask=id=>task(id,'WAITING','OPERATIONS_DIRECTOR',{source_type:'PORTAL_REVERSE_EVENT',source_object_id:'EVT-'+id});
+ const candidate=(id,pay)=>({task_id:id,event_id:'EVT-'+id,event_type:pay?'PAYMENT_EXPECTATION_CANCELLATION_FINANCIAL_HOLD':'DEAL_CANCELLATION_FINANCIAL_HOLD',entity_ref:(pay?'PAYMENT_EXPECTATION:':'DEAL:')+'DEAL-EXAMPLE',source_ref:'PORTAL_REVERSE_EVENT:EVT-'+id});
+ const group=buildOwnerCockpit(snapshot(['X','Y','Z'].map(eventTask),[],{RECONCILIATION_CANDIDATES:[candidate('X',true),candidate('Y',false),candidate('Z',true)]})).groups[2];
+ assert.equal(group.cards.length,3);
 });
