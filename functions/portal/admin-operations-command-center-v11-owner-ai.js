@@ -10,6 +10,65 @@ function replaceRequired(source,from,to,label){
   return source.slice(0,first)+to+source.slice(first+from.length);
 }
 
+const OWNER_COCKPIT_RUNTIME=String.raw`function buildOwnerCockpit(ops) {
+  const arr=x=>Array.isArray(x)?x:[];
+  const key=x=>String(x??'').trim().toUpperCase();
+  const labels=[['decision','Требует решения руководителя'],['approval','Готово к утверждению'],['work','В работе / внутреннее ожидание'],['counterparty','Ожидаем контрагента'],['technical','Технические блокеры']];
+  const groups=labels.map(([id,title])=>({id,title,rows:[]}));
+  const ai=ops?.aiOffice;
+  if(ai?.contract!=='RONA_OWNER_AI_OFFICE_V1'||!Array.isArray(ops?.tasks)||!Array.isArray(ai.dependencies)||!Array.isArray(ai.exceptionCockpits))return {ready:false,groups};
+  const deps=ai.dependencies.filter(d=>key(d.status)==='OPEN');
+  const blocked=new Set(),conflicts=new Set(),action=new Map(),progressRefs=new Map();
+  for(const {cockpit} of ai.exceptionCockpits){
+    for(const x of arr(cockpit?.BLOCKED)){blocked.add(x.task_id);if(x.progress_record_id)progressRefs.set(x.task_id,'COORDINATION:'+x.progress_record_id)}
+    for(const x of arr(cockpit?.STATE_CONFLICTS))conflicts.add(x.task_id);
+    for(const x of arr(cockpit?.ACTION_NOW))action.set(x.task_id,x.next_required_action||x.recommended_action||null);
+  }
+  const seen=new Set(),terminal=new Set(['COMPLETED','CLOSED','CANCELLED','CANCELED','DONE','REJECTED']);
+  for(const t of ops.tasks){
+    if(!t?.task_id||t.qa_only===true||terminal.has(key(t.status))||seen.has(t.task_id))continue;
+    seen.add(t.task_id);
+    const ds=deps.filter(d=>d.task_id===t.task_id);
+    const humans=ds.filter(d=>['OWNER','TREASURY'].includes(key(d.depends_on_role)));
+    const technical=conflicts.has(t.task_id)||((key(t.assigned_functional_role)==='SYSTEM_ADMIN'||key(t.authority_domain)==='TECHNICAL')&&(blocked.has(t.task_id)||['WAITING','BLOCKED'].includes(key(t.status))));
+    const counterparty=ds.some(d=>key(d.dependency_type)==='EXTERNAL'&&['COUNTERPARTY','CLIENT','SUPPLIER','CARRIER','FORWARDER'].includes(key(d.depends_on_entity_type)));
+    const approvedReady=['READY_FOR_APPROVAL','AWAITING_APPROVAL','PENDING_APPROVAL'].includes(key(t.status))&&humans.some(d=>key(d.dependency_type)==='APPROVAL')&&ds.every(d=>key(d.dependency_type)==='APPROVAL')&&!blocked.has(t.task_id)&&!conflicts.has(t.task_id);
+    const group=conflicts.has(t.task_id)?'technical':approvedReady?'approval':humans.length?'decision':technical?'technical':counterparty?'counterparty':'work';
+    const evidence=[...new Set([t.source_type&&t.source_object_id?t.source_type+':'+t.source_object_id:null,progressRefs.get(t.task_id),...ds.map(d=>d.source_ref)].filter(Boolean))];
+    const next=ds.map(d=>[d.depends_on_role||d.depends_on_entity_type||d.depends_on_task_id,d.required_state].filter(Boolean).join(' · ')).filter(Boolean);
+    groups.find(g=>g.id===group).rows.push({id:t.task_id,title:t.title||t.task_id,role:t.role_title||t.assigned_functional_role||'Роль не указана',status:t.status||'Статус не указан',priority:t.priority||null,blocked:blocked.has(t.task_id)||conflicts.has(t.task_id),due:t.due_at||null,next:next.length?next.join('; '):action.get(t.task_id)||null,evidence,dealId:t.deal_id||null,applicationId:t.application_id||null});
+  }
+  return {ready:true,partial:ops.tasks.length>=200||ai.dependencies.length>=200,generatedAt:ops.generated_at||null,groups};
+}
+function renderOwnerCockpit(e,ops,open,refreshError) {
+  const data=buildOwnerCockpit(ops);
+  const section=e('section',{'data-rona-owner-cockpit':'v1',class:'rona-fd-v5-screen'});
+  section.style.cssText='padding:14px;min-width:0;display:grid;gap:12px';
+  section.append(e('h2',{text:'Пульт руководителя'}));
+  if(!data.ready||refreshError){
+    section.append(e('p',{text:'Не удалось подтвердить актуальный источник задач. Нулевые значения не подставляются.'}));
+    return section;
+  }
+  section.append(e('p',{text:(data.generatedAt?'Снимок: '+data.generatedAt:'Время снимка не указано')+(data.partial?' · Ограниченный снимок: часть записей может не отображаться.':'')+' · Только чтение. Ожидание контрагента и готовность к утверждению требуют явного основания.'}));
+  const grid=e('div',{});grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;align-items:start';
+  for(const g of data.groups){
+    const panel=e('section',{class:'rona-fd-v5-screen'});panel.style.cssText='padding:12px;min-width:0;overflow-wrap:anywhere';
+    panel.append(e('h3',{text:g.title+' · '+g.rows.length}));
+    if(!g.rows.length)panel.append(e('p',{text:'Нет подтверждённых записей в снимке.'}));
+    for(const r of g.rows){
+      const item=e('article',{});item.style.cssText='padding:10px 0;border-top:1px solid rgba(128,181,214,.24);display:grid;gap:5px';
+      item.append(e('strong',{text:r.title}),e('div',{text:r.role+' · '+r.status+(r.blocked?' · BLOCKED':'')+(r.priority?' · '+r.priority:'')}),e('div',{text:'Следующий шаг: '+(r.next||'не указан в источнике')}));
+      if(r.due)item.append(e('div',{text:'Срок: '+r.due}));
+      const detail=e('details',{},e('summary',{text:'Источник / '+r.id}));for(const ref of r.evidence)detail.append(e('div',{text:ref}));item.append(detail);
+      if(r.dealId||r.applicationId)item.append(e('button',{type:'button',text:r.dealId?'Открыть сделку':'Открыть заявку',onclick:()=>open(r.dealId?{target:'deals',dealId:r.dealId}:{target:'applications',applicationId:r.applicationId})}));
+      panel.append(item);
+    }
+    grid.append(panel);
+  }
+  section.append(grid);return section;
+}
+`;
+
 export function patchAdminOperationsCommandCenterV11(script){
   let patched=patchV10(script);
 
@@ -76,6 +135,12 @@ export function patchAdminOperationsCommandCenterV11(script){
     'browser-version'
   );
 
+  patched=replaceRequired(patched,
+    "  root.append(top,instruments,workspace,systemsBar,footer);",
+    "  root.append(top,instruments,workspace,systemsBar,renderOwnerCockpit(e,adminData?.operations,ronaOpsV10Open,window.__RONA_OWNER_ADMIN_REFRESH_ERROR__),footer);",
+    'owner-cockpit-panel'
+  );
+  patched=OWNER_COCKPIT_RUNTIME+"\n"+patched;
   if(!patched.includes("window.__RONA_OWNER_AI_OFFICE__='RONA_OWNER_AI_OFFICE_V1'"))throw new Error('ADMIN_OPERATIONS_V11_MARKER_MISSING');
   if(!patched.includes("'Решение человека'"))throw new Error('ADMIN_OPERATIONS_V11_HUMAN_DECISION_MISSING');
   if(!patched.includes("'OWNER + TREASURY · HUMAN'"))throw new Error('ADMIN_OPERATIONS_V11_HUMAN_TOPOLOGY_MISSING');
