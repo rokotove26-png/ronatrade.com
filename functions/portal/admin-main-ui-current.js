@@ -1,4 +1,4 @@
-import { patchAdminOperationsCommandCenterV10Clean, OPERATIONS_COMMAND_CENTER_VERSION } from './admin-operations-command-center-v10-clean.js';
+import { patchAdminOwnerTaskCockpit as patchAdminOperationsCommandCenterV10Clean, OPERATIONS_COMMAND_CENTER_VERSION } from './admin-owner-task-cockpit-v1.js';
 import c0 from './owner-ui-chunks/chunk0.js';
 import c1 from './owner-ui-chunks/chunk1.js';
 import c2 from './owner-ui-chunks/chunk2.js';
@@ -228,6 +228,7 @@ export async function onRequest(){
     'x-rona-ui':'main-v2',
     'x-rona-ui-build':BUILD,
     'x-rona-operations-center':OPERATIONS_COMMAND_CENTER_VERSION,
+    'x-rona-owner-task-cockpit':'v1',
     'x-rona-deals-owner':'current-only-v1.5',
     'x-rona-prices-owner':'current-only-single-owner-v1',
     'x-rona-payments-ui':'finance-current-v2',
