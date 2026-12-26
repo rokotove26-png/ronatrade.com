@@ -16,6 +16,15 @@ const FINANCE_PILOT_INFRA_TOOL_NAMES=Object.freeze([
   'execution_checkpoint_submit'
 ]);
 
+// Existing AI Office lifecycle/coordination tools, already role- and scope-gated upstream.
+// Keep the Payments V7 legacy business surface and all existing call gates unchanged.
+export const FINANCE_PILOT_OFFICE_TOOL_NAMES=Object.freeze([
+  'coordination_detail',
+  'exception_cockpit',
+  'document_handoff_reply_submit',
+  'task_complete'
+]);
+
 export const FINANCE_PILOT_MAIL_READ_TOOL_NAMES=Object.freeze([
   'mail_sync_status',
   'mail_recent',
@@ -32,15 +41,16 @@ function isFinancePilotMcpRoute(req){
 
 // Compatibility normalization only. The canonical Finance business surface remains the
 // unchanged legacy eight. The shared AI Office may additionally advertise only explicitly
-// allowlisted host-independent execution-recovery tools and read-only corporate mailbox
-// tools. These additions do not create Finance business facts or expand Finance write authority.
+// allowlisted execution-recovery, AI Office lifecycle/coordination and read-only mailbox
+// tools. Only existing upstream descriptors are admitted; this filter grants no new scope
+// and adds no Payments business-mutation path.
 export async function augmentFinancePilotToolsList(req,upstream){
   if(!isFinancePilotMcpRoute(req)||!upstream.ok)return upstream;
   let body;try{body=await upstream.clone().json()}catch{return upstream}
   const tools=body?.result?.tools;
   if(!Array.isArray(tools))return upstream;
 
-  const allowedNames=[...FINANCE_PILOT_LEGACY_TOOL_NAMES,...FINANCE_PILOT_INFRA_TOOL_NAMES,...FINANCE_PILOT_MAIL_READ_TOOL_NAMES];
+  const allowedNames=[...FINANCE_PILOT_LEGACY_TOOL_NAMES,...FINANCE_PILOT_INFRA_TOOL_NAMES,...FINANCE_PILOT_MAIL_READ_TOOL_NAMES,...FINANCE_PILOT_OFFICE_TOOL_NAMES];
   const byName=new Map();
   for(const tool of tools){
     const name=String(tool?.name||'');
@@ -52,6 +62,7 @@ export async function augmentFinancePilotToolsList(req,upstream){
     ...FINANCE_PILOT_LEGACY_TOOL_NAMES.map(name=>byName.get(name)),
     ...FINANCE_PILOT_INFRA_TOOL_NAMES.map(name=>byName.get(name)).filter(Boolean),
     ...FINANCE_PILOT_MAIL_READ_TOOL_NAMES.map(name=>byName.get(name)).filter(Boolean),
+    ...FINANCE_PILOT_OFFICE_TOOL_NAMES.map(name=>byName.get(name)).filter(Boolean),
   ];
   const serialized=JSON.stringify(body);
   const headers=new Headers(upstream.headers);
@@ -69,6 +80,10 @@ export async function augmentFinancePilotToolsList(req,upstream){
   headers.set(
     'x-rona-finance-mail-read-tools-count',
     String(FINANCE_PILOT_MAIL_READ_TOOL_NAMES.filter(name=>byName.has(name)).length)
+  );
+  headers.set(
+    'x-rona-finance-office-tools-count',
+    String(FINANCE_PILOT_OFFICE_TOOL_NAMES.filter(name=>byName.has(name)).length)
   );
   return new Response(serialized,{status:upstream.status,statusText:upstream.statusText,headers});
 }
