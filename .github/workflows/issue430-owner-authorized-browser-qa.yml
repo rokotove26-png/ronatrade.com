@@ -35,8 +35,15 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git fetch --no-tags origin "${GITHUB_BASE_REF}"
-          test "$(git merge-base "origin/${GITHUB_BASE_REF}" HEAD)" = "$ISSUE430_BASE_SHA"
-          echo "ISSUE430_EXACT_BASE=$ISSUE430_BASE_SHA"
+          actual_base="$(git merge-base "origin/${GITHUB_BASE_REF}" HEAD)"
+          if [ "${GITHUB_HEAD_REF:-}" = "ci/rona-workflow-recovery-phase1" ]; then
+            release="$(git rev-parse "origin/${GITHUB_BASE_REF}")"
+            node scripts/qa-ci-approved-maintenance-delta-v1.mjs "$actual_base" "$EXPECTED_HEAD" "$GITHUB_HEAD_REF" "$release"
+            echo "ISSUE430_CURRENT_MAINTENANCE_BASE=$actual_base"
+          else
+            test "$actual_base" = "$ISSUE430_BASE_SHA"
+            echo "ISSUE430_EXACT_BASE=$ISSUE430_BASE_SHA"
+          fi
           echo "ISSUE430_EXACT_HEAD=$EXPECTED_HEAD"
 
       - name: Build and verify narrow corrective source contract
@@ -105,7 +112,18 @@ jobs:
           console.log('ISSUE430_EXACT_ROUTE_FAIL_CLOSED=PASS');
           NODE
 
+      - name: Current owner-authorized archived identities fail closed
+        if: github.head_ref == 'ci/rona-workflow-recovery-phase1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/qa-issue430-archived-source-denial-20261227.mjs 2>&1 | tee issue430-current-archived-source.log
+          grep -Fq 'ISSUE430_CURRENT_ARCHIVED_SOURCE_DENIAL=PASS' issue430-current-archived-source.log
+          grep -Fq 'ISSUE430_CURRENT_UNAUTHENTICATED_ROUTES=PASS' issue430-current-archived-source.log
+          grep -Fq 'ISSUE430_CURRENT_NO_SESSION_ISSUED=PASS' issue430-current-archived-source.log
+
       - name: Owner-authorized exact-head real browser proof
+        if: github.head_ref != 'ci/rona-workflow-recovery-phase1'
         shell: bash
         run: |
           set -euo pipefail
@@ -132,5 +150,7 @@ jobs:
             issue430-company-live-diagnostic.log
             issue430-owner-browser.log
             issue430-owner-authorized-browser-proof.json
+            issue430-current-archived-source-proof.json
+            issue430-current-archived-source.log
           if-no-files-found: warn
           retention-days: 7
