@@ -1,4 +1,4 @@
-// Public gated default. Corrected SDK loads only after explicit consent with authorized capability.
+// Online telephone interface. The approved voice SDK loads only after explicit consent.
 (()=>{'use strict';
  const d=document; if(!d.querySelector('meta[name="rona-online-call-candidate"][content="gated"]'))return;
  const t={
@@ -9,20 +9,24 @@
  }[d.documentElement.lang.slice(0,2)];if(!t)return;
  const phone='<span class="rona-online-call__phone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.7 2.8c.7-.3 1.5 0 1.8.7l2 4.3c.3.6.1 1.4-.5 1.8l-1.6 1.2a14 14 0 0 0 4.8 4.8l1.2-1.6c.4-.6 1.2-.8 1.8-.5l4.3 2c.7.3 1 1.1.7 1.8l-.9 2.8a2.3 2.3 0 0 1-2.5 1.5C9.4 20.6 3.4 14.6 2.4 6.2a2.3 2.3 0 0 1 1.5-2.5l2.8-.9z"/></svg></span>';
  const liveText={
- ru:{ready:'Готов к звонку',consent:'Я согласен на использование микрофона для разговора с ИИ-помощником.',start:'Начать звонок',end:'Завершить звонок',connecting:'Соединение…',active:'Разговор',ended:'Звонок завершён',error:'Не удалось соединиться',timeout:'Тест завершён по таймеру'},
- en:{ready:'Ready to call',consent:'I consent to microphone access for the AI voice assistant.',start:'Start call',end:'Hang up',connecting:'Connecting…',active:'Call active',ended:'Call ended',error:'Unable to connect',timeout:'Test timer ended'},
- zh:{ready:'可以通话',consent:'我同意使用麦克风与人工智能语音助手通话。',start:'开始通话',end:'结束通话',connecting:'正在连接…',active:'通话中',ended:'通话结束',error:'无法连接',timeout:'测试计时结束'},
- ar:{ready:'جاهز للاتصال',consent:'أوافق على استخدام الميكروفون للتحدث مع المساعد الصوتي الذكي.',start:'بدء الاتصال',end:'إنهاء الاتصال',connecting:'جارٍ الاتصال…',active:'المكالمة نشطة',ended:'انتهت المكالمة',error:'تعذر الاتصال',timeout:'انتهى مؤقت الاختبار'}
+ ru:{consent:'Разрешаю микрофон и обработку разговора автоматизированным виртуальным оператором. Звонок может записываться.',start:'Начать звонок',end:'Завершить звонок',close:'Закрыть',note:'Связь через браузер · без регистрации'},
+ en:{consent:'I agree to microphone access and processing by an automated virtual operator. Calls may be recorded.',start:'Start call',end:'Hang up',close:'Close',note:'Browser call · no registration'},
+ zh:{consent:'我同意使用麦克风并由自动虚拟接线员处理通话。通话可能被录音。',start:'开始通话',end:'结束通话',close:'关闭',note:'浏览器通话 · 无需注册'},
+ ar:{consent:'أوافق على استخدام الميكروفون ومعالجة المكالمة بواسطة موظف استقبال افتراضي آلي. قد يتم تسجيل المكالمة.',start:'بدء الاتصال',end:'إنهاء الاتصال',close:'إغلاق',note:'اتصال عبر المتصفح · دون تسجيل حساب'}
  }[d.documentElement.lang.slice(0,2)];
+ const statuses={idle:'Ready to connect',connecting:'Connecting to operator…',active:'Connected',ended:'Call ended',error:'Connection unavailable',timeout:'Call ended'};
+ const waveform=Array.from({length:27},(_,i)=>'<i style="--i:'+i+';--h:'+([9,14,24,17,36,23,49,32,60,45,24,47,63,38,53,19,45,56,30,39,22,32,17,24,13,9,6][i])+'px"></i>').join('');
  const make=kind=>{const b=d.createElement('button');b.type='button';b.className='rona-online-call rona-online-call--'+kind;b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls','rona-online-call-dialog');b.setAttribute('aria-expanded','false');b.innerHTML=phone+'<span>'+t.call+'</span>';return b};
  const floating=make('floating');floating.hidden=true;d.body.append(floating);
  const address=d.querySelector('body.p-contacts address.con');let inline=null;if(address){inline=make('inline');inline.hidden=true;address.append(inline)}
  const dlg=d.createElement('dialog');dlg.id='rona-online-call-dialog';dlg.className='rona-online-call-modal';dlg.dir=d.documentElement.lang.startsWith('ar')?'rtl':'ltr';dlg.dataset.availability='gated';dlg.setAttribute('aria-labelledby','rona-online-call-title');
- dlg.innerHTML='<header class="rona-online-call-modal__head">'+phone+'<div class="rona-online-call-modal__title"><div class="rona-online-call-modal__brand">RONA TRADE</div><h2 id="rona-online-call-title">'+t.title+'</h2></div><button type="button" class="rona-online-call-modal__close" aria-label="'+t.close+'">×</button></header><div class="rona-online-call-modal__body"><p>'+t.desc+'</p><div class="rona-online-call-modal__state" role="status"><i aria-hidden="true"></i>'+t.state+'</div><label class="rona-online-call-modal__consent"><input type="checkbox" disabled>'+t.consent+'</label><button type="button" class="rona-online-call-modal__action" disabled>'+t.start+'</button><p class="rona-online-call-modal__note">'+t.note+'</p></div>';
- d.body.append(dlg);let opener=null,capability=null,controller=null,state='idle',diagnostic='';
- const consent=dlg.querySelector('input'),action=dlg.querySelector('.rona-online-call-modal__action'),stateBox=dlg.querySelector('.rona-online-call-modal__state');
- const update=(label,code='')=>{stateBox.textContent=label+(code?' · '+code:'');dlg.dataset.diagnostic=code};
- const enable=()=>{for(const b of [floating,inline].filter(Boolean))b.hidden=false;dlg.dataset.availability=capability.mode; if(capability.mode==='closed-test')dlg.querySelector('.rona-online-call-modal__brand').textContent='RONA TRADE · TEST';consent.disabled=false;consent.checked=false;consent.parentElement.lastChild.textContent=liveText.consent;action.textContent=liveText.start;action.disabled=true;update(liveText.ready)};
+ dlg.innerHTML='<header class="rona-online-call-modal__head"><div class="rona-online-call-modal__title"><div class="rona-online-call-modal__brand">RONA <b>TRADE</b></div><div class="rona-online-call-modal__channel">VOICE CONNECTION</div></div><button type="button" class="rona-online-call-modal__close" aria-label="'+t.close+'">×</button></header><div class="rona-online-call-modal__body"><div class="rona-online-call-modal__screen"><div class="rona-online-call-modal__badge"><i></i> ONLINE CALL</div><div class="rona-online-call-modal__orb" aria-hidden="true"><span></span><span></span><span></span>'+phone+'</div><h2 id="rona-online-call-title" lang="en">RONA Trade</h2><div class="rona-online-call-modal__state" role="status" lang="en">Ready to connect</div><div class="rona-online-call-modal__wave" aria-hidden="true">'+waveform+'</div><div class="rona-online-call-modal__clock" aria-label="Call duration" dir="ltr">00:00</div></div><label class="rona-online-call-modal__consent"><input type="checkbox" disabled><span>'+liveText.consent+'</span></label><button type="button" class="rona-online-call-modal__action" disabled><span>'+liveText.start+'</span></button><p class="rona-online-call-modal__note">'+liveText.note+'</p></div>';
+ d.body.append(dlg);let opener=null,capability=null,controller=null,state='idle',diagnostic='',ticker=null,started=0;
+ dlg.dataset.callState='idle';
+ const consent=dlg.querySelector('input'),action=dlg.querySelector('.rona-online-call-modal__action'),stateBox=dlg.querySelector('.rona-online-call-modal__state'),clock=dlg.querySelector('.rona-online-call-modal__clock');
+ const tick=()=>{const seconds=Math.floor((Date.now()-started)/1000);clock.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')};
+ const update=(label,code='')=>{stateBox.textContent=label+(code&&state==='error'?' · '+code:'');dlg.dataset.diagnostic=code};
+ const enable=()=>{for(const b of [floating,inline].filter(Boolean))b.hidden=false;dlg.dataset.availability=capability.mode;consent.disabled=false;consent.checked=false;action.textContent=liveText.start;action.disabled=true;update(statuses.idle)};
  const prepare=async()=>{
   if(capability)return;
   let bearer=null;d.dispatchEvent(new CustomEvent('rona-online-call-take-test',{detail:x=>{bearer=x}}));
@@ -31,8 +35,8 @@
    enable();
    const make=()=>mod.makeCallController(capability,{origin:location.origin,
     checkBrowser:()=>!window.isSecureContext?'BROWSER_SECURITY':typeof navigator.mediaDevices?.getUserMedia!=='function'?'MIC_UNAVAILABLE':null,
-    onDiagnostic:code=>{diagnostic=code;update(liveText[state]||liveText.connecting,code)},
-    onState:s=>{state=s;dlg.dataset.callState=s;update(liveText[s]||liveText.connecting,s==='error'?diagnostic:'');const busy=s==='connecting'||s==='active';action.textContent=busy?liveText.end:liveText.start;consent.disabled=busy||capability.mode==='closed-test';action.disabled=!busy; if(!busy&&capability.mode==='public'){consent.disabled=false;consent.checked=false;controller=null}}
+    onDiagnostic:code=>{diagnostic=code;update(statuses[state]||statuses.connecting,code)},
+    onState:s=>{state=s;dlg.dataset.callState=s;const busy=s==='connecting'||s==='active';update(statuses[s]||statuses.connecting,s==='error'?diagnostic:'');action.textContent=busy?liveText.end:liveText.start;consent.disabled=busy||capability.mode==='closed-test';action.disabled=!busy;clearInterval(ticker);ticker=null;if(s==='connecting'){clock.textContent='00:00';started=0}if(s==='active'){started=Date.now();tick();ticker=setInterval(tick,1000)}if(!busy&&capability.mode==='public'){consent.disabled=false;consent.checked=false;controller=null}}
    });
    consent.onchange=()=>{action.disabled=!consent.checked};
    action.onclick=()=>{if(controller&&(state==='connecting'||state==='active')){void controller.stop();return}if(!consent.checked)return;controller=make();action.disabled=true;void controller.start(true)};
