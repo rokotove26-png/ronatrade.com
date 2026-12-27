@@ -36,6 +36,9 @@ test('Assistant custom administrative tool surface is bounded', () => {
     'assistant_document_registry_recent',
     'assistant_document_version_add',
     'assistant_route_submit',
+    'mail_archive_folders',
+    'mail_archive_page',
+    'mail_archive_read',
   ]);
   assert.ok(ASSISTANT_ADMIN_TOOLS.filter(t => t.annotations?.readOnlyHint === false).length === 4);
 });

@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.7";
 import PostalMime from "npm:postal-mime@2.7.5";
+import { createArchiveReader } from "./archive-read.mjs";
 
 const MAIL_HOST = "mail.hosting.reg.ru";
 const IMAP_PORT = 993;
@@ -85,7 +86,7 @@ async function readUntilTag(conn: Deno.Conn, tag: string) {
   }
 }
 
-async function readFetch(conn: Deno.Conn, tag: string) {
+async function readFetch(conn: Deno.Conn, tag: string, maximumLiteral = Infinity) {
   const lines: string[] = [];
   const literals: Uint8Array[] = [];
   while (true) {
@@ -94,6 +95,7 @@ async function readFetch(conn: Deno.Conn, tag: string) {
     lines.push(line);
     const m = line.match(/\{(\d+)\}$/);
     if (m) {
+      if (Number(m[1]) > maximumLiteral) throw new Error("IMAP literal exceeds limit");
       const literal = await readExact(conn, Number(m[1]));
       literals.push(literal);
       const trail = await readLine(conn);
@@ -422,6 +424,13 @@ async function processOutbox() {
   return { processed: rows.length, sent, failed, results };
 }
 
+const archiveReader = createArchiveReader({
+  mailbox: MAILBOX, login: imapLogin, listMailboxes, writeLine, readUntilTag,
+  readFetch: (conn: Deno.Conn, tag: string) => readFetch(conn, tag, MAX_FETCH_BYTES),
+  parseHeaders, emails, fromName, parseMessage: (raw: Uint8Array) => PostalMime.parse(raw),
+  maxFetchBytes: MAX_FETCH_BYTES,
+});
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "POST required" }, 405);
   try {
@@ -431,6 +440,9 @@ Deno.serve(async (req: Request) => {
     if (action === "status") return json({ service: "rona-mail-bridge", mailbox: MAILBOX, host: MAIL_HOST, imap_port: IMAP_PORT, smtp_port: SMTP_PORT, smtp_security: "STARTTLS", protected: true, sent_copy: "IMAP APPEND enabled" });
     if (action === "diagnose-sent") return json(await diagnoseSent());
     if (action === "auth-test") return json(await authTest());
+    if (action === "archive-list") return json(await archiveReader.list());
+    if (action === "archive-page") return json(await archiveReader.page(body));
+    if (action === "archive-read") return json(await archiveReader.read(body));
     if (action === "sync-inbox") return json(await syncInbox());
     if (action === "fetch-message") return json(await fetchMessage(Number(body?.uid)));
     if (action === "process-outbox") return json(await processOutbox());
