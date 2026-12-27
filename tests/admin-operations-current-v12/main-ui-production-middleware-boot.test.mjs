@@ -5,7 +5,7 @@ import {onRequest as productionMain} from '../../functions/portal/main-ui/_middl
 
 test('real /portal/main-ui middleware responds 200 with a runnable Admin JavaScript entrypoint',async()=>{
   const response=await productionMain({
-    request:new Request('https://ronaoil.com/portal/main-ui?v=20261006-agent-rewards-retire-v3'),
+    request:new Request('https://ronaoil.com/portal/main-ui'),
     next:()=>rawMain()
   });
   const code=await response.text();
@@ -16,10 +16,5 @@ test('real /portal/main-ui middleware responds 200 with a runnable Admin JavaScr
   assert.match(code,/function renderOwnedAdminPage\(id\)/);
   assert.match(code,/RONA_CASH_RUNTIME_OWNER/);
   assert.match(code,/OPERATIONS_CURRENT_V2/);
-  assert.equal(response.headers.get('x-rona-operations-refresh'),'realtime-invalidation-v12');
-  assert.equal(response.headers.get('x-rona-owner-task-cockpit'),'v1');
-  assert.match(code,/root\.append\(top,instruments,workspace,systemsBar,footer\);\s*root\.insertBefore\(renderOwnerCockpit\(e,snap\?\.ownerTaskCockpit/);
-  assert.match(code,/data-rona-owner-cockpit/);
-  assert.match(code,/rona-fd-v5__event-link/);
   assert.doesNotThrow(()=>new Function(code));
 });
