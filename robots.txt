@@ -1,0 +1,22 @@
+User-agent: *
+Allow: /
+Disallow: /portal
+Disallow: /api
+Disallow: /agent/
+Disallow: /client/
+Disallow: /staff/
+Disallow: /operations/
+Disallow: /operations-pilot/
+Disallow: /finance/
+Disallow: /finance-pilot/
+Disallow: /legal/
+Disallow: /legal-pilot/
+Disallow: /market-analyst/
+Disallow: /market-analyst-pilot/
+Disallow: /rail-logistics/
+Disallow: /rail-logistics-pilot/
+Disallow: /system-admin/
+Disallow: /system-admin-pilot/
+Disallow: /assistant
+
+Sitemap: https://ronaoil.com/sitemap.xml
