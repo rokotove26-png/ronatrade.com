@@ -378,6 +378,28 @@ begin
 end
 $fn$;
 
+-- Exact table-only dependency from production migration 20261003190000.
+-- This isolated fixture must retain the private access and lifecycle constraints.
+create table if not exists portal_private.rail_deal_monitoring_control_v1 (
+  deal_key uuid primary key references portal_private.deals(id) on delete cascade,
+  monitoring_state text not null default 'ACTIVE'
+    check (monitoring_state in ('ACTIVE','COMPLETED')),
+  completed_at timestamptz,
+  completed_by uuid references portal_private.portal_users(id),
+  completion_destination_esr_code text,
+  completion_wagon_count integer,
+  source_authority text not null default 'OWNER_INSTRUCTION:2026-10-03:ONLINE_RAIL_COMPLETE_MONITORING',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (
+    (monitoring_state='ACTIVE' and completed_at is null)
+    or
+    (monitoring_state='COMPLETED' and completed_at is not null)
+  )
+);
+
+revoke all on portal_private.rail_deal_monitoring_control_v1 from public, anon, authenticated;
+
 revoke all on all tables in schema portal_private from public,anon,authenticated;
 revoke all on all functions in schema portal_private from public,anon,authenticated;
 grant execute on function portal_private.resolve_portal_auth(uuid,uuid) to service_role;

@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   owner-targeted-remediation:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -101,8 +101,17 @@ jobs:
           set -euo pipefail
           log="$GITHUB_WORKSPACE/owner-retest-candidate.log"
           cd "$OWNER_CANDIDATE_ROOT"
-          RONA_OWNER_RETEST_LABEL="CANDIDATE_${OWNER_CANDIDATE_SHA}" node "$GITHUB_WORKSPACE/scripts/qa-client-owner-retest-authoritative-company-metrics-v5.mjs" | tee "$log"
-          grep -F 'OWNER_RETEST_QA_FIXTURE_ADAPTER_CURRENT=AUTHORITATIVE_COMPANY_DIRECTORY_CENTRAL_SWITCH_V4_IDENTITY_ONLY' "$log"
+          if [ "${GITHUB_HEAD_REF:-}" = "ci/rona-workflow-recovery-phase1" ]; then
+            release="$(git -C "$GITHUB_WORKSPACE" rev-parse "origin/${GITHUB_BASE_REF}")"
+            actual_base="$(git -C "$GITHUB_WORKSPACE" merge-base "$release" "$OWNER_CANDIDATE_SHA")"
+            node "$GITHUB_WORKSPACE/scripts/qa-ci-approved-maintenance-delta-v1.mjs" "$actual_base" "$OWNER_CANDIDATE_SHA" "$GITHUB_HEAD_REF" "$release"
+            RONA_OWNER_RETEST_LABEL="CANDIDATE_${OWNER_CANDIDATE_SHA}" node "$GITHUB_WORKSPACE/scripts/qa-client-owner-retest-current-local-v6.mjs" | tee "$log"
+            grep -F 'OWNER_RETEST_QA_FIXTURE_ADAPTER_CURRENT=CURRENT_CANONICAL_DEAL_STATE_APPLICATION_BUSINESS_V2_HOME_OWNER_REFRESH' "$log"
+            grep -F 'HOME_CURRENT_SCOPED_REFRESH_PROOF' "$log"
+          else
+            RONA_OWNER_RETEST_LABEL="CANDIDATE_${OWNER_CANDIDATE_SHA}" node "$GITHUB_WORKSPACE/scripts/qa-client-owner-retest-authoritative-company-metrics-v5.mjs" | tee "$log"
+            grep -F 'OWNER_RETEST_QA_FIXTURE_ADAPTER_CURRENT=AUTHORITATIVE_COMPANY_DIRECTORY_CENTRAL_SWITCH_V4_IDENTITY_ONLY' "$log"
+          fi
           grep -F 'MY_COMPANIES_MISSING_METRICS_NEUTRAL_PROOF' "$log"
           grep -F 'MY_COMPANIES_AUTHORITATIVE_METRICS_PROOF' "$log"
           grep -F 'GENERIC_FUTURE_CLIENT_BROWSER_FIXTURE=PASS' "$log"

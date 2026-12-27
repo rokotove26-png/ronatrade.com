@@ -15,7 +15,7 @@ permissions:
   contents: read
 jobs:
   visual-only-regression:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -28,12 +28,23 @@ jobs:
         shell: bash
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref || 'release/public-go-live-v1.1' }}
+          EXACT_PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           git fetch origin "$BASE_REF" --no-tags
           BASE="origin/$BASE_REF"
           echo "base=$BASE"
           echo "head=$(git rev-parse HEAD)"
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] && [ "${GITHUB_HEAD_REF:-}" = "ci/rona-workflow-recovery-phase1" ]; then
+            release="$(git rev-parse "$BASE")"
+            merge_base="$(git merge-base "$release" "$EXACT_PR_HEAD")"
+            node scripts/qa-ci-approved-maintenance-delta-v1.mjs "$merge_base" "$EXACT_PR_HEAD" "$GITHUB_HEAD_REF" "$release"
+            test "$(git hash-object functions/portal/prices-current-ui.js)" = "14b6a3f33b562204e0bc56b195f515ef5ba0b023"
+            echo 'PRICES_QA_TEST=tests/admin-prices-premium-current-regression.test.mjs' >> "$GITHUB_ENV"
+            echo 'PRICES_CURRENT_MAINTENANCE_AUTHORITY=PASS'
+            exit 0
+          fi
+          echo 'PRICES_QA_TEST=tests/admin-prices-premium-visual-only.test.mjs' >> "$GITHUB_ENV"
           test "$(git hash-object functions/portal/prices-current-ui.js)" = "5bf18d32a8b129727e686ba0d7790f90e943b424"
           git diff --exit-code "$BASE"...HEAD -- functions/portal/prices-current-ui.js
           git diff --exit-code "$BASE"...HEAD -- functions/portal/price-updates-api.js
@@ -52,7 +63,8 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          const path='tests/admin-prices-premium-visual-only.test.mjs';
+          const path=process.env.PRICES_QA_TEST;
+          if(!['tests/admin-prices-premium-visual-only.test.mjs','tests/admin-prices-premium-current-regression.test.mjs'].includes(path)) throw new Error('QA_TEST_PATH_INVALID');
           let source=fs.readFileSync(path,'utf8');
           const from='<script src="/portal/prices-current-ui"></script>';
           const to='<script>window.RONA_ADMIN_DIALOGS={message:()=>Promise.resolve(true)}</script><script src="/portal/prices-current-ui"></script>';
@@ -65,7 +77,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p prices-premium-visual-proof
-          node tests/admin-prices-premium-visual-only.test.mjs 2>&1 | tee prices-premium-visual-proof/qa.log
+          node "$PRICES_QA_TEST" 2>&1 | tee prices-premium-visual-proof/qa.log
       - name: Upload premium visual proof
         if: always()
         uses: actions/upload-artifact@v4

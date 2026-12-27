@@ -5,6 +5,12 @@ import {chromium} from 'playwright';
 
 const ROOT=process.cwd();
 const DIST=join(ROOT,'dist');
+// Historical first-paint fixture remains unchanged on historical builds. Current
+// emitted consumers require the canonical, scoped deal-state API (20260922).
+const currentRuntime=await readFile(join(DIST,'assets/portal-runtime/client-deals-authoritative-v1.js'),'utf8').catch(()=> '');
+const currentCanonical=currentRuntime.includes('20260922-deal-state-v1-fresh-on-open');
+const projectCanonical=currentCanonical?(await import('../supabase/functions/rona-portal-api-candidate-20260817/client-deal-state-v1.mjs')).projectClientCanonicalDealState:null;
+const binding=currentCanonical?'canonical-deal-state-binding':'authoritative-binding';
 const LABEL=process.env.RONA_DEALS_FIRST_PAINT_LABEL||'TARGET';
 const ARTIFACT_DIR=process.env.RONA_OWNER_ARTIFACT_DIR||ROOT;
 const NAV='#nav [data-page],[data-rona-client-nav] [data-page],nav [data-page]';
@@ -46,6 +52,12 @@ async function api(req,res,u){
   if(u.pathname==='/portal/api/v1/client/bootstrap') body={ok:true,data:{contexts,selected_context:contexts[0],requires_context_selection:false}};
   else if(u.pathname==='/portal/api/v1/client/context') body={ok:true,data:projection};
   else if(u.pathname==='/portal/api/v1/client/applications-projection') body={ok:true,data:{client_id:CLIENT,contract_id:CONTRACT,applications}};
+  else if(currentCanonical&&u.pathname==='/portal/api/v1/client/deal-state'){
+    const id=u.searchParams.get('dealId'), index=DEAL_IDS.indexOf(id);
+    if(clientId!==CLIENT||contractId!==CONTRACT||index<0){res.writeHead(403,{'content-type':'application/json'});res.end(JSON.stringify({ok:false,code:'QA_SCOPE_DENIED'}));return true}
+    const a=applications[index], d=deals[index];
+    body={ok:true,data:projectCanonical({context:projection.contract,deal:{...d,client_id:CLIENT,contract_id:CONTRACT,confirmed_quantity_tonnes:a.quantity_tonnes,passport_unit_price:a.proposed_price},application:a,meta:{resource_status:d.resource_status,resource_source:'QA_RESOURCE_AUTHORITY',signed_documents_confirmed:true,documents_source:'QA_DOCS'},railModel:null,generatedAt:'2099-01-02T00:00:00Z'})};
+  }
   else if(u.pathname==='/portal/api/v1/client/deal-documents/state') body={ok:true,client_id:CLIENT,contract_id:CONTRACT,deals:DEAL_IDS.map(deal_id=>({deal_id,client_id:CLIENT,contract_id:CONTRACT,client_stage:'DOCUMENTS_AVAILABLE',payment_handoff_state:'NOT_SENT',realization_status:{source:'SERVER_AUTHORITATIVE_REALIZATION_V1',current_stage_key:'resource',stages:stages()}}))};
   else if(u.pathname==='/portal/api/v1/client/prices') body={ok:true,client_id:CLIENT,contract_id:CONTRACT,prices:[]};
   else if(u.pathname.startsWith('/portal/api/v1/client/')) body={ok:true,data:{}};
@@ -117,14 +129,14 @@ try{
   if(DEAL_IDS.some(id=>counts[id]!==1))fail('DEALS_DUPLICATE_CARD',{counts});
 
   await page.evaluate(id=>document.querySelector(`[data-rona-deals-authoritative-list] [data-open-deal="${id}"]`)?.click(),DEAL_IDS[0]);
-  const passportReady=await wait(page,id=>{const d=document.querySelector(`.rona-deal-command-center-v3[data-rona-authoritative-deal-id="${id}"][data-rona-authoritative-binding="authoritative-binding"]`);return !!d&&d.getBoundingClientRect().width>0},DEAL_IDS[0],5000);
+  const passportReady=await wait(page,({id,binding})=>{const d=document.querySelector(`.rona-deal-command-center-v3[data-rona-authoritative-deal-id="${id}"][data-rona-authoritative-binding="${binding}"]`);return !!d&&d.getBoundingClientRect().width>0},{id:DEAL_IDS[0],binding},5000);
   if(!passportReady)fail('PASSPORT_DID_NOT_OPEN');
   const lifecycleReady=passportReady&&await wait(page,id=>{const d=document.querySelector(`.rona-deal-command-center-v3[data-rona-authoritative-deal-id="${id}"]`),flow=d?.querySelector('#rona-deal-realization-flow-v3'),text=String(flow?.innerText||'');return /resource fixture status|Подтверждение ресурса/iu.test(text)&&!/Загрузка актуального статуса реализации/u.test(text)},DEAL_IDS[0],5000);
   if(passportReady&&!lifecycleReady)fail('PASSPORT_LIFECYCLE_NOT_READY');
   const passport=passportReady?await page.evaluate(id=>{const nrm=v=>String(v??'').replace(/\s+/g,' ').trim(),d=document.querySelector(`.rona-deal-command-center-v3[data-rona-authoritative-deal-id="${id}"]`),pairs=[...d.querySelectorAll('.pair,[data-rona-command-field]')].map(n=>nrm(n.innerText)),amountPair=pairs.find(x=>/Сумма/i.test(x))||'',flow=d.querySelector('#rona-deal-realization-flow-v3');return{id,amountPair,lifecycleOwner:flow?.dataset?.ronaRealizationOwner||'',lifecycleText:nrm(flow?.innerText),client:d.dataset.ronaAuthoritativeClientId,contract:d.dataset.ronaAuthoritativeContractId}},DEAL_IDS[0]):null;
   console.log('DEALS_PASSPORT_REGRESSION_PROOF',JSON.stringify(passport));
   const passportAmountDigits=String(passport?.amountPair||'').replace(/\D/g,'');
-  if(!passport||passport.client!==CLIENT||passport.contract!==CONTRACT||!passportAmountDigits.includes(String(deals[0].passport_amount))||!passport.amountPair.includes('USD')||!/server-authoritative/i.test(passport.lifecycleOwner)||!/resource fixture status|Подтверждение ресурса/iu.test(passport.lifecycleText))fail('PASSPORT_AMOUNT_LIFECYCLE_REGRESSION',{passport});
+  if(!passport||passport.client!==CLIENT||passport.contract!==CONTRACT||!passportAmountDigits.includes(String(deals[0].passport_amount))||!passport.amountPair.includes('USD')||!(currentCanonical?passport.lifecycleOwner==='client-deal-state-v1':/server-authoritative/i.test(passport.lifecycleOwner))||!/resource fixture status|Подтверждение ресурса/iu.test(passport.lifecycleText))fail('PASSPORT_AMOUNT_LIFECYCLE_REGRESSION',{passport});
 
   const closed=await page.evaluate(id=>{const d=document.querySelector(`.rona-deal-command-center-v3[data-rona-authoritative-deal-id="${id}"]`);if(!d)return false;const candidates=[...d.querySelectorAll('button,[role="button"],a')];const close=candidates.find(n=>/^(?:закрыть|×|✕|close)$/iu.test(String(n.getAttribute('aria-label')||n.getAttribute('title')||n.textContent||'').replace(/\s+/g,' ').trim()));if(close){close.click();return true}return false},DEAL_IDS[0]);
   if(!closed)await page.keyboard.press('Escape');
@@ -147,6 +159,11 @@ try{
   const contextRequests=requests.filter(r=>r.path==='/portal/api/v1/client/context');
   console.log('DEALS_CONTEXT_NETWORK_PROOF',JSON.stringify({contextRequests}));
   if(contextRequests.some(r=>r.client_id&&r.client_id!==CLIENT)||contextRequests.some(r=>r.contract_id&&r.contract_id!==CONTRACT))fail('DEALS_CONTEXT_REQUEST_SCOPE',{contextRequests});
+  if(currentCanonical){
+    const canonicalRequests=requests.filter(r=>r.path==='/portal/api/v1/client/deal-state');
+    console.log('DEALS_CANONICAL_STATE_NETWORK_PROOF',JSON.stringify({canonicalRequests}));
+    if(!canonicalRequests.length||canonicalRequests.some(r=>r.client_id!==CLIENT||r.contract_id!==CONTRACT))fail('DEALS_CANONICAL_STATE_REQUEST_SCOPE',{canonicalRequests});
+  }
 
   if(failures.length){console.log('DEALS_FIRST_PAINT_PARITY_RESULT=FAIL',JSON.stringify({label:LABEL,failures}));process.exitCode=1}
   else{

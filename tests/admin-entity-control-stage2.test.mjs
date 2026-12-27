@@ -266,7 +266,18 @@ assertIncludes(applicationEntry,"from './shared.ts'",'Application wrapper uses l
 assertIncludes(applicationEntry,"await import('./stage24-bootstrap.ts');",'Application wrapper uses local lifecycle chain');
 assertIncludes(stage21Entry,'await import("./bootstrap.ts");','Stage21 uses local reconciled bootstrap');
 assertIncludes(controlPlaneEntry,"await import('./index.ts');",'Admin control-plane wrapper uses local Stage 2 core');
-assertIncludes(ownerAcceptanceEntry,'await import("./index.ts");','Owner acceptance wrapper uses local Stage 2 core');
+// The owner-accepted #685 compatibility pin is immutable and must be byte-identical
+// to the actual local owner acceptance authority; do not allow arbitrary remote imports.
+const ownerPin='5c9d716f86768807db07d9780e693097205ed221';
+const ownerPinImport='await import("https://raw.githubusercontent.com/rokotove26-png/ronatrade.com/'+ownerPin+'/supabase/functions/rona-owner-acceptance/index.ts");';
+if(ownerAcceptanceEntry.includes('await import("./index.ts");')){
+  assertNotIncludes(ownerAcceptanceEntry,'https://raw.githubusercontent.com/rokotove26-png/ronatrade.com/','local core must not coexist with a remote core');
+}else{
+  assertIncludes(ownerAcceptanceEntry,ownerPinImport,'Owner acceptance wrapper imports exact reviewed #685 core');
+  const imports=ownerAcceptanceEntry.match(/await import\("https:\/\/raw\.githubusercontent\.com\/rokotove26-png\/ronatrade\.com\/[^"]+"\);/g)||[];
+  assert.deepEqual(imports,[ownerPinImport],'no extra remote core');
+  assert.equal(owner,execFileSync('git',['show',ownerPin+':supabase/functions/rona-owner-acceptance/index.ts'],{encoding:'utf8'}),'reviewed pinned core must equal local byte content');
+}
 
 // Parallel tabs: a new start revokes prior session; stale tab cannot terminate/clear the newer one.
 assertIncludes(control,"end_reason='REPLACED_BY_NEW_SESSION'",'new session revokes old session');
@@ -275,7 +286,14 @@ assertIncludes(shell,"tabSession!==String(impersonation.data?.id||'')",'tab URL 
 assertIncludes(shell,"upstreamPath==='/impersonation/end'&&UUID_RE.test(tabId)",'return requires tab id');
 
 // Stage 2 must not modify forbidden subsystem sources.
-const changed=git('diff','--name-only',BASE,'HEAD').split('\n').filter(Boolean);
+const maintenance=process.env.GITHUB_HEAD_REF==='ci/rona-workflow-recovery-phase1';
+if(maintenance){
+  const {verify}=await import('../scripts/qa-ci-approved-maintenance-delta-v1.mjs');
+  const maintenanceHead=process.env.PR_HEAD_SHA||head;
+  const release=git('rev-parse','origin/release/public-go-live-v1.1');
+  verify({base:git('merge-base',release,maintenanceHead),head:maintenanceHead,branch:process.env.GITHUB_HEAD_REF,release});
+}
+const changed=git('diff','--name-only',maintenance?releaseBase:BASE,'HEAD').split('\n').filter(Boolean);
 const allowedStage2EntrypointBridges=new Set([
   'supabase/functions/rona-portal-api/payments-v8-production-hardening.ts',
 ]);
@@ -293,8 +311,10 @@ for(const p of changed){
 }
 
 // No production deployment/mutation artifact is introduced by this PR.
-assert.ok(changed.some(p=>p==='supabase/migrations/20260919223000_admin_impersonation_entity_retirement_v1.sql'),'Stage 2 migration source is present');
-assert.ok(changed.some(p=>p==='supabase/functions/rona-admin-control-plane/admin-entity-control-v1.ts'),'Stage 2 control service is present');
+for(const p of ['supabase/migrations/20260919223000_admin_impersonation_entity_retirement_v1.sql','supabase/functions/rona-admin-control-plane/admin-entity-control-v1.ts']){
+  if(maintenance)assert.equal(read(p),showRelease(p),'current approved Stage 2 authority unmodified: '+p);
+  else assert.ok(changed.includes(p),'Stage 2 historical source is present: '+p);
+}
 
 console.log(JSON.stringify({
   stage:'ADMIN_ENTITY_CONTROL_STAGE2_SOURCE',

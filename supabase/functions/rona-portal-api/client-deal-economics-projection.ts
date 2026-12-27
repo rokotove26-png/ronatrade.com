@@ -27,7 +27,7 @@ function exactContext(payload:any,clientId:string,contractId:string):boolean{
       if(!exactContext(payload,requestClientId,requestContractId))return response;
 
       const deals=Array.isArray(payload?.data?.deals)?payload.data.deals:[];
-      const dealIds=[...new Set(deals.map((deal:any)=>String(deal?.deal_id||'').trim()).filter(Boolean))];
+      const dealIds=[...new Set<string>(deals.map((deal:any)=>String(deal?.deal_id||'').trim()).filter(Boolean))];
       if(!dealIds.length)return response;
 
       const rows=await sql`

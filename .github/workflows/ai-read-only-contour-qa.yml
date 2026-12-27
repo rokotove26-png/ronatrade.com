@@ -121,7 +121,11 @@ jobs:
           grep -q "path.startsWith('/portal/admin-authority')" 'functions/portal/[[path]].js'
           grep -q 'data-rona-admin-shell="current-only-v2"' portal-src/current/admin.html
           grep -q "__RONA_ADMIN_CURRENT_ROUTER__='current-only-router-v2'" portal-src/current/admin.html
-          grep -q 'clients-agents-current-ui' portal-src/current/admin.html
+          # The current shell delegates access to exactly one canonical runtime owner.
+          test "$(grep -oF 'portal-admin-shell-fast-v1.js?v=20261009-term-curve-v3' portal-src/current/admin.html | wc -l)" = '1'
+          grep -Fq "access:{src:'/portal/clients-agents-current-ui?v=20260919-self-heal-v1'}" assets/portal-admin-shell-fast-v1.js
+          test "$(grep -oF '/portal/clients-agents-current-ui' assets/portal-admin-shell-fast-v1.js | wc -l)" = '1'
+          ! grep -Fq '/portal/clients-agents-current-ui' portal-src/current/admin.html
           grep -q "AUTH='/portal/admin-authority'" functions/portal/clients-agents-current-ui.js
           grep -q "dataset.ronaCreateAccess='primary'" functions/portal/clients-agents-current-ui.js
           grep -q '/access/users' functions/portal/clients-agents-current-ui.js

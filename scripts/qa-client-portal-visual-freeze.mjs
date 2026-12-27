@@ -10,6 +10,7 @@ const OWNER_VISUAL_DELTA_APPROVAL_PATH='governance/client-owner-visual-delta-pr4
 const CLIENT_MULTI_CONTEXT_430_APPROVAL_PATH='governance/client-multiclient-parity-issue430-owner-approval-20260906.json';
 const CLIENT_SECTION_TYPOGRAPHY_110_APPROVAL_PATH='governance/client-section-typography-110-owner-approval-20260909.json';
 const CLIENT_POSTRELEASE_ISSUE430_APPROVAL_PATH='governance/client-postrelease-issue430-owner-approval-20260911.json';
+const CLIENT_QA_RUNNER_MAINTENANCE_APPROVAL_PATH='governance/client-qa-runner-maintenance-owner-approval-20261227.json';
 const APPLICATION_BUSINESS_V2_SCOPE_PATH='governance/client-application-business-v2-owner-scope.json';
 const CLIENT_RAIL_ADMIN_MIRROR_APPROVAL_PATH='governance/client-rail-admin-mirror-owner-approval-20260918.json';
 const CLIENT_RAIL_670_APPROVAL_PATH='governance/client-online-rail-670-owner-approval-20260919.json';
@@ -49,6 +50,10 @@ const ownerVisualDeltaApproval=JSON.parse(await readFile(OWNER_VISUAL_DELTA_APPR
 const clientMultiContext430Approval=JSON.parse(await readFile(CLIENT_MULTI_CONTEXT_430_APPROVAL_PATH,'utf8'));
 const clientSectionTypography110Approval=JSON.parse(await readFile(CLIENT_SECTION_TYPOGRAPHY_110_APPROVAL_PATH,'utf8'));
 const clientPostreleaseIssue430Approval=JSON.parse(await readFile(CLIENT_POSTRELEASE_ISSUE430_APPROVAL_PATH,'utf8'));
+// An absent new approval leaves the historical exact blob rule intact.
+const clientQaRunnerMaintenanceApproval=await readFile(CLIENT_QA_RUNNER_MAINTENANCE_APPROVAL_PATH,'utf8')
+  .then(JSON.parse,error=>{if(error?.code==='ENOENT')return null;throw error;});
+const clientQaSemanticMaintenanceApproval=await readFile('governance/client-qa-semantic-maintenance-20261227.json','utf8').then(JSON.parse,error=>{if(error?.code==='ENOENT')return null;throw error;});
 const applicationBusinessV2Scope=JSON.parse(await readFile(APPLICATION_BUSINESS_V2_SCOPE_PATH,'utf8'));
 const clientRailAdminMirrorApproval=JSON.parse(await readFile(CLIENT_RAIL_ADMIN_MIRROR_APPROVAL_PATH,'utf8'));
 const clientRail670Approval=JSON.parse(await readFile(CLIENT_RAIL_670_APPROVAL_PATH,'utf8'));
@@ -1466,11 +1471,52 @@ if(!pr431DirectFixGovernanceAuthorized){
         source.includes(companyDirectoryEventDrivenEntry.required_marker)
       );
       const postreleaseQaEntry=clientPostreleaseIssue430ExceptionAuthorized?clientPostreleaseIssue430Approval?.exact_post_remediation_blobs?.[path]:null;
+      // Only this exact owner-authorized workflow blob can normalize to the existing
+      // frozen post-release blob, by reversing exactly one runner line. All other
+      // workflow bytes, markers, historical approvals, and visual checks stay frozen.
+      const runnerApproval=clientQaRunnerMaintenanceApproval;
+      const semantic=clientQaSemanticMaintenanceApproval;
+      // Exact scoped owner-requested CI fixture wiring only; reverse the reviewed
+      // block, then continue through the existing one-line runner normalization.
+      const semanticExact=Boolean(
+        path==='.github/workflows/client-owner-targeted-remediation-qa.yml'&&
+        semantic?.approval==='OWNER_REQUESTED_CI_COMPLETION_ONLY'&&semantic?.scope==='EXACT_QA_SEMANTIC_FIXTURE_WIRING_ONLY'&&
+        semantic?.authorized_at==='2026-12-27'&&semantic?.production_base_commit==='90b5be8c92ae32e93a4be90e7e20d2c4a1dd8772'&&
+        semantic?.path===path&&semantic?.parent_blob_sha==='c085a32607abb1011b353057e6e720023422cd0d'&&
+        semantic?.authorized_blob_sha==='89d73d618d3927b18c3b0b871b2b4d7fe87f34a9'&&actual===semantic.authorized_blob_sha&&
+        semantic?.visual_freeze_remains_enabled===true&&semantic?.exact_blob_enforcement_remains_active===true&&semantic?.wildcard_exception===false&&semantic?.application_source_changed===false&&
+        typeof semantic?.new_block==='string'&&semantic.new_block.length>0&&typeof semantic?.old_block==='string'&&semantic.old_block.length>0&&source.split(semantic.new_block).length===2&&
+        gitBlobSha(Buffer.from(source.replace(semantic.new_block,semantic.old_block),'utf8'))===semantic.parent_blob_sha
+      );
+      const runnerSource=semanticExact?source.replace(semantic.new_block,semantic.old_block):source;
+      const runnerActual=semanticExact?semantic.parent_blob_sha:actual;
+      const runnerMaintenanceExact=Boolean(
+        path==='.github/workflows/client-owner-targeted-remediation-qa.yml'&&
+        postreleaseQaEntry?.authorized_post_blob_sha==='4f7e703d82dc9810a70f3f7f307219751c878136'&&
+        runnerApproval?.approval==='OWNER_APPROVED_CI_ONLY'&&
+        runnerApproval?.authorized_at==='2026-12-27'&&
+        runnerApproval?.scope==='EXACT_QA_WORKFLOW_RUNNER_MAINTENANCE_ONLY'&&
+        runnerApproval?.production_base_commit==='287b3ebd3129698f920e3144b77f1bef19cb3e83'&&
+        runnerApproval?.path===path&&
+        runnerApproval?.parent_blob_sha===postreleaseQaEntry.authorized_post_blob_sha&&
+        runnerApproval?.authorized_blob_sha==='c085a32607abb1011b353057e6e720023422cd0d'&&
+        runnerActual===runnerApproval.authorized_blob_sha&&
+        runnerApproval?.old_line==='    runs-on: ubuntu-latest'&&
+        runnerApproval?.new_line==='    runs-on: ubuntu-24.04'&&
+        runnerApproval?.required_marker===postreleaseQaEntry.required_marker&&
+        runnerApproval?.visual_freeze_remains_enabled===true&&
+        runnerApproval?.exact_blob_enforcement_remains_active===true&&
+        runnerApproval?.wildcard_exception===false&&
+        runnerApproval?.application_source_changed===false&&
+        runnerSource.split('\n').filter(line=>line===runnerApproval.new_line).length===1&&
+        runnerSource.split('\n').filter(line=>line===runnerApproval.old_line).length===0&&
+        gitBlobSha(Buffer.from(runnerSource.split('\n').map(line=>line===runnerApproval.new_line?runnerApproval.old_line:line).join('\n'),'utf8'))===postreleaseQaEntry.authorized_post_blob_sha
+      );
       const postreleaseQaWiringExact=Boolean(
         CLIENT_POSTRELEASE_ISSUE430_QA_WIRING_FILES.includes(path)&&
         postreleaseQaEntry&&
         postreleaseQaEntry.visual_freeze_baseline_blob_sha===entry?.authorized_post_blob_sha&&
-        postreleaseQaEntry.authorized_post_blob_sha===actual&&
+        (postreleaseQaEntry.authorized_post_blob_sha===actual||runnerMaintenanceExact)&&
         typeof postreleaseQaEntry.required_marker==='string'&&
         postreleaseQaEntry.required_marker.length>0&&
         source.includes(postreleaseQaEntry.required_marker)

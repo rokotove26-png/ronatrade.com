@@ -44,7 +44,8 @@ jobs:
         run: grep -q 'publicationStatus' /tmp/agent.html
       - name: Agent source has price navigation surface
         continue-on-error: true
-        run: grep -Eqi 'data-page=["'"']prices|page-prices|Цены|PRICE' /tmp/agent.html
+        run: |
+          grep -Eqi "data-page=[\"']prices|page-prices|Цены|PRICE" /tmp/agent.html
       - name: Same-origin Agent bridge calls server bootstrap
         run: |
           set -euo pipefail

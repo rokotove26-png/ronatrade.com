@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   postgres17-lifecycle:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
       postgres:

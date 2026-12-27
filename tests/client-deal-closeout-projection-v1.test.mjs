@@ -30,7 +30,7 @@ test('Client CLOSEOUT projection is scoped, read-only, and source locked',()=>{
 });
 
 test('Client ATTENTION CLOSEOUT renderer is isolated from ACTIVE cards',()=>{
-  assert.match(renderer,/20261005-client-deals-authoritative-closeout-v13/);
+  assert.match(renderer,/20261005-client-deals-authoritative-closeout-v14/);
   assert.match(renderer,/function closeoutCard\(d,a\)/);
   assert.match(renderer,/dealStage\(d\)==='ATTENTION'&&upper\(d\?\.closeout_stage\)==='CLOSEOUT'/);
   assert.match(renderer,/data-rona-client-closeout/);
@@ -60,8 +60,8 @@ test('Client gateway preserves CLOSEOUT fields without widening tenant scope',()
 });
 
 test('Client CLOSEOUT runtime is cache-busted and remains passport-capable',()=>{
-  assert.match(attach,/client-deals-authoritative-v1\.js\?v=20261005-authoritative-v16-client-closeout/);
-  assert.match(attach,/20261005-client-deals-authoritative-closeout-v13/);
+  assert.match(attach,/client-deals-authoritative-v1\.js\?v=20261005-authoritative-v17-client-closeout/);
+  assert.match(attach,/20261005-client-deals-authoritative-closeout-v14/);
   assert.match(renderer,/open\.textContent='Открыть'/);
   assert.match(renderer,/open\.setAttribute\('data-open-deal',id\)/);
 });
