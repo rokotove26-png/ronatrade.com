@@ -6,6 +6,8 @@ const APPROVED='9a3c115ea3b7cec9877cd54f137f9972fc98cc69';
 const RELEASE='90b5be8c92ae32e93a4be90e7e20d2c4a1dd8772';
 const HEAD_REF='ci/rona-workflow-recovery-phase1';
 const ADDITIONS=[
+ '.github/workflows/client-application-business-v2-qa.yml',
+ 'scripts/qa-client-deals-first-paint-parity-v1.mjs',
  '.github/workflows/issue670-client-online-rail-parity.yml',
  'scripts/qa-client-deal-passport-authoritative-economics-v1.mjs',
  'tests/admin-entity-control-stage2.test.mjs',
