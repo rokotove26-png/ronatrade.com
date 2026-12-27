@@ -1,86 +1,96 @@
-import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { extname, resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
 
-const ROOT=process.cwd();
-const DIST=join(ROOT,'dist');
-const HOME=join(DIST,'pages','home_compact.html');
-const V1='<script id="rona-g82-real-auth-entry-loader-v1" src="/assets/g82/portal-real-auth-entry-v1.js" defer></script>';
-const V2='<script id="rona-g82-inline-auth-loader-v2" src="/assets/g82/portal-home-inline-auth-v2.js" defer></script>';
+// Exercise the emitted v2 public UI and its unchanged canonical auth loader.
+// Route every request to local build bytes or an explicit mock: no live service,
+// no real credentials, no script injection, and no externally routed navigation.
+const DIST=resolve('dist');
+const origin='https://rona-ci.invalid';
 const PLACEHOLDER='Серверная авторизация будет подключена после утверждения дизайна.';
-let authPosts=0;
-const authBodies=[];
-
-function mime(path){const e=extname(path).toLowerCase();return e==='.html'?'text/html; charset=utf-8':e==='.js'?'application/javascript; charset=utf-8':e==='.css'?'text/css; charset=utf-8':e==='.svg'?'image/svg+xml':e==='.png'?'image/png':e==='.jpg'||e==='.jpeg'?'image/jpeg':'application/octet-stream'}
-function send(res,status,body,type='text/plain; charset=utf-8',headers={}){res.writeHead(status,{'content-type':type,'cache-control':'no-store',...headers});res.end(body)}
-function safeDist(pathname){const clean=normalize(pathname).replace(/^([.][.][/\\])+/, '').replace(/^[/\\]+/,'');const full=join(DIST,clean);return full.startsWith(DIST)?full:null}
-async function serveStatic(res,pathname){const path=safeDist(pathname);if(!path)return false;try{const s=await stat(path);if(!s.isFile())return false;const b=await readFile(path);send(res,200,b,mime(path));return true}catch{return false}}
-
-const raw=await readFile(HOME,'utf8');
-if(!/<head(?:\s[^>]*)?>/i.test(raw))throw new Error('HOME_HEAD_NOT_FOUND');
-const home=raw.replace(/<head(?:\s[^>]*)?>/i,m=>m+V1+V2);
-
-const server=http.createServer(async(req,res)=>{
-  const u=new URL(req.url||'/', 'http://127.0.0.1');
-  if(u.pathname==='/pages/home_compact'||u.pathname==='/pages/home_compact.html')return send(res,200,home,'text/html; charset=utf-8',{'x-rona-real-auth-entry':'g8.2-production-login-fix-v1','x-rona-inline-auth-entry':'g8.2-inline-auth-v2'});
-  if(u.pathname==='/portal/auth/login'&&req.method==='POST'){
-    authPosts+=1;let body='';for await(const chunk of req)body+=chunk;let parsed=null;try{parsed=JSON.parse(body)}catch{}authBodies.push(parsed);
-    return send(res,401,JSON.stringify({ok:false,code:'LOGIN_DENIED'}),'application/json; charset=utf-8');
-  }
-  if(await serveStatic(res,u.pathname))return;
-  send(res,404,'not found');
-});
-await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve)});
-const origin=`http://127.0.0.1:${server.address().port}`;
-
-function assert(v,m){if(!v)throw new Error(m)}
-async function credentialFrame(page){
-  for(let attempt=0;attempt<60;attempt++){
-    for(const frame of page.frames()){
-      const pwd=frame.locator('input[type="password"],input[name*="pass" i]').first();
-      if(await pwd.count()&&await pwd.isVisible().catch(()=>false))return frame;
-    }
-    await page.waitForTimeout(100);
+const cases=[['ru','/pages/home_compact.html?layout=compact'],['en','/en/'],['zh','/zh/'],['ar','/ar/']];
+const mime=path=>({'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2'}[extname(path)]||'application/octet-stream');
+async function fileFor(pathname){
+  const clean=resolve(DIST,'.'+pathname);
+  assert(clean===DIST||clean.startsWith(DIST+sep),'local fixture path escapes dist');
+  for(const candidate of [clean,resolve(clean,'index.html'),clean+'.html']){
+    const metadata=await stat(candidate).catch(()=>null);
+    if(metadata?.isFile())return candidate;
   }
   return null;
 }
-async function allText(page){let text='';for(const frame of page.frames())text+='\n'+await frame.locator('body').innerText().catch(()=> '');return text}
-
 let browser;
-try{
-  browser=await chromium.launch({headless:true});
-  const context=await browser.newContext({viewport:{width:1920,height:1080}});
-  const page=await context.newPage();
-  const errors=[];
-  page.on('pageerror',e=>errors.push(String(e?.message||e)));
-  await page.goto(origin+'/pages/home_compact.html?layout=compact',{waitUntil:'domcontentloaded',timeout:30000});
-  const frame=await credentialFrame(page);assert(frame,'visible inline credential form not found');
-  const pwd=frame.locator('input[type="password"],input[name*="pass" i]').first();
-  let id=frame.locator('input[name*="login" i],input[name*="user" i],input[type="email"],input[name*="email" i]').first();
-  if(!(await id.count()))id=frame.locator('input[type="text"],input:not([type])').first();
-  assert(await id.count(),'identifier input not found');
-  let button=frame.locator('button[type="submit"],input[type="submit"]').first();
-  if(!(await button.count()))button=frame.getByRole('button',{name:/войти|login|sign in/i}).first();
-  assert(await button.count(),'login button not found');
-  await id.fill('qa-inline@example.invalid');
-  await pwd.fill('wrong-password');
-  await button.click();
-  for(let i=0;i<30&&!authBodies.some(x=>x?.identifier==='qa-inline@example.invalid');i++)await page.waitForTimeout(100);
-  const credentialBody=authBodies.find(x=>x?.identifier==='qa-inline@example.invalid');
-  assert(authPosts===1,`expected exactly one credential POST, got ${authPosts}`);
-  assert(credentialBody?.identifier==='qa-inline@example.invalid','real auth identifier payload missing');
-  assert(credentialBody?.password==='wrong-password','real auth password payload missing');
-  await page.waitForTimeout(250);
-  const text=await allText(page);
-  assert(!text.includes(PLACEHOLDER),'legacy design-only auth placeholder became visible');
-  assert(text.includes('Неверный логин или пароль.'),'real auth denial message did not render');
-  const marker=await page.evaluate(()=>!!window.__RONA_G82_HOME_INLINE_AUTH_V2__).catch(()=>false);
-  const frameMarker=await frame.evaluate(()=>!!window.__RONA_G82_HOME_INLINE_AUTH_V2__).catch(()=>false);
-  assert(marker||frameMarker,'inline auth v2 runtime marker missing');
-  assert(errors.length===0,'browser page errors: '+errors.join(' | '));
-  console.log('HOME_INLINE_REAL_AUTH_BROWSER_QA=PASS');
-  console.log(JSON.stringify({origin,authPosts,topMarker:marker,frameMarker,placeholderVisible:false,realDenialVisible:true}));
-  await context.close();
-}catch(e){console.error('HOME_INLINE_REAL_AUTH_BROWSER_QA=FAIL',e?.stack||e);process.exitCode=1}
-finally{if(browser)await browser.close().catch(()=>{});await new Promise(resolve=>server.close(resolve))}
+try {
+  const localExecutable=process.env.RONA_QA_CHROMIUM_EXECUTABLE;
+  let visited=0;
+  for(const [lang,path] of cases)for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+    browser=await chromium.launch({headless:true,...(localExecutable?{executablePath:localExecutable,args:['--no-sandbox','--disable-gpu','--disable-webgl','--no-zygote','--single-process']}: {})});
+    const context=await browser.newContext({viewport,reducedMotion:'reduce'});
+    const page=await context.newPage();
+    const posts=[],errors=[],unexpected=[];
+    let mode='deny';
+    page.on('pageerror',e=>errors.push(String(e.message||e)));
+    await page.route('**/*',async route=>{
+      const req=route.request(),u=new URL(req.url());
+      if(u.origin!==origin){unexpected.push('external request');return route.abort()}
+      if(u.pathname==='/portal/auth/login'&&req.method()==='POST'){
+        const body=req.postDataJSON();posts.push({body,headers:req.headers()});
+        const reply=mode==='deny'?{ok:false,code:'LOGIN_DENIED'}:mode==='unsafe'?{ok:true,redirect:'https://other.invalid/portal/admin'}:{ok:true,redirect:'/portal/admin'};
+        return route.fulfill({status:mode==='deny'?401:200,contentType:'application/json',body:JSON.stringify(reply)});
+      }
+      if(req.method()!=='GET'){unexpected.push(req.method()+' '+u.pathname);return route.abort()}
+      if(u.pathname==='/portal/admin'&&mode==='allow')return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><style>@view-transition{navigation:auto}</style><title>Local mock account</title><p id="success">Mock account</p>'});
+      if(u.pathname.startsWith('/portal/')){unexpected.push('unexpected portal navigation '+u.pathname);return route.abort()}
+      const file=await fileFor(u.pathname);
+      if(!file){unexpected.push('missing local fixture '+u.pathname);return route.fulfill({status:404,body:'not found'})}
+      return route.fulfill({status:200,contentType:mime(file),body:await readFile(file)});
+    });
+    await page.goto(origin+path,{waitUntil:'domcontentloaded'});
+    const modal=page.locator('#rona-v2-portal-login');
+    await modal.waitFor({state:'attached'});
+    assert.equal(await modal.isVisible(),false,'credentials unexpectedly visible before click');
+    const opener=page.locator('a.cab[href="/portal/login"]:visible').first();
+    await opener.click();
+    await modal.waitFor({state:'visible'});
+    const id=modal.locator('input[name="login"]'),pwd=modal.locator('input[name="password"]'),submit=modal.locator('button[type="submit"]');
+    await id.waitFor({state:'visible'});await pwd.waitFor({state:'visible'});
+    await page.waitForFunction(()=>window.__RONA_G82_HOME_INLINE_AUTH_V2__===true&&!document.querySelector('#rona-v2-portal-login button[type=submit]').disabled);
+    assert.equal(page.url(),origin+path,'click must not open the role chooser');
+    assert.equal(posts.length,0,'no credentials submitted by opening dialog');
+    assert.equal(await page.locator('script[src*="portal-real-auth-entry-v1.js"]').count(),0,'retired redirect shim loaded');
+    const identifier='qa-inline@example.invalid',password='qa-synthetic-password';
+    const sendAuth=async(expected)=>{
+      await id.fill(identifier);await pwd.fill(password);await submit.click();
+      await page.waitForFunction(()=>!document.querySelector('#rona-v2-portal-login button[type=submit]')?.disabled);
+      assert.equal(posts.length,expected,'expected one POST per explicit submit');
+      assert.deepEqual(posts.at(-1).body,{identifier,password},'canonical credentials payload mismatch');
+      assert.equal(posts.at(-1).headers.referer,undefined,'credential request must not leak referrer');
+    };
+    const status=modal.locator('[data-rona-inline-auth-status="g82-v2"]');
+    await sendAuth(1);await status.waitFor({state:'visible'});
+    assert.match(await status.innerText(),/Неверный логин или пароль/);
+    assert.equal(await pwd.inputValue(),'','denied password not cleared');
+    assert.equal(await page.url(),origin+path,'denial must stay in modal');
+    assert(!((await modal.innerText()).includes(PLACEHOLDER)),'legacy placeholder visible');
+    mode='unsafe';await sendAuth(2);await status.waitFor({state:'visible'});
+    assert.match(await status.innerText(),/Не удалось определить разрешённый кабинет/);
+    assert.equal(await page.url(),origin+path,'cross-origin redirect must be denied');
+    assert.equal(await pwd.inputValue(),'','unsafe response password not cleared');
+    await modal.locator('.x').click();await modal.waitFor({state:'hidden'});
+    await opener.click();await modal.waitFor({state:'visible'});
+    assert.equal(await pwd.inputValue(),'','closed modal retained credentials');
+    mode='allow';await id.fill(identifier);await pwd.fill(password);
+    await Promise.all([page.waitForURL(origin+'/portal/admin'),submit.click()]);
+    assert.equal(posts.length,3,'success must submit once');
+    assert.deepEqual(posts.at(-1).body,{identifier,password});
+    assert.equal(posts.at(-1).headers.referer,undefined);
+    await page.locator('#success').waitFor({state:'visible'});
+    assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0,'auth credentials must not use browser storage');
+    assert.deepEqual(unexpected,[],'unmocked request or navigation');assert.deepEqual(errors,[],'browser page errors');
+    console.log(`HOME_INLINE_REAL_AUTH_BROWSER_QA_CASE=PASS lang=${lang} width=${viewport.width} posts=3`);visited++;
+    await context.close();await browser.close();browser=null;
+  }
+  assert.equal(visited,8);console.log('HOME_INLINE_REAL_AUTH_BROWSER_QA=PASS');
+}catch(e){console.error('HOME_INLINE_REAL_AUTH_BROWSER_QA=FAIL',e?.stack||e);process.exitCode=1;}
+finally{if(browser)await browser.close().catch(()=>{});}
