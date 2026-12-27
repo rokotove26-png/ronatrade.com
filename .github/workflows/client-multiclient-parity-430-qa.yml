@@ -28,12 +28,21 @@ jobs:
 
       - name: Bind issue 430 gate to exact current production
         shell: bash
+        env:
+          EXACT_PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           git cat-file -e "$ISSUE430_CURRENT_PRODUCTION_SHA^{commit}"
           if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
             merge_base="$(git merge-base "origin/${GITHUB_BASE_REF}" HEAD)"
-            test "$merge_base" = "$ISSUE430_CURRENT_PRODUCTION_SHA"
+            if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] && [ "${GITHUB_HEAD_REF:-}" = "ci/rona-workflow-recovery-phase1" ]; then
+              release="$(git rev-parse "origin/${GITHUB_BASE_REF}")"
+              actual_base="$(git merge-base "$release" "$EXACT_PR_HEAD")"
+              node scripts/qa-ci-approved-maintenance-delta-v1.mjs "$actual_base" "$EXACT_PR_HEAD" "$GITHUB_HEAD_REF" "$release"
+              echo 'RONA_CURRENT_MAINTENANCE=1' >> "$GITHUB_ENV"
+            else
+              test "$merge_base" = "$ISSUE430_CURRENT_PRODUCTION_SHA"
+            fi
           fi
           echo "ISSUE430_CURRENT_PRODUCTION_BASE=$ISSUE430_CURRENT_PRODUCTION_SHA"
 

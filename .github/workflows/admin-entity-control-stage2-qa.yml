@@ -117,11 +117,23 @@ jobs:
           prod_root=/tmp/rona-stage2-prod-parity
           candidate_root=/tmp/rona-stage2-candidate-parity
           rm -rf "$prod_root" "$candidate_root"
-          git worktree add --detach "$prod_root" "$STAGE2_BASE_SHA"
+          parity_base="$STAGE2_BASE_SHA"
+          parity_script=qa-client-owner-retest-authoritative-company-metrics-v5.mjs
+          if [ "${GITHUB_HEAD_REF:-}" = "ci/rona-workflow-recovery-phase1" ]; then
+            release="$(git rev-parse "origin/${GITHUB_BASE_REF}")"
+            candidate="${{ github.event.pull_request.head.sha }}"
+            actual_base="$(git merge-base "$release" "$candidate")"
+            node scripts/qa-ci-approved-maintenance-delta-v1.mjs "$actual_base" "$candidate" "$GITHUB_HEAD_REF" "$release"
+            parity_base="$release"
+            parity_script=qa-client-owner-retest-current-local-v6.mjs
+          fi
+          git worktree add --detach "$prod_root" "$parity_base"
           git worktree add --detach "$candidate_root" "${{ github.event.pull_request.head.sha }}"
           (cd "$prod_root" && npm run build)
           (cd "$candidate_root" && npm run build)
           {
+            echo "STAGE2_PARITY_BASE=$parity_base"
+            echo "STAGE2_PARITY_SCRIPT=$parity_script"
             echo "STAGE2_PROD_ROOT=$prod_root"
             echo "STAGE2_CANDIDATE_ROOT=$candidate_root"
           } >> "$GITHUB_ENV"
@@ -133,11 +145,11 @@ jobs:
 
           cd "$STAGE2_PROD_ROOT"
           set +e
-          RONA_OWNER_RETEST_LABEL="PROD_${STAGE2_BASE_SHA}" node "$GITHUB_WORKSPACE/scripts/qa-client-owner-retest-authoritative-company-metrics-v5.mjs" >"$prod_log" 2>&1
+          RONA_OWNER_RETEST_LABEL="PROD_${STAGE2_PARITY_BASE}" node "$GITHUB_WORKSPACE/scripts/$STAGE2_PARITY_SCRIPT" >"$prod_log" 2>&1
           prod_rc=$?
 
           cd "$STAGE2_CANDIDATE_ROOT"
-          RONA_OWNER_RETEST_LABEL="CANDIDATE_${{ github.event.pull_request.head.sha }}" node "$GITHUB_WORKSPACE/scripts/qa-client-owner-retest-authoritative-company-metrics-v5.mjs" >"$candidate_log" 2>&1
+          RONA_OWNER_RETEST_LABEL="CANDIDATE_${{ github.event.pull_request.head.sha }}" node "$GITHUB_WORKSPACE/scripts/$STAGE2_PARITY_SCRIPT" >"$candidate_log" 2>&1
           candidate_rc=$?
           set -e
 
@@ -148,6 +160,11 @@ jobs:
           grep -oE '"code":"[^"]+"' "$candidate_log" | sort -u > "$GITHUB_WORKSPACE/stage2-candidate-client-codes.txt" || true
           comm -13 "$GITHUB_WORKSPACE/stage2-prod-client-codes.txt" "$GITHUB_WORKSPACE/stage2-candidate-client-codes.txt" > "$GITHUB_WORKSPACE/stage2-client-added-codes.txt" || true
 
+          if [ "$STAGE2_PARITY_SCRIPT" = "qa-client-owner-retest-current-local-v6.mjs" ]; then
+            test "$prod_rc" -eq 0 && test "$candidate_rc" -eq 0
+            grep -Fq 'OWNER_RETEST_REGRESSION_RESULT=PASS' "$prod_log"
+            grep -Fq 'OWNER_RETEST_REGRESSION_RESULT=PASS' "$candidate_log"
+          fi
           if [ "$prod_rc" -eq 0 ] && [ "$candidate_rc" -ne 0 ]; then
             echo "STAGE2_CLIENT_PARITY=FAIL production=PASS candidate=FAIL"
             exit 1

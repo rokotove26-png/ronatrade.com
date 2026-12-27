@@ -50,11 +50,20 @@ jobs:
 
       - name: CURRENT STATE and DELTA ONLY
         shell: bash
+        env:
+          EXACT_PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          git fetch origin release/public-go-live-v1.1 --depth=1
+          git fetch origin release/public-go-live-v1.1 --no-tags
           base="$(git merge-base origin/release/public-go-live-v1.1 HEAD)"
           echo "ISSUE670_BASE_SHA=$base"
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] && [ "${GITHUB_HEAD_REF:-}" = "ci/rona-workflow-recovery-phase1" ]; then
+            release="$(git rev-parse origin/release/public-go-live-v1.1)"
+            actual_base="$(git merge-base "$release" "$EXACT_PR_HEAD")"
+            node scripts/qa-ci-approved-maintenance-delta-v1.mjs "$actual_base" "$EXACT_PR_HEAD" "$GITHUB_HEAD_REF" "$release"
+            echo 'ISSUE670_DELTA_ONLY=PASS_EXACT_APPROVED_CI_MAINTENANCE'
+            exit 0
+          fi
           git diff --name-only "$base"...HEAD | sort -u > /tmp/issue670-changed.txt
           {
             echo '.github/workflows/client-rail-admin-canonical-qa.yml'

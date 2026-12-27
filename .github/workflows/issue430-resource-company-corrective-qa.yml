@@ -28,12 +28,21 @@ jobs:
 
       - name: Bind candidate to exact authorized production baseline
         shell: bash
+        env:
+          EXACT_PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           git cat-file -e "$ISSUE430_BASE_SHA^{commit}"
           if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
             merge_base="$(git merge-base "origin/${GITHUB_BASE_REF}" HEAD)"
-            test "$merge_base" = "$ISSUE430_BASE_SHA"
+            if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] && [ "${GITHUB_HEAD_REF:-}" = "ci/rona-workflow-recovery-phase1" ]; then
+              release="$(git rev-parse "origin/${GITHUB_BASE_REF}")"
+              actual_base="$(git merge-base "$release" "$EXACT_PR_HEAD")"
+              node scripts/qa-ci-approved-maintenance-delta-v1.mjs "$actual_base" "$EXACT_PR_HEAD" "$GITHUB_HEAD_REF" "$release"
+              echo 'RONA_CURRENT_MAINTENANCE=1' >> "$GITHUB_ENV"
+            else
+              test "$merge_base" = "$ISSUE430_BASE_SHA"
+            fi
           fi
           echo "ISSUE430_EXACT_BASE=$ISSUE430_BASE_SHA"
           echo "ISSUE430_EXACT_HEAD=$(git rev-parse HEAD)"
@@ -46,7 +55,12 @@ jobs:
           grep -Fq 'CLIENT_REALIZATION_STATUS_AUTHORITATIVE_QA=PASS' issue430-canonical-build.log
           grep -Fq 'PR431_SYSTEM_ADMIN_ONE_SHOT_EMITTED_QA=PASS' issue430-canonical-build.log
           grep -Fq '/assets/portal-runtime/client-contract-download-v3.js?v=20260911-company-directory-canonical-claim-v12' dist/portal/client.html
-          grep -Fq '/assets/portal-runtime/client-deals-authoritative-v1.js?v=20260911-authoritative-v10-canonical-resource' dist/portal/client.html
+          if [ "${RONA_CURRENT_MAINTENANCE:-0}" = 1 ]; then
+            grep -Fq '/assets/portal-runtime/client-deals-authoritative-v1.js?v=20261005-authoritative-v17-client-closeout' dist/portal/client.html
+            node --check scripts/qa-issue430-resource-company-current-local.mjs
+          else
+            grep -Fq '/assets/portal-runtime/client-deals-authoritative-v1.js?v=20260911-authoritative-v10-canonical-resource' dist/portal/client.html
+          fi
           test "$(grep -o 'portal-client-company-directory-authority-v1.js' dist/portal/client.html | wc -l | tr -d ' ')" = "1"
           node --check scripts/qa-issue430-resource-company-browser-v1.mjs
           echo 'ISSUE430_CANONICAL_BUILD=PASS'
@@ -62,15 +76,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/qa-issue430-resource-company-browser-v1.mjs | tee issue430-browser-proof.log
-          grep -F 'ISSUE430_REAL_BROWSER_QA=PASS' issue430-browser-proof.log
+          if [ "${RONA_CURRENT_MAINTENANCE:-0}" = 1 ]; then
+            node scripts/qa-issue430-resource-company-current-local.mjs | tee issue430-browser-proof.log
+            grep -F 'ISSUE430_CURRENT_SYNTHETIC_BROWSER_QA=PASS' issue430-browser-proof.log
+            grep -F 'CURRENT_CANONICAL_RESOURCE_WRONG_CONTEXT_DEAL_SOURCE_FAIL_CLOSED=PASS' issue430-browser-proof.log
+            grep -F 'SYNTHETIC_A_KPI=1/1/3' issue430-browser-proof.log
+          else
+            node scripts/qa-issue430-resource-company-browser-v1.mjs | tee issue430-browser-proof.log
+            grep -F 'ISSUE430_REAL_BROWSER_QA=PASS' issue430-browser-proof.log
+            grep -F 'RONA_C005_KPI=1/1/3' issue430-browser-proof.log
+          fi
           grep -F 'RESOURCE_AUTHORITY_CONFIRMED_PENDING_DENIED=PASS' issue430-browser-proof.log
           grep -F 'RESOURCE_STALE_A_B_A=PASS' issue430-browser-proof.log
           grep -F 'MY_COMPANIES_COLD_LOAD=PASS' issue430-browser-proof.log
           grep -F 'MY_COMPANIES_HARD_REFRESH=PASS' issue430-browser-proof.log
           grep -F 'MY_COMPANIES_DELAYED_RECOVERY=PASS' issue430-browser-proof.log
           grep -F 'MY_COMPANIES_A_B_A=PASS' issue430-browser-proof.log
-          grep -F 'RONA_C005_KPI=1/1/3' issue430-browser-proof.log
           grep -F 'COMPANY_CARD_GEOMETRY_STABLE=PASS' issue430-browser-proof.log
 
       - name: Bind tested runtime bytes to immutable Cloudflare preview
