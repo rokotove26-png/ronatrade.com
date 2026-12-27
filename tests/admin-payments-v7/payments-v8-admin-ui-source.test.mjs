@@ -6,8 +6,8 @@ const ui = readFileSync(new URL('../../functions/portal/payments-v8-ui.js', impo
 const mainUiMiddleware = readFileSync(new URL('../../functions/portal/main-ui/_middleware.js', import.meta.url), 'utf8');
 const adminRoute = readFileSync(new URL('../../functions/portal/admin.js', import.meta.url), 'utf8');
 
-test('Admin Payments V8 renderer reads only the canonical authenticated bootstrap projection', () => {
-  assert.match(ui, /\/portal\/api\/v1\/admin\/bootstrap/);
+test('Admin Payments V8 renderer reads only the canonical authenticated owner sync projection', () => {
+  assert.match(ui, /\/portal\/owner-api\?path=%2Fadmin%2Fai-sync/);
   assert.match(ui, /paymentsV7Projection/);
   assert.match(ui, /contract==='ADMIN_PAYMENTS_V7'/);
   assert.match(ui, /verified_received/);
@@ -15,7 +15,7 @@ test('Admin Payments V8 renderer reads only the canonical authenticated bootstra
   assert.match(ui, /future_conditional/);
   assert.match(ui, /actual_spend/);
   assert.match(ui, /remaining_execution/);
-  assert.doesNotMatch(ui, /\/portal\/owner-api/);
+  assert.doesNotMatch(ui, /\/portal\/api\/v1\/admin\/bootstrap/);
   assert.doesNotMatch(ui, /rona-owner-ai-sync/);
   assert.doesNotMatch(ui, /dealFinanceSummaries/);
   assert.doesNotMatch(ui, /owner_deal_finance_summary/);
