@@ -16,6 +16,7 @@ const OPERATIONS_CENTER_OVERRIDES = [
   'functions/portal/admin-approved-shell-v455-ui.js',
   'functions/portal/deals-current-state-ui.js',
   'functions/portal/admin-operations-command-center-v11-owner-ai.js',
+  'functions/portal/signature-077-stage.js',
   'portal-src/current/admin.html',
 ];
 
