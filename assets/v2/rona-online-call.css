@@ -21,3 +21,50 @@
 @media(prefers-reduced-motion:reduce){.rona-online-call__phone svg{animation:none!important}}
 .rona-online-call-modal__action:not(:disabled){background:#167c42;color:white;cursor:pointer}.rona-online-call-modal__action:not(:disabled):hover{background:#116735}
 .rona-online-call[hidden]{display:none!important}
+
+/* RONA TRADE digital dialer — the animated waveform is a decorative connection indicator. */
+.rona-online-call-modal{width:min(380px,calc(100vw - 48px));border-radius:29px;overflow:auto;background:radial-gradient(ellipse at 50% 32%,#123b37 0%,#111f28 42%,#0a1119 78%);border:1px solid #6ab2a348;box-shadow:0 36px 100px #040a14b3,0 0 0 1px #05080b,0 0 44px #2fd0a014;color:#f5fafb}
+.rona-online-call-modal::backdrop{background:#09121b80;backdrop-filter:blur(5px)}
+.rona-online-call-modal__head{padding:21px 24px 14px;border:0;gap:12px}
+.rona-online-call-modal__brand{font:800 19px/1 Golos,"Segoe UI",sans-serif;letter-spacing:.055em;color:#f1f7f6}
+.rona-online-call-modal__brand b{color:#4fe1ab;font-weight:600}
+.rona-online-call-modal__channel{margin-top:7px;font:500 9px/1.2 Golos,sans-serif;letter-spacing:.23em;color:#8da7a5}
+.rona-online-call-modal__close{width:34px;height:34px;border-radius:50%;border:1px solid #ffffff20;background:#ffffff09;color:#b9ccc9}
+.rona-online-call-modal__body{padding:0 24px 21px}
+.rona-online-call-modal__screen{position:relative;text-align:center;padding:17px 0 16px;overflow:hidden;border-radius:23px;border:1px solid #9de7d21b;background:linear-gradient(180deg,#0b161c8f,#080f17b0),repeating-linear-gradient(90deg,transparent 0 22px,#72dab20b 23px 24px);isolation:isolate}
+.rona-online-call-modal__badge{font:600 10px/1 Golos,sans-serif;letter-spacing:.16em;color:#9beacb;display:inline-flex;align-items:center;gap:7px;direction:ltr}
+.rona-online-call-modal__badge i{width:6px;height:6px;border-radius:50%;background:#56e3a8;box-shadow:0 0 10px #4bdc9e}
+.rona-online-call-modal__orb{position:relative;height:146px;width:146px;display:grid;place-items:center;margin:15px auto 5px}
+.rona-online-call-modal__orb>span:not(.rona-online-call__phone){position:absolute;border:1px solid #43b8a05b;border-radius:50%;inset:0;pointer-events:none}
+.rona-online-call-modal__orb>span:nth-child(2){inset:12px;border-style:dashed;border-color:#5ce8b849;transform:rotate(12deg)}
+.rona-online-call-modal__orb>span:nth-child(3){inset:23px;border-color:#72ffb32f}
+.rona-online-call-modal__orb .rona-online-call__phone{position:relative;width:79px;height:79px;border:1px solid #a1ffdb77;background:radial-gradient(circle at 35% 20%,#42d9ab,#13845c 75%);box-shadow:0 0 32px #34efae44,0 0 0 9px #258d6b1f}
+.rona-online-call-modal__orb .rona-online-call__phone svg{width:35px;height:35px;animation:none}
+.rona-online-call-modal h2{color:#f3f8f6;font:650 22px/1.25 Golos,"Segoe UI",sans-serif;margin:3px 0 6px;letter-spacing:-.02em}
+.rona-online-call-modal__state{display:block;color:#9ce7cb;background:none;border:0;border-radius:0;padding:0 9px;font:500 13px/1.35 Golos,sans-serif;min-height:18px;direction:ltr}
+.rona-online-call-modal__wave{height:66px;display:flex;align-items:center;justify-content:center;gap:4px;padding-top:5px;direction:ltr}
+.rona-online-call-modal__wave i{display:block;width:3px;height:var(--h);max-height:56px;border-radius:3px;background:linear-gradient(#66ffd1,#277e6b);transform:scaleY(.21);opacity:.5}
+.rona-online-call-modal__clock{font:500 20px/1.15 "SFMono-Regular",Consolas,monospace;letter-spacing:.05em;color:#9db6b2;direction:ltr}
+.rona-online-call-modal__consent{font:400 11px/1.45 Golos,sans-serif;color:#c3d2d1;margin:16px 2px 9px;gap:10px;align-items:center}
+.rona-online-call-modal__consent input{margin:0;accent-color:#24b882}
+.rona-online-call-modal__action{width:100%;border-radius:100px!important;min-height:49px;margin-top:8px;letter-spacing:.025em;background:#1a493b;color:#9fb9ad;opacity:.65}
+.rona-online-call-modal__action:not(:disabled){background:linear-gradient(135deg,#29b87b,#137d61);color:#fff;box-shadow:0 5px 22px #25bb7c30;opacity:1}
+.rona-online-call-modal__action:not(:disabled):hover{background:#1f9f70}
+.rona-online-call-modal__note{color:#859b9b!important;font-size:10px!important;margin:13px 0 0!important}
+.rona-online-call-modal[data-call-state=connecting] .rona-online-call-modal__orb>span:first-child{animation:rona-dialer-pulse 1.65s ease-out infinite}
+.rona-online-call-modal[data-call-state=connecting] .rona-online-call-modal__orb>span:nth-child(2){animation:rona-dialer-spin 9s linear infinite}
+.rona-online-call-modal[data-call-state=connecting] .rona-online-call-modal__orb svg{animation:rona-call-ring .68s 2 .3s both}
+.rona-online-call-modal[data-call-state=connecting] .rona-online-call-modal__wave i,.rona-online-call-modal[data-call-state=active] .rona-online-call-modal__wave i{animation:rona-dialer-wave 1.02s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-0.09s);opacity:.92}
+.rona-online-call-modal[data-call-state=active] .rona-online-call-modal__clock{color:#e1fff2}
+.rona-online-call-modal[data-call-state=connecting] .rona-online-call-modal__action,.rona-online-call-modal[data-call-state=active] .rona-online-call-modal__action{background:linear-gradient(135deg,#e75657,#b9233e);color:white;box-shadow:0 5px 22px #ef44502a}
+.rona-online-call-modal[data-call-state=connecting] .rona-online-call-modal__consent,.rona-online-call-modal[data-call-state=active] .rona-online-call-modal__consent{opacity:.55}
+.rona-online-call-modal[data-call-state=error] .rona-online-call-modal__state{color:#f1ae93}
+@keyframes rona-dialer-pulse{0%{transform:scale(.88);opacity:.85}100%{transform:scale(1.11);opacity:0}}
+@keyframes rona-dialer-spin{to{transform:rotate(360deg)}}
+@keyframes rona-dialer-wave{0%{transform:scaleY(.23)}100%{transform:scaleY(1)}}
+@media(max-width:600px){.rona-online-call-modal{inset:auto 10px max(10px,env(safe-area-inset-bottom)) 10px;width:min(380px,calc(100vw - 20px));margin-inline:auto;max-height:calc(100dvh - 20px)}.rona-online-call-modal__head{padding:18px 20px 12px}.rona-online-call-modal__body{padding:0 20px 18px}.rona-online-call-modal__orb{height:132px;width:132px}}
+@media(max-height:700px){.rona-online-call-modal__screen{padding:11px 0 10px}.rona-online-call-modal__orb{width:112px;height:112px;margin:9px auto 3px}.rona-online-call-modal__orb .rona-online-call__phone{width:65px;height:65px}.rona-online-call-modal__wave{height:52px}.rona-online-call-modal__wave i{max-height:44px}}
+@media(prefers-reduced-motion:reduce){.rona-online-call-modal *{animation:none!important}}
+.rona-online-call-modal__action{display:flex;align-items:center;justify-content:center;text-align:center;padding:11px 20px;gap:10px}
+.rona-online-call-modal__action::before{content:"";width:20px;height:20px;flex:none;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.7 2.8c.7-.3 1.5 0 1.8.7l2 4.3c.3.6.1 1.4-.5 1.8l-1.6 1.2a14 14 0 0 0 4.8 4.8l1.2-1.6c.4-.6 1.2-.8 1.8-.5l4.3 2c.7.3 1 1.1.7 1.8l-.9 2.8a2.3 2.3 0 0 1-2.5 1.5C9.4 20.6 3.4 14.6 2.4 6.2a2.3 2.3 0 0 1 1.5-2.5l2.8-.9z'/%3E%3C/svg%3E") center/contain no-repeat}
+.rona-online-call-modal[data-call-state=connecting] .rona-online-call-modal__action::before,.rona-online-call-modal[data-call-state=active] .rona-online-call-modal__action::before{transform:rotate(135deg)}
