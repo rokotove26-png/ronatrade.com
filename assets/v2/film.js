@@ -206,6 +206,8 @@ if (HOME) W.addEventListener('keydown', e => { if (e.altKey || e.ctrlKey || e.me
 PR.forEach((e, i) => { const b = e.querySelector('button'); if (b) b.addEventListener('click', () => { pick = i; turn = -9; once(); }); });
 { const o = film.querySelector('.oil'); if (o) { o.addEventListener('pointerenter', e => { hold = e.pointerType === 'mouse'; }); o.addEventListener('pointerleave', () => { hold = false; }); } }
 
+/* the home train runs for 5 seconds, brakes softly and stands still */
+let roll = 0; const ride = t => { const u = clamp((t - 3.2) / 1.8); return min(t, 3.2) + 1.8 * (u - u * u * u + u * u * u * u / 2); };
 const frame = now => {
   raf = 0; if (!vis || D.hidden) return; if (!ready()) { raf = requestAnimationFrame(frame); return; } now /= 1000; if (!t0) t0 = now; const dt = min(.05, now - last || .016), raw = (now - last) * 1000; last = now; ST.t = calm ? 8 : now - t0;
   if (raw > 4 && raw < 900 && ST.t > 1) { qs += raw; qn++; if (qn >= 40 || (qn >= 8 && qs > 40 * qn)) { const a = qs / qn; if (a > 21) { if (up < 5) up = 0; Q = max(.58, Q * (a > 40 ? .78 : .9)); } else if (a < 17.6 && Q < .86 && up > 0) { up--; Q = min(.86, Q * 1.07); } qn = qs = 0; } }
@@ -224,7 +226,7 @@ const frame = now => {
   const f = 1 / Math.tan(fo / 2), iv = inv(VP);
   const L = nrm([-.42, .74, .72]), sr = k.tr > 1.2 && k.tr < 2.8 ? 3.2 : hero && intro < .97 ? 3.4 : 1.85, C = [k.tr > 1.2 && k.tr < 2.8 ? .4 : 0, 1, 0], LV = mul(ortho(sr, .1, 14), look([C[0] + L[0] * 7, C[1] + L[1] * 7, C[2] + L[2] * 7], C));
   /* train */
-  const sc = .12, gap = 12.02 * sc, spd = 1.15; let tr = null; const off = ((ST.t * spd) % gap);
+  const sc = .12, gap = 12.02 * sc, spd = 1.15; let tr = null; if (HOME && !calm && (!op || it >= TI)) roll += min(raw / 1000, .2); const off = HOME ? (ride(calm ? 9 : roll) * spd + .55) % gap : (ST.t * spd) % gap;
   if (k.tr > .02 && k.tr < 1 || k.tr === 1 || na === 'hero') { const z = -1.25, hh = (E[2] - z) * Math.tan(fo / 2), y = E[1] + ((1 - 2 * sill()) - k.oy) * hh + (k.g[1] - k.e[1]); const e = hero && !opened ? outc(clamp((ST.t - .7) / 2.6)) : 1, vis = clamp(1 - (1 - k.sill) * 1.0); if (vis > .02) tr = { x: -gap * 9 + off - (calm ? 0 : (1 - e) * 9) + (1 - vis) * 9 + (phone.matches ? 2 : 0), y: y - (1 - vis) * 1.2, z, n: phone.matches ? 11 : 12 }; }
   const onTrack = sm(1.35, 2, k.tr) * (1 - sm(2.05, 2.75, k.tr)); if (na && (na === 'text' && nb === 'rail' && seg > .45 || na === 'rail' || nb === 'rail' && na === 'rail')) { const inn = na === 'text' ? smr(clamp((seg - .45) / .55)) : 1, out = na === 'rail' && nb === 'oil' ? smr(clamp(seg / .55)) : 0; if (out < 1) tr = { x: -gap * 9 + off - (1 - inn) * 14 + out * 26, y: .046, z: 0, n: 14, track: inn * (1 - out) }; }
   if (op && it > 1.75 && it < 4.1) { const inn = outc(clamp((it - 1.85) / 1)), out = smr(clamp((it - 3.1) / .8)); if (out < 1) tr = { x: -gap * 9 + ((ST.t * 5) % gap) - (1 - inn) * 16 + out * 26, y: .046, z: 0, n: 14, track: clamp(inn * 1.2) * (1 - out) }; }
