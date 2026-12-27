@@ -5,7 +5,7 @@ const BUILD='payments-v8-data-bridge-v7-passport-selfheal-20260921';
 const SCRIPT=paymentsMoneyDisplayContract+String.raw`(()=>{'use strict';
 if(window.__RONA_PAYMENTS_V8_UI_INSTALLED__)return;
 window.__RONA_PAYMENTS_V8_UI_INSTALLED__=true;
-const ENDPOINT='/portal/api/v1/admin/bootstrap';
+const ENDPOINT='/portal/owner-api?path=%2Fadmin%2Fai-sync';
 const OWNER='payments-v8-bootstrap-v1';
 const VISUAL_OWNER='admin-payments-v7-native-v2';
 const PASSPORT_MODAL_ID='ronaPaymentsV8PassportModal';

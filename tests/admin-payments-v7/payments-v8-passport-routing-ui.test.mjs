@@ -45,7 +45,7 @@ test('multi-currency passport shows native debit and deal-accounting amount toge
 });
 
 test('passport remains projection-only and has no business mutation path', () => {
-  assert.match(source, /const ENDPOINT='\/portal\/api\/v1\/admin\/bootstrap'/);
+  assert.match(source, /const ENDPOINT='\/portal\/owner-api\?path=%2Fadmin%2Fai-sync'/);
   assert.doesNotMatch(source, /method\s*:\s*['"](?:POST|PUT|PATCH|DELETE)['"]/i);
   assert.doesNotMatch(source, /finance_event_submit|payment_allocations|insert\s+into|update\s+portal_private/i);
 });
