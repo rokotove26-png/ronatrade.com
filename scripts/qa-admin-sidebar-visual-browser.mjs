@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
 const adminSource=(await readFile('dist/portal/admin.html')).toString('utf8');
+const canonicalPages=['home','prices','applications','deals','documents','payments','monitoring','accounting','access','agent-settlements','messages','analytics','market-news'];
+const canonicalIconCount=canonicalPages.length;
 const admin=Buffer.from(adminSource.replace(/<button([^>]*)><span class="nav-icon" aria-hidden="true"><\/span><span class="nav-label">([^<]+)<\/span><\/button>/g,'<button$1>$2</button>'),'utf8');
 assert(!admin.toString('utf8').includes('class="nav-icon"'),'QA legacy-shell fixture must remove icon slots before runtime repair');
 const logo=await readFile('dist/assets/portal-canonical/logo.svg');
@@ -50,7 +52,8 @@ try{
 
   await page.goto(origin+'/portal/admin',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.__RONA_ADMIN_SIDEBAR_OWNER__==='shell-v455-command-v14');
-  await page.waitForFunction(()=>document.querySelectorAll('#nav .nav-icon > svg').length===14);
+  await page.waitForFunction(count=>document.querySelectorAll('#nav .nav-icon > svg').length===count,canonicalIconCount);
+  assert.deepEqual(await page.locator('#nav button[data-page]').evaluateAll(nodes=>nodes.map(n=>n.dataset.page)),canonicalPages,'canonical navigation must exclude retired Claims and preserve every remaining route');
 
   const proof=await page.evaluate(()=>{
     const nav=document.getElementById('nav');
@@ -94,12 +97,13 @@ try{
   assert.equal(proof.sideOwner,'shell-v455-command-v14');
   assert.equal(proof.navOwner,'shell-v455-command-v14');
   assert.equal(proof.diagnostic?.owner,'shell-v455-command-v14');
-  assert.equal(proof.diagnostic?.icons,14,'runtime diagnostic must see 14 rendered icons');
+  assert.equal(proof.diagnostic?.icons,canonicalIconCount,'runtime diagnostic must see every canonical icon');
   assert.deepEqual(proof.diagnostic?.missing,[],'runtime diagnostic must report no missing icons');
   for(const item of proof.repaired){assert.equal(item.structure,'shell-v455-command-v14',item.page+': self-heal structure marker missing');assert.equal(item.children,2,item.page+': repaired button must contain exactly icon and label');assert(item.label.trim().length>0,item.page+': repaired label missing')}
   assert.equal(proof.styles,1,'expected exactly one runtime shell style owner');
-  assert.equal(proof.iconCount,14,'all 14 nav items must own a real SVG icon');
-  assert.equal(proof.visibleCount,13,'Documents stays structurally hidden');
+  assert.equal(proof.iconCount,canonicalIconCount,'all canonical nav items must own a real SVG icon');
+  assert.equal(proof.visibleCount,canonicalIconCount-1,'only Documents stays structurally hidden');
+  assert.deepEqual(proof.repaired.map(item=>item.page),canonicalPages.filter(p=>p!=='documents'),'all non-retired visible pages remain present');
   assert.equal(proof.documentsDisplay,'none');
   assert.equal(proof.activePage,'home');
   assert.match(proof.activeIconBorder,/rgba?\(/);
@@ -127,8 +131,8 @@ try{
     };
   });
   assert.equal(lateOwnerProof.marker,'20260920-nav-descendant-safe-v15');
-  assert.equal(lateOwnerProof.iconSlots,14,'late owner runtime deleted icon slots');
-  assert.equal(lateOwnerProof.svgCount,14,'late owner runtime deleted SVG icons');
+  assert.equal(lateOwnerProof.iconSlots,canonicalIconCount,'late owner runtime deleted icon slots');
+  assert.equal(lateOwnerProof.svgCount,canonicalIconCount,'late owner runtime deleted SVG icons');
   assert(lateOwnerProof.graphicCount>=28,'late owner runtime deleted SVG graphic descendants');
   assert.deepEqual(lateOwnerProof.missing,[],'late owner runtime left missing icons');
   for(const item of lateOwnerProof.labels)assert(item.label.trim().length>0,item.page+': late owner runtime damaged nav label');

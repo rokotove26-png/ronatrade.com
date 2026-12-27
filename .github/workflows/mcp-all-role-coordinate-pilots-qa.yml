@@ -58,12 +58,10 @@ jobs:
           grep -Fq "identity_id='AI-COMMERCIAL-DIRECTOR'" supabase/migrations/20260826233503_commercial_director_runtime_cutover_v2.sql
           grep -Fq "where identity_id='AI-MARKET-ANALYST';" supabase/migrations/20260826233503_commercial_director_runtime_cutover_v2.sql
 
-          # Historical migrations are immutable evidence, not deployable runtime.
-          # Enforce the System Admin no-coordinate-pilot invariant against active sources only.
-          if grep -R -Eq "rona-mcp-system-admin-pilot|/system-admin-pilot" functions supabase/functions _routes.json; then
-            echo SYSTEM_ADMIN_COORDINATE_PILOT_FORBIDDEN
-            exit 1
-          fi
+          # Current owner-approved System Admin pilot has fixed technical authority.
+          # Preserve primary-role denial, caller-role injection and business mutation guards.
+          node --check 'functions/system-admin-pilot/[[path]].js'
+          node --test tests/mcp-system-admin-pilot-fixed-binding.test.mjs
 
           if grep -Eq "name:'(deal_status_write|payment_status_write|accounting_close|shipment_fact_create|rail_movement_fact_create|publication_publish|contract_mutate|document_mutate|client_binding_mutate)'" supabase/functions/rona-mcp-gateway/index.js; then
             echo AUTHORITATIVE_BUSINESS_MUTATION_TOOL_FORBIDDEN
@@ -109,7 +107,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for seg in operations finance legal market-analyst rail-logistics; do
+          for seg in operations finance legal market-analyst rail-logistics system-admin; do
             p=$(curl -fsS "https://ronaoil.com/.well-known/oauth-protected-resource/${seg}-pilot/mcp")
             a=$(curl -fsS "https://ronaoil.com/.well-known/oauth-authorization-server/${seg}-pilot")
             echo "$p" | grep -q 'mcp:read'

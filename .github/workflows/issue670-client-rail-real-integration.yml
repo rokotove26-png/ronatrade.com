@@ -112,6 +112,9 @@ jobs:
           select 'ADMIN_PUBLIC_HAS_GATE='||(position('owner_r1_actor(''ADMIN'')' in pg_get_functiondef('public.rona_admin_rail_deal_map_read_model_v4(text)'::regprocedure))>0);
           select 'ADMIN_PRIVATE_HAS_GATE='||(position('owner_r1_actor(''ADMIN'')' in pg_get_functiondef('portal_private.rona_admin_rail_deal_map_read_model_v4(text)'::regprocedure))>0);
           select 'ADMIN_PUBLIC_USES_CORE_V2='||(position('rona_rail_deal_map_read_model_core_v2' in pg_get_functiondef('public.rona_admin_rail_deal_map_read_model_v4(text)'::regprocedure))>0);
+          select 'MONITORING_CONTROL_EXISTS='||(to_regclass('portal_private.rail_deal_monitoring_control_v1') is not null);
+          select 'MONITORING_CONTROL_ANON_PRIVILEGE='||has_table_privilege('anon','portal_private.rail_deal_monitoring_control_v1','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER');
+          select 'MONITORING_CONTROL_AUTHENTICATED_PRIVILEGE='||has_table_privilege('authenticated','portal_private.rail_deal_monitoring_control_v1','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER');
           SQL
           grep -q '^CORE_V2_EXISTS=true$' /tmp/issue670-db-boundary.log
           grep -q '^CORE_V2_AUTHENTICATED_EXECUTE=false$' /tmp/issue670-db-boundary.log
@@ -119,6 +122,9 @@ jobs:
           grep -q '^ADMIN_PUBLIC_HAS_GATE=true$' /tmp/issue670-db-boundary.log
           grep -q '^ADMIN_PRIVATE_HAS_GATE=true$' /tmp/issue670-db-boundary.log
           grep -q '^ADMIN_PUBLIC_USES_CORE_V2=true$' /tmp/issue670-db-boundary.log
+          grep -q '^MONITORING_CONTROL_EXISTS=true$' /tmp/issue670-db-boundary.log
+          grep -q '^MONITORING_CONTROL_ANON_PRIVILEGE=false$' /tmp/issue670-db-boundary.log
+          grep -q '^MONITORING_CONTROL_AUTHENTICATED_PRIVILEGE=false$' /tmp/issue670-db-boundary.log
 
       - name: Start exact candidate Edge handler
         shell: bash
