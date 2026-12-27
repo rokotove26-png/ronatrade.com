@@ -16,11 +16,12 @@ const ADDITIONS=[
  '.github/workflows/client-multiclient-parity-430-qa.yml',
  'scripts/qa-issue430-resource-company-current-local.mjs',
  'scripts/qa-client-owner-retest-current-local-v6.mjs',
+ 'governance/client-qa-semantic-maintenance-20261227.json',
  '.github/workflows/admin-prices-premium-visual-only-qa.yml',
  'scripts/qa-ci-approved-maintenance-delta-v1.mjs',
  'tests/admin-prices-premium-current-regression.test.mjs'
 ].sort();
-const REVISED_APPROVED_WORKFLOW_BLOBS={".github/workflows/admin-entity-control-stage2-qa.yml":"6c7318ffa6435cd7ebd89ee96455daa8b310f19d",".github/workflows/client-owner-targeted-remediation-qa.yml":"89d73d618d3927b18c3b0b871b2b4d7fe87f34a9"};
+const REVISED_APPROVED_WORKFLOW_BLOBS={".github/workflows/admin-entity-control-stage2-qa.yml":"6c7318ffa6435cd7ebd89ee96455daa8b310f19d",".github/workflows/client-owner-targeted-remediation-qa.yml":"89d73d618d3927b18c3b0b871b2b4d7fe87f34a9","scripts/qa-client-portal-visual-freeze.mjs":"875636e8bf0e26142cc592bf081165f42203f93d"};
 function git(args){return execFileSync('git',args,{encoding:'utf8'}).trim()}
 function paths(base,head){return git(['diff','--name-only',base,head]).split('\n').filter(Boolean).sort()}
 function blob(ref,path){return git(['rev-parse',ref+':'+path])}

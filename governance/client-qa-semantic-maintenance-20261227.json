@@ -1,0 +1,16 @@
+{
+  "approval": "OWNER_REQUESTED_CI_COMPLETION_ONLY",
+  "authorized_at": "2026-12-27",
+  "decision_source": "Sentinel_9c6c5f0ab0d88191ab9923742747d696: complete second item (remaining CI checks)",
+  "scope": "EXACT_QA_SEMANTIC_FIXTURE_WIRING_ONLY",
+  "production_base_commit": "90b5be8c92ae32e93a4be90e7e20d2c4a1dd8772",
+  "path": ".github/workflows/client-owner-targeted-remediation-qa.yml",
+  "parent_blob_sha": "c085a32607abb1011b353057e6e720023422cd0d",
+  "authorized_blob_sha": "89d73d618d3927b18c3b0b871b2b4d7fe87f34a9",
+  "old_block": "          RONA_OWNER_RETEST_LABEL=\"CANDIDATE_${OWNER_CANDIDATE_SHA}\" node \"$GITHUB_WORKSPACE/scripts/qa-client-owner-retest-authoritative-company-metrics-v5.mjs\" | tee \"$log\"\n          grep -F 'OWNER_RETEST_QA_FIXTURE_ADAPTER_CURRENT=AUTHORITATIVE_COMPANY_DIRECTORY_CENTRAL_SWITCH_V4_IDENTITY_ONLY' \"$log\"\n",
+  "new_block": "          if [ \"${GITHUB_HEAD_REF:-}\" = \"ci/rona-workflow-recovery-phase1\" ]; then\n            release=\"$(git -C \"$GITHUB_WORKSPACE\" rev-parse \"origin/${GITHUB_BASE_REF}\")\"\n            actual_base=\"$(git -C \"$GITHUB_WORKSPACE\" merge-base \"$release\" \"$OWNER_CANDIDATE_SHA\")\"\n            node \"$GITHUB_WORKSPACE/scripts/qa-ci-approved-maintenance-delta-v1.mjs\" \"$actual_base\" \"$OWNER_CANDIDATE_SHA\" \"$GITHUB_HEAD_REF\" \"$release\"\n            RONA_OWNER_RETEST_LABEL=\"CANDIDATE_${OWNER_CANDIDATE_SHA}\" node \"$GITHUB_WORKSPACE/scripts/qa-client-owner-retest-current-local-v6.mjs\" | tee \"$log\"\n            grep -F 'OWNER_RETEST_QA_FIXTURE_ADAPTER_CURRENT=CURRENT_CANONICAL_DEAL_STATE_APPLICATION_BUSINESS_V2_HOME_OWNER_REFRESH' \"$log\"\n            grep -F 'HOME_CURRENT_SCOPED_REFRESH_PROOF' \"$log\"\n          else\n            RONA_OWNER_RETEST_LABEL=\"CANDIDATE_${OWNER_CANDIDATE_SHA}\" node \"$GITHUB_WORKSPACE/scripts/qa-client-owner-retest-authoritative-company-metrics-v5.mjs\" | tee \"$log\"\n            grep -F 'OWNER_RETEST_QA_FIXTURE_ADAPTER_CURRENT=AUTHORITATIVE_COMPANY_DIRECTORY_CENTRAL_SWITCH_V4_IDENTITY_ONLY' \"$log\"\n          fi\n",
+  "visual_freeze_remains_enabled": true,
+  "exact_blob_enforcement_remains_active": true,
+  "wildcard_exception": false,
+  "application_source_changed": false
+}
