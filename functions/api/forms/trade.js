@@ -123,7 +123,7 @@ export async function onRequestPost(context) {
     return json({ success: false, code: 'ORIGIN_REJECTED' }, 403);
   }
 
-  if ((!env.BREVO_API_KEY && !env.MAILER) || !env.FORM_DEDUPE) {
+  if (!env.FORM_DEDUPE) {
     return json({ success: false, code: 'SERVICE_NOT_CONFIGURED' }, 503);
   }
 
@@ -170,17 +170,13 @@ export async function onRequestPost(context) {
   if (fields.email && !validEmail(fields.email)) {
     return json({ success: false, code: 'INVALID_EMAIL' }, 400);
   }
-  if (fields.language !== 'RU' && fields.language !== 'EN') fields.language = 'RU';
+  if (!['RU','EN','ZH','AR'].includes(fields.language)) fields.language = 'RU';
 
   const dedupeKey = `trade:${await fingerprint(request, fields)}`;
   const existing = await env.FORM_DEDUPE.get(dedupeKey);
-  if (existing) {
-    return json({ success: true, status: 'accepted', duplicate: true }, 202);
-  }
-
-  await env.FORM_DEDUPE.put(dedupeKey, 'pending', { expirationTtl: DEDUPE_TTL_SECONDS });
-
-  const submissionId = crypto.randomUUID();
+  if (existing?.startsWith('sent:')) return json({ success: true, status: 'accepted', duplicate: true, submission_id: existing.slice(5) }, 202);
+  const submissionId = existing?.startsWith('pending:') ? existing.slice(8) : crypto.randomUUID();
+  await env.FORM_DEDUPE.put(dedupeKey, 'pending:'+submissionId, { expirationTtl: DEDUPE_TTL_SECONDS });
   const receivedAt = new Date().toISOString();
 
   const delivered = await sendFormEmail(env, {
@@ -194,11 +190,10 @@ export async function onRequestPost(context) {
   });
 
   if (!delivered) {
-    await env.FORM_DEDUPE.delete(dedupeKey);
     return json({ success: false, code: 'DELIVERY_FAILED' }, 502);
   }
 
-  await env.FORM_DEDUPE.put(dedupeKey, submissionId, { expirationTtl: DEDUPE_TTL_SECONDS });
+  await env.FORM_DEDUPE.put(dedupeKey, 'sent:'+submissionId, { expirationTtl: DEDUPE_TTL_SECONDS });
   return json({ success: true, status: 'accepted', submission_id: submissionId }, 202);
 }
 
