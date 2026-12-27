@@ -1,0 +1,2 @@
+/* RONA Trade: the opening film plays once per visit, only where motion is welcome */
+(() => { const R = document.documentElement, K = 'rona-opening'; try { const again = /[?&]intro\b/.test(location.search); if (!again && (location.hash || sessionStorage.getItem(K) || matchMedia('(prefers-reduced-motion: reduce)').matches)) return; sessionStorage.setItem(K, 1); } catch { return; } R.classList.add('intro'); setTimeout(() => R.classList.remove('intro'), 14000); })();

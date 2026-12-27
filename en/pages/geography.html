@@ -1,48 +1,51 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RONA Trade — Supply Geography</title><style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}#viewportAsset{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;display:block;user-select:none;pointer-events:none}#stage{position:fixed;inset:0;overflow:hidden}#scene{position:absolute;left:50%;top:50%;transform-origin:center center}iframe{display:block;border:0;width:100%;height:100%;background:transparent}
-</style>
-<style id="rona-public-mobile-shell-v1">
-@media (max-width:767px){
-  html,body{width:100%!important;height:100%!important;overflow:hidden!important}
-  #viewportAsset{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;object-fit:cover!important}
-  #stage{position:fixed!important;inset:0!important;overflow:hidden!important}
-  #scene{position:absolute!important;left:0!important;top:0!important;width:100vw!important;height:100dvh!important;transform:none!important;transform-origin:0 0!important}
-  #frame{width:100vw!important;height:100dvh!important}
-}
-</style>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Supply Geography — RONA Trade</title>
+<meta name="description" content="We connect producers, rail corridors and marine terminals into a single petroleum-product supply system across the CIS and neighboring markets.">
+<link rel="canonical" href="https://ronaoil.com/en/pages/geography">
+<link rel="alternate" hreflang="ru" href="https://ronaoil.com/pages/geography">
+<link rel="alternate" hreflang="en" href="https://ronaoil.com/en/pages/geography">
+<link rel="alternate" hreflang="zh-Hans" href="https://ronaoil.com/zh/pages/geography">
+<link rel="alternate" hreflang="ar" href="https://ronaoil.com/ar/pages/geography">
+<link rel="alternate" hreflang="x-default" href="https://ronaoil.com/pages/geography">
+<meta property="og:type" content="website"><meta property="og:site_name" content="RONA Trade"><meta property="og:title" content="Supply Geography — RONA Trade"><meta property="og:description" content="We connect producers, rail corridors and marine terminals into a single petroleum-product supply system across the CIS and neighboring markets."><meta property="og:url" content="https://ronaoil.com/en/pages/geography"><meta property="og:image" content="https://ronaoil.com/assets/v2/img/home.webp">
+<meta name="theme-color" content="#0d1015">
+<link rel="icon" href="../../assets/v2/img/icon.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../assets/v2/fonts/geologica-latin.woff2">
 
-<link rel="alternate" hreflang="ru" href="../../pages/geography.html"><link rel="alternate" hreflang="en" href="geography.html"><link rel="alternate" hreflang="x-default" href="../../pages/geography.html">
-<style id="rona-language-switcher-v1">
-.rona-lang-switch{position:fixed;left:14px;top:12px;z-index:2147483000;display:flex;align-items:center;gap:6px;font:700 12px/1.1 "Segoe UI",Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;pointer-events:auto;text-shadow:0 1px 5px rgba(255,255,255,.85)}
-.rona-lang-switch a{color:#202124;text-decoration:none}.rona-lang-switch .active{color:#e10600}.rona-lang-switch .sep{color:rgba(32,33,36,.46)}
-@media(max-width:767px){.rona-lang-switch{top:13px;left:12px;font-size:11px}}
-</style>
-</head><body><img id="viewportAsset" alt="" src="../../assets/geography/5c2ddfaafe439a9f.png"><div id="stage"><div id="scene"><iframe id="frame" title="RONA Trade — Geography" allowtransparency="true"></iframe></div></div><script>(()=>{'use strict';const q=new URLSearchParams(location.search);const explicit=q.get('layout');let stored=null;try{stored=sessionStorage.getItem('ronaDesktopLayout')}catch(_){}const mode=(explicit==='large'||explicit==='compact')?explicit:((stored==='large'||stored==='compact')?stored:(innerWidth>=1600?'large':'compact'));try{sessionStorage.setItem('ronaDesktopLayout',mode)}catch(_){};const cfg=mode==='compact'?{w:1600,h:900}:{w:1920,h:1080};const scene=document.getElementById('scene'),frame=document.getElementById('frame');scene.style.width=cfg.w+'px';scene.style.height=cfg.h+'px';frame.src='inner/geography_'+mode+'.html?layout='+mode;function fit(){const s=Math.min(innerWidth/cfg.w,innerHeight/cfg.h);scene.style.transform='translate(-50%,-50%) scale('+s+')';document.documentElement.style.setProperty('--rona-fit-scale',s)}addEventListener('resize',fit,{passive:true});fit();window.__RONA_LAYOUT__={mode,width:cfg.w,height:cfg.h};})();</script>
-<script id="rona-public-mobile-shell-runtime-v1">
-(()=>{
-  'use strict';
-  if(!matchMedia('(max-width:767px)').matches) return;
-  const scene=document.getElementById('scene'),frame=document.getElementById('frame');
-  if(!scene||!frame)return;
-  try{sessionStorage.setItem('ronaDesktopLayout','compact')}catch(_){}
-  scene.style.setProperty('left','0','important');
-  scene.style.setProperty('top','0','important');
-  scene.style.setProperty('width','100vw','important');
-  scene.style.setProperty('height','100dvh','important');
-  scene.style.setProperty('transform','none','important');
-  frame.style.setProperty('width','100vw','important');
-  frame.style.setProperty('height','100dvh','important');
-  const wanted='inner/geography_compact.html?layout=compact';
-  if(!frame.src.endsWith(wanted)) frame.src=wanted;
-  const lock=()=>{
-    scene.style.setProperty('left','0','important');scene.style.setProperty('top','0','important');
-    scene.style.setProperty('width','100vw','important');scene.style.setProperty('height','100dvh','important');scene.style.setProperty('transform','none','important');
-    frame.style.setProperty('width','100vw','important');frame.style.setProperty('height','100dvh','important');
-  };
-  addEventListener('resize',lock,{passive:true});lock();
-  window.__RONA_MOBILE_SHELL__={mode:'compact',scaled:false};
-})();
-</script>
-
-<div class="rona-lang-switch" aria-label="Language"><a class="" href="../../pages/geography.html" hreflang="ru">RU</a><span class="sep">|</span><a class="active" href="geography.html" hreflang="en">EN</a></div>
-</body></html>
+<link rel="stylesheet" href="../../assets/v2/rona.css">
+</head>
+<body class="trade p-geography">
+<header class="hd" data-on="dark"><a class="lo" href="../../en/index.html" aria-label="RONA Trade"><img class="k" src="../../assets/v2/img/logo.webp" alt=""><img class="w" src="../../assets/v2/img/logo-w.webp" alt=""></a>
+<nav class="nav" aria-label="Main menu"><a href="../../en/index.html">Home</a><a href="../../en/pages/about.html">About</a><a href="../../en/pages/products.html">Products</a><a href="../../en/pages/logistics.html">Logistics</a><a href="../../en/pages/geography.html" aria-current="page">Supply Geography</a><a href="../../en/pages/contacts.html">Contacts</a><a class="only-m" href="/portal/login">Client Portal</a><a class="only-m" href="../../en/investments/index.html" style="margin-top:0">RONA Investments</a><a class="only-m" href="../../en/it/index.html" style="margin-top:0">RONA IT</a></nav>
+<details class="lang"><summary aria-label="Language">EN</summary><div><a href="../../pages/geography.html" hreflang="ru" lang="ru">Русский</a><a href="geography.html" hreflang="en" lang="en" aria-current="true">English</a><a href="../../zh/pages/geography.html" hreflang="zh-Hans" lang="zh">中文</a><a href="../../ar/pages/geography.html" hreflang="ar" lang="ar">العربية</a></div></details>
+<a class="btn gh" href="/portal/login">Client Portal</a><button class="mb" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i></button></header>
+<div class="page">
+<main>
+<section class="film solo" data-film="geo" data-tone="dark"><div class="fm"><canvas aria-hidden="true"></canvas><div class="fs f-geo"><div class="wrap"><h1><span class="cut" style="--i:0"><span>Supply</span></span> <span class="cut" style="--i:1"><span>Geography</span></span></h1><p class="lead">We connect producers, rail corridors and marine terminals into a single petroleum-product supply system across the CIS and neighboring markets.</p></div></div></div></section>
+<section class="geo" data-tone="dark"><div class="map" data-map="red" data-modes="rail" data-x="0.665"><canvas aria-hidden="true"></canvas><button type="button" class="lb" data-at="by">Belarus</button><button type="button" class="lb" data-at="ru">Russia</button><button type="button" class="lb" data-at="md">Moldova</button><button type="button" class="lb" data-at="ge">Georgia</button><button type="button" class="lb" data-at="am">Armenia</button><button type="button" class="lb" data-at="az">Azerbaijan</button><button type="button" class="lb" data-at="kz">Kazakhstan</button><button type="button" class="lb" data-at="uz">Uzbekistan</button><button type="button" class="lb" data-at="kg">Kyrgyzstan</button><button type="button" class="lb" data-at="tj">Tajikistan</button><button type="button" class="lb" data-at="tm">Turkmenistan</button><span class="pt l" data-at="yeysk">Yeysk</span><span class="pt r" data-at="rostov">Rostov-on-Don</span><span class="pt l" data-at="kavkaz">Port Kavkaz</span><span class="sea" data-at="black">Black Sea</span><span class="sea" data-at="azov">Sea of Azov</span><span class="sea" data-at="caspian">Caspian Sea</span>
+  <div class="wrap geo-in">
+  <div class="geo-m rv"><div class="seg"><button type="button" data-mode="rail" aria-pressed="true">Land: rail and road</button><button type="button" data-mode="sea" aria-pressed="false">Sea: transshipment</button></div>
+  <div class="pn p-rail"><h2>Rail and Road Deliveries</h2><p>We build direct and transit routes taking into account stations, border crossings, rolling stock and the last mile.</p><div class="gr"><div><h3>West · Caucasus</h3><ul><li data-hot="by">Belarus</li><li data-hot="ru">Russia</li><li data-hot="md">Moldova</li><li data-hot="ge">Georgia</li><li data-hot="am">Armenia</li><li data-hot="az">Azerbaijan</li></ul></div><div><h3>Central Asia</h3><ul><li data-hot="kz">Kazakhstan</li><li data-hot="uz">Uzbekistan</li><li data-hot="kg">Kyrgyzstan</li><li data-hot="tj">Tajikistan</li><li data-hot="tm">Turkmenistan</li></ul></div></div></div>
+  <div class="pn p-sea"><h2>Marine Transshipment</h2><p>We arrange petroleum-product transshipment through terminals in the Black Sea, Sea of Azov and Caspian basins with onward marine or multimodal delivery.</p><div class="gr"><div><h3>Terminals</h3><ul><li>Black Sea</li><li>Sea of Azov</li><li>Caspian Sea</li></ul></div><div><h3>Key Nodes on the Map</h3><ul><li>Yeysk</li><li>Rostov-on-Don</li><li>Port Kavkaz</li></ul></div></div></div></div></div></div></section>
+<section class="sec note" data-tone="light" data-node="l"><div class="wrap"><h2 class="rv">Eurasia. Three Seas. One Route.</h2><p class="big" data-words>From the origin station and road tanker to the marine terminal — one controlled logistics architecture for every shipment.</p></div></section>
+</main>
+<footer class="ft" data-stop data-tone="dark" data-node="r"><div class="wrap ft-c"><h2 class="rv">Let’s discuss your supply</h2><button class="btn" data-open="request" data-route-end>Submit a Request</button></div>
+<div class="wrap"><div class="ft-g"><div><a class="lo" href="../../en/index.html" aria-label="RONA Trade"><img class="k" src="../../assets/v2/img/logo.webp" alt=""><img class="w" src="../../assets/v2/img/logo-w.webp" alt=""></a></div><div><a href="../../en/index.html">Home</a><a href="../../en/pages/about.html">About</a><a href="../../en/pages/products.html">Products</a></div><div><a href="../../en/pages/logistics.html">Logistics</a><a href="../../en/pages/geography.html" aria-current="page">Supply Geography</a><a href="../../en/pages/contacts.html">Contacts</a></div><div><a href="/portal/login">Client Portal</a><a href="../../en/investments/index.html">RONA Investments</a><a href="../../en/it/index.html">RONA IT</a></div></div>
+<div class="ft-e"><span>RONA Trade LLC, Bishkek, Kyrgyz Republic</span></div></div></footer><svg class="route" data-route aria-hidden="true"></svg>
+</div>
+<dialog id="request" aria-labelledby="dgt"><div class="dg"><button type="button" class="x" data-close aria-label="Close"></button><div class="dg-s"><img src="../../assets/v2/img/logo-w.webp" alt="" loading="lazy"><h2 id="dgt">Submit a Request</h2><p>Provide the key delivery parameters. The RONA Trade team will review your request and contact you using the details provided.</p><ul><li>Petroleum Products and LPG</li><li>International Deliveries</li><li>Tailored routing and commercial terms</li></ul></div><div class="dg-f"><h3>Request Details</h3><p class="hint">Fields marked with an asterisk are required. Provide either a phone number or an email address — one contact method is sufficient.</p><form novalidate><div class="fg">
+<label>Name *<input name="Contact Person" type="text" autocomplete="name" required placeholder="Your name"></label><label>Company *<input name="Company" type="text" autocomplete="organization" required placeholder="Company name"></label><label>Country of Registration *<input name="Company Registration Country" type="text" autocomplete="country-name" required placeholder="For example, Uzbekistan"></label>
+<label>Petroleum Product *<select name="Petroleum Product" required><option value="" selected disabled>Select a product</option><option>Propane-Butane Mix / LPG</option><option>RON 92 Gasoline</option><option>RON 95 Gasoline</option><option>Diesel Fuel</option><option>Fuel Oil</option><option>Other Petroleum Product</option></select></label>
+<label>Destination Country *<input name="Cargo Destination Country" type="text" required placeholder="Required delivery destination"></label><label>Estimated Volume, tonnes<input name="Estimated Volume, tonnes" type="number" inputmode="decimal" min="1" step="1" placeholder="For example, 500"></label><label>Phone<input name="Phone" type="tel" autocomplete="tel" placeholder="+998 ..."></label><label>E-mail<input name="E-mail" type="email" autocomplete="email" placeholder="name@company.com"></label>
+<label class="fu">Comments<textarea name="Comments" placeholder="Additional terms, destination station, timing or other important information"></textarea></label></div>
+<label class="ck-l"><input type="checkbox" required><span>I consent to the processing of the data provided solely for reviewing this commercial request and receiving feedback from RONA Trade.</span></label>
+<div class="fa"><button class="btn" type="submit">Submit Request</button><div class="st" role="status" aria-live="polite"></div></div></form><div class="ok"><h2>Request Submitted</h2><p>The information has been sent to RONA Trade. We will contact you by the phone number or email provided.</p><p class="demo" hidden>This is a design preview: nothing has been sent.</p><button type="button" class="btn" data-close>Close</button></div></div></div></dialog>
+<script src="../../assets/v2/geo.js"></script>
+<script src="../../assets/v2/film.js"></script>
+<script src="../../assets/v2/rona.js"></script>
+</body>
+</html>

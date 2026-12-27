@@ -5,7 +5,7 @@ import { brotliDecompressSync } from 'node:zlib';
 
 const ROOT = process.cwd();
 const OUT = join(ROOT, 'dist');
-const STATIC_ENTRIES = ['assets', 'en', 'investments', 'pages', 'index.html', '_routes.json'];
+const STATIC_ENTRIES = ['assets', 'en', 'investments', 'pages', 'it', 'zh', 'ar', 'index.html', '_routes.json'];
 const AGENT_SOURCE = Object.freeze({
   path: 'portal-src/canonical/RONA_Trade_Agent_Portal_v0_4_3_EDITOR_SECURITY_STATUS_TYPOGRAPHY_FINAL_CANDIDATE_20260812.html',
   sha256: '4fc9de4e561c4e55cbba9507b5eb1122f77d1efa990bef2fb6a957b2b135484c',

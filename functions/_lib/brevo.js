@@ -29,7 +29,7 @@ const CHANNELS = {
     }
   },
   investments: {
-    recipient: 'rokotove26@gmail.com',
+    recipient: 'office_kg@ronaoil.com',
     subjects: {
       RU: 'RONA Investments — новая заявка на консультацию',
       EN: 'RONA Investments — new consultation request'
@@ -181,7 +181,7 @@ async function sendViaMailerBinding(env, payload) {
 }
 
 async function sendViaCorporateSmtpBridge(payload) {
-  if (payload.channel !== 'trade') return false;
+  if (!['trade','investments','it'].includes(payload.channel)) return false;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), RONA_SMTP_BRIDGE_TIMEOUT_MS);
@@ -212,10 +212,9 @@ async function sendViaCorporateSmtpBridge(payload) {
       return false;
     }
 
-    console.log(JSON.stringify({
-      event: 'RONA_SMTP_BRIDGE_OK',
-      status: response.status
-    }));
+    const result=await response.json().catch(()=>null);
+    if(result?.success!==true || result?.status!=='sent') return false;
+    console.log(JSON.stringify({event:'RONA_SMTP_BRIDGE_OK',status:response.status}));
     return true;
   } catch (error) {
     console.error(JSON.stringify({
@@ -229,32 +228,8 @@ async function sendViaCorporateSmtpBridge(payload) {
   }
 }
 
-export async function sendFormEmail(env, payload) {
-  const config = CHANNELS[payload.channel];
-  if (!config) return false;
-
-  const language = payload.language === 'EN' ? 'EN' : 'RU';
-  const normalizedPayload = { ...payload, language };
-  const message = {
-    sender: {
-      name: env.BREVO_SENDER_NAME || DEFAULT_SENDER_NAME,
-      email: env.BREVO_SENDER_EMAIL || DEFAULT_SENDER_EMAIL
-    },
-    to: [{ email: config.recipient }],
-    subject: config.subjects[language],
-    textContent: renderText(config, normalizedPayload),
-    htmlContent: renderHtml(config, normalizedPayload),
-    headers: {
-      'X-RONA-Submission-ID': payload.submission_id,
-      'X-RONA-Channel': payload.channel
-    }
-  };
-
-  if (validEmail(payload.reply_to)) {
-    message.replyTo = { email: payload.reply_to };
-  }
-
-  if (payload.channel === 'trade' && await sendViaCorporateSmtpBridge(normalizedPayload)) return true;
-  if (await sendViaBrevo(env, message)) return true;
-  return sendViaMailerBinding(env, normalizedPayload);
+export async function sendFormEmail(env,payload){
+  if(!['trade','investments','it'].includes(payload.channel))return false;
+  const language=['RU','EN','ZH','AR'].includes(payload.language)?payload.language:'RU';
+  return sendViaCorporateSmtpBridge({...payload,language});
 }

@@ -1,48 +1,51 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RONA Trade — About</title><style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}#viewportAsset{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;display:block;user-select:none;pointer-events:none}#stage{position:fixed;inset:0;overflow:hidden}#scene{position:absolute;left:50%;top:50%;transform-origin:center center}iframe{display:block;border:0;width:100%;height:100%;background:transparent}
-</style>
-<style id="rona-public-mobile-shell-v1">
-@media (max-width:767px){
-  html,body{width:100%!important;height:100%!important;overflow:hidden!important}
-  #viewportAsset{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;object-fit:cover!important}
-  #stage{position:fixed!important;inset:0!important;overflow:hidden!important}
-  #scene{position:absolute!important;left:0!important;top:0!important;width:100vw!important;height:100dvh!important;transform:none!important;transform-origin:0 0!important}
-  #frame{width:100vw!important;height:100dvh!important}
-}
-</style>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>About — RONA Trade</title>
+<meta name="description" content="RONA Trade has operated since 2025 as an international trading and operating company in petroleum products and LPG.">
+<link rel="canonical" href="https://ronaoil.com/en/pages/about">
+<link rel="alternate" hreflang="ru" href="https://ronaoil.com/pages/about">
+<link rel="alternate" hreflang="en" href="https://ronaoil.com/en/pages/about">
+<link rel="alternate" hreflang="zh-Hans" href="https://ronaoil.com/zh/pages/about">
+<link rel="alternate" hreflang="ar" href="https://ronaoil.com/ar/pages/about">
+<link rel="alternate" hreflang="x-default" href="https://ronaoil.com/pages/about">
+<meta property="og:type" content="website"><meta property="og:site_name" content="RONA Trade"><meta property="og:title" content="About — RONA Trade"><meta property="og:description" content="RONA Trade has operated since 2025 as an international trading and operating company in petroleum products and LPG."><meta property="og:url" content="https://ronaoil.com/en/pages/about"><meta property="og:image" content="https://ronaoil.com/assets/v2/img/about.webp">
+<meta name="theme-color" content="#0d1015">
+<link rel="icon" href="../../assets/v2/img/icon.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../../assets/v2/fonts/geologica-latin.woff2">
 
-<link rel="alternate" hreflang="ru" href="../../pages/about.html"><link rel="alternate" hreflang="en" href="about.html"><link rel="alternate" hreflang="x-default" href="../../pages/about.html">
-<style id="rona-language-switcher-v1">
-.rona-lang-switch{position:fixed;left:14px;top:12px;z-index:2147483000;display:flex;align-items:center;gap:6px;font:700 12px/1.1 "Segoe UI",Arial,sans-serif;letter-spacing:.07em;text-transform:uppercase;pointer-events:auto;text-shadow:0 1px 5px rgba(255,255,255,.85)}
-.rona-lang-switch a{color:#202124;text-decoration:none}.rona-lang-switch .active{color:#e10600}.rona-lang-switch .sep{color:rgba(32,33,36,.46)}
-@media(max-width:767px){.rona-lang-switch{top:13px;left:12px;font-size:11px}}
-</style>
-</head><body><img id="viewportAsset" alt="" src="../../assets/about/f427eb6f91e88d05.png"><div id="stage"><div id="scene"><iframe id="frame" title="RONA Trade — About" allowtransparency="true"></iframe></div></div><script>(()=>{'use strict';const q=new URLSearchParams(location.search);const explicit=q.get('layout');let stored=null;try{stored=sessionStorage.getItem('ronaDesktopLayout')}catch(_){}const mode=(explicit==='large'||explicit==='compact')?explicit:((stored==='large'||stored==='compact')?stored:(innerWidth>=1600?'large':'compact'));try{sessionStorage.setItem('ronaDesktopLayout',mode)}catch(_){};const cfg=mode==='compact'?{w:1600,h:900}:{w:1920,h:1080};const scene=document.getElementById('scene'),frame=document.getElementById('frame');scene.style.width=cfg.w+'px';scene.style.height=cfg.h+'px';frame.src='inner/about_'+mode+'.html?layout='+mode;function fit(){const s=Math.min(innerWidth/cfg.w,innerHeight/cfg.h);scene.style.transform='translate(-50%,-50%) scale('+s+')';document.documentElement.style.setProperty('--rona-fit-scale',s)}addEventListener('resize',fit,{passive:true});fit();window.__RONA_LAYOUT__={mode,width:cfg.w,height:cfg.h};})();</script>
-<script id="rona-public-mobile-shell-runtime-v1">
-(()=>{
-  'use strict';
-  if(!matchMedia('(max-width:767px)').matches) return;
-  const scene=document.getElementById('scene'),frame=document.getElementById('frame');
-  if(!scene||!frame)return;
-  try{sessionStorage.setItem('ronaDesktopLayout','compact')}catch(_){}
-  scene.style.setProperty('left','0','important');
-  scene.style.setProperty('top','0','important');
-  scene.style.setProperty('width','100vw','important');
-  scene.style.setProperty('height','100dvh','important');
-  scene.style.setProperty('transform','none','important');
-  frame.style.setProperty('width','100vw','important');
-  frame.style.setProperty('height','100dvh','important');
-  const wanted='inner/about_compact.html?layout=compact';
-  if(!frame.src.endsWith(wanted)) frame.src=wanted;
-  const lock=()=>{
-    scene.style.setProperty('left','0','important');scene.style.setProperty('top','0','important');
-    scene.style.setProperty('width','100vw','important');scene.style.setProperty('height','100dvh','important');scene.style.setProperty('transform','none','important');
-    frame.style.setProperty('width','100vw','important');frame.style.setProperty('height','100dvh','important');
-  };
-  addEventListener('resize',lock,{passive:true});lock();
-  window.__RONA_MOBILE_SHELL__={mode:'compact',scaled:false};
-})();
-</script>
-
-<div class="rona-lang-switch" aria-label="Language"><a class="" href="../../pages/about.html" hreflang="ru">RU</a><span class="sep">|</span><a class="active" href="about.html" hreflang="en">EN</a></div>
-</body></html>
+<link rel="stylesheet" href="../../assets/v2/rona.css">
+</head>
+<body class="trade p-about">
+<header class="hd" data-on="dark"><a class="lo" href="../../en/index.html" aria-label="RONA Trade"><img class="k" src="../../assets/v2/img/logo.webp" alt=""><img class="w" src="../../assets/v2/img/logo-w.webp" alt=""></a>
+<nav class="nav" aria-label="Main menu"><a href="../../en/index.html">Home</a><a href="../../en/pages/about.html" aria-current="page">About</a><a href="../../en/pages/products.html">Products</a><a href="../../en/pages/logistics.html">Logistics</a><a href="../../en/pages/geography.html">Supply Geography</a><a href="../../en/pages/contacts.html">Contacts</a><a class="only-m" href="/portal/login">Client Portal</a><a class="only-m" href="../../en/investments/index.html" style="margin-top:0">RONA Investments</a><a class="only-m" href="../../en/it/index.html" style="margin-top:0">RONA IT</a></nav>
+<details class="lang"><summary aria-label="Language">EN</summary><div><a href="../../pages/about.html" hreflang="ru" lang="ru">Русский</a><a href="about.html" hreflang="en" lang="en" aria-current="true">English</a><a href="../../zh/pages/about.html" hreflang="zh-Hans" lang="zh">中文</a><a href="../../ar/pages/about.html" hreflang="ar" lang="ar">العربية</a></div></details>
+<a class="btn gh" href="/portal/login">Client Portal</a><button class="mb" type="button" aria-label="Menu" aria-expanded="false"><i></i><i></i></button></header>
+<div class="page">
+<main>
+<section class="film solo" data-film="text" data-tone="dark"><div class="fm"><canvas aria-hidden="true"></canvas><div class="fs f-text"><div class="wrap"><h1><span class="cut" style="--i:0"><span>International</span></span> <span class="cut" style="--i:1"><span>Petroleum Trading.</span></span> <span class="cut" style="--i:2"><span>Execution by Design</span></span></h1><p class="lead">RONA Trade integrates resource availability, economics, contracts, international logistics and settlements into one controlled supply chain.</p>
+  <ul class="fourx"><li>International Trade</li><li>Rail Logistics</li><li>Export Routes</li><li>Supply Reliability</li></ul></div></div></div><ul class="facts"><li><b>2025</b><span>operating since</span></li><li><b>4</b><span>production markets</span></li><li><b>15+</b><span>areas of expertise</span></li><li><b>3</b><span>settlement currencies: USD, RUB, KGS</span></li></ul></section>
+<section class="sec deal" data-tone="dark" data-node="l"><div class="wrap"><div class="sh"><h2 class="rv">How a transaction works</h2><p class="lead rv">One team runs all five stages. Each ends with a document you receive.</p></div><ol><li class="rv" style="--i:0"><h3>Resource</h3><p>We confirm the producer, quality, volume and timing of the shipment.</p><em>Quality certificate</em></li><li class="rv" style="--i:1"><h3>Economics</h3><p>We calculate the price per tonne including tariff, transit and delivery basis.</p><em>Commercial offer</em></li><li class="rv" style="--i:2"><h3>Contract</h3><p>We verify the counterparty and agree the specification under Incoterms 2020.</p><em>Contract and specification</em></li><li class="rv" style="--i:3"><h3>Logistics</h3><p>We issue the shipment order, supply tank cars and follow the cargo to its destination station.</p><em>SMGS consignment note</em></li><li class="rv" style="--i:4"><h3>Settlements</h3><p>We issue the invoice, sign the acceptance certificate and reconcile payments.</p><em>Invoice and certificates</em></li></ol></div></section>
+<section class="sec one" data-tone="light" data-node="r"><div class="wrap"><div><h2 class="rv">A company built around transaction execution</h2><p class="rv">RONA Trade has operated since 2025 as an international trading and operating company in petroleum products and LPG. We manage the export transaction as a whole, so one centre answers for the result rather than a chain of intermediaries.</p></div><div class="ctr rv"><h3>A single point of accountability</h3><ul><li>Commercial terms</li><li>Product origin</li><li>Banks and payments</li><li>Foreign trade</li><li>Quality</li><li>Deadlines</li></ul></div></div></section>
+<section class="res" data-tone="dark"><div class="cine" data-cine="about"><img src="../../assets/v2/img/about.webp" alt="Terminal tanks and pipelines at night" loading="lazy"></div><div class="wrap"><div class="sh"><h2 class="rv">International resource base</h2><p class="lead rv">We work with producers and resource holders in four countries, as well as with carriers, freight forwarders and financial partners.</p></div></div><ul class="cty"><li class="rv" style="--i:0"><b>Belarus</b></li><li class="rv" style="--i:1"><b>Russia</b></li><li class="rv" style="--i:2"><b>Kazakhstan</b></li><li class="rv" style="--i:3"><b>Turkmenistan</b></li></ul><div class="wrap crit"><h3>How we assess a resource</h3><ul><li>Origin</li><li>Availability</li><li>Quality</li><li>Documents</li><li>Deadlines</li><li>Route accessibility</li></ul></div></section>
+<section class="sec team" data-tone="light" data-node="l"><div class="wrap"><div class="sh"><h2 class="rv">Industry expertise within one transaction</h2><p class="lead rv">Specialists from different fields work on each transaction within one framework and share the same picture.</p></div><ul class="cmp"><li class="rv" style="--i:0">Trading</li><li class="rv" style="--i:1">Procurement</li><li class="rv" style="--i:2">Market analysis</li><li class="rv" style="--i:3">Rail logistics</li><li class="rv" style="--i:4">Multimodal logistics</li><li class="rv" style="--i:5">Foreign trade</li><li class="rv" style="--i:6">International law</li><li class="rv" style="--i:7">Finance</li><li class="rv" style="--i:8">Trade finance</li><li class="rv" style="--i:9">Risk</li><li class="rv" style="--i:10">Quality</li><li class="rv" style="--i:11">Commodity operations</li></ul></div></section>
+<section class="chk" data-tone="dark"><div class="wrap"><h2 class="rv">Every decision passes four checks</h2><ol><li class="rv" style="--i:0">Profitability</li><li class="rv" style="--i:1">Legal protection</li><li class="rv" style="--i:2">Physical feasibility</li><li class="rv" style="--i:3">Risk control</li></ol></div></section>
+<section class="sec kyc" data-tone="light" data-node="r"><div class="wrap"><div><h2 class="rv">How cooperation begins</h2><p class="lead rv">Before signing a contract we carry out a counterparty check (KYC). Prepare five documents and we can start right away.</p><div class="btns rv"><button class="btn " data-open="request">Submit a Request</button><a class="btn gh" href="../../en/pages/contacts.html">Contacts</a></div></div><ol class="dcl"><li class="rv" style="--i:0">KYC questionnaire</li><li class="rv" style="--i:1">Extract from the state register</li><li class="rv" style="--i:2">Articles of association</li><li class="rv" style="--i:3">Proof of the signatory’s authority</li><li class="rv" style="--i:4">Bank confirmation of the account</li></ol></div></section>
+</main>
+<footer class="ft" data-stop data-tone="dark" data-node="r"><div class="wrap ft-c"><h2 class="rv">Let’s discuss your supply</h2><button class="btn" data-open="request" data-route-end>Submit a Request</button></div>
+<div class="wrap"><div class="ft-g"><div><a class="lo" href="../../en/index.html" aria-label="RONA Trade"><img class="k" src="../../assets/v2/img/logo.webp" alt=""><img class="w" src="../../assets/v2/img/logo-w.webp" alt=""></a></div><div><a href="../../en/index.html">Home</a><a href="../../en/pages/about.html" aria-current="page">About</a><a href="../../en/pages/products.html">Products</a></div><div><a href="../../en/pages/logistics.html">Logistics</a><a href="../../en/pages/geography.html">Supply Geography</a><a href="../../en/pages/contacts.html">Contacts</a></div><div><a href="/portal/login">Client Portal</a><a href="../../en/investments/index.html">RONA Investments</a><a href="../../en/it/index.html">RONA IT</a></div></div>
+<div class="ft-e"><span>RONA Trade LLC, Bishkek, Kyrgyz Republic</span></div></div></footer><svg class="route" data-route aria-hidden="true"></svg>
+</div>
+<dialog id="request" aria-labelledby="dgt"><div class="dg"><button type="button" class="x" data-close aria-label="Close"></button><div class="dg-s"><img src="../../assets/v2/img/logo-w.webp" alt="" loading="lazy"><h2 id="dgt">Submit a Request</h2><p>Provide the key delivery parameters. The RONA Trade team will review your request and contact you using the details provided.</p><ul><li>Petroleum Products and LPG</li><li>International Deliveries</li><li>Tailored routing and commercial terms</li></ul></div><div class="dg-f"><h3>Request Details</h3><p class="hint">Fields marked with an asterisk are required. Provide either a phone number or an email address — one contact method is sufficient.</p><form novalidate><div class="fg">
+<label>Name *<input name="Contact Person" type="text" autocomplete="name" required placeholder="Your name"></label><label>Company *<input name="Company" type="text" autocomplete="organization" required placeholder="Company name"></label><label>Country of Registration *<input name="Company Registration Country" type="text" autocomplete="country-name" required placeholder="For example, Uzbekistan"></label>
+<label>Petroleum Product *<select name="Petroleum Product" required><option value="" selected disabled>Select a product</option><option>Propane-Butane Mix / LPG</option><option>RON 92 Gasoline</option><option>RON 95 Gasoline</option><option>Diesel Fuel</option><option>Fuel Oil</option><option>Other Petroleum Product</option></select></label>
+<label>Destination Country *<input name="Cargo Destination Country" type="text" required placeholder="Required delivery destination"></label><label>Estimated Volume, tonnes<input name="Estimated Volume, tonnes" type="number" inputmode="decimal" min="1" step="1" placeholder="For example, 500"></label><label>Phone<input name="Phone" type="tel" autocomplete="tel" placeholder="+998 ..."></label><label>E-mail<input name="E-mail" type="email" autocomplete="email" placeholder="name@company.com"></label>
+<label class="fu">Comments<textarea name="Comments" placeholder="Additional terms, destination station, timing or other important information"></textarea></label></div>
+<label class="ck-l"><input type="checkbox" required><span>I consent to the processing of the data provided solely for reviewing this commercial request and receiving feedback from RONA Trade.</span></label>
+<div class="fa"><button class="btn" type="submit">Submit Request</button><div class="st" role="status" aria-live="polite"></div></div></form><div class="ok"><h2>Request Submitted</h2><p>The information has been sent to RONA Trade. We will contact you by the phone number or email provided.</p><p class="demo" hidden>This is a design preview: nothing has been sent.</p><button type="button" class="btn" data-close>Close</button></div></div></div></dialog>
+<script src="../../assets/v2/film.js"></script>
+<script src="../../assets/v2/rona.js"></script>
+</body>
+</html>

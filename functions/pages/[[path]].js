@@ -12,6 +12,8 @@ export async function onRequest(context) {
   if (request.method !== 'GET' || !HOME.has(new URL(request.url).pathname)) return response;
   const contentType = response.headers.get('content-type') || '';
   if (!response.ok || !contentType.toLowerCase().includes('text/html')) return response;
+  const publicHtml=await response.clone().text();
+  if(/assets\/v2\/rona(?:-rtl)?\.css/.test(publicHtml)){const headers=new Headers(response.headers);headers.set('x-rona-public-design','v2-20261227');return new Response(response.body,{status:response.status,statusText:response.statusText,headers});}
   const transformed = new HTMLRewriter().on('head', new RealAuthHeadInjector()).transform(response);
   const headers = new Headers(transformed.headers);
   headers.delete('content-length');

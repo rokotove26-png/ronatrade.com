@@ -1,18 +1,55 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RONA Trade</title><link rel="alternate" hreflang="ru" href="index.html"><link rel="alternate" hreflang="en" href="en/index.html"><link rel="alternate" hreflang="x-default" href="index.html">
-<style>#rona-portal-router-fallback{position:fixed;right:18px;top:16px;z-index:2147483000;padding:9px 13px;border:1px solid rgba(40,40,40,.25);border-radius:8px;background:rgba(255,255,255,.92);color:#202124;text-decoration:none;font:600 13px/1.2 Arial,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.12)}</style></head><body><a id="rona-portal-router-fallback" href="/portal/login">Личный кабинет</a><script>(()=>{
-  'use strict';
-  const rawHash=location.hash.startsWith('#')?location.hash.slice(1):'';
-  if(rawHash){
-    const hp=new URLSearchParams(rawHash);
-    if(hp.get('type')==='recovery'||hp.has('error')||hp.has('error_code')){
-      location.replace('/portal/recovery'+location.hash);
-      return;
-    }
-  }
-  const q=new URLSearchParams(location.search);
-  const explicit=q.get('layout');
-  const mode=(explicit==='large'||explicit==='compact')?explicit:(innerWidth>=1600?'large':'compact');
-  try{sessionStorage.setItem('ronaDesktopLayout',mode)}catch(_){}
-  location.replace('pages/home_'+mode+'.html?layout='+mode);
-})()
-</script></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RONA Trade — экспорт нефтепродуктов и логистика поставок</title>
+<meta name="description" content="Международная торговля нефтепродуктами. Железнодорожные поставки и комплексное сопровождение экспортных сделок.">
+<link rel="canonical" href="https://ronaoil.com/">
+<link rel="alternate" hreflang="ru" href="https://ronaoil.com/">
+<link rel="alternate" hreflang="en" href="https://ronaoil.com/en/">
+<link rel="alternate" hreflang="zh-Hans" href="https://ronaoil.com/zh/">
+<link rel="alternate" hreflang="ar" href="https://ronaoil.com/ar/">
+<link rel="alternate" hreflang="x-default" href="https://ronaoil.com/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="RONA Trade"><meta property="og:title" content="RONA Trade — экспорт нефтепродуктов и логистика поставок"><meta property="og:description" content="Международная торговля нефтепродуктами. Железнодорожные поставки и комплексное сопровождение экспортных сделок."><meta property="og:url" content="https://ronaoil.com/"><meta property="og:image" content="https://ronaoil.com/assets/v2/img/home.webp">
+<meta name="theme-color" content="#0d1015">
+<link rel="icon" href="assets/v2/img/icon.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/v2/fonts/geologica-cyrillic.woff2">
+
+<link rel="stylesheet" href="assets/v2/rona.css">
+<script src="assets/v2/intro.js"></script>
+</head>
+<body class="trade p-home">
+<header class="hd" data-on="facet"><a class="lo" href="index.html" aria-label="RONA Trade"><img class="k" src="assets/v2/img/logo.webp" alt=""><img class="w" src="assets/v2/img/logo-w.webp" alt=""></a>
+<nav class="nav" aria-label="Основное меню"><a href="index.html" aria-current="page">Главная</a><a href="pages/about.html">О компании</a><a href="pages/products.html">Продукция</a><a href="pages/logistics.html">Логистика</a><a href="pages/geography.html">География</a><a href="pages/contacts.html">Контакты</a><a class="only-m" href="/portal/login">Личный кабинет</a><a class="only-m" href="investments/index.html" style="margin-top:0">RONA Investments</a><a class="only-m" href="it/index.html" style="margin-top:0">RONA IT</a></nav>
+<details class="lang"><summary aria-label="Язык">RU</summary><div><a href="index.html" hreflang="ru" lang="ru" aria-current="true">Русский</a><a href="en/index.html" hreflang="en" lang="en">English</a><a href="zh/index.html" hreflang="zh-Hans" lang="zh">中文</a><a href="ar/index.html" hreflang="ar" lang="ar">العربية</a></div></details>
+<a class="btn gh" href="/portal/login">Личный кабинет</a><button class="mb" type="button" aria-label="Меню" aria-expanded="false"><i></i><i></i></button></header>
+<div class="page">
+<main>
+<div class="ini" data-s="0"><svg class="pre" viewBox="0 0 100 150" aria-hidden="true"><defs><linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".45" stop-color="#e2a52c"/><stop offset="1" stop-color="#8a5510"/></linearGradient></defs><path d="M50 4C56 38 92 66 92 102a42 42 0 0 1-84 0C8 66 44 38 50 4Z" fill="url(#gd)"/><path d="M24 98c0-14 8-26 16-38-4 16-9 26-8 42 0 8 3 14 7 19-9-4-15-13-15-23Z" fill="#fff" opacity=".55"/></svg><p class="i1">Ресурс</p><p class="i2">Логистика</p><ul class="i3" dir="ltr"><li>RONA Trade</li><li>RONA Investments</li><li>RONA IT</li></ul><button type="button">Пропустить</button><b aria-hidden="true">0</b><i aria-hidden="true"></i></div>
+<section class="film" data-film="hero" data-tone="facet"><canvas aria-hidden="true"></canvas><div class="fm">
+ <div class="fs f-hero"><div class="wrap"><p class="eb">Международная торговля нефтепродуктами. Железнодорожные поставки и комплексное сопровождение экспортных сделок.</p><h1><span class="cut" style="--i:0"><span>Экспорт</span></span> <span class="cut" style="--i:1"><span>нефтепродуктов</span></span> <span class="cut" style="--i:2"><span>и логистика</span></span> <span class="cut" style="--i:3"><span>поставок</span></span></h1></div>
+  <div class="sill"><div class="wrap"><div class="ptr"><h2>Официальные партнёры</h2><div><img src="assets/v2/img/mssp.webp" width="816" height="240" alt="МССП — Международный союз строителей и промышленников"><img src="assets/v2/img/crm-project.webp" width="854" height="287" alt="CRM Project"></div></div><div class="btns"><button class="btn" data-open="request">Оставить заявку</button><a class="btn gh" href="pages/geography.html">Смотреть географию</a></div><a class="lk" href="/portal/login"><b>Личный кабинет</b><span>Доступ к сделкам, статусам исполнения и разрешённым документам.</span><i>Войти<svg class="ar" viewBox="0 0 22 12" aria-hidden="true"><path d="M0 6h20M15 1l5 5-5 5"/></svg></i></a></div></div></div>
+</div></section>
+<section class="dirs" data-tone="dark" data-stop><div class="gate inv"><div class="cine" data-cine="inv-city"><img src="assets/v2/img/inv-city.webp" alt="" loading="lazy"></div><div class="wrap"><img class="ri" src="assets/v2/img/ri-logo-w.webp" width="620" height="180" alt="RONA Investments" loading="lazy">
+  <p class="lead rv">Инвестиционно-консалтинговое направление экосистемы RONA Trade. Мы объединяем отраслевую, финансовую, стратегическую и проектную экспертизу, чтобы превращать сложные инвестиционные задачи в структурированные и управляемые решения.</p><a class="btn rv" href="investments/index.html">Перейти в RONA Investments</a></div></div>
+ <div class="gate it" data-mosaic="logo" data-at="gate"><canvas aria-hidden="true"></canvas><div class="wrap"><img class="ri" src="assets/v2/img/it-logo-m.webp" width="1000" height="327" alt="RONA IT" loading="lazy"><p class="lead rv">Внедряем CRM и ИИ, связываем сервисы и сопровождаем команду — от аудита процессов до запуска.</p><a class="btn rv" href="it/index.html">Перейти в RONA IT</a></div></div></section>
+<section class="agent" data-tone="dark" data-stop><div class="wrap"><div><p class="eb rv">Агентская программа RONA Trade</p><h2 class="rv">Приглашаем агентов к сотрудничеству для расширения клиентского портфеля</h2></div>
+  <div class="ag-b"><ul><li class="rv" style="--i:0">Официальная договорная основа</li><li class="rv" style="--i:1">Прозрачные и взаимовыгодные условия</li></ul><a class="btn wh rv" href="pages/contacts.html">Стать агентом</a></div></div></section>
+</main>
+<footer class="ft" data-stop data-tone="dark" data-node="r"><div class="wrap ft-c"><h2 class="rv">Обсудим вашу поставку</h2><button class="btn" data-open="request" data-route-end>Оставить заявку</button></div>
+<div class="wrap"><div class="ft-g"><div><a class="lo" href="index.html" aria-label="RONA Trade"><img class="k" src="assets/v2/img/logo.webp" alt=""><img class="w" src="assets/v2/img/logo-w.webp" alt=""></a></div><div><a href="index.html" aria-current="page">Главная</a><a href="pages/about.html">О компании</a><a href="pages/products.html">Продукция</a></div><div><a href="pages/logistics.html">Логистика</a><a href="pages/geography.html">География</a><a href="pages/contacts.html">Контакты</a></div><div><a href="/portal/login">Личный кабинет</a><a href="investments/index.html">RONA Investments</a><a href="it/index.html">RONA IT</a></div></div>
+<div class="ft-e"><span>ОсОО «РОНА Трейд» / RONA Trade LLC, Бишкек, Кыргызская Республика</span></div></div></footer>
+</div>
+<dialog id="request" aria-labelledby="dgt"><div class="dg"><button type="button" class="x" data-close aria-label="Закрыть"></button><div class="dg-s"><img src="assets/v2/img/logo-w.webp" alt="" loading="lazy"><h2 id="dgt">Оставьте заявку</h2><p>Передайте основные параметры поставки. Команда RONA Trade рассмотрит запрос и свяжется с вами по указанным контактам.</p><ul><li>Нефтепродукты и СУГ</li><li>Международные поставки</li><li>Индивидуальная проработка маршрута и условий</li></ul></div><div class="dg-f"><h3>Параметры заявки</h3><p class="hint">Поля со звёздочкой обязательны. Укажите телефон или e-mail — достаточно одного способа связи.</p><form novalidate><div class="fg">
+<label>Имя *<input name="Контактное лицо" type="text" autocomplete="name" required placeholder="Ваше имя"></label><label>Компания *<input name="Компания" type="text" autocomplete="organization" required placeholder="Название компании"></label><label>Страна регистрации *<input name="Страна регистрации компании" type="text" autocomplete="country-name" required placeholder="Например, Узбекистан"></label>
+<label>Нефтепродукт *<select name="Нефтепродукт" required><option value="" selected disabled>Выберите продукт</option><option>СПБТ / СУГ</option><option>Бензин АИ-92</option><option>Бензин АИ-95</option><option>Дизельное топливо</option><option>Мазут / топочный мазут</option><option>Другой нефтепродукт</option></select></label>
+<label>Страна назначения *<input name="Страна назначения груза" type="text" required placeholder="Куда требуется поставка"></label><label>Ориентировочный объём, т<input name="Ориентировочный объем, тонн" type="number" inputmode="decimal" min="1" step="1" placeholder="Например, 500"></label><label>Телефон<input name="Телефон" type="tel" autocomplete="tel" placeholder="+998 ..."></label><label>E-mail<input name="E-mail" type="email" autocomplete="email" placeholder="name@company.com"></label>
+<label class="fu">Комментарий<textarea name="Комментарий" placeholder="Дополнительные условия, станция назначения, сроки или другая важная информация"></textarea></label></div>
+<label class="ck-l"><input type="checkbox" required><span>Я согласен на обработку указанных данных исключительно для рассмотрения коммерческого запроса и обратной связи со стороны RONA Trade.</span></label>
+<div class="fa"><button class="btn" type="submit">Отправить заявку</button><div class="st" role="status" aria-live="polite"></div></div></form><div class="ok"><h2>Заявка отправлена</h2><p>Информация передана в RONA Trade. Мы свяжемся с вами по указанному телефону или e-mail.</p><p class="demo" hidden>Это просмотр макета: заявка никуда не отправлена.</p><button type="button" class="btn" data-close>Закрыть</button></div></div></div></dialog>
+<script src="assets/v2/film.js"></script>
+<script src="assets/v2/it.js"></script>
+<script src="assets/v2/rona.js"></script>
+</body>
+</html>
