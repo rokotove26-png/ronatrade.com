@@ -150,7 +150,7 @@ export async function adminRetireRadioQaArtifacts(c:Ctx,req:Request){
   let body:any;
   try{body=await req.json()}catch{return[400,{ok:false,code:"INVALID_JSON"}] as const}
   const rawIds=Array.isArray(body?.eventIds??body?.event_ids)?(body.eventIds??body.event_ids):[];
-  const eventIds=[...new Set(rawIds.map((v:any)=>String(v||"").trim()).filter((v:string)=>/^PORTAL-EVT-[0-9a-f]+$/i.test(v)))].slice(0,200);
+  const eventIds=[...new Set<string>(rawIds.map((v:any)=>String(v||"").trim()).filter((v:string)=>/^PORTAL-EVT-[0-9a-f]+$/i.test(v)))].slice(0,200);
   if(!eventIds.length)return[400,{ok:false,code:"QA_EVENT_IDS_REQUIRED"}] as const;
   const requestHeader=req.headers.get("x-request-id"),correlationHeader=req.headers.get("x-correlation-id");
   const requestId=requestHeader&&uuid.test(requestHeader)?requestHeader:crypto.randomUUID();

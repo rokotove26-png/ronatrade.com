@@ -40,7 +40,7 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: '3.8.0'
 
       - name: CURRENT_STATE exact candidate scope
         shell: bash

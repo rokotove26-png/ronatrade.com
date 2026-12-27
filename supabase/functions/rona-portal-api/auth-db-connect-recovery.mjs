@@ -21,6 +21,9 @@ function isConnectTimeout(error) {
 }
 
 // Only call this around the read-only resolve_portal_auth query, before route dispatch.
+/** @param {() => Promise<unknown>} query
+ * @param {{requestId?:string,runtimeRegion?:string,log?:(...data:unknown[])=>void,now?:()=>number,sleep?:(ms:number)=>Promise<unknown>,deadlineMs?:number}} [options]
+ */
 export async function withAuthDbConnectRecovery(query, { requestId, runtimeRegion,
   log = console.error, now = () => performance.now(), sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   deadlineMs = DEADLINE_MS } = {}) {
