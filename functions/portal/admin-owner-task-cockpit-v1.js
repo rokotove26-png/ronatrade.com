@@ -1,5 +1,3 @@
-import { patchAdminOperationsCommandCenterV10Clean as patchV10, OPERATIONS_COMMAND_CENTER_VERSION } from './admin-operations-command-center-v10-clean.js';
-export { OPERATIONS_COMMAND_CENTER_VERSION };
 export const OWNER_TASK_COCKPIT_VERSION='v1';
 const OWNER_COCKPIT_RUNTIME=String.raw`function buildOwnerCockpit(ops) {
   const arr=x=>Array.isArray(x)?x:[];
@@ -105,8 +103,7 @@ function renderOwnerCockpit(e,ops,open,refreshError) {
 `;
 
 
-export function patchAdminOwnerTaskCockpit(script) {
-  const prior=patchV10(script);
+export function patchAdminOwnerTaskCockpit(prior) {
   const anchor="  root.append(top,instruments,workspace,systemsBar,footer);";
   const first=prior.indexOf(anchor);
   if(first<0||prior.indexOf(anchor,first+anchor.length)>=0)throw new Error('OWNER_TASK_COCKPIT_RELEASE_SOURCE_MISMATCH');

@@ -63,3 +63,11 @@ test('partial dependency projection never implies ready for approval',()=>{
  assert.equal(model.groups[1].rows.length,0);
  assert.equal(model.groups[0].rows[0].id,'A');
 });
+
+test('release keeps the original V10 direct import and exactly one V10 render before cockpit',()=>{
+ const main=readFileSync(new URL('../functions/portal/admin-main-ui-current.js',import.meta.url),'utf8');
+ assert.match(main,/import \{ patchAdminOperationsCommandCenterV10Clean, OPERATIONS_COMMAND_CENTER_VERSION \} from '\.\/admin-operations-command-center-v10-clean\.js'/);
+ assert.match(main,/patchAdminOwnerTaskCockpit\(patchAdminOperationsCommandCenterV10Clean\(/);
+ assert.equal((main.match(/patchAdminOperationsCommandCenterV10Clean\(/g)||[]).length,1);
+ assert.doesNotMatch(source,/patchV10\(/);
+});
