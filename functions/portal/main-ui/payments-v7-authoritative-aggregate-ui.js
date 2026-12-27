@@ -69,7 +69,9 @@ renderPayments=function renderPayments(){
     paymentsV7Kpi('Conditional',paymentsV7MoneyLines(conditional.rows,conditional.verify),e('div',{class:'rona-payments-v7-kpi-sub',text:'Условно / будущий срок'})),
     paymentsV7Kpi('Потрачено / Остаток',spendNode),
   );
-  root.append(kpis);
+  if(!deals.length&&projection.execution_monitoring_scope==='ADMIN_PAYMENTS_EXECUTION_ACTIVE_ONLY_V1'){
+    root.append(e('div',{class:'rona-owner-muted','data-payments-empty-scope':'ADMIN_PAYMENTS_EXECUTION_ACTIVE_ONLY_V1',text:'Нет сделок в активном контроле исполнения. Это не означает отсутствия платежей или незакрытых расчётов.'}));
+  }else root.append(kpis);
   const board=e('div',{class:'rona-payments-v7-board'});
   for(const deal of deals)board.append(paymentsV7Deal(deal));
   root.append(board);
