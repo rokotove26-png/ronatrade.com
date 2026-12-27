@@ -1,0 +1,16 @@
+{
+  "approval": "OWNER_APPROVED_CI_ONLY",
+  "authorized_at": "2026-12-27",
+  "scope": "EXACT_QA_WORKFLOW_RUNNER_MAINTENANCE_ONLY",
+  "production_base_commit": "287b3ebd3129698f920e3144b77f1bef19cb3e83",
+  "path": ".github/workflows/client-owner-targeted-remediation-qa.yml",
+  "parent_blob_sha": "4f7e703d82dc9810a70f3f7f307219751c878136",
+  "authorized_blob_sha": "c085a32607abb1011b353057e6e720023422cd0d",
+  "old_line": "    runs-on: ubuntu-latest",
+  "new_line": "    runs-on: ubuntu-24.04",
+  "required_marker": "CLIENT_SECTION_TYPOGRAPHY_110_EXACT_PARENT=NOT_APPLICABLE_POST_RELEASE",
+  "visual_freeze_remains_enabled": true,
+  "exact_blob_enforcement_remains_active": true,
+  "wildcard_exception": false,
+  "application_source_changed": false
+}
