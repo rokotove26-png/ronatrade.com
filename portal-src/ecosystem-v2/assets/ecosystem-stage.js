@@ -41,7 +41,7 @@ function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k])return;if(k!==lens&
  $('#back').hidden=!trail.length;
  put(L,headline(titles[lens],''));
  put(C,`<div class="hold" role="status"><canvas class="glyph" aria-hidden="true"></canvas><h2>${words.ready}</h2><p>${words.next}</p></div>`);
- R.replaceChildren();$('#pins').replaceChildren();size();glyph(calm?0:performance.now()/1000);
+ R.replaceChildren();$('#pins').replaceChildren();size();glyph(calm?0:performance.now()/1000);if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.enter();
 }
 $('#N').innerHTML=NAV.map(([k,t])=>`<button type="button" data-go="${k}" data-page="${routes[k]}" title="${t}" style="--s:${SEC[k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg><span>${t}</span></button>`).join('');
 const firm=$('#firm');if(firm)firm.textContent=role==='agent'?words.agent:words.client;
@@ -51,7 +51,7 @@ if(role==='admin'){
  $('.top .logo').after(tape);
 }
 D.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();go(b.dataset.go);}});
-$('#back').onclick=()=>{if(trail.length)go(trail.pop(),true)};
+$('#back').onclick=()=>{if(window.RONA_CLIENT_REGISTER?.back())return;if(trail.length)go(trail.pop(),true)};
 D.addEventListener('keydown',e=>{if(e.key==='Escape'&&trail.length&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))go(trail.pop(),true)});
 let gone=false;
 window.RONA_LOGOUT=async()=>{const imp=role!=='admin'&&new URLSearchParams(location.search).get('impSession')&&$('#ronaReturnAdmin');if(imp){let tab=new URLSearchParams(location.search).get('impSession');const r=await fetch('/portal/admin-authority/impersonation/end',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json','x-rona-impersonation-tab':tab}});if(!r.ok)throw Error('IMPERSONATION_END_FAILED');$('#exit').dataset.to='/portal/admin?accessView='+(role==='agent'?'agents':'companies');}else{const r=await fetch('/portal/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}});if(!r.ok)throw Error('LOGOUT_FAILED');}};
