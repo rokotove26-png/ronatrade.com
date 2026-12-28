@@ -67,7 +67,7 @@ function apply(){
   const children=Array.from(nav.children);
   for(let i=0;i<children.length;i++)setStyle(children[i],'order',String(i));
   const documents=nav.querySelector('button[data-page="documents"]');
-  if(documents){if(documents.dataset.ronaOwnerRemoved!=='true')documents.dataset.ronaOwnerRemoved='true';if(documents.getAttribute('aria-hidden')!=='true')documents.setAttribute('aria-hidden','true');if(documents.tabIndex!==-1)documents.tabIndex=-1;if(!documents.classList.contains('rona-owner-nav-hide'))documents.classList.add('rona-owner-nav-hide')}
+  if(documents){if(document.documentElement.dataset.ronaRedesign==='v1'){delete documents.dataset.ronaOwnerRemoved;documents.removeAttribute('aria-hidden');documents.classList.remove('rona-owner-nav-hide');documents.tabIndex=0;for(const prop of ['left','right','top','bottom'])documents.style.removeProperty(prop)}else{if(documents.dataset.ronaOwnerRemoved!=='true')documents.dataset.ronaOwnerRemoved='true';if(documents.getAttribute('aria-hidden')!=='true')documents.setAttribute('aria-hidden','true');if(documents.tabIndex!==-1)documents.tabIndex=-1;if(!documents.classList.contains('rona-owner-nav-hide'))documents.classList.add('rona-owner-nav-hide')}}
   const accounting=nav.querySelector('button[data-page="accounting"]');
   const monitoring=nav.querySelector('button[data-page="monitoring"]');
   if(accounting){setLabel(accounting,'Касса');if(accounting.hasAttribute('aria-hidden'))accounting.removeAttribute('aria-hidden');if(accounting.classList.contains('rona-owner-nav-hide'))accounting.classList.remove('rona-owner-nav-hide');if(accounting.tabIndex<0)accounting.tabIndex=0}

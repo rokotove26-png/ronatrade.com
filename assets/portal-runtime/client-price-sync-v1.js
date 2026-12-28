@@ -95,16 +95,20 @@ async function loadPrices(next,force=false){
 }
 async function refresh(forcePrices=false){
   if(state.loading){state.refreshPending=true;render();return}
-  state.loading=true;
+  state.loading=true;let attemptedContext=null;
   try{
     ensureContractDownloadRuntime();
-    const next=await currentContext();
+    const next=await currentContext();attemptedContext=next;
     if(!next){if(state.context){state.context=null;state.priceSeq++;clearPriceState()}return}
     const changed=contextKey(state.context)!==contextKey(next);state.context=next;
     if(changed){state.priceSeq++;clearPriceState()}
     await loadPrices(next,changed||forcePrices||!state.prices.length);
     state.lastRefresh=Date.now();render();
-  }catch(error){console.error('RONA client price sync',error)}finally{
+  }catch(error){
+    console.error('RONA client price sync',error);
+    const prev=window.__RONA_CLIENT_PRICE_SYNC_STATE__;
+    if(attemptedContext&&state.context&&contextKey(attemptedContext)===contextKey(state.context)&&contextKey(state.context)===contextKey(contextAuthority()?.getCurrentContext()))window.__RONA_CLIENT_PRICE_SYNC_STATE__={context:state.context,prices:prev?.loadedAt&&contextKey(prev.context)===contextKey(state.context)?prev.prices:[],authority:'SERVER_AUTHORITATIVE_PRICE_PROJECTION',loadedAt:prev?.loadedAt&&contextKey(prev.context)===contextKey(state.context)?prev.loadedAt:null,refreshFailed:true};
+  }finally{
     state.loading=false;
     if(state.refreshPending){state.refreshPending=false;queueMicrotask(()=>refresh(false))}
   }
