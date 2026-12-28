@@ -1,4 +1,5 @@
 import { redesignLoginView } from "./redesign-login-view.js";
+import { onRequest as serveProtectedAdminRuntime } from "./admin-canon-runtime.js";
 const SUPABASE_URL = 'https://sxawrwzeobaqwwmlkzws.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_W2MxTx00ILiugSyZKp8uyQ_zBzcyorL';
 const PORTAL_API = `${SUPABASE_URL}/functions/v1/rona-portal-api`;
@@ -585,6 +586,10 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (!path.startsWith('/portal')) return context.next();
+  // Pages maps admin-canon-runtime.js function to the extensionless URL.
+  // The actual script tag uses .js, which reaches this catch-all. Delegate
+  // that exact path to the SAME Admin-only runtime authority, not login HTML.
+  if (path === '/portal/admin-canon-runtime.js') return serveProtectedAdminRuntime(context);
 
   if (path === '/portal/auth/login' && request.method === 'POST') {
     if (!sameOriginPost(request)) return json({ ok:false, code:'ORIGIN_DENIED' }, 403);
