@@ -1,6 +1,6 @@
 /* Lazy, browser-local document reading. The selected files never leave this browser.
    Self-hosted pinned PDF/OCR/ZIP assets; no external model or fetch of private bytes. */
-import {extractClientFields} from './client-document-core.js';
+import {extractClientFields} from './client-document-core.js?v=2ff420a087254116';
 const BASE=new URL('./ocr/',import.meta.url).href;
 const MAX_FILE=40*1024*1024,MAX_FILES=20,MAX_XML=6*1024*1024,MAX_PDF_PAGES=30;
 let pdfMod,zipMod,ocrMod;
@@ -21,17 +21,30 @@ async function readDocx(file){
   out.push({text:limited([...rows,...paras].join('\n')),method:'structured',locator:name==='word/document.xml'?'DOCX':'DOCX '+name.split('/').pop()});
  }return out;
 }
+
 async function readXlsx(file){
  const zip=await zipRead(file),out=[],shared=zip['xl/sharedStrings.xml']?ns(parseXML(zip['xl/sharedStrings.xml']),'si').map(x=>ns(x,'t').map(textNode).join('')):[];
+ const col=ref=>{const s=String(ref||'').match(/^[A-Z]+/i)?.[0]||'';let n=0;for(const c of s.toUpperCase())n=n*26+c.charCodeAt(0)-64;return Math.max(0,n-1);};
  for(const [name,bytes] of Object.entries(zip)){
-  if(!name.startsWith('xl/worksheets'))continue;const d=parseXML(bytes),rows=[];
+  if(!name.startsWith('xl/worksheets'))continue;const d=parseXML(bytes),raw=[];
   for(const row of ns(d,'row')){
-   const cells=[];for(const c of ns(row,'c')){const v=textNode(ns(c,'v')[0]);const tp=c.getAttribute('t');const value=tp==='s'?shared[Number(v)]||'':tp==='inlineStr'?ns(c,'t').map(textNode).join(''):v;if(value)cells.push(value);}
-   if(cells.length)rows.push(cells.join(' | '));
+   const cells=[];let next=0;for(const c of ns(row,'c')){const v=textNode(ns(c,'v')[0]);const tp=c.getAttribute('t');const value=tp==='s'?shared[Number(v)]||'':tp==='inlineStr'?ns(c,'t').map(textNode).join(''):v;const index=c.hasAttribute('r')?col(c.getAttribute('r')):next;cells[index]=String(value||'').trim();next=index+1;}
+   if(cells.some(Boolean))raw.push(cells);
   }
+  // The KYC form and other structured questionnaires explicitly contain response and guidance columns.
+  // Read only the response cell. Never collapse blank cells into guidance, status or example text.
+  let columns=null,rows=[];
+  for(const cells of raw){
+   const answer=cells.findIndex(v=>/ответ контрагента|your response|your answer|^ответ(?:\s*\/\s*answer)?$|^answer$|^значение$|^value$/iu.test(v||''));
+   if(answer>=0){let label=cells.findIndex((v,i)=>i<answer&&/сведения|information|question|field|parameter|параметр|вопрос|поле/iu.test(v||''));if(label<0)label=answer-1;columns={label,answer};continue;}
+   if(columns){const k=cells[columns.label],v=cells[columns.answer];if(k&&v)rows.push(k.replace(/\s+/g,' ')+' | '+v.replace(/\s+/g,' '));}
+   else rows.push(cells.map((v)=>v||'').join(' | '));
+  }
+  if(columns&&raw.some(c=>c.some(v=>/\bKYC\b|анкета контрагента|counterparty due diligence/iu.test(v||''))))rows.unshift('KYC questionnaire');
   out.push({text:limited(rows.join('\n')),method:'structured',locator:name.split('/').pop().replace('.xml','')});
  }return out;
 }
+
 function canvasFor(w,h){
  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.floor(w));canvas.height=Math.max(1,Math.floor(h));return canvas;
 }
