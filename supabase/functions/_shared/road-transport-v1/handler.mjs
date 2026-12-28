@@ -32,6 +32,7 @@ async function roadManagement(sql,dealId){
  const assignments=await sql`select id::text assignment_id,vehicle_number,actual_load_tonnes,cmr_number,active_from,active_until,revoked_at,(device_token_sha256 is not null) device_enrolled from portal_private.road_vehicle_assignments_v1 where deal_key=${key}::uuid order by vehicle_number`;
  return {contract:'RONA_ADMIN_ROAD_MANAGEMENT_V1',dealId,documents,assignments};
 }
+async function roadAdminDocuments(sql){return sql`select d.deal_id,doc.document_id,doc.authoritative_filename,'CMR'::text document_kind,odd.checked_by_admin,odd.checked_at,doc.created_at from portal_private.owner_deal_documents odd join portal_private.deals d on d.id=odd.deal_key and d.v='road' join portal_private.documents doc on doc.id=odd.document_key and doc.deal_key=d.id and doc.client_key=d.client_key and doc.contract_key=d.contract_key join portal_private.document_versions dv on dv.id=doc.current_version_id and dv.document_key=doc.id where odd.document_kind='CMR' and upper(doc.document_type)='CMR' and doc.lifecycle_state::text='ACTIVE' and doc.authority_state::text in ('CONFIRMED','VERIFIED') and dv.is_current and dv.is_effective and dv.lifecycle_state::text='ACTIVE' and dv.authority_state::text in ('CONFIRMED','VERIFIED') order by doc.created_at desc`;}
 const mode=v=>v==='road'?'road':v==='rail'?'rail':null;
 function attachTransport(rows,index,key){for(const x of Array.isArray(rows)?rows:[]){const id=pick(x[key]);const m=index.get(id);if(!m||!mode(m.v))throw new Error('TRANSPORT_PROJECTION_MISMATCH');x.v=m.v;if(m.v==='road'&&Object.hasOwn(m,'road_destination_address'))x.destination_address=m.road_destination_address;}}
 export function createRoadTransportHandler(delegate,{sql,authenticate,apiRoute,enabled=false,applicationsReady=false,deliveredReady=false,adminWritesReady=false}){
@@ -47,17 +48,18 @@ export function createRoadTransportHandler(delegate,{sql,authenticate,apiRoute,e
     if((top==='road'||nested==='road')&&(!enabled||!applicationsReady||(delivered&&!deliveredReady)))return respond({ok:false,code:'TRANSPORT_WRITE_CONTRACT_NOT_CONFIRMED'},409);
    }
   }
-  const adminCap=get&&route==='/v1/admin/road-capabilities',management=get&&route==='/v1/admin/road-management',canonical=get&&['/v1/client/road-canonical','/v1/admin/road-canonical'].includes(route),cap=get&&route==='/v1/client/applications/capabilities'&&!!url.searchParams.get('clientId');
+  const adminCap=get&&route==='/v1/admin/road-capabilities',management=get&&route==='/v1/admin/road-management',documents=get&&route==='/v1/admin/road-documents',canonical=get&&['/v1/client/road-canonical','/v1/admin/road-canonical'].includes(route),cap=get&&route==='/v1/client/applications/capabilities'&&!!url.searchParams.get('clientId');
   const enrich=get&&['/v1/client/context','/v1/client/prices','/v1/client/bootstrap','/v1/client/deals'].includes(route);
-  if(!adminCap&&(!enabled||(!canonical&&!management&&!cap&&!enrich)))return delegate(req,info);
+  if(!adminCap&&(!enabled||(!canonical&&!management&&!documents&&!cap&&!enrich)))return delegate(req,info);
   const origin=req.headers.get('origin');if(origin&&!origins.has(origin))return respond({ok:false,code:'ORIGIN_DENIED'},403);
   try{
    const ctx=await authenticate(req);if(!ctx?.auth||!ctx?.sid)return respond({ok:false,code:'PORTAL_ACCESS_DENIED'},401);
-   const admin=adminCap||management||route==='/v1/admin/road-canonical',clientId=pick(url.searchParams.get('clientId')),contractId=pick(url.searchParams.get('contractId'));
+   const admin=adminCap||management||documents||route==='/v1/admin/road-canonical',clientId=pick(url.searchParams.get('clientId')),contractId=pick(url.searchParams.get('contractId'));
    if(admin){if(!ctx.roles?.includes('ADMIN')||ctx.impersonation)return respond({ok:false,code:'ROLE_MISMATCH'},403);}
    else if(!ctx.roles?.includes('CLIENT'))return respond({ok:false,code:'ROLE_MISMATCH'},403);
    if(adminCap)return respond({ok:true,data:{contract:'RONA_ADMIN_ROAD_CAPABILITIES_V1',road_admin_write_supported:Boolean(enabled&&applicationsReady&&adminWritesReady),road_document_upload_supported:Boolean(enabled&&adminWritesReady)}});
    if(management){if(!adminWritesReady||!applicationsReady)return respond({ok:false,code:'TRANSPORT_WRITE_CONTRACT_NOT_CONFIRMED'},409);const data=await roadManagement(sql,pick(url.searchParams.get('dealId')));return data?respond({ok:true,data}):respond({ok:false,code:'ROAD_DEAL_REQUIRED'},404);}
+   if(documents)return respond({ok:true,data:{contract:'RONA_ADMIN_ROAD_DOCUMENTS_V1',documents:await roadAdminDocuments(sql)}});
    let scope=null;if(!admin&&route!=='/v1/client/bootstrap'){const rows=await scopes(sql,ctx,clientId,contractId);if(rows.length!==1)return respond({ok:false,code:'CLIENT_CONTEXT_NOT_AUTHORIZED'},403);scope=rows[0]}
    if(canonical){const {deals,assignments,positions,plans}=await roadRows(sql,ctx,scope,admin);const data=roadProjection(deals,assignments,positions,plans,{clientId,contractId});if(admin){delete data.clientRoadAuthority;data.roadAuthority={scope:'AUTHENTICATED_ADMIN'};}return respond({ok:true,data});}
    const base=await delegate(req,info);if(!base.ok)return base;const payload=await base.clone().json();

@@ -166,7 +166,7 @@ async function hardenClientExecutionExit(req:Request,response:Response){
 
   const deals=clientDealsArray(payload,'/v1/client/context');
   if(!deals)return response;
-  const dealIds=[...new Set(deals.map((deal:any)=>String(deal?.deal_id||'').trim()).filter(Boolean))];
+  const dealIds=[...new Set<string>(deals.map((deal:any)=>String(deal?.deal_id||'').trim()).filter(Boolean))];
   if(!dealIds.length)return response;
 
   const rows=await sql`
