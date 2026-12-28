@@ -1,0 +1,42 @@
+{
+  "orb-desktop-v1.mp4": {
+    "sha256": "d64a082e88925d85a8fecdc7e6807dd2054d7a9ba97784936387951dcce7d7ef",
+    "bytes": 511690,
+    "parts": [
+      "orb-desktop-v1.mp4.00.b64",
+      "orb-desktop-v1.mp4.01.b64",
+      "orb-desktop-v1.mp4.02.b64",
+      "orb-desktop-v1.mp4.03.b64",
+      "orb-desktop-v1.mp4.04.b64",
+      "orb-desktop-v1.mp4.05.b64",
+      "orb-desktop-v1.mp4.06.b64",
+      "orb-desktop-v1.mp4.07.b64"
+    ]
+  },
+  "orb-desktop-v1.jpg": {
+    "sha256": "ea1e8add51637a049ade436550242c989fca87de252b4e54936012769e135ac1",
+    "bytes": 22463,
+    "parts": [
+      "orb-desktop-v1.jpg.00.b64"
+    ]
+  },
+  "orb-mobile-v1.mp4": {
+    "sha256": "fb06a9e0776b8bae39434c8349c2bd9432787b1638fb260ab6a1e751cb0b1a26",
+    "bytes": 350874,
+    "parts": [
+      "orb-mobile-v1.mp4.00.b64",
+      "orb-mobile-v1.mp4.01.b64",
+      "orb-mobile-v1.mp4.02.b64",
+      "orb-mobile-v1.mp4.03.b64",
+      "orb-mobile-v1.mp4.04.b64",
+      "orb-mobile-v1.mp4.05.b64"
+    ]
+  },
+  "orb-mobile-v1.jpg": {
+    "sha256": "271d492632877784f0300e16f5e7a9ae40e2e79f85632f27735e5830801aff5f",
+    "bytes": 13290,
+    "parts": [
+      "orb-mobile-v1.jpg.00.b64"
+    ]
+  }
+}

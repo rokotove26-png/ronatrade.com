@@ -1,6 +1,6 @@
 /* RONA: the loading of the digital world, 7.6 s, shown when the login window is opened from the site. The night Earth, the red ribbon with the train of tank wagons, below them the loading and the checks.
    It is a picture only: the real protection is the work of the server. No key to skip it, by the wish of the owner.
-   Not shown: after a refusal or an expired session (<body data-why>), after a change of language, with the address #login, with <body data-orb="off">, with prefers-reduced-motion.
+   Not shown: after a refusal or an expired session (<body data-why>), after a change of language, with the address #login, with <body data-orb="off">, with reduced motion the same approved poster is displayed without movement.
    login.js calls RONA_ORB(begin); begin() opens the login window. Whatever happens here, begin() is called. */
 (() => {
 'use strict';
@@ -9,17 +9,36 @@ const D = document, W = window, { sin, cos, PI, min, max, abs, sqrt, hypot, roun
 const LOAD = [[_t("Карта мира"), 1.15], [_t("Железные дороги"), 1.9], [_t("Автомобильные трассы"), 2.6], [_t("Вагоны и автоцистерны"), 3.35], [_t("Котировки рынка"), 4.1], [_t("Сделки и документы"), 4.85], [_t("Связь с RONA Trade"), 5.6], [_t("Переход в эко-систему"), 6.3]], SAFE = [[_t("Канал связи"), 1.5], [_t("Шифрование"), 2.6], [_t("Права доступа"), 3.8], [_t("Сеанс"), 4.9], [_t("Журнал входов"), 6.0]], DONE = 6.35, DIVE = 6.75, OPEN = 7.2, END = 7.85;
 W.RONA_ORB = begin => {
   const box = D.querySelector('.orb'); if (!box) return begin(); let off = null; try { off = sessionStorage.getItem('rona-orb'); sessionStorage.removeItem('rona-orb'); } catch { }
-  if (off || D.body.dataset.why || D.body.dataset.orb === 'off' || location.hash === '#login' || matchMedia('(prefers-reduced-motion: reduce)').matches) { box.remove(); return begin(); }
+  if (D.body.dataset.entry!=='true'&&(off || D.body.dataset.why || D.body.dataset.orb === 'off' || location.hash === '#login')) { box.remove(); return begin(); }
   let opened = false, over = false, gone = false, drop = () => { }; const open = () => { if (!opened) { opened = true; begin(); } }, end = () => { if (over) return; over = true; D.body.classList.remove('orb-on'); box.remove(); try { drop(); } catch { } open(); };
   D.body.classList.add('orb-on'); const inert = [...D.body.children].filter(n => n !== box && !/SCRIPT|STYLE/.test(n.tagName)).map(n=>[n,n.inert]); const release=()=>inert.forEach(([n,prior])=>{n.inert=prior;}); inert.forEach(([n])=>{n.inert=true;}); setTimeout(()=>{release();end();},13000);
   try { const $ = s => box.querySelector(s), what = $('.orb-what'), pc = $('.orb-pc'), bar = $('.orb-bar i'), safe = $('.orb-safe'); safe.innerHTML = SAFE.map(s => `<li><i></i><span>${s[0]}</span></li>`).join(''); const li = [...safe.children]; { const n = $('.lv i'); if (W.RONA_LOGO && n) { n.style.webkitMaskImage = n.style.maskImage = `url(${W.RONA_LOGO})`; $('.lv').classList.add('on'); } }
   let was = -1, shown = -1; const KEY = [[0, 0], [.35, 0], ...LOAD.map((l, i) => [l[1], (i + 1) / LOAD.length])], progress = t => { for (let i = 1; i < KEY.length; i++) if (t < KEY[i][0]) { const [a, u] = KEY[i - 1], [b, v] = KEY[i], q = (t - a) / (b - a); return mix(u, v, q * q * (3 - 2 * q) * .8 + q * .2); } return 1; };
   const panel = t => { const p = progress(t), n = LOAD.findIndex(l => t < l[1]), k = t >= DONE ? 99 : n < 0 ? LOAD.length - 1 : n; if (k !== was) { was = k; what.innerHTML = k === 99 ? `<small>${_t("Проверка завершена")}</small><b>${_t("Открываем вход")}</b>` : `<small>${_t("Загружаем цифровой мир")}</small><b>${LOAD[k][0]}</b>`; box.classList.toggle('done', k === 99); } const v = round(p * 100); if (v !== shown) { shown = v; pc.firstChild.data = v; box.querySelector('[role=progressbar]').setAttribute('aria-valuenow', v); } bar.style.transform = `scaleX(${p})`; bar.parentNode.style.setProperty('--p', p); li.forEach((n, i) => { const from = i ? SAFE[i - 1][1] : .5, c = t >= SAFE[i][1] ? 'is-ok' : t >= from ? 'is-go' : ''; if (n.className !== c) n.className = c; }); };
   /* one clock for everything; the planet may come a little later than the words, or not at all */
-  let t0 = 0, paint = null; const born = performance.now(); try { paint = planet($('canvas'), f => { drop = f; }); } catch (e) { console.warn(e.message); } if (!paint) box.classList.add('flat');
-  const tick = now => { if (over) return; if (!t0) { if (paint && !paint.ready() && now - born < 2500) { requestAnimationFrame(tick); return; } t0 = now; box.classList.add('on'); } const t = (now - t0) / 1000; panel(t); if (t >= DIVE + .15 && !gone) { gone = true; box.classList.add('orb-dive'); } if (t >= OPEN && !opened) { release(); open(); box.classList.add('orb-out'); } if (t >= END) return end(); if (paint) try { if (paint.ready()) paint(t); } catch (e) { console.warn(e.message); paint = null; box.classList.add('flat'); } requestAnimationFrame(tick); };
+  let t0 = 0, paint = null; const born = performance.now(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fallback = () => { try { drop(); } catch {} paint = movie(box, calm); drop = () => paint?.dispose?.(); };
+  if (!calm) try { paint = planet($('canvas'), f => { drop = f; }); } catch (e) { console.warn(e.message); }
+  if (!paint) fallback();
+  const tick = now => { if (over) return; if (!t0) { if (paint && !paint.ready() && now - born < 2500) { requestAnimationFrame(tick); return; } if (paint && !paint.ready() && !box.classList.contains('movie')) fallback(); t0 = now; box.classList.add('on'); } const t = (now - t0) / 1000; panel(t); if (t >= DIVE + .15 && !gone) { gone = true; box.classList.add('orb-dive'); } if (t >= OPEN && !opened && D.body.dataset.entry!=='true') { release(); open(); box.classList.add('orb-out'); } if (t >= END) return end(); if (paint) try { if (paint.ready() || box.classList.contains('movie')) paint(t); } catch (e) { console.warn(e.message); if (!box.classList.contains('movie')) fallback(); } requestAnimationFrame(tick); };
   requestAnimationFrame(tick); } catch { release(); end(); }
 };
+/* Exact prerender of the approved planet shader and train geometry. This is
+   used only when 3D cannot be drawn (or motion is explicitly reduced). */
+function movie(box, calm) {
+  const size=innerWidth<901?'mobile':'desktop', base='/assets/portal-redesign/orb-'+size+'-v1';
+  const video=D.createElement('video');video.className='orb-movie'; video.poster=base+'.jpg';video.setAttribute('aria-hidden','true'); video.muted=true;video.defaultMuted=true;video.playsInline=true;video.preload='auto';
+  const poster=D.createElement('img');poster.className='orb-poster';poster.src=base+'.jpg';poster.alt='';poster.setAttribute('aria-hidden','true'); box.prepend(poster,video);box.classList.add('movie');
+  if(!calm)video.src=base+'.mp4';
+  let started=false,manual=false;
+  const paint=t=>{if(calm||video.error)return;if(!started&&video.readyState>=2){started=true;video.currentTime=min(t,7.7);video.play().catch(()=>{manual=true;});}
+    if(manual&&video.readyState>=2&&abs(video.currentTime-t)>.09)try{video.currentTime=min(t,7.7);}catch{} };
+  paint.ready=()=>calm?poster.complete:video.readyState>=2||!!video.error||!video.canPlayType('video/mp4');
+  paint.dispose=()=>{video.pause();video.removeAttribute('src');video.load();};
+  video.addEventListener('playing',()=>{box.classList.add('movie-playing');});video.addEventListener('seeked',()=>{if(manual)box.classList.add('movie-playing');});
+  video.addEventListener('error',()=>box.classList.remove('movie-playing'));
+  return paint;
+}
 function planet(cv, bye) {
 const gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' }); if (!gl || !W.RONA_EARTH) return null; let lost = false; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
 bye(() => { gl.getExtension('WEBGL_lose_context')?.loseContext(); });

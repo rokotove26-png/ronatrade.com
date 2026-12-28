@@ -140,7 +140,7 @@ await cp(join(OUT,'assets','v2','rona.js'), join(OUT,'assets','v2','rona-portal-
 for (const path of await walk(OUT)) {
   if (!path.endsWith('.html')) continue;
   const html = await readFile(path, 'utf8');
-  const revised = html.replace(/assets\/v2\/rona\.js\?v=20261227-r3/g, 'assets/v2/rona-portal-entry-20261228.js');
+  const revised = html.replace(/assets\/v2\/rona\.js\?v=20261227-r3/g, 'assets/v2/rona-portal-entry-20261228.js').replace(/href="\/portal\/login"/g, 'href="/portal/entry"');
   if (revised !== html) await writeFile(path, revised, 'utf8');
 }
 await mkdir(join(OUT,'portal'),{recursive:true});
