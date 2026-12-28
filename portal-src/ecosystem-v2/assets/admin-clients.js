@@ -72,7 +72,7 @@ function kitPanel(){return `<div class="kit"><label class="zone9"><input type="f
 function resetReading(){readControl?.abort();readRun++;readControl=null;selectedFiles=[];readState='';docResult=null;fieldEvidence={};manualFields=new Set();kitAccepted=new Set();}
 function noteFor(n){const o=fieldEvidence[n];if(!o||way!=='docs')return '';if(o.manual)return esc(t('исправлено'));if(o.conflict)return esc(t('Несколько значений — проверьте'));return esc((o.sure?'':t('проверьте')+': ')+o.from+(o.locator?' · '+o.locator:''));}
 function statusText(s){readState=s;const n=C().querySelector('[data-ocr-status]');if(n)n.textContent=s;}
-window.RONA_CLIENT_READ=async(files,opts)=>{const reader=await import('./client-document-reader.js?v=ed993faeaecca580');return reader.readClientDocuments(files,opts);};
+window.RONA_CLIENT_READ=async(files,opts)=>{const reader=await import('./client-document-reader.js?v=8cea52f512f4cdf2');return reader.readClientDocuments(files,opts);};
 async function startDocumentRead(){
  if(!selectedFiles.length)return;
  readControl?.abort();const controller=new AbortController(),run=++readRun;readControl=controller;

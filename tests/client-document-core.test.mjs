@@ -10,3 +10,7 @@ test('file name alone is not evidence; empty or conflicting data not accepted',(
 test('supplier side excluded, scanned data tentative',()=>{
  const r=extractClientFields([doc('contract.pdf','SUPPLIER\nCompany name | RONA Trade\nTax ID | 111111111','ocr','seller'),doc('contract.pdf','BUYER\nCompany name | Independent Inc\nTax ID | 222222222','ocr','buyer')]);assert.equal(r.fields.legalName.v,'Independent Inc');assert.equal(r.fields.taxIdentifier.v,'222222222');assert.equal(r.fields.legalName.sure,false);assert.ok(!r.kit.includes('con'));
 });
+test('empty answer cell and guidance never populate company or tax fields',()=>{
+ const r=extractClientFields([doc('blank.xlsx','KYC questionnaire\nПолное наименование / Full legal name |  | Как в реестре / As registered | Заполнить / Required\nНалоговый номер / Tax identification number |  | При отсутствии поясните / If none, explain\nЮридический адрес / Registered address |  | Улица, город, индекс, страна')]);
+ assert.deepEqual(r.fields,{});assert.deepEqual(r.kit,[]);
+});

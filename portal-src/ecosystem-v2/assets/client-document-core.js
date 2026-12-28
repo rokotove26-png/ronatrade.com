@@ -18,7 +18,7 @@ const norm=v=>String(v||'').replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim();
 const clean=v=>norm(v).replace(/^[\s:;=|—–-]+|[\s;|]+$/g,'').trim();
 const entity=v=>norm(v).toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
 const own=v=>/rona\s*trade|рона\s*трейд/i.test(v);
-const generic=v=>!v||/^(?:[-—–]+|нет|не применимо|n\/a|not applicable|please specify|укажите|заполните|yes|no|да|нет)$/i.test(v);
+const generic=v=>!v||/^(?:[-—–]+|нет|не применимо|n\/a|not applicable|please specify|укажите|заполните|заполнить(?:\s*\/\s*required)?|required|as registered|как в реестре(?:\s*\/\s*as registered)?|registry id|номер из реестра(?:\s*\/\s*registry id)?|business email|рабочая почта(?:\s*\/\s*business email)?|include country code|с кодом страны(?:\s*\/\s*include country code)?|по ситуации(?:\s*\/\s*if applicable)?|if applicable|yes|no|да|нет)$/i.test(v);
 function values(field,v){
  v=clean(v);
  if(generic(v)||v.length>700||own(v)&&['legalName','shortName'].includes(field))return '';
@@ -36,6 +36,15 @@ function values(field,v){
 const isLabel=s=>FIELD_RULES.some(([,r])=>r.test(s));
 function rawCandidates(field,line,rx,next){
  const match=rx.exec(line);if(!match)return [];
+ if(line.includes('|')){
+  const parts=line.split('|'),idx=parts.findIndex(p=>rx.test(p));
+  if(idx>=0&&idx<parts.length-1){
+   // The next actual cell is the value; a blank value is never substituted by later guidance/status cells.
+   const cell=parts[idx+1];if(!clean(cell))return [];
+   if(isLabel(cell)&&!['registeredAddress','bank'].includes(field))return [];
+   const v=values(field,cell);return v?[v]:[];
+  }
+ }
  // Structured questionnaires use columns; ignore bilingual labels without an answer.
  const tail=line.slice(match.index+match[0].length);
  const cells=tail.split(/\s*\|\s*|\t+/).map(clean).filter(Boolean);
