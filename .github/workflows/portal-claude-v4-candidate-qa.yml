@@ -37,6 +37,7 @@ jobs:
           ln -s "$RUNNER_TEMP/road-browser/node_modules" tests/road-transport-v1/browser/node_modules
           "$RUNNER_TEMP/road-browser/node_modules/.bin/playwright" install --with-deps chromium
           node tests/road-transport-v1/browser/login-orb-extended.mjs
+          node tests/road-transport-v1/browser/home-freshness-qa.mjs
           node tests/road-transport-v1/browser/road-actions-qa.mjs
           node tests/road-transport-v1/browser/claude-canon-lang-qa-latest.mjs
           node tests/road-transport-v1/browser/claude-canon-populated-qa-latest.mjs

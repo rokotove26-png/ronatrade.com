@@ -14,7 +14,7 @@ test('post-rail paid attention is exclusive from Active and Waiting execution bu
   assert.match(js,/function waitsPayment\(d\)\{if\(!isExecutionMonitoringActive\(d\)\)return false;/);
   assert.match(js,/var active=ds\.filter\(isExecutionMonitoringActive\)\.length/);
   assert.match(js,/return ds\.filter\(isExecutionMonitoringActive\)\}/);
-  assert.match(js,/function needsAttention\(d\)\{if\(isPostExecutionAttention\(d\)\)return true;/);
+  assert.match(js,/function needsAttention\(d\)\{if\(isActive\(d\)&&isPostExecutionAttention\(d\)\)return true;if\(!isExecutionMonitoringActive\(d\)\)return false;/);
   assert.doesNotMatch(js,/var active=ds\.filter\(isActive\)\.length/);
 });
 

@@ -76,5 +76,7 @@ assert.ok(!active.includes('owner_deal_finance_summary'),'active Finance V7 proj
 assert.ok(active.includes("for(const payment of incoming){payment.bank_fact_status='BANK_CONFIRMED'"),'legacy client payment rows may be marked bank-confirmed only from the bank-only payment_ids filter');
 
 const config=await readFile('supabase/config.toml','utf8');
-assert.ok(config.includes('entrypoint = "./functions/rona-portal-api/application-business-bootstrap-v2.ts"'),'Finance V7 must be attached to deployed rona-portal-api entrypoint');
+assert.ok(config.includes('entrypoint = "./functions/rona-portal-api/payments-v8-production-hardening.ts"'),'Payments V8 must remain the deployed entrypoint');
+const wrapper=await readFile('supabase/functions/rona-portal-api/payments-v8-production-hardening.ts','utf8');
+assert.ok(wrapper.includes("await import('./application-business-bootstrap-v2.ts');"),'Finance V7 must be attached through exact live Payments V8 wrapper');
 console.log('CLIENT_PAYMENTS_FINANCE_V7_READ_MODEL=PASS');
