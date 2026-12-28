@@ -466,6 +466,9 @@ async function companyRegister() {
   return await sql`
     select cl.client_id, cl.legal_name, cl.tax_identifier, cl.registration_identifier,
            cl.registration_country, cl.registered_address, cl.authority_state::text, cl.lifecycle_state::text,
+           (select jsonb_build_object('shortName',p.short_name,'bank',p.bank_name,'account',p.bank_account,'bik',p.bank_bic,'director',p.director_name,'phone',p.contact_phone,'email',p.contact_email) from portal_private.client_card_profiles p where p.client_key=cl.id) profile,
+           coalesce((select jsonb_agg(jsonb_build_object('action',h.action,'at',h.created_at) order by h.created_at desc) from (select action,created_at from portal_private.audit_events where entity_type='CLIENT' and entity_id=cl.client_id order by created_at desc limit 15) h),'[]'::jsonb) history,
+
            coalesce((select jsonb_agg(jsonb_build_object('id',ct.contract_id,'number',ct.current_external_contract_number,'status',ct.contract_status,'signed',ct.signed_contract_confirmed_at is not null) order by ct.created_at desc)
              from portal_private.contracts ct where ct.client_key=cl.id and ct.authority_state not in ('REJECTED','SUPERSEDED') and ct.lifecycle_state not in ('ARCHIVED','SUPERSEDED')),'[]'::jsonb) contracts,
            coalesce((select jsonb_agg(jsonb_build_object('id',ap.agent_person_id,'name',ap.full_name) order by ap.full_name)
@@ -475,11 +478,40 @@ async function companyRegister() {
              from portal_private.client_applications a where a.client_key=cl.id and a.authority_state not in ('REJECTED','SUPERSEDED') and a.lifecycle_state not in ('ARCHIVED','SUPERSEDED')),'[]'::jsonb) applications,
            coalesce((select jsonb_agg(jsonb_build_object('id',d.deal_id,'status',d.business_status) order by d.created_at desc)
              from portal_private.deals d where d.client_key=cl.id and d.authority_state not in ('REJECTED','SUPERSEDED') and d.lifecycle_state not in ('ARCHIVED','SUPERSEDED')),'[]'::jsonb) deals,
-           coalesce((select jsonb_agg(distinct jsonb_build_object('name',u.display_name,'login',u.login_name,'status',b.status::text))
+           coalesce((select jsonb_agg(distinct jsonb_build_object('id',u.id,'name',u.display_name,'login',u.login_name,'status',b.status::text,'contractId',(select ct.contract_id from portal_private.contracts ct where ct.id=b.contract_key)))
              from portal_private.client_user_bindings b join portal_private.portal_users u on u.id=b.user_id
              where b.client_key=cl.id and b.status='ACTIVE' and b.lifecycle_state='ACTIVE'),'[]'::jsonb) users
     from portal_private.clients cl where cl.authority_state not in ('REJECTED','SUPERSEDED') and cl.lifecycle_state not in ('ARCHIVED','SUPERSEDED')
     order by cl.legal_name,cl.client_id`;
+}
+
+function validatedProfile(b) {
+ const o=(k,m)=>b[k]==null||b[k]===""?null:requiredText(b[k],k.toUpperCase(),m);
+ return {shortName:o("shortName",320),bank:o("bank",320),account:o("account",120),bik:o("bik",120),director:o("director",320),phone:o("phone",120),email:o("email",320)};
+}
+async function saveCardProfile(tx,ctx,clientKey,b) {
+ const p=validatedProfile(b);
+ await tx`insert into portal_private.client_card_profiles(client_key,short_name,bank_name,bank_account,bank_bic,director_name,contact_phone,contact_email,updated_by)
+ values(${clientKey}::uuid,${p.shortName},${p.bank},${p.account},${p.bik},${p.director},${p.phone},${p.email},${ctx.user}::uuid)
+ on conflict (client_key) do update set short_name=excluded.short_name,bank_name=excluded.bank_name,bank_account=excluded.bank_account,bank_bic=excluded.bank_bic,director_name=excluded.director_name,contact_phone=excluded.contact_phone,contact_email=excluded.contact_email,updated_by=excluded.updated_by,updated_at=now()`;
+}
+async function editCardProfile(ctx,req,clientId) {
+ const b=await jsonBody(req), legalName=requiredText(b.legalName,"LEGAL_NAME",320),country=requiredText(b.registrationCountry,"REGISTRATION_COUNTRY",80);
+ const opt=(x,n,m)=>x==null||x===""?null:requiredText(x,n,m);
+ const tax=opt(b.taxIdentifier,"TAX_IDENTIFIER",80)?.replace(/\s+/g,"")||null,reg=opt(b.registrationIdentifier,"REGISTRATION_IDENTIFIER",100),addr=opt(b.registeredAddress,"REGISTERED_ADDRESS",500);
+ return sql.begin(async tx=>{
+  await tx`lock table portal_private.clients in share row exclusive mode`;
+  const source=await tx`select cl.id,cl.legal_name,cl.tax_identifier,cl.registration_identifier,exists(select 1 from portal_private.contracts c where c.client_key=cl.id) linked from portal_private.clients cl where cl.client_id=${clientId} and cl.authority_state not in ('REJECTED','SUPERSEDED') and cl.lifecycle_state not in ('ARCHIVED','SUPERSEDED') for update`;
+  if(source.length!==1)throw Object.assign(new Error("CLIENT_NOT_FOUND"),{status:404});
+  const cur=source[0];
+  if(cur.linked&&(companyIdentity(cur.legal_name)!==companyIdentity(legalName)||(cur.tax_identifier&&String(cur.tax_identifier).replace(/\s+/g,"")!==tax)||(cur.registration_identifier&&cur.registration_identifier!==reg)))throw Object.assign(new Error("REGISTERED_CLIENT_IDENTITY_CONFLICT"),{status:409});
+  const others=await tx`select legal_name,tax_identifier,registration_identifier from portal_private.clients where id<>${cur.id}::uuid and authority_state not in ('REJECTED','SUPERSEDED') and lifecycle_state not in ('ARCHIVED','SUPERSEDED')`;
+  if(others.some(x=>companyIdentity(x.legal_name)===companyIdentity(legalName)||(tax&&String(x.tax_identifier||"").replace(/\s+/g,"").toLowerCase()===tax.toLowerCase())||(reg&&String(x.registration_identifier||"").toLowerCase()===reg.toLowerCase())))throw Object.assign(new Error("CLIENT_ALREADY_EXISTS"),{status:409});
+  await tx`update portal_private.clients set legal_name=${legalName},tax_identifier=${tax},registration_identifier=${reg},registration_country=${country},registered_address=${addr},updated_at=now() where id=${cur.id}::uuid`;
+  await saveCardProfile(tx,ctx,cur.id,b);
+  await audit(tx,ctx,"ADMIN_COMPANY_PROFILE_UPDATED","CLIENT",clientId,req,{access_changed:false,contract_changed:false});
+  return {clientId,duplicate:false};
+ });
 }
 async function createDraftCompany(ctx,req) {
   const b=await jsonBody(req), legalName=requiredText(b.legalName,"LEGAL_NAME",320),
@@ -498,11 +530,28 @@ async function createDraftCompany(ctx,req) {
     if(duplicate) return {clientId:String(duplicate.client_id),duplicate:true};
     const seq=await tx`select coalesce(max(substring(client_id from 7)::bigint),0)+1 n from portal_private.clients where client_id ~ '^RONA-C[0-9]+$'`;
     const clientId="RONA-C"+String(seq[0].n).padStart(3,"0");
-    await tx`insert into portal_private.clients(client_id,legal_name,tax_identifier,registration_identifier,registration_country,registered_address,source_system,source_version,source_timestamp,authority_state,lifecycle_state)
-      values(${clientId},${legalName},${tax},${reg},${country},${addr},'ADMIN_PORTAL','ADMIN_COMPANY_DRAFT_V1',now(),'DRAFT','DRAFT')`;
+    const created=await tx`insert into portal_private.clients(client_id,legal_name,tax_identifier,registration_identifier,registration_country,registered_address,source_system,source_version,source_timestamp,authority_state,lifecycle_state)
+      values(${clientId},${legalName},${tax},${reg},${country},${addr},'ADMIN_PORTAL','ADMIN_COMPANY_DRAFT_V1',now(),'DRAFT','DRAFT') returning id`;
+    await saveCardProfile(tx,ctx,created[0].id,b);
     await audit(tx,ctx,"ADMIN_COMPANY_DRAFT_CREATED","CLIENT",clientId,req,{contract_created:false,access_created:false});
     return {clientId,duplicate:false};
   });
+}
+
+
+async function downloadCompanyContract(clientId,contractId) {
+ const rows=await sql`select d.authoritative_filename,v.authoritative_filename version_filename,v.storage_path
+ from portal_private.contracts c join portal_private.clients cl on cl.id=c.client_key
+ join portal_private.documents d on d.id=c.current_signed_document_id and d.contract_key=c.id and d.client_key=cl.id
+ join portal_private.document_versions v on v.id=d.current_version_id and v.document_key=d.id
+ where cl.client_id=${clientId} and c.contract_id=${contractId} and c.signed_contract_confirmed_at is not null and v.is_current and v.is_effective
+ and v.authority_state not in ('REJECTED','SUPERSEDED') and v.lifecycle_state not in ('ARCHIVED','SUPERSEDED')`;
+ if(rows.length!==1||!rows[0].storage_path)throw Object.assign(new Error("SIGNED_PDF_NOT_FOUND"),{status:404});
+ const {data,error}=await service.storage.from(BUCKET).download(rows[0].storage_path);
+ if(error||!data)throw Object.assign(new Error("SIGNED_PDF_UNAVAILABLE"),{status:502});
+ const name=String(rows[0].version_filename||rows[0].authoritative_filename||"signed-contract.pdf").replace(/[\r\n]/g,"");
+ const fallback=name.replace(/[^A-Za-z0-9._-]/g,"_");
+ return new Response(data,{status:200,headers:{"content-type":"application/pdf","content-disposition":'attachment; filename="'+fallback+'"; filename*=UTF-8\'\''+encodeURIComponent(name),"cache-control":"private,no-store","x-content-type-options":"nosniff"}});
 }
 
 Deno.serve(async req => {
@@ -511,8 +560,12 @@ Deno.serve(async req => {
   const path = pathOf(req);
   try {
     if(req.method==="GET"&&path==="/companies/register")return send(200,{ok:true,data:{clients:await companyRegister()}});
+    const download=path.match(/^\/companies\/([^/]+)\/contracts\/([^/]+)\/download$/);
+    if(req.method==="GET"&&download)return await downloadCompanyContract(decodeURIComponent(download[1]),decodeURIComponent(download[2]));
     if(req.method!=="POST")return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});
     if(path==="/companies/draft")return send(201,{ok:true,company:await createDraftCompany(ctx,req)});
+    const profile=path.match(/^\/companies\/([^/]+)\/profile$/);
+    if(profile)return send(200,{ok:true,company:await editCardProfile(ctx,req,decodeURIComponent(profile[1]))});
     if (path === "/access/users") return send(201, { ok: true, ...(await createClientUser(ctx, req)) });
     if (path === "/companies") return send(201, { ok: true, company: await createCompany(ctx, req) });
     const attach = path.match(/^\/contracts\/([^/]+)\/signed-document\/attach$/);
