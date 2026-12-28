@@ -482,6 +482,7 @@ async function companyRegister() {
              from portal_private.client_user_bindings b join portal_private.portal_users u on u.id=b.user_id
              where b.client_key=cl.id and b.status='ACTIVE' and b.lifecycle_state='ACTIVE'),'[]'::jsonb) users
     from portal_private.clients cl where cl.authority_state not in ('REJECTED','SUPERSEDED') and cl.lifecycle_state not in ('ARCHIVED','SUPERSEDED')
+      and exists(select 1 from portal_private.client_card_profiles p where p.client_key=cl.id)
     order by cl.legal_name,cl.client_id`;
 }
 
@@ -524,10 +525,21 @@ async function createDraftCompany(ctx,req) {
   return sql.begin(async tx=>{
     // Serialize the short allocator and duplicate check against other client writes.
     await tx`lock table portal_private.clients in share row exclusive mode`;
-    const rows=await tx`select client_id,legal_name,tax_identifier,registration_identifier,registration_country from portal_private.clients where authority_state not in ('REJECTED','SUPERSEDED') and lifecycle_state not in ('ARCHIVED','SUPERSEDED')`;
+    const rows=await tx`select id,client_id,legal_name,tax_identifier,registration_identifier,registration_country,registered_address,exists(select 1 from portal_private.client_card_profiles p where p.client_key=clients.id) visible from portal_private.clients where authority_state not in ('REJECTED','SUPERSEDED') and lifecycle_state not in ('ARCHIVED','SUPERSEDED')`;
     const sameCountry=x=>!x.registration_country||String(x.registration_country).toLowerCase()===country.toLowerCase();
-    const duplicate=rows.find(x=>sameCountry(x)&&((tax&&String(x.tax_identifier||"").replace(/\s+/g,"").toLowerCase()===tax.toLowerCase())||(reg&&String(x.registration_identifier||"").toLowerCase()===reg.toLowerCase())||companyIdentity(x.legal_name)===companyIdentity(legalName)));
-    if(duplicate) return {clientId:String(duplicate.client_id),duplicate:true};
+    const duplicate=rows.find(x=>(tax&&String(x.tax_identifier||"").replace(/\s+/g,"").toLowerCase()===tax.toLowerCase())||companyIdentity(x.legal_name)===companyIdentity(legalName)||(sameCountry(x)&&reg&&String(x.registration_identifier||"").toLowerCase()===reg.toLowerCase()));
+    if(duplicate){
+      if(duplicate.visible)return {clientId:String(duplicate.client_id),duplicate:true};
+      if(companyIdentity(duplicate.legal_name)!==companyIdentity(legalName)||
+         (duplicate.tax_identifier&&tax&&String(duplicate.tax_identifier).replace(/\s+/g,"").toLowerCase()!==tax.toLowerCase())||
+         (duplicate.registration_identifier&&reg&&String(duplicate.registration_identifier).toLowerCase()!==reg.toLowerCase()))
+        throw Object.assign(new Error("REGISTERED_CLIENT_IDENTITY_CONFLICT"),{status:409});
+      // User explicitly restores the historical identity in the new workspace, never creates a second company or rewrites history.
+      await tx`update portal_private.clients set tax_identifier=coalesce(tax_identifier,${tax}),registration_identifier=coalesce(registration_identifier,${reg}),registration_country=coalesce(registration_country,${country}),registered_address=coalesce(registered_address,${addr}),updated_at=now() where id=${duplicate.id}::uuid`;
+      await saveCardProfile(tx,ctx,duplicate.id,b);
+      await audit(tx,ctx,"ADMIN_COMPANY_RESTORED_IN_NEW_REGISTER","CLIENT",String(duplicate.client_id),req,{historical_records_preserved:true,contract_created:false,access_created:false});
+      return {clientId:String(duplicate.client_id),duplicate:false,restored:true};
+    }
     const seq=await tx`select coalesce(max(substring(client_id from 7)::bigint),0)+1 n from portal_private.clients where client_id ~ '^RONA-C[0-9]+$'`;
     const clientId="RONA-C"+String(seq[0].n).padStart(3,"0");
     const created=await tx`insert into portal_private.clients(client_id,legal_name,tax_identifier,registration_identifier,registration_country,registered_address,source_system,source_version,source_timestamp,authority_state,lifecycle_state)

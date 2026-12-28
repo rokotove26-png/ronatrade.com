@@ -36,12 +36,30 @@ function glyph(t) { const c = C.querySelector('.glyph'); if (!c) return; const z
   if (z === 'denied') { const w = S * .40, X1 = S * .56, Y1 = S * .53, m = w / GN, g = x.createRadialGradient(X1 + w / 2, Y1 + w / 2, 0, X1 + w / 2, Y1 + w / 2, w * .72); g.addColorStop(0, 'rgba(9,15,27,.96)'); g.addColorStop(.72, 'rgba(9,15,27,.90)'); g.addColorStop(1, 'rgba(9,15,27,0)'); x.fillStyle = g; x.fillRect(X1 - w * .25, Y1 - w * .25, w * 1.5, w * 1.5); for (const [i, j, a, r] of signOf('lock', LOCK)) if ((i + j) % 2 === 0) { const v = .74 + .26 * sin(time * 1.6 + r * 5); x.fillStyle = `rgba(255,112,94,${v * a})`; x.fillRect(X1 + i * m - 1.3, Y1 + j * m - 1.3, 2.7, 2.7); } } }
 const headline = (t, s, more = '') => `<div class="head"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true">${I[lens]}</svg></span><div><h1>${t}</h1><p class="sub">${s}</p></div>${more}</div>`;
 function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);live(calm?0:now/1000);glyph(calm?0:now/1000);}
+const ADMIN_HOLD = { empty: {
+  home: [_t("Активных сделок нет"), _t("Здесь будет всё, что требует решения."), 'apps', _t("Открыть заявки")], prices: [_t("Прайс не опубликован"), _t("После публикации здесь появятся цены по странам, заводам и базисам.")], apps: [_t("Заявок нет"), _t("Здесь появится первая же заявка клиента.")], deals: [_t("Сделок нет"), _t("Сделка появится, когда вы примете заявку клиента."), 'apps', _t("Открыть заявки")], payments: [_t("Платежей нет"), _t("Здесь будут поступления и ожидаемые оплаты по сделкам."), 'deals', _t("Открыть сделки")], rail: [_t("Груза в пути нет"), _t("Путь появится на карте после погрузки."), 'deals', _t("Открыть сделки")], cash: [_t("Операций нет"), _t("За этот период деньги не приходили и не уходили.")], people: [_t("Клиентов нет"), _t("Здесь будут компании, их договоры и доступы."), 'people:new', _t("Новая компания")], bonus: [_t("Расчётов с агентами нет"), _t("Вознаграждение появится со сделкой, у которой есть агент.")], radio: [_t("Сообщений нет"), _t("Напишите первое: форма рядом.")], stats: [_t("Котировок нет"), _t("График построится, как только придут данные источника.")], news: [_t("Свежих новостей нет"), _t("Выпуск соберётся, когда источник пришлёт первые статьи.")] },
+  what: { home: _t("главную"), prices: _t("цены"), apps: _t("заявки"), deals: _t("сделки"), payments: _t("платежи"), rail: _t("движение груза"), cash: _t("операции по счетам"), people: _t("клиентов"), bonus: _t("расчёты с агентами"), radio: _t("сообщения"), stats: _t("котировки"), news: _t("новости"), msgs: _t("сообщения"), firms: _t("компании") } };
+
+// Canonical empty screen views from the approved Admin mockup. No demo records or numerical series are imported.
+const adminSub={home:'',prices:_t("USD за 1 тонну"),apps:_t("От запроса клиента до сделки"),deals:_t("Каждая сделка от договора до закрытия"),payments:_t("Сколько пришло и сколько ещё ждём"),rail:_t("Где сейчас каждый вагон и каждая машина"),cash:_t("Деньги на счетах по дням"),people:_t("Компании, договоры и доступы"),bonus:_t("Сколько положено агенту с каждой сделки"),radio:_t("Сообщения клиентам и агентам"),stats:_t("Рыночные котировки и прогноз, USD за 1 тонну"),news:'RONA Post'};
+function adminEmptyView(){
+ const [h,p,k,label]=ADMIN_HOLD.empty[lens]||[words.ready,words.next];let b='';
+ if(label&&routes[k])b=`<button class="key r" data-go="${k}">${label}</button>`;
+ if(lens==='prices')b=`<button class="key r" disabled title="${_t("Подключение в следующем этапе")}">${_t("Опубликовать цены")}</button>`;
+ put(L,headline(titles[lens],adminSub[lens]||''));
+ put(C,`<div class="hold" role="status"><canvas class="glyph" aria-hidden="true"></canvas><h2>${h}</h2><p>${p}</p>${b}</div>`);
+ if(lens==='radio'){
+  put(R,`<h1>${_t("Новое сообщение")}</h1><div class="seg" role="group" aria-label="${_t("Вид")}">${['Сообщение','Уведомление','Объявление'].map((t,i)=>`<button class="key" type="button" data-visual-radio-mode aria-pressed="${i===0}">${_t(t)}</button>`).join('')}</div><div class="form"><label><span>${_t("Кому")}</span><select><option>${_t("Все клиенты")}</option><option>${_t("Все агенты")}</option></select></label><label><span>${_t("Текст")}</span><textarea rows="6" maxlength="1000" placeholder="${_t("Напиши, и волна оживёт")}" data-visual-radio-text></textarea></label></div><p class="sub count">0 ${_t("из 1000")}</p><div class="keys"><button type="button" class="key r" disabled title="${_t("Подключение в следующем этапе")}">${_t("Отправить")}</button></div>`);
+ }else R.replaceChildren();
+}
+D.addEventListener('click',e=>{const b=e.target.closest('[data-visual-radio-mode]');if(!b)return;D.querySelectorAll('[data-visual-radio-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+D.addEventListener('input',e=>{if(e.target.matches('[data-visual-radio-text]')){const n=R.querySelector('.count');if(n)n.textContent=e.target.value.length+' '+_t("из 1000");}});
 function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k])return;if(k!==lens&&!back)trail.push(lens);lens=k;D.body.dataset.lens=lens;D.body.dataset.state='setup';D.body.id='page-'+routes[lens];D.body.classList.add('held');D.body.style.setProperty('--sec',SEC[lens]);D.body.classList.remove('inside');
  for(const b of D.querySelectorAll('#N [data-go]'))b.setAttribute('aria-current',b.dataset.go===lens?'page':'false');
  $('#back').hidden=!trail.length;
  put(L,headline(titles[lens],''));
  put(C,`<div class="hold" role="status"><canvas class="glyph" aria-hidden="true"></canvas><h2>${words.ready}</h2><p>${words.next}</p></div>`);
- R.replaceChildren();$('#pins').replaceChildren();size();glyph(calm?0:performance.now()/1000);if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.enter();
+ R.replaceChildren();$('#pins').replaceChildren();if(role==='admin'&&lens!=='people')adminEmptyView();size();glyph(calm?0:performance.now()/1000);if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.enter();
 }
 $('#N').innerHTML=NAV.map(([k,t])=>`<button type="button" data-go="${k}" data-page="${routes[k]}" title="${t}" style="--s:${SEC[k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg><span>${t}</span></button>`).join('');
 const firm=$('#firm');if(firm)firm.textContent=role==='agent'?words.agent:words.client;
