@@ -1,0 +1,204 @@
+/* Approved Claude V1 shell: real portal nav and actions remain owned by canonical modules. */
+html[data-rona-redesign="v1"]{--rd-ink:#070b13;--rd-tx:#f3f7fc;--rd-mu:#a7b7cb;--rd-ln:rgba(168,192,224,.16);--rd-red:#e10600;--rd-glass:rgba(21,32,51,.65);--rd-rim:inset 0 1px 0 rgba(255,255,255,.16),0 0 0 1px rgba(168,192,224,.16);--rd-title:Geologica,"Segoe UI",sans-serif;--rd-text:"Golos Text","Segoe UI",sans-serif}
+html[data-rona-redesign="v1"] body.admin-auth-server-verified{background:var(--rd-ink)!important;color:var(--rd-tx)!important;font-family:var(--rd-text)!important}
+html[data-rona-redesign="v1"] body.admin-auth-server-verified .app{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;margin:0!important;padding:0!important;width:100%!important;min-height:100vh!important}
+html[data-rona-redesign="v1"] body.admin-auth-server-verified .sidebar{position:fixed!important;inset:auto 12px 18px!important;width:max-content!important;height:auto!important;max-width:calc(100% - 24px)!important;margin:0 auto!important;z-index:240!important;padding:6px!important;border:0!important;border-radius:19px!important;overflow-x:auto!important;overflow-y:hidden!important;background:linear-gradient(180deg,rgba(74,98,142,.42),rgba(20,30,50,.62))!important;backdrop-filter:blur(20px) saturate(1.4);box-shadow:var(--rd-rim),0 3px 0 rgba(4,7,13,.8),0 18px 40px rgba(0,0,0,.55)!important}
+html[data-rona-redesign="v1"] .sidebar .brand{display:none!important}
+html[data-rona-redesign="v1"] body.admin-auth-server-verified #nav{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:2px!important;margin:0!important;padding:0!important;overflow:visible!important}
+html[data-rona-redesign="v1"] #nav .nav-group{display:none!important}
+html[data-rona-redesign="v1"] body.admin-auth-server-verified #nav button[data-page]{flex:none!important;display:grid;grid-template-columns:1fr!important;justify-items:center!important;gap:4px!important;min-width:74px!important;width:auto!important;max-width:130px!important;padding:8px 9px 7px!important;border-radius:14px!important;font:500 13px/1.2 var(--rd-text)!important;color:var(--rd-mu)!important;box-shadow:none!important;border:0!important;background:transparent!important;text-align:center!important}
+html[data-rona-redesign="v1"] body.admin-auth-server-verified #nav button[data-page] .nav-label{display:block!important;white-space:normal!important;text-align:center!important}
+html[data-rona-redesign="v1"] #nav button[data-page] svg{width:22px!important;height:22px!important;transition:translate .35s cubic-bezier(.16,1,.3,1)}
+html[data-rona-redesign="v1"] #nav button[data-page]:hover svg{translate:0 -3px}
+html[data-rona-redesign="v1"] body.admin-auth-server-verified #nav button:is(.active,[aria-current="page"]){background:linear-gradient(180deg,#ff3a2b,#e10600 52%,#c00500)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 3px 0 #7c0300,0 6px 20px rgba(225,6,0,.36)!important;color:#fff!important}
+html[data-rona-redesign="v1"] body.admin-auth-server-verified .topbar{grid-column:1!important;grid-row:1!important;position:relative!important;top:0!important;margin:0!important;width:100%!important;max-width:none!important;padding:20px clamp(20px,2.2vw,40px)!important;background:transparent!important;border:0!important;box-shadow:none!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;z-index:120!important}
+html[data-rona-redesign="v1"] .rona-redesign-logo{width:clamp(170px,14vw,220px);height:auto;margin-right:auto;object-fit:contain}
+html[data-rona-redesign="v1"] body.admin-auth-server-verified :is(#current-admin-main,#current-client-main){grid-row:2!important;grid-column:1!important;position:relative!important;inset:auto!important;margin:0!important;width:100%!important;max-width:none!important;padding:20px clamp(16px,2.2vw,40px) 118px!important;min-width:0!important;overflow:auto!important}
+html[data-rona-redesign="v1"] :is(#current-admin-main,#current-client-main) :is(h1,h2,.page-title){font-family:var(--rd-title)!important;letter-spacing:-.03em}
+html[data-rona-redesign="v1"] :is(#current-admin-main,#current-client-main) :is(.card,.panel,.rona-owner-card){border-radius:20px!important;background:var(--rd-glass)!important;box-shadow:var(--rd-rim)!important;backdrop-filter:blur(14px)}
+html[data-rona-redesign="v1"] :is(.topbar,.page) button:not([disabled]):hover{filter:brightness(1.1)}
+html[data-rona-redesign="v1"] .rona-redesign-state{padding:18px;border:1px solid var(--rd-ln);border-radius:18px;background:var(--rd-glass);font:500 15px var(--rd-text);margin:12px 0;color:var(--rd-tx);display:flex;align-items:center;gap:12px}
+html[data-rona-redesign="v1"] .rona-redesign-state[data-state=stale]{border-color:#ffbe54;color:#ffbe54}
+html[data-rona-redesign="v1"] .rona-redesign-state button{border:1px solid var(--rd-ln);border-radius:10px;padding:8px 14px;background:#223049;color:white}
+html[data-rona-redesign="v1"] .rona-redesign-state[hidden]{display:none!important}
+html[data-rona-redesign="v1"] .rona-redesign-state[data-state=denied]~*{visibility:hidden!important}
+html[data-rona-redesign="v1"] body.rona-redesign-leaving>.app{opacity:0;filter:brightness(0);transition:opacity 1.8s ease-in,filter 1.8s ease-in;pointer-events:none}
+html[data-rona-redesign="v1"] body.rona-redesign-entering>.app{animation:rona-redesign-enter .75s ease both}
+@keyframes rona-redesign-enter{0%{opacity:0;filter:brightness(2.2)}55%{opacity:1;filter:brightness(1.35)}100%{opacity:1;filter:none}}
+@media(max-width:900px){html[data-rona-redesign="v1"] .rona-redesign-logo{width:132px}html[data-rona-redesign="v1"] body.admin-auth-server-verified #nav button[data-page]{min-width:58px!important}html[data-rona-redesign="v1"] body.admin-auth-server-verified .topbar{padding:14px 16px!important}}
+@media(prefers-reduced-motion:reduce){html[data-rona-redesign="v1"] body.rona-redesign-leaving>.app{transition:opacity .4s linear!important}html[data-rona-redesign="v1"] body.rona-redesign-entering>.app{animation:none!important}}
+/* Approved 3D map uses real current map context; the operational 2D map remains available. */
+html[data-rona-redesign="v1"] .rona-rail-v4-map-canvas{position:relative}
+html[data-rona-redesign="v1"] .rona-rd-world{position:absolute;inset:0;width:100%;height:100%;z-index:5;background:#070b13;border-radius:inherit}
+html[data-rona-redesign="v1"] .rona-rd-world[hidden]{display:none}
+html[data-rona-redesign="v1"] .rona-rd-world-toggle{position:absolute;z-index:6;left:12px;bottom:12px;background:#1a293e;color:white;border:1px solid rgba(168,192,224,.35);padding:10px 12px;border-radius:10px;font:500 13px var(--rd-text)}
+html[data-rona-redesign="v1"] .rona-rd-world-active>.rona-rail-v7-map-viewport{visibility:hidden}
+html[data-rona-redesign="v1"] .rona-redesign-radar{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.72;mask-image:radial-gradient(ellipse at center,#000 25%,transparent 93%)}
+html[data-rona-redesign="v1"] body.admin-auth-server-verified>.app{position:relative;z-index:1;background:transparent!important}
+html[data-rona-redesign="v1"] body.admin-auth-server-verified #current-admin-main,html[data-rona-redesign="v1"] body.admin-auth-server-verified #current-client-main{background:transparent!important}
+html[data-rona-redesign="v1"] :is(.rona-fd-v5-gauge,.rona-cc-panel,.rona-rail-v4-card,.rona-owner-page-content .rona-owner-card){background:linear-gradient(148deg,rgba(43,66,100,.9),rgba(17,29,49,.92) 50%,rgba(13,23,41,.95))!important;border:1px solid rgba(168,192,224,.19)!important;border-radius:20px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 30px rgba(0,0,0,.24)!important}
+html[data-rona-redesign="v1"] .rona-rd-world{touch-action:none;cursor:grab}
+html[data-rona-redesign="v1"] .rona-rd-world:active{cursor:grabbing}
+/* Approved raised keys and dark glass surfaces, scoped to existing page DOM.
+   Native control semantics, status colors, disabled states and forms remain intact. */
+html[data-rona-redesign="v1"] .topbar :is(button.logout,#adminLogoutBtn,#clientLogoutBtn) {
+  flex:0 0 56px!important;width:56px!important;height:56px!important;min-width:56px!important;
+  border-radius:50%!important;padding:0!important;display:grid!important;place-items:center!important;
+  background:radial-gradient(circle at 35% 20%,#ff7b71,#fb3227 37%,#df0700 62%,#8d0700)!important;
+  color:#fff!important;box-shadow:inset 0 0 0 2px #ffc3bd,inset 0 0 8px #fff,0 0 24px rgba(225,6,0,.7),0 4px 0 #7c0300!important;
+}
+html[data-rona-redesign="v1"] .topbar :is(button.logout,#adminLogoutBtn,#clientLogoutBtn) svg{width:24px!important;height:24px!important}
+html[data-rona-redesign="v1"] .topbar :is(button.logout,#adminLogoutBtn,#clientLogoutBtn):active{translate:0 3px}
+html[data-rona-redesign="v1"] :is(#current-admin-main,#current-client-main) :is(.rona-prices-card,.rona-prices-kpi,.rona-ar-doc-card,.rona-ar-insight-card,.rona-cash-initial-card,.rona-cash-kpi,.rona-payments-v8-passport-card,.rona-current-contract-card,.rona-cc-panel)
+{background:linear-gradient(145deg,rgba(49,72,109,.91),rgba(22,36,59,.93) 46%,rgba(12,21,38,.96))!important;border:1px solid rgba(168,192,224,.19)!important;border-radius:20px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 30px rgba(0,0,0,.28)!important}
+html[data-rona-redesign="v1"] :is(#current-admin-main,#current-client-main) :is(.rona-visual-title,.rona-fd-v5__identity h1,.rona-cc-panel-title){font:600 clamp(25px,2.08vw,38px)/1.08 var(--rd-title)!important;letter-spacing:-.03em}
+html[data-rona-redesign="v1"] :is(#current-admin-main,#current-client-main) :is(.rona-prices-card,.rona-ar-insight-card,.rona-rail-v4-card,.rona-owner-card,.rona-cc-panel) h2{color:var(--rd-tx)!important;font:600 20px/1.2 var(--rd-title)!important;letter-spacing:-.01em}
+html[data-rona-redesign="v1"] :is(#current-admin-main,#current-client-main) :is(.rona-owner-table,.rona-rail-v4-table,.rona-cash-table,.rona-ar-table){font-family:var(--rd-text)!important;font-variant-numeric:tabular-nums}
+html[data-rona-redesign="v1"] :is(#current-admin-main,#current-client-main) :is(.rona-owner-table,.rona-rail-v4-table,.rona-cash-table,.rona-ar-table) th{font-family:var(--rd-title)!important}
+html[data-rona-redesign="v1"] :is(#current-admin-main,#current-client-main) button.rona-redesign-key:not([disabled]){min-height:40px;padding:0 19px;border-radius:11px;background:linear-gradient(180deg,#46597a,#2b3a55 55%,#223049)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 3px 0 #121b2b,0 9px 16px rgba(0,0,0,.42)!important;font:600 15px/1 var(--rd-title)!important;transition:translate .16s,box-shadow .16s,filter .2s}
+html[data-rona-redesign="v1"] :is(#current-admin-main,#current-client-main) button.rona-redesign-key:not([disabled]):hover{filter:brightness(1.14)}
+html[data-rona-redesign="v1"] :is(#current-admin-main,#current-client-main) button.rona-redesign-key:not([disabled]):active{translate:0 3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 0 #121b2b,0 3px 6px rgba(0,0,0,.5)!important}
+@media(max-width:600px){html[data-rona-redesign="v1"] .topbar :is(button.logout,#adminLogoutBtn,#clientLogoutBtn){width:44px!important;height:44px!important;flex-basis:44px!important;min-width:44px!important}}
+/* Canonical hidden/retired entries stay hidden. Documents is deliberately restored
+   by existing admin navigation owner only when the redesign marker is present. */
+html[data-rona-redesign="v1"] body.admin-auth-server-verified .sidebar #nav{flex-direction:row!important;align-items:center!important}
+html[data-rona-redesign="v1"] body.admin-auth-server-verified .sidebar #nav button[data-page]:not([aria-hidden="true"]){position:relative!important;inset:auto!important;display:grid!important}
+html[data-rona-redesign="v1"] body.admin-auth-server-verified .sidebar #nav button[data-page][aria-hidden="true"]{display:none!important}
+/* Operations center: same approved three-zone composition; all existing
+   supplementary instruments and actions are carried below the main scene. */
+@media(min-width:1181px){
+ html[data-rona-redesign="v1"] #page-home .rona-flightdeck-v5{display:flex!important;flex-direction:column!important;gap:14px!important;max-width:none!important;width:100%!important}
+ html[data-rona-redesign="v1"] #page-home .rona-flightdeck-v5 .rona-fd-v5__overhead{order:0}
+ html[data-rona-redesign="v1"] #page-home .rona-flightdeck-v5 .rona-fd-v5__workspace{order:1;display:grid!important;grid-template-columns:clamp(300px,25vw,390px) minmax(0,1fr) clamp(300px,25vw,390px)!important;gap:clamp(20px,3vw,56px)!important;align-items:start!important;min-height:clamp(320px,47vh,560px)!important;max-height:none!important}
+ html[data-rona-redesign="v1"] #page-home .rona-flightdeck-v5 .rona-fd-v5__deals{grid-column:1!important;grid-row:1!important;min-width:0!important;height:auto!important;max-height:none!important}
+ html[data-rona-redesign="v1"] #page-home .rona-flightdeck-v5 .rona-fd-v5__mission{grid-column:2!important;grid-row:1!important;align-self:end!important;min-width:0!important;height:auto!important;max-height:none!important;margin-top:clamp(130px,24vh,240px)!important}
+ html[data-rona-redesign="v1"] #page-home .rona-flightdeck-v5 .rona-fd-v5__master{grid-column:3!important;grid-row:1!important;min-width:0!important;height:auto!important;max-height:none!important}
+ html[data-rona-redesign="v1"] #page-home .rona-flightdeck-v5 .rona-fd-v5__instruments{order:2;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important;height:auto!important;max-height:none!important}
+ html[data-rona-redesign="v1"] #page-home .rona-flightdeck-v5 .rona-fd-v5__systems{order:3}
+ html[data-rona-redesign="v1"] #page-home .rona-flightdeck-v5 .rona-fd-v5__footer{order:4}
+ html[data-rona-redesign="v1"] #page-home [data-rona-client-home-owner="command-center-v2"]{display:flex!important;flex-direction:column!important;gap:14px!important}
+ html[data-rona-redesign="v1"] #page-home [data-rona-client-home-owner="command-center-v2"] .rona-cc-livebar{order:0}
+ html[data-rona-redesign="v1"] #page-home [data-rona-client-home-owner="command-center-v2"] .rona-cc-main{order:1;display:grid!important;grid-template-columns:minmax(320px,390px) minmax(0,1fr) minmax(300px,390px)!important;gap:clamp(20px,3vw,56px)!important;min-height:clamp(320px,47vh,560px)!important}
+ html[data-rona-redesign="v1"] #page-home [data-rona-client-home-owner="command-center-v2"] .rona-cc-main>div:first-child{grid-column:1!important;min-width:0!important}
+ html[data-rona-redesign="v1"] #page-home [data-rona-client-home-owner="command-center-v2"] .rona-cc-stack{grid-column:3!important;min-width:0!important}
+ html[data-rona-redesign="v1"] #page-home [data-rona-client-home-owner="command-center-v2"] .rona-cc-deal{display:flex!important;flex-wrap:wrap!important;gap:10px!important}
+ html[data-rona-redesign="v1"] #page-home [data-rona-client-home-owner="command-center-v2"] .rona-cc-deal>div:first-child{flex-basis:100%}
+ html[data-rona-redesign="v1"] #page-home [data-rona-client-home-owner="command-center-v2"] .rona-cc-kpis{order:2}
+ html[data-rona-redesign="v1"] #page-home [data-rona-client-home-owner="command-center-v2"] .rona-cc-bottom{order:3}
+}
+html[data-rona-redesign="v1"] #page-home :is(.rona-fd-v5-screen,.rona-cc-panel){border-radius:24px!important;border:1px solid rgba(168,192,224,.22)!important;background:linear-gradient(148deg,rgba(49,72,109,.91),rgba(22,36,59,.93) 46%,rgba(12,21,38,.96))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 12px 30px rgba(0,0,0,.24)!important}
+/* Approved section-specific colors and dock glyphs, without replacing nav controls. */
+html[data-rona-redesign="v1"]{--rd-sec:#7fb2ee}
+html[data-rona-redesign-section="prices"]{--rd-sec:#ff7a66}
+html[data-rona-redesign-section="applications"]{--rd-sec:#ffbe54}
+html[data-rona-redesign-section="deals"],html[data-rona-redesign-section="documents"]{--rd-sec:#9fb0ff}
+html[data-rona-redesign-section="payments"]{--rd-sec:#5ce2a0}
+html[data-rona-redesign-section="monitoring"]{--rd-sec:#6fc3ff}
+html[data-rona-redesign-section="accounting"]{--rd-sec:#58d6c8}
+html[data-rona-redesign-section="access"],html[data-rona-redesign-section="companies"]{--rd-sec:#c9a2ff}
+html[data-rona-redesign-section="agent-settlements"]{--rd-sec:#ffa25e}
+html[data-rona-redesign-section="messages"]{--rd-sec:#ff86a2}
+html[data-rona-redesign-section="analytics"]{--rd-sec:#7fd0ff}
+html[data-rona-redesign-section="market-news"]{--rd-sec:#d8c9a0}
+html[data-rona-redesign="v1"] #nav button:has(>.rona-redesign-nav-icon)>.nav-icon{display:none!important}
+html[data-rona-redesign="v1"] #nav button:has(>.rona-redesign-nav-icon)>svg{display:none!important}
+html[data-rona-redesign="v1"] #nav .rona-redesign-nav-icon{display:grid!important;place-items:center;line-height:1;height:24px;width:24px;pointer-events:none}
+html[data-rona-redesign="v1"] #nav .rona-redesign-nav-icon svg{display:block!important;pointer-events:none;width:22px;height:22px}
+html[data-rona-redesign="v1"] .rona-redesign-back{border:1px solid rgba(168,192,224,.24);border-radius:11px;padding:8px 14px;min-height:36px;color:var(--rd-tx);font:500 14px var(--rd-text);background:linear-gradient(180deg,#46597a,#2b3a55);box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 3px 4px rgba(0,0,0,.4)}
+html[data-rona-redesign="v1"] .rona-redesign-back[hidden]{display:none!important}
+html[data-rona-redesign="v1"] .rona-redesign-state{border-color:color-mix(in srgb,var(--rd-sec) 36%,transparent)}
+html[data-rona-redesign="v1"] .rona-redesign-state::before{content:"";height:9px;width:9px;flex:none;border-radius:50%;background:var(--rd-sec);box-shadow:0 0 12px var(--rd-sec)}
+html[data-rona-redesign="v1"] .rona-redesign-state[data-state=error]::before{background:#ff6254;box-shadow:0 0 12px #ff6254}
+html[data-rona-redesign="v1"] .rona-redesign-state[data-state=stale]::before{background:#ffbe54;box-shadow:0 0 12px #ffbe54}
+html[data-rona-redesign="v1"] .rona-redesign-state[data-state=load]::before{animation:rona-rd-pulse 1.5s ease-in-out infinite}
+@keyframes rona-rd-pulse{50%{opacity:.3;transform:scale(.8)}}
+@media(prefers-reduced-motion:reduce){html[data-rona-redesign="v1"] .rona-redesign-state[data-state=load]::before{animation:none}}
+html[data-rona-redesign="v1"] :is(.rona-redesign-dot-map,.rona-redesign-motion){position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;mask-image:radial-gradient(ellipse at center,#000 38%,transparent 100%)}
+html[data-rona-redesign="v1"] .rona-redesign-dot-map{opacity:.82}
+html[data-rona-redesign="v1"] .rona-redesign-motion{opacity:.64}
+html[data-rona-redesign="v1"] .rona-redesign-radar{opacity:.62}
+/* Authoritative native-currency lanes supplement the canonical finance controls. */
+html[data-rona-redesign="v1"] .rona-rd-finance-lanes{margin:0 0 16px;padding:18px 20px;max-width:100%;border-radius:24px;border:1px solid rgba(92,226,160,.26);background:linear-gradient(158deg,rgba(23,65,57,.8),rgba(17,35,48,.89));box-shadow:inset 0 1px 0 rgba(255,255,255,.21),0 12px 30px rgba(0,0,0,.29)}
+html[data-rona-redesign="v1"] .rona-rd-flow-heading{font:600 19px/1.1 var(--rd-title);margin:0 0 15px;color:#dcffef}
+html[data-rona-redesign="v1"] .rona-rd-flow-board{display:grid;gap:7px;overflow-x:auto}
+html[data-rona-redesign="v1"] .rona-rd-flow-row{display:grid;grid-template-columns: minmax(124px,.85fr) repeat(4,minmax(115px,1fr));gap:10px;align-items:center;min-width:640px;padding:9px 0;border-bottom:1px solid rgba(168,192,224,.13)}
+html[data-rona-redesign="v1"] .rona-rd-flow-header{color:#a7b7cb;font:600 12px var(--rd-text)}
+html[data-rona-redesign="v1"] .rona-rd-flow-id{font:600 13px var(--rd-text)}
+html[data-rona-redesign="v1"] .rona-rd-flow-cell{display:grid;gap:5px;color:var(--rd-flow,#a0d0ff);font:500 13px var(--rd-text)}
+html[data-rona-redesign="v1"] .rona-rd-flow-cell[data-tone="received"]{--rd-flow:#5ce2a0}
+html[data-rona-redesign="v1"] .rona-rd-flow-cell[data-tone="now"]{--rd-flow:#ffbe54}
+html[data-rona-redesign="v1"] .rona-rd-flow-cell[data-tone="later"]{--rd-flow:#a0d0ff}
+html[data-rona-redesign="v1"] .rona-rd-flow-cell[data-tone="conditional"]{--rd-flow:#c9a2ff}
+html[data-rona-redesign="v1"] .rona-rd-flow-line{display:block;height:4px;border-radius:4px;background:rgba(143,178,204,.14);overflow:hidden}
+html[data-rona-redesign="v1"] .rona-rd-flow-line i{display:block;height:100%;background:var(--rd-flow);box-shadow:0 0 8px var(--rd-flow);transition:width .5s ease}
+html[data-rona-redesign="v1"] .rona-rd-flow-unknown,html[data-rona-redesign="v1"] .rona-rd-flow-empty{color:var(--rd-mu)}
+@media(prefers-reduced-motion:reduce){html[data-rona-redesign="v1"] .rona-rd-flow-line i{transition:none}}
+/* Approved newspaper identity, using the existing live news feed and actions. */
+html[data-rona-redesign="v1"] #page-market-news>.rona-market-news-current{width:min(100%,1200px)!important;max-width:1200px!important;margin-inline:auto!important;padding:24px clamp(16px,2.8vw,42px) 118px!important;background:repeating-linear-gradient(0deg,rgba(49,39,20,.025) 0,rgba(49,39,20,.025) 1px,transparent 1px,transparent 3px),linear-gradient(90deg,rgba(60,48,26,.10),transparent 5%,transparent 49%,rgba(60,48,26,.06) 50%,transparent 51%,transparent 95%,rgba(60,48,26,.10)),#ede5d0!important;color:#1c1a17!important;font-family:Georgia,"Times New Roman",serif!important;box-shadow:0 12px 50px #0008!important}
+html[data-rona-redesign="v1"] #page-market-news .rona-redesign-news-plate{grid-column:1/-1;justify-self:center;display:block;width:clamp(280px,38vw,560px);max-width:100%;height:auto;margin:8px 0 3px}
+html[data-rona-redesign="v1"] #page-market-news .mn-masthead{border-bottom:3px double rgba(28,26,23,.78)!important}
+html[data-rona-redesign="v1"] #page-market-news .mn-masthead .mn-title{font:700 clamp(22px,2vw,33px)/1.13 Georgia,"Times New Roman",serif!important;letter-spacing:-.02em;color:#1c1a17!important}
+html[data-rona-redesign="v1"] #page-market-news :is(.mn-lead-title,.mn-card-title,.mn-rail-headline){font-family:Georgia,"Times New Roman",serif!important}
+html[data-rona-redesign="v1"] #page-market-news .mn-lead{border-right-color:rgba(28,26,23,.48)!important}
+html[data-rona-redesign="v1"] #page-market-news .mn-front{border-bottom:3px double rgba(28,26,23,.75)!important}
+/* Approved glass panel vocabulary across each existing functional surface. */
+html[data-rona-redesign="v1"] .page.active :is(.rona-owner-card,.rona-rail-v4-card,.rona-prices-card,.rona-cc-panel,.rona-deal-card-v5,.rona-client-closeout-v1,.rona-current-contract-card,.rona-ar-insight-card,.rona-ar-doc-card,.rf-compose,.rf-network,.rf-feed,.rf-routing,[data-rona-payments-card]){background:linear-gradient(90deg,var(--rd-sec),transparent 78%) 0 0/100% 2px no-repeat,radial-gradient(90% 190px at 0 0,color-mix(in srgb,var(--rd-sec) 18%,transparent),transparent),linear-gradient(158deg,rgba(74,98,142,.62),rgba(24,36,60,.72))!important;border-radius:20px!important;border:1px solid rgba(186,210,246,.17)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 0 0 1px rgba(186,210,246,.14),0 12px 30px rgba(0,0,0,.24)!important;backdrop-filter:blur(14px)}
+html[data-rona-redesign="v1"] #page-market-news .rona-owner-card{background:transparent!important;box-shadow:none!important;border-radius:0!important;backdrop-filter:none}
+html[data-rona-redesign="v1"] #page-prices :is(.rona-prices-current-root,.rona-prices-kpi-grid,.rona-prices-terms){max-width:none!important}
+html[data-rona-redesign="v1"] #page-deals .rona-deal-card-v5{position:relative!important;min-width:0!important}
+html[data-rona-redesign="v1"] #page-deals .rona-deal-card-v5:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 14px 36px rgba(0,0,0,.35),0 0 0 1px color-mix(in srgb,var(--rd-sec) 55%,transparent)!important}
+html[data-rona-redesign="v1"] #page-payments :is(.rona-fin-kpi,.rona-payments-kpi){min-width:0!important;border-radius:18px!important}
+html[data-rona-redesign="v1"] #page-payments :is(.rona-payments-deal,.rona-payments-event){border-color:rgba(168,192,224,.17)!important}
+html[data-rona-redesign="v1"] #page-accounting :is(.rona-cash-kpis,.rona-cash-kpi){border-radius:18px!important;min-width:0!important}
+html[data-rona-redesign="v1"] #page-monitoring .rona-rail-v4-map-canvas{border-radius:20px!important}
+html[data-rona-redesign="v1"] #page-access :is(.ca-agent-directory,.ca-agents-workspace,.rona-current-contract-grid){min-width:0!important}
+html[data-rona-redesign="v1"] #page-analytics :is(.rona-market-chart-empty,.rona-market-chart-metric,.rona-owner-card){min-width:0!important}
+html[data-rona-redesign="v1"] #page-messages :is(.rf-compose,.rf-network,.rf-feed,.rf-routing){min-width:0!important}
+@media(min-width:1181px){
+ html[data-rona-redesign="v1"] #page-monitoring .rona-rail-v4-work{grid-template-columns:clamp(280px,25vw,390px) minmax(0,1fr)!important;gap:clamp(20px,3vw,56px)!important;align-items:start!important}
+ html[data-rona-redesign="v1"] #page-monitoring .rona-rail-v4-left{min-width:0!important}
+ html[data-rona-redesign="v1"] #page-messages .rf-main{grid-template-columns:minmax(0,1fr) clamp(320px,34vw,500px)!important}
+ html[data-rona-redesign="v1"] #page-messages .rf-compose{grid-column:2!important;grid-row:1!important}
+ html[data-rona-redesign="v1"] #page-messages .rf-network{grid-column:1!important;grid-row:1!important}
+ html[data-rona-redesign="v1"] #page-payments [data-rona-client-payments-owner="finance-authoritative-v1"]{display:grid!important;grid-template-columns:minmax(0,1fr) clamp(300px,28vw,460px)!important;gap:20px!important;align-items:start!important}
+ html[data-rona-redesign="v1"] #page-payments [data-rona-client-payments-owner="finance-authoritative-v1"]>.rona-rd-finance-lanes{grid-column:1/-1!important}
+}
+/* Client shell uses the same compact, accessible bottom dock and session control. */
+html[data-rona-redesign-role="client"] header.topbar.rona-topbar-premium{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:12px!important;align-items:center!important;justify-content:space-between!important;padding:14px clamp(16px,2.2vw,32px)!important;min-width:0!important;overflow:visible!important}
+html[data-rona-redesign-role="client"] .topbar .rona-topbar-search-shell{flex:1 1 420px!important;min-width:0!important;max-width:100%!important;padding:10px 12px!important;display:flex!important;align-items:center!important;gap:10px!important}
+html[data-rona-redesign-role="client"] .topbar .rona-search-mark,html[data-rona-redesign-role="client"] .topbar .rona-search-copy{display:none!important}
+html[data-rona-redesign-role="client"] .topbar .client-context-console{min-width:0!important;width:100%!important;display:flex!important;gap:10px!important;align-items:center!important;flex-wrap:wrap!important}
+html[data-rona-redesign-role="client"] .topbar .top-contract{flex:1 1 145px!important;min-width:0!important;max-width:none!important}
+html[data-rona-redesign-role="client"] .topbar .top-contract strong{overflow-wrap:anywhere!important;font:600 14px/1.3 var(--rd-text)!important}
+html[data-rona-redesign-role="client"] .topbar .context-switch{flex:1 1 180px!important;min-width:0!important;max-width:100%!important}
+html[data-rona-redesign-role="client"] .topbar #clientContextSelect{width:100%!important;max-width:100%!important;min-width:0!important}
+html[data-rona-redesign-role="client"] .topbar .rona-topbar-actions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;flex:0 1 auto!important;min-width:0!important}
+html[data-rona-redesign-role="client"] .sidebar{position:fixed!important;inset:auto 12px 18px!important;width:max-content!important;height:auto!important;max-width:calc(100% - 24px)!important;margin:0 auto!important;z-index:240!important;padding:6px!important;border-radius:19px!important;overflow-x:auto!important;overflow-y:hidden!important;background:linear-gradient(180deg,rgba(74,98,142,.76),rgba(20,30,50,.92))!important;backdrop-filter:blur(20px) saturate(1.4);box-shadow:var(--rd-rim),0 3px 0 rgba(4,7,13,.8),0 18px 40px rgba(0,0,0,.55)!important}
+html[data-rona-redesign-role="client"] .sidebar .sidebar-foot,html[data-rona-redesign-role="client"] #nav .nav-group{display:none!important}
+html[data-rona-redesign-role="client"] .sidebar #nav{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:2px!important;margin:0!important;padding:0!important;width:max-content!important;overflow:visible!important}
+html[data-rona-redesign-role="client"] #nav button[data-page]:not([aria-hidden="true"]):not([hidden]){position:relative!important;inset:auto!important;flex:0 0 auto!important;display:grid!important;grid-template-columns:1fr!important;justify-items:center!important;align-content:center!important;gap:4px!important;min-width:66px!important;width:auto!important;max-width:108px!important;padding:7px 8px!important;border-radius:14px!important;font:500 12px/1.16 var(--rd-text)!important;color:var(--rd-mu)!important;box-shadow:none!important;border:0!important;background:transparent!important;text-align:center!important}
+html[data-rona-redesign-role="client"] #nav button[data-page] .nav-label{display:block!important;white-space:normal!important;text-align:center!important;overflow-wrap:normal!important;word-break:normal!important}
+html[data-rona-redesign-role="client"] #nav button[data-page]:is(.active,[aria-current="page"]){background:linear-gradient(180deg,#ff3a2b,#e10600 52%,#c00500)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 3px 0 #7c0300,0 6px 20px rgba(225,6,0,.36)!important;color:white!important}
+html[data-rona-redesign-role="client"] #nav button[data-page][aria-hidden="true"],html[data-rona-redesign-role="client"] #nav button[hidden]{display:none!important}
+html[data-rona-redesign-role="client"] #current-client-main{padding-bottom:118px!important;min-width:0!important;max-width:100%!important}
+@media(max-width:600px){html[data-rona-redesign-role="client"] .topbar .rona-topbar-search-shell{flex:1 1 100%!important}html[data-rona-redesign-role="client"] .topbar .rona-topbar-actions{flex:1 1 auto!important;justify-content:flex-end!important}html[data-rona-redesign-role="client"] #nav button[data-page]:not([aria-hidden="true"]):not([hidden]){min-width:58px!important}}
+/* Match the approved compact dock without fighting the canonical client SVG owner. */
+html[data-rona-redesign-role="client"] body.admin-auth-server-verified .sidebar[data-rona-client-sidebar-owner="command-nav-v1"]{width:max-content!important;height:auto!important;max-width:calc(100% - 24px)!important;min-height:0!important;inset:auto 12px 18px!important;padding:6px!important;background:linear-gradient(180deg,rgba(74,98,142,.76),rgba(20,30,50,.92))!important;border:0!important;box-shadow:var(--rd-rim),0 3px 0 #04070dcc,0 18px 40px #0008!important;overflow-x:auto!important;overflow-y:hidden!important}
+html[data-rona-redesign-role="client"] body.admin-auth-server-verified .sidebar[data-rona-client-sidebar-owner="command-nav-v1"] :is(.brand,.sidebar-foot,#nav .nav-group){display:none!important}
+html[data-rona-redesign-role="client"] body.admin-auth-server-verified .sidebar[data-rona-client-sidebar-owner="command-nav-v1"] #nav{display:flex!important;flex-direction:row!important;gap:2px!important;padding:0!important;width:max-content!important;align-items:center!important}
+html[data-rona-redesign-role="client"] body.admin-auth-server-verified .sidebar[data-rona-client-sidebar-owner="command-nav-v1"] #nav button[data-page]:not([aria-hidden=true]):not([hidden]){display:grid!important;grid-template-columns:1fr!important;grid-template-rows:23px auto!important;place-items:center!important;flex:0 0 auto!important;width:auto!important;min-width:64px!important;max-width:108px!important;min-height:62px!important;gap:4px!important;padding:7px 8px!important;background:transparent!important;color:#c1cde0!important;border:0!important;box-shadow:none!important;text-align:center!important}
+html[data-rona-redesign-role="client"] body.admin-auth-server-verified .sidebar[data-rona-client-sidebar-owner="command-nav-v1"] #nav button[data-page]>.nav-label{font:500 12px/1.16 var(--rd-text)!important;overflow-wrap:normal!important;word-break:normal!important;text-align:center!important}
+html[data-rona-redesign-role="client"] body.admin-auth-server-verified .sidebar[data-rona-client-sidebar-owner="command-nav-v1"] #nav button[data-page] .nav-icon{width:24px!important;min-width:24px!important;height:24px!important;background:transparent!important;border:0!important;box-shadow:none!important;color:inherit!important}
+html[data-rona-redesign-role="client"] body.admin-auth-server-verified .sidebar[data-rona-client-sidebar-owner="command-nav-v1"] #nav button[data-page] .nav-icon svg{width:22px!important;height:22px!important;opacity:1!important;filter:none!important}
+html[data-rona-redesign-role="client"] body.admin-auth-server-verified .sidebar[data-rona-client-sidebar-owner="command-nav-v1"] #nav button[data-page]:is(.active,[aria-current="page"]){background:linear-gradient(180deg,#ff3a2b,#e10600 52%,#c00500)!important;box-shadow:inset 0 1px 0 #ffffff60,0 3px 0 #7c0300,0 6px 20px #e1060060!important;color:#fff!important}
+html[data-rona-redesign-role="client"] body.admin-auth-server-verified .sidebar[data-rona-client-sidebar-owner="command-nav-v1"] #nav button[data-page]::before,html[data-rona-redesign-role="client"] body.admin-auth-server-verified .sidebar[data-rona-client-sidebar-owner="command-nav-v1"] #nav button[data-page]::after{display:none!important}
+@media(max-width:600px){html[data-rona-redesign-role="client"] body.admin-auth-server-verified .sidebar[data-rona-client-sidebar-owner="command-nav-v1"] #nav button[data-page]:not([aria-hidden=true]):not([hidden]){min-width:55px!important;max-width:88px!important;padding-inline:5px!important}}
+/* Retire only the previous decorative client wallpaper; the new live map remains the backdrop. */
+html[data-rona-redesign-role="client"] body>.background{display:none!important}
+html[data-rona-redesign-role="client"] body.admin-auth-server-verified .topbar{background:transparent!important;box-shadow:none!important;border:0!important}
+@media(min-width:1181px){
+ html[data-rona-redesign="v1"] #page-home>.page-head,html[data-rona-redesign="v1"] #page-home>.rona-visual-hero{padding:10px 24px!important;margin-bottom:12px!important;min-height:0!important;border-radius:20px!important;background:rgba(15,27,45,.62)!important}
+ html[data-rona-redesign="v1"] #page-home>.page-head h1,html[data-rona-redesign="v1"] #page-home>.rona-visual-hero h1{font-size:clamp(22px,2vw,30px)!important;margin:0!important;line-height:1.15!important}
+ html[data-rona-redesign="v1"] #page-home>.page-head .sub{margin:4px 0!important;font-size:14px!important}
+ html[data-rona-redesign="v1"] #page-home .rona-cc-panel-title{font-size:clamp(18px,1.7vw,25px)!important;line-height:1.2!important}
+}
