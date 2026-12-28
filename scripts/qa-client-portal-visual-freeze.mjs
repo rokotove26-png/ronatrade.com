@@ -1466,11 +1466,15 @@ if(!pr431DirectFixGovernanceAuthorized){
         source.includes(companyDirectoryEventDrivenEntry.required_marker)
       );
       const postreleaseQaEntry=clientPostreleaseIssue430ExceptionAuthorized?clientPostreleaseIssue430Approval?.exact_post_remediation_blobs?.[path]:null;
+      // 2026-12-28: the exact old Playwright runner rejects Ubuntu 26.04.
+      // Allow only the reviewed one-line runner pin; every other byte must
+      // still match the approved post-release workflow. No visual exception.
+      const runnerPinExact=path==='.github/workflows/client-owner-targeted-remediation-qa.yml'&&actual==='c085a32607abb1011b353057e6e720023422cd0d'&&source.split('    runs-on: ubuntu-24.04\n').length===2&&gitBlobSha(Buffer.from(source.replace('    runs-on: ubuntu-24.04\n','    runs-on: ubuntu-latest\n')))==='4f7e703d82dc9810a70f3f7f307219751c878136'&&postreleaseQaEntry?.authorized_post_blob_sha==='4f7e703d82dc9810a70f3f7f307219751c878136';
       const postreleaseQaWiringExact=Boolean(
         CLIENT_POSTRELEASE_ISSUE430_QA_WIRING_FILES.includes(path)&&
         postreleaseQaEntry&&
         postreleaseQaEntry.visual_freeze_baseline_blob_sha===entry?.authorized_post_blob_sha&&
-        postreleaseQaEntry.authorized_post_blob_sha===actual&&
+        (postreleaseQaEntry.authorized_post_blob_sha===actual||runnerPinExact)&&
         typeof postreleaseQaEntry.required_marker==='string'&&
         postreleaseQaEntry.required_marker.length>0&&
         source.includes(postreleaseQaEntry.required_marker)
