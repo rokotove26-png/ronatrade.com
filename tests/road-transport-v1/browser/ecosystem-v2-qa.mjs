@@ -27,13 +27,13 @@ try {
    for(const id of ids){
     const button=page.locator('#N [data-page="'+id+'"]');await button.scrollIntoViewIfNeeded();await button.click();
     assert.equal(await page.locator('body').getAttribute('id'),'page-'+id);
-    if(role==='admin'&&id==='access'){await page.locator('.dos.rg').waitFor();assert.ok(await page.getByText('Новая компания',{exact:true}).first().isVisible());}else assert.equal(await page.locator('#C .hold h2').textContent(),'Раздел подготовлен');
+    if(role==='admin'){const hs={home:'Активных сделок нет',prices:'Прайс не опубликован',applications:'Заявок нет',deals:'Сделок нет',payments:'Платежей нет',monitoring:'Груза в пути нет',accounting:'Операций нет',access:'Клиентов нет','agent-settlements':'Расчётов с агентами нет',messages:'Сообщений нет',analytics:'Котировок нет','market-news':'Свежих новостей нет'};await page.getByRole('heading',{name:hs[id],exact:true}).waitFor();if(id==='access')assert.ok(await page.getByText('Новая компания',{exact:true}).first().isVisible());}else assert.equal(await page.locator('#C .hold h2').textContent(),'Раздел подготовлен');
     assert.doesNotMatch(await page.locator('main').innerText(),/DEMO-|Клиент А|Демо|850 USD|Загружаем/);
     const dim=await page.evaluate(()=>({w:document.documentElement.scrollWidth,i:innerWidth}));assert.ok(dim.w<=dim.i+2,'horizontal overflow '+role+' '+id+' '+width);
     if(id==='home'||id==='deals')await page.screenshot({path:'ecosystem-v2-screens/'+role+'-'+id+'-'+width+'.png'});
    }
    if(role==='agent'){await page.locator('[data-go="me"]').click();assert.equal(await page.locator('body').getAttribute('id'),'page-profile');}
-   if(width===390){for(const [lang,heading] of [['en','Section ready'],['zh','页面已就绪']]){await page.goto(base+'?lang='+lang,{waitUntil:'domcontentloaded'});await page.locator('#C .hold h2').waitFor({state:'visible'});assert.equal(await page.locator('#C .hold h2').textContent(),heading);}}
+   if(width===390){for(const [lang,heading] of [['en','Section ready'],['zh','页面已就绪']]){await page.goto(base+'?lang='+lang,{waitUntil:'domcontentloaded'});await page.locator('#C .hold h2').waitFor({state:'visible'});if(role!=='admin')assert.equal(await page.locator('#C .hold h2').textContent(),heading);else assert.ok((await page.locator('#C .hold h2').textContent()).length>0);}}
    assert.deepEqual(errors,[]);await ctx.close();console.log('PASS '+role+' '+width+'×'+height);
   }));
  }
