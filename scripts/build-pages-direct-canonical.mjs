@@ -135,6 +135,13 @@ for(const [kind,spec] of Object.entries(ASSETS)){
 await rm(OUT,{recursive:true,force:true});
 await mkdir(OUT,{recursive:true});
 for(const entry of STATIC_ENTRIES){ const src=join(ROOT,entry); if(!(await exists(src))) throw new Error(`Required public entry missing: ${entry}`); await cp(src,join(OUT,entry),{recursive:true,force:true}); }
+// Bust the previous public-site script cache for the separate portal login page.
+for (const path of await walk(OUT)) {
+  if (!path.endsWith('.html')) continue;
+  const html = await readFile(path, 'utf8');
+  const revised = html.replace(/(assets\/v2\/rona\.js\?v=)20261227-r3/g, (_, prefix) => prefix + '20261228-portal-entry-v1');
+  if (revised !== html) await writeFile(path, revised, 'utf8');
+}
 await mkdir(join(OUT,'portal'),{recursive:true});
 await mkdir(join(OUT,'assets','portal-canonical'),{recursive:true});
 for(const [kind,spec] of Object.entries(ASSETS)) await writeFile(join(OUT,'assets','portal-canonical',spec.out),assetBytes[kind]);

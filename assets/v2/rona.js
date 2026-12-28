@@ -20,7 +20,6 @@ if (!PREVIEW && location.hash.length > 1) {
   const p = new URLSearchParams(location.hash.slice(1));
   if (p.get('type') === 'recovery' || p.has('error') || p.has('error_code')) { location.replace('/portal/recovery' + location.hash); return; }
 }
-/* Public account links are wired to the inline modal below. */
 
 { const l = $('.lang'); if (l) { D.addEventListener('click', e => { if (!l.contains(e.target)) l.open = false; }); D.addEventListener('keydown', e => { if (e.key === 'Escape') l.open = false; }); } }
 
@@ -323,50 +322,7 @@ $$('[data-open]').forEach(b => b.addEventListener('click', e => { e.preventDefau
 $$('dialog').forEach(d => { d.addEventListener('close', () => { R.classList.remove('lock'); const f = $('form', d); if (f && d.classList.contains('done')) { f.reset(); d.classList.remove('done'); $('.st', d).textContent = ''; } }); d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }); });
 if (location.hash === '#request') open('request');
 
-/* Public-only login window. Reuse the pre-v2 canonical authentication runtime
-   unchanged; no client-side role selection or credential storage. */
-{
-  const links = $$('a[href="/portal/login"]');
-  if (links.length) {
-    const labels = {
-      ru: ['Личный кабинет','Логин','Пароль','Войти','Закрыть','Сервис входа временно недоступен. Повторите попытку.','Вход недоступен в предварительном просмотре.'],
-      en: ['Personal account','Username','Password','Sign in','Close','Sign-in is temporarily unavailable. Please try again.','Sign-in is disabled in this preview.'],
-      zh: ['个人账户','用户名','密码','登录','关闭','登录服务暂不可用，请重试。','预览模式下无法登录。'],
-      ar: ['الحساب الشخصي','اسم المستخدم','كلمة المرور','تسجيل الدخول','إغلاق','خدمة تسجيل الدخول غير متاحة مؤقتًا. يرجى المحاولة مرة أخرى.','تسجيل الدخول غير متاح في المعاينة.']
-    }[R.lang.slice(0, 2)] || ['Personal account','Username','Password','Sign in','Close','Sign-in is temporarily unavailable. Please try again.','Sign-in is disabled in this preview.'];
-    const [title, userLabel, passwordLabel, submitLabel, closeLabel, unavailable, preview] = labels;
-    const modal = D.createElement('dialog');
-    modal.id = 'rona-v2-portal-login';
-    modal.className = 'rona-v2-portal-login';
-    modal.setAttribute('aria-labelledby', 'rona-v2-portal-title');
-    modal.innerHTML = `<button class="x" type="button" aria-label="${closeLabel}"></button><h2 id="rona-v2-portal-title">${title}</h2><form method="post" action="/portal/auth/login"><div class="fg"><label class="fu" for="rona-v2-login-user">${userLabel}<input id="rona-v2-login-user" name="login" type="text" autocomplete="username" required></label><label class="fu" for="rona-v2-login-password">${passwordLabel}<input id="rona-v2-login-password" name="password" type="password" autocomplete="current-password" required></label></div><button class="btn" type="submit" disabled>${submitLabel}</button><p class="rona-v2-login-unavailable" role="status" hidden></p></form>`;
-    D.body.append(modal);
-    const form = $('form', modal), user = $('input[name="login"]', modal), password = $('input[name="password"]', modal), submit = $('button[type="submit"]', modal), error = $('.rona-v2-login-unavailable', modal);
-    let opener, authReady = false;
-    const fail = message => { error.textContent = message; error.hidden = false; submit.disabled = true; };
-    // Default navigation is never allowed to submit credentials; the unchanged
-    // canonical runtime handles submit in capture phase once loaded.
-    form.addEventListener('submit', e => { e.preventDefault(); if (!authReady) fail(PREVIEW ? preview : unavailable); });
-    links.forEach(a => { a.setAttribute('aria-haspopup', 'dialog'); a.addEventListener('click', e => {
-      e.preventDefault(); opener = a; R.classList.remove('menu'); mb?.setAttribute('aria-expanded', 'false');
-      if (!modal.open) { modal.showModal(); R.classList.add('lock'); user.focus(); }
-    }); });
-    modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('.x')) modal.close(); });
-    modal.addEventListener('close', () => { password.value = ''; R.classList.remove('lock'); opener?.focus(); });
-    if (PREVIEW) fail(preview);
-    else {
-      const auth = D.createElement('script');
-      auth.src = '/assets/g82/portal-home-inline-auth-v2.js?v=20260920-security-no-auto-resume-v1';
-      auth.addEventListener('load', () => {
-        authReady = W.__RONA_G82_HOME_INLINE_AUTH_V2__ === true && (modal.dataset.ronaInlineAuth === 'g82-v2' || form.dataset.ronaInlineAuth === 'g82-v2');
-        if (authReady) { error.hidden = true; submit.disabled = false; } else fail(unavailable);
-      });
-      auth.addEventListener('error', () => fail(unavailable));
-      D.head.append(auth);
-    }
-  }
-}
-
+/* Portal links deliberately use native navigation to /portal/login. */
 
 /* ── forms: same fields and same endpoints as the current site ───────── */
 const wire = (id, check, send, msg) => {
