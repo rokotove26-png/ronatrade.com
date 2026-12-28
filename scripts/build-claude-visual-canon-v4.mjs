@@ -15,6 +15,10 @@ for (const [file, hash] of Object.entries(approved)) {
   if (sha(approvedFile) !== hash || sha(emittedFile) !== hash) throw new Error(`APPROVED_VISUAL_ASSET_CHANGED:${file}`);
 }
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+if(manifest.effective_role_runtime)throw new Error('CANONICAL_STAGE_REQUIRES_FRESH_HISTORICAL_BUILD');
+// The legacy fields are retained exclusively as source/QA evidence, not as the active presentation.
+manifest.legacy_metadata_scope='HISTORICAL_INTERMEDIATE_ONLY_NOT_ACTIVE_ADMIN_OR_CLIENT_PRESENTATION';
+manifest.effective_role_runtime={visual_canon:'claude-v4',login_canon:'claude-v5',admin:{entry:'/portal/admin',runtime:'/portal/admin-canon-runtime.js',role_protected:true},client:{entry:'/portal/client',runtime:'/assets/portal-canon-v4/client-canon.js',context:'SERVER_SESSION_AUTHORITY'},agent:{unchanged:true},assets:approved};
 const updates = [];
 for (const role of ['admin','client']) {
   const path = `${source}/${role}-canon.html`;
@@ -46,7 +50,12 @@ for (const {role,html} of updates) {
   const bytes = Buffer.from(html,'utf8');
   manifest[`${role}_runtime`].emitted_sha256=sha(bytes);
   manifest[`${role}_runtime`].emitted_bytes=bytes.length;
+  manifest.effective_role_runtime[role].emitted_html_sha256=sha(bytes);
+  manifest.effective_role_runtime[role].emitted_html_bytes=bytes.length;
   manifest[`${role}_runtime`].redesign={version:'claude-v4',scope:'EXACT_APPROVED_VISUAL_CANON_WITH_EXISTING_API_BINDINGS',source_ids_preserved:true};
 }
+manifest.effective_role_runtime.admin.runtime_sha256=sha(Buffer.from(adminRuntime));
+manifest.effective_role_runtime.client.runtime_sha256=sha(await readFile(`dist/${assets}/client-canon.js`));
+manifest.effective_role_runtime.login_assets=Object.fromEntries(await Promise.all(['login.css','login.js','orb.js','orb-earth.js','lang.js','lang/en.js','lang/zh.js'].map(async name=>[name,sha(await readFile(`dist/assets/portal-redesign/${name}`))])));
 await writeFile(manifestPath,JSON.stringify(manifest));
 console.log('APPROVED_CLAUDE_VISUAL_CANON_BUILT');

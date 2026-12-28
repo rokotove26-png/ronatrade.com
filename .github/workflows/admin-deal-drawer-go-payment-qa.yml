@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   admin-deal-drawer-go-payment:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
