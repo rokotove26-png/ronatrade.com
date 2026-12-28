@@ -56,6 +56,15 @@ for (const {role,html} of updates) {
 }
 manifest.effective_role_runtime.admin.runtime_sha256=sha(Buffer.from(adminRuntime));
 manifest.effective_role_runtime.client.runtime_sha256=sha(await readFile(`dist/${assets}/client-canon.js`));
-manifest.effective_role_runtime.login_assets=Object.fromEntries(await Promise.all(['login.css','login.js','orb.js','orb-earth.js','lang.js','lang/en.js','lang/zh.js'].map(async name=>[name,sha(await readFile(`dist/assets/portal-redesign/${name}`))])));
+// Source-locked silent prerenders of the approved V5 planet, with original
+// shader/camera/train; all overlays and authentication remain native.
+const orbSource=`${source}/orb-fallback`;
+const orbManifest=JSON.parse(await readFile(`${orbSource}/manifest.json`,'utf8'));
+for(const [name,entry] of Object.entries(orbManifest)){
+  const bytes=Buffer.from((await Promise.all(entry.parts.map(p=>readFile(`${orbSource}/${p}`,'utf8')))).join(''),'base64');
+  if(bytes.length!==entry.bytes||sha(bytes)!==entry.sha256)throw Error('ORB_FALLBACK_INTEGRITY:'+name);
+  await writeFile(`dist/assets/portal-redesign/${name}`,bytes);
+}
+manifest.effective_role_runtime.login_assets=Object.fromEntries(await Promise.all(['login.css','login.js','orb.js','orb-earth.js','entry-v1.js','lang.js','lang/en.js','lang/zh.js',...Object.keys(orbManifest)].map(async name=>[name,sha(await readFile(`dist/assets/portal-redesign/${name}`))])));
 await writeFile(manifestPath,JSON.stringify(manifest));
 console.log('APPROVED_CLAUDE_VISUAL_CANON_BUILT');

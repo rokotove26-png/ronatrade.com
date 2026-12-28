@@ -59,4 +59,7 @@ body{--sec:#7fb2ee}#land,#sea{position:fixed;inset:0;width:100%;height:100%;poin
 
 /* Fail open if the decorative loader or the login renderer itself is unavailable. The actual POST form remains intact. */
 body:not(.ready) .gate,body:not(.ready) .big{animation:orb-form-visible 0s linear 13s forwards}@keyframes orb-form-visible{to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.orb{display:none!important}body:not(.ready) .gate,body:not(.ready) .big{animation-delay:0s}}
+@media(prefers-reduced-motion:reduce){.orb .orb-box,.orb .orb-what b,.orb .orb-safe i{animation:none;transition:none}}
+
+/* Original V5 planet scene, prerendered for devices that cannot start WebGL. */
+.orb.movie canvas{display:none}.orb .orb-poster,.orb .orb-movie{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}.orb .orb-poster{opacity:1}.orb .orb-movie{opacity:0}.orb.movie-playing .orb-movie{opacity:1}.orb.movie-playing .orb-poster{opacity:0}

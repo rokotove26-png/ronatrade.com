@@ -1,4 +1,4 @@
-import { redesignLoginView } from "./redesign-login-view.js";
+import { redesignLoginView, redesignEntryView } from "./redesign-login-view.js";
 import { onRequest as serveProtectedAdminRuntime } from "./admin-canon-runtime.js";
 const SUPABASE_URL = 'https://sxawrwzeobaqwwmlkzws.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_W2MxTx00ILiugSyZKp8uyQ_zBzcyorL';
@@ -650,10 +650,15 @@ export async function onRequest(context) {
     return proxyApi(request);
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return json({ ok:false, code:'METHOD_NOT_ALLOWED' }, 405);
+  if (path === '/portal/entry') return html(redesignEntryView(), 200);
   if (path === '/portal/login') {
-    // Explicit entry must always display the canonical intro and credential form.
-    // Do not probe a previous session or redirect before fresh credential submission.
-    // Existing protected routes retain their independent session/role checks.
+    // A cached public-site link from before the entry split still must play
+    // the film first. All direct/retry/language-switch login routes remain forms.
+    // No session probe or automatic role redirect is allowed here.
+    try {
+      const from=new URL(request.headers.get('referer')||'');
+      if(['ronaoil.com','www.ronaoil.com'].includes(from.hostname)&&!from.pathname.startsWith('/portal')&&!url.search) return redirect('/portal/entry',303);
+    } catch {}
     return html(loginPage(), 200);
   }
   const session=await ensureSession(request);
