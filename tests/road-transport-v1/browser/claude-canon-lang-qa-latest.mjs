@@ -1,3 +1,4 @@
+import {adminIntegrationFixture} from './admin-integration-fixture.mjs';
 import http from 'node:http';import path from 'node:path';import {readFile,mkdir} from 'node:fs/promises';import {chromium} from 'playwright';import assert from 'node:assert/strict';import {reply as adminReply} from './admin-fixture-endpoints.mjs';import clientFixture from './client-fixture-endpoints.cjs';
 const root=process.cwd(),dist=path.join(root,'dist');const MIME={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'application/javascript','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json'};
 const routes={admin:['home','prices','applications','deals','documents','payments','monitoring','accounting','access','agent-settlements','messages','analytics','market-news'],client:['home','prices','applications','deals','payments','monitoring','messages','analytics','market-news','companies']};
@@ -12,7 +13,7 @@ else if(u.pathname==='/portal/admin-canon-runtime.js'||u.pathname.startsWith('/a
  else {reply=await adminReply(req.method,u.href);if(reply?.data?.dealDocuments)reply.data.dealDocuments.forEach(d=>d.checked_by_admin=docReviewed);}
  }else{reply=clientFixture.reply(req.method,u.href,body);}
  res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(reply));return;}
- const data=await readFile(local);res.writeHead(200,{'content-type':MIME[path.extname(local)]||'application/octet-stream','cache-control':'no-store','content-security-policy':CSP});res.end(data);
+ const data=u.pathname==='/portal/admin-canon-runtime.js'?await adminIntegrationFixture(local):await readFile(local);res.writeHead(200,{'content-type':MIME[path.extname(local)]||'application/octet-stream','cache-control':'no-store','content-security-policy':CSP});res.end(data);
  }catch(e){res.writeHead(503,{'content-type':'application/json'});res.end(JSON.stringify({ok:false,code:'MOCK_UNHANDLED'}));}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}`;await mkdir('populated-v3-qa',{recursive:true});
 const chrome=process.env.CHROME_PATH||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';const browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{}),headless:true,args:['--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
