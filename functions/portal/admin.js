@@ -176,3 +176,6 @@ export async function onRequest(context){
   h.set('server-timing',`admin_shell;dur=${Math.max(0,Date.now()-started)}`);
   return new Response(request.method==='HEAD'?null:response.body,{status:response.status,statusText:response.statusText,headers:h});
 }
+
+// The separately protected Admin visual runtime reuses this exact role/session authority.
+export { ensureSession as ensureAdminSession, rolesOf as adminRolesOf, securityHeaders as adminSecurityHeaders, clearCookies as clearAdminCookies };

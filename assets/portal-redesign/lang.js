@@ -11,7 +11,7 @@ window._t=t;window._n=v=>lang==='ru'?String(v):String(v).replace(/(\d)[ \u00a0](
 window._day=(d,m=12)=>new Intl.DateTimeFormat(lang==='zh'?'zh-CN':lang,{month:'long',day:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(2026,m-1,d)));
 const login=!!D.querySelector('.gate'),portal=H.dataset.ronaRedesignRole==='admin'||H.dataset.ronaRedesignRole==='client';if(!login&&!portal)return;
 H.lang=lang==='zh'?'zh-CN':lang;
-function set(l){if(!valid(l)||l===lang)return;save(l);const u=new URL(location.href);u.searchParams.set('lang',l);if(portal){const section=D.querySelector('.page.active')?.id?.slice(5);if(section)u.searchParams.set('rd-section',section)}u.hash='';location.replace(u.href)}
+function set(l){if(!valid(l)||l===lang)return;save(l);if(login){try{sessionStorage.setItem("rona-orb","0")}catch{}}const u=new URL(location.href);u.searchParams.set('lang',l);if(portal){const section=D.querySelector('.page.active')?.id?.slice(5);if(section)u.searchParams.set('rd-section',section)}u.hash='';location.replace(u.href)}
 window.RONA_LANG={lang,set,th:lang==='ru'?'\u00a0':',',back:()=>new URLSearchParams(location.search).get('rd-section')};
 function install(){if(D.querySelector('.rona-lang-toggle'))return;const host=login?D.body:D.querySelector('.topbar');if(!host)return;
  const wrap=D.createElement('div');wrap.className='rona-lang-toggle'+(login?' solo':'');

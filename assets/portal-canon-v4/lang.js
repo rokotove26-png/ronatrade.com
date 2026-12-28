@@ -1,0 +1,20 @@
+/* RONA: languages of the login window and of the cabinets: Russian, English, Chinese.
+   _t("русская фраза", ...values) gives the phrase in the chosen language; the dictionaries are lang/en.js and lang/zh.js, a phrase without a translation stays Russian.
+   The choice is kept in localStorage "rona-lang"; the address ?lang=en or ?lang=zh sets it too. The page is loaded again in the new language and returns to the same section. */
+(() => {
+const D = document, H = D.documentElement, ALL = [['ru', 'Русский', 'RU'], ['en', 'English', 'EN'], ['zh', '中文', '中']], known = v => ALL.some(a => a[0] === v) ? v : '';
+const box = (s, k, v) => { try { if (v === undefined) return s().getItem(k); v === null ? s().removeItem(k) : s().setItem(k, v); } catch {} return null; }, loc = () => localStorage, ses = () => sessionStorage;
+const asked = known(new URLSearchParams(location.search).get('lang')); if (asked) box(loc, 'rona-lang', asked); const lang = asked || known(box(loc, 'rona-lang')) || 'ru', dict = (window.RONA_DICT || {})[lang] || {};
+const th = lang === 'ru' ? '\u00a0' : ',', MR = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' '), ME = 'January February March April May June July August September October November December'.split(' ');
+window._t = (k, ...v) => { const s = dict[k] ?? dict[k.replace(/\u00a0/g, ' ')] ?? k; return v.length ? s.replace(/\{(\d)\}/g, (m, i) => v[i]) : s; };
+window._n = s => lang === 'ru' ? s : s.replace(/(\d)[ \u00a0](?=\d{3}(?!\d))/g, '$1,').replace(' %', '%');                             /* 306 000 USD -> 306,000 USD */
+window._day = (d, m = 12) => lang === 'zh' ? `${m}月${d}日` : `${d} ${(lang === 'en' ? ME : MR)[m - 1]}`;
+window._f = v => lang === 'ru' ? String(v).replace('.', ',') : String(v);                                            /* 8.6 -> 8,6 in Russian only */
+function set(l) { if (!known(l) || l === lang) return; box(loc, 'rona-lang', l); box(ses, 'rona-page', D.body.dataset.lens || null); const u = new URL(location.href); u.searchParams.delete('page'); u.searchParams.delete('state'); u.hash = ''; if (box(loc, 'rona-lang') === l) u.searchParams.delete('lang'); else u.searchParams.set('lang', l); D.body.classList.add('tongue-off'); setTimeout(() => { u.href === location.href ? location.reload() : location.replace(u.href); }, 220); }
+window.RONA_LANG = { lang, set, th, back() { const p = box(ses, 'rona-page'); box(ses, 'rona-page', null); return p; } };
+H.lang = lang === 'zh' ? 'zh-CN' : lang;
+if (lang !== 'ru') { D.title = _t(D.title); const w = D.createTreeWalker(D.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode, s = n.data.trim(); if (s && dict[s] && n.parentNode.nodeName !== 'SCRIPT') n.data = n.data.replace(s, dict[s]); } for (const a of ['title', 'aria-label', 'placeholder', 'alt']) D.querySelectorAll('[' + a + ']').forEach(n => { const s = n.getAttribute(a); if (dict[s]) n.setAttribute(a, dict[s]); }); }
+/* the key with the three languages */
+const wrap = D.createElement('div'), exit = D.querySelector('#exit'); wrap.className = 'tongue' + (exit ? '' : ' solo'); wrap.innerHTML = `<button class="key" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Язык / Language / 语言" title="Язык / Language / 语言"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.500 5 12.500 0 18M12 3c-5 5.500-5 12.500 0 18"/></svg>${ALL.find(a => a[0] === lang)[2]}</button><div hidden>${ALL.map(a => `<button type="button" lang="${a[0] === 'zh' ? 'zh-CN' : a[0]}" data-l="${a[0]}" aria-pressed="${a[0] === lang}">${a[1]}</button>`).join('')}</div>`; exit ? exit.before(wrap) : D.body.append(wrap);
+const [key, list] = wrap.children, show = v => { list.hidden = !v; key.setAttribute('aria-expanded', v); }; key.onclick = () => show(list.hidden); list.onclick = e => { const b = e.target.closest('[data-l]'); if (b) { show(false); set(b.dataset.l); } }; D.addEventListener('pointerdown', e => { if (!wrap.contains(e.target)) show(false); }); wrap.addEventListener('keydown', e => { if (e.key === 'Escape') { show(false); key.focus(); } });
+})();

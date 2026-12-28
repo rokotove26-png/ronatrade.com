@@ -59,6 +59,7 @@ export async function onRequest(context){
     const response=await context.next();
     const contentType=String(response.headers.get('content-type')||'').toLowerCase();
     if(response.status!==200||!contentType.includes('text/html'))return response;
+    if(response.headers.get('x-rona-visual-canon')==='claude-v4')return response; // Approved UI owns price/application presentation.
     const headers=new Headers(response.headers);
     headers.delete('content-length');
     headers.delete('etag');

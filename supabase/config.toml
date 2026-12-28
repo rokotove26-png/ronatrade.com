@@ -3,3 +3,10 @@
 verify_jwt = true
 entrypoint = "./functions/rona-portal-api/application-business-bootstrap-v2.ts"
 import_map = "./functions/rona-portal-api/deno.json"
+
+# Opt-in road GPS receiver; independent per-trip opaque device authorization in DB.
+# Must remain disabled via RONA_ROAD_GPS_INGEST_ENABLED until verified in non-production.
+[functions.rona-road-gps-ingest]
+verify_jwt = false
+entrypoint = "./functions/rona-road-gps-ingest/index.ts"
+import_map = "./functions/rona-road-gps-ingest/deno.json"

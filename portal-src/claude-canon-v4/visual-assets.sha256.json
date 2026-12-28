@@ -1,0 +1,22 @@
+{
+  "app.css": "35dc0794236ffb16ccebb5a3a5e3d112e9cefdf60a84e5c77d8aaa53290c3a91",
+  "client.css": "aae3f378bb69d48186c64e90a85f054d94dec6b9dd30eb8dd0e4d0d3b3314797",
+  "fonts/geologica-cyrillic-ext.woff2": "486adb8351faa3faabf4988aed61f69193a2ef476b8ecfc552c7f06221d553eb",
+  "fonts/geologica-cyrillic.woff2": "db324662546e6df1f4707410a4b6a758557246b162b97b9c8cb9282db5eaa85f",
+  "fonts/geologica-latin-ext.woff2": "dec5334024fccb0d6ac3df1aeb4129da283f3d17027b951975ad583787e8dff7",
+  "fonts/geologica-latin.woff2": "240405877ac652b2444c9cd322b7af76af3596ec5f9e7648ca89d8b9f25a41b9",
+  "fonts/golos-text-cyrillic-ext.woff2": "e677632150971bb4f564dcdd8034190af5f4ae2ba54cc7e87a2a1d871145b10d",
+  "fonts/golos-text-cyrillic.woff2": "5ab534dc635bcc0a6631c3d09e696a4f640f2f5a09d663c7f2f21514a3ba5fd1",
+  "fonts/golos-text-latin-ext.woff2": "1a38238003b94591b35a399aaca5e6a114eae48e2b9ccb9af268cd6ce78b5116",
+  "fonts/golos-text-latin.woff2": "8ef88b92d4c02eba29d8cbd5f6a53b55a6cb80628289533ba5679a4cf8a43a38",
+  "lang/en.js": "538732e59422c99c6576274eca0b30305e74470725780d7d88867dba6d752030",
+  "lang/zh.js": "fcf1bbaec82518742a43ff0c4a41bc1604d3fbb2cf7ff3193c15a4928623b9bc",
+  "lang.js": "bd64354f193c7530e62f9a192e6cb0386d7ca5ef949fad320c7016ee150c2842",
+  "logo-data.js": "582dae6252f185f03f4fa2aef8077c78d1c491368fc652ba232b70f2db81f0fc",
+  "logo-w.webp": "36624401b6b7a5e4501a3f08b94206e77af5ad2b0c64cffb1255c3369af35516",
+  "logo-xl.webp": "aa1823f64d79a51c3deeca638659dcf004aeaed3eb0041a9e028877c77c82e5a",
+  "rona-fonts.css": "2b1bf5abe86645489bf67043bb2c02c97fdeb022b4f160dbd77e8d60a94f0765",
+  "rona-map.js": "a4e793509a46d82e6bcf429f5f735a73a2bef5b39427815da5cb3d1112a04b85",
+  "rona-world.js": "938570bed97394261c5ed19c050bbcedb939557605a9d0b3e4bca3e01a30fe33",
+  "world3d.js": "5ce0c752b99c8e35bce9457bf02a59153904814e701988cd35845a472d9db624"
+}
