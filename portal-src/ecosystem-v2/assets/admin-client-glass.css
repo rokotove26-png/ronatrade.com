@@ -1,0 +1,16 @@
+/* Owner-directed density adjustment 29.12.2026.
+   The original glass gradient depends on backdrop-filter; give it a stable matte base
+   so the map/grid cannot dominate on displays with weak compositing. Scope: Admin Clients. */
+body[data-role="admin"][data-lens="people"] main > .left,
+body[data-role="admin"][data-lens="people"] .dos {
+  background-color: rgba(31, 39, 68, 0.94) !important;
+  backdrop-filter: blur(28px) saturate(1.25) brightness(1.02);
+  -webkit-backdrop-filter: blur(28px) saturate(1.25) brightness(1.02);
+}
+body[data-role="admin"][data-lens="people"] .dos :is(.blk, .kit, .fset fieldset) {
+  background-color: rgba(30, 39, 65, 0.78);
+}
+body[data-role="admin"][data-lens="people"] .dos :is(.fd input,.fd select,.zone9),
+body[data-role="admin"][data-lens="people"] .find9 input {
+  background-color: rgba(10, 17, 35, 0.86);
+}

@@ -11,7 +11,7 @@ for(const [file,expected] of Object.entries(manifest.source)){
  if(sha(from)!==(manifest.published_dictionary?.[file]||expected))throw new Error('Ecosystem approved asset hash mismatch '+file);
  if(!/^lang\/(en|zh)\.js$/.test(file))copy(from,dest+'/'+file);
 }
-const roles=['admin','client','agent'], runtime=['ecosystem-stage.js','admin-clients.js',...roles.map(r=>r+'-sections.js')];
+const roles=['admin','client','agent'], runtime=['ecosystem-stage.js','admin-clients.js','admin-client-glass.css',...roles.map(r=>r+'-sections.js')];
 for(const lang of ['en','zh'])copy(root+'/assets/lang/'+lang+'.js',dest+'/lang/'+lang+'.js');
 for(const f of runtime)copy(root+'/assets/'+f,dest+'/'+f);
 const emitted={};
