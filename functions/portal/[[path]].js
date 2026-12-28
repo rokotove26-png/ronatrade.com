@@ -651,13 +651,10 @@ export async function onRequest(context) {
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return json({ ok:false, code:'METHOD_NOT_ALLOWED' }, 405);
   if (path === '/portal/login') {
-    const session=await ensureSession(request);
-    if(session?.unavailable)return html(unavailablePage('/portal/login'),503,session.setCookies);
-    if(session){
-      const target=defaultTarget(rolesOf(session.me));
-      if (target) return redirect(target, 303, session.setCookies);
-    }
-    return html(loginPage(), 200, session?.setCookies || clearCookies());
+    // Explicit entry must always display the canonical intro and credential form.
+    // Do not probe a previous session or redirect before fresh credential submission.
+    // Existing protected routes retain their independent session/role checks.
+    return html(loginPage(), 200);
   }
   const session=await ensureSession(request);
   if(session?.unavailable)return html(unavailablePage(canonicalProtectedPath(path)),503,session.setCookies);
