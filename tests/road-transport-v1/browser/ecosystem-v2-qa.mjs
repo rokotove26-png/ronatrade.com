@@ -5,7 +5,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const dist=path.resolve('dist'),mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'application/javascript','.woff2':'font/woff2','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json','.png':'image/png'};
 const calls=[];const server=http.createServer(async(req,res)=>{try{
- const u=new URL(req.url,'http://127.0.0.1');const f=/^\/portal\/(admin|client|agent)$/.test(u.pathname)?path.join(dist,u.pathname+'.html'):u.pathname==='/portal/admin-canon-runtime.js'||u.pathname.startsWith('/assets/')?path.join(dist,u.pathname):null;
+ const u=new URL(req.url,'http://127.0.0.1');if(u.pathname==='/portal/admin-authority/companies/register'&&req.method==='GET'){res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({ok:true,data:{clients:[]}}));return;}const f=/^\/portal\/(admin|client|agent)$/.test(u.pathname)?path.join(dist,u.pathname+'.html'):u.pathname==='/portal/admin-canon-runtime.js'||u.pathname.startsWith('/assets/')?path.join(dist,u.pathname):null;
  if(f){res.writeHead(200,{'content-type':mime[path.extname(f)]||'application/octet-stream'});res.end(await readFile(f));return;}
  calls.push([req.method,u.pathname]);res.writeHead(403,{'content-type':'application/json'});res.end('{"ok":false}');
  }catch(e){if(!res.headersSent)res.writeHead(404);res.end()}
@@ -27,7 +27,7 @@ try {
    for(const id of ids){
     const button=page.locator('#N [data-page="'+id+'"]');await button.scrollIntoViewIfNeeded();await button.click();
     assert.equal(await page.locator('body').getAttribute('id'),'page-'+id);
-    assert.equal(await page.locator('#C .hold h2').textContent(),'Раздел подготовлен');
+    if(role==='admin'&&id==='access'){await page.locator('.dos.rg').waitFor();assert.ok(await page.getByText('Новая компания',{exact:true}).first().isVisible());}else assert.equal(await page.locator('#C .hold h2').textContent(),'Раздел подготовлен');
     assert.doesNotMatch(await page.locator('main').innerText(),/DEMO-|Клиент А|Демо|850 USD|Загружаем/);
     const dim=await page.evaluate(()=>({w:document.documentElement.scrollWidth,i:innerWidth}));assert.ok(dim.w<=dim.i+2,'horizontal overflow '+role+' '+id+' '+width);
     if(id==='home'||id==='deals')await page.screenshot({path:'ecosystem-v2-screens/'+role+'-'+id+'-'+width+'.png'});

@@ -459,11 +459,60 @@ async function attachAndActivateContract(ctx, req, selectionId) {
   } catch (e) { await cleanupRaw(raw.objectName); throw e; }
 }
 
+
+// Owner-approved 29 Dec: a company exists independently of a contract or login.
+// This path is deliberately separate from signed-contract activation.
+async function companyRegister() {
+  return await sql`
+    select cl.client_id, cl.legal_name, cl.tax_identifier, cl.registration_identifier,
+           cl.registration_country, cl.registered_address, cl.authority_state::text, cl.lifecycle_state::text,
+           coalesce((select jsonb_agg(jsonb_build_object('id',ct.contract_id,'number',ct.current_external_contract_number,'status',ct.contract_status,'signed',ct.signed_contract_confirmed_at is not null) order by ct.created_at desc)
+             from portal_private.contracts ct where ct.client_key=cl.id and ct.authority_state not in ('REJECTED','SUPERSEDED') and ct.lifecycle_state not in ('ARCHIVED','SUPERSEDED')),'[]'::jsonb) contracts,
+           coalesce((select jsonb_agg(jsonb_build_object('id',ap.agent_person_id,'name',ap.full_name) order by ap.full_name)
+             from portal_private.agent_client_assignments a join portal_private.agent_persons ap on ap.id=a.agent_person_key
+             where a.client_key=cl.id and a.status='ACTIVE' and a.lifecycle_state='ACTIVE' and a.valid_to is null),'[]'::jsonb) agents,
+           coalesce((select jsonb_agg(jsonb_build_object('id',a.application_id,'status',a.status) order by a.created_at desc)
+             from portal_private.client_applications a where a.client_key=cl.id and a.authority_state not in ('REJECTED','SUPERSEDED') and a.lifecycle_state not in ('ARCHIVED','SUPERSEDED')),'[]'::jsonb) applications,
+           coalesce((select jsonb_agg(jsonb_build_object('id',d.deal_id,'status',d.business_status) order by d.created_at desc)
+             from portal_private.deals d where d.client_key=cl.id and d.authority_state not in ('REJECTED','SUPERSEDED') and d.lifecycle_state not in ('ARCHIVED','SUPERSEDED')),'[]'::jsonb) deals,
+           coalesce((select jsonb_agg(distinct jsonb_build_object('name',u.display_name,'login',u.login_name,'status',b.status::text))
+             from portal_private.client_user_bindings b join portal_private.portal_users u on u.id=b.user_id
+             where b.client_key=cl.id and b.status='ACTIVE' and b.lifecycle_state='ACTIVE'),'[]'::jsonb) users
+    from portal_private.clients cl where cl.authority_state not in ('REJECTED','SUPERSEDED') and cl.lifecycle_state not in ('ARCHIVED','SUPERSEDED')
+    order by cl.legal_name,cl.client_id`;
+}
+async function createDraftCompany(ctx,req) {
+  const b=await jsonBody(req), legalName=requiredText(b.legalName,"LEGAL_NAME",320),
+    country=requiredText(b.registrationCountry,"REGISTRATION_COUNTRY",80);
+  const optional=(x,n,m)=>x==null||x===""?null:requiredText(x,n,m);
+  const tax=optional(b.taxIdentifier,"TAX_IDENTIFIER",80)?.replace(/\s+/g,"")||null;
+  const reg=optional(b.registrationIdentifier,"REGISTRATION_IDENTIFIER",100);
+  const addr=optional(b.registeredAddress,"REGISTERED_ADDRESS",500);
+  if(!companyIdentity(legalName))throw Object.assign(new Error("INVALID_LEGAL_NAME"),{status:400});
+  return sql.begin(async tx=>{
+    // Serialize the short allocator and duplicate check against other client writes.
+    await tx`lock table portal_private.clients in share row exclusive mode`;
+    const rows=await tx`select client_id,legal_name,tax_identifier,registration_identifier,registration_country from portal_private.clients where authority_state not in ('REJECTED','SUPERSEDED') and lifecycle_state not in ('ARCHIVED','SUPERSEDED')`;
+    const sameCountry=x=>!x.registration_country||String(x.registration_country).toLowerCase()===country.toLowerCase();
+    const duplicate=rows.find(x=>sameCountry(x)&&((tax&&String(x.tax_identifier||"").replace(/\s+/g,"").toLowerCase()===tax.toLowerCase())||(reg&&String(x.registration_identifier||"").toLowerCase()===reg.toLowerCase())||companyIdentity(x.legal_name)===companyIdentity(legalName)));
+    if(duplicate) return {clientId:String(duplicate.client_id),duplicate:true};
+    const seq=await tx`select coalesce(max(substring(client_id from 7)::bigint),0)+1 n from portal_private.clients where client_id ~ '^RONA-C[0-9]+$'`;
+    const clientId="RONA-C"+String(seq[0].n).padStart(3,"0");
+    await tx`insert into portal_private.clients(client_id,legal_name,tax_identifier,registration_identifier,registration_country,registered_address,source_system,source_version,source_timestamp,authority_state,lifecycle_state)
+      values(${clientId},${legalName},${tax},${reg},${country},${addr},'ADMIN_PORTAL','ADMIN_COMPANY_DRAFT_V1',now(),'DRAFT','DRAFT')`;
+    await audit(tx,ctx,"ADMIN_COMPANY_DRAFT_CREATED","CLIENT",clientId,req,{contract_created:false,access_created:false});
+    return {clientId,duplicate:false};
+  });
+}
+
 Deno.serve(async req => {
-  if (!["POST"].includes(req.method)) return send(405, { ok: false, code: "METHOD_NOT_ALLOWED" });
+  if (!["GET","POST"].includes(req.method)) return send(405, { ok: false, code: "METHOD_NOT_ALLOWED" });
   const ctx = await adminContext(req); if (!ctx) return send(403, { ok: false, code: "ADMIN_SESSION_REQUIRED" });
   const path = pathOf(req);
   try {
+    if(req.method==="GET"&&path==="/companies/register")return send(200,{ok:true,data:{clients:await companyRegister()}});
+    if(req.method!=="POST")return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});
+    if(path==="/companies/draft")return send(201,{ok:true,company:await createDraftCompany(ctx,req)});
     if (path === "/access/users") return send(201, { ok: true, ...(await createClientUser(ctx, req)) });
     if (path === "/companies") return send(201, { ok: true, company: await createCompany(ctx, req) });
     const attach = path.match(/^\/contracts\/([^/]+)\/signed-document\/attach$/);

@@ -27,3 +27,17 @@ test('stage cannot issue business mutations or simulated business state',()=>{
  assert.ok(gate.indexOf('if(!normalAllowed&&!impersonation?.data)')<gate.indexOf('ecosystemSource'));
  assert.ok(gate.indexOf('requireRealClientContext')<gate.indexOf('ecosystemSource'));
 });
+test('admin company register and draft creation stay behind server authority',()=>{
+ const js=fs.readFileSync(dir+'/admin-clients.js','utf8');
+ assert.match(js,/\/companies\/register/);assert.match(js,/\/companies\/draft/);
+ assert.doesNotMatch(js,/localStorage|DEMO-|service_role|supabase\.co/);
+ assert.match(fs.readFileSync('dist/portal/admin.html','utf8'),/admin-clients\.js/);
+ for(const role of ['client','agent'])assert.doesNotMatch(fs.readFileSync('dist/portal/'+role+'.html','utf8'),/admin-clients\.js/);
+ const worker=fs.readFileSync('supabase/functions/rona-admin-client-authority/index.ts','utf8');
+ assert.match(worker,/await adminContext\(req\)/);
+ const draft=worker.slice(worker.indexOf('async function createDraftCompany'),worker.indexOf('Deno.serve(async req'));
+ assert.match(draft,/lock table portal_private\.clients/);
+ assert.match(draft,/duplicate:true/);
+ assert.match(draft,/'DRAFT','DRAFT'/);
+ assert.doesNotMatch(draft,/insert into portal_private\.(contracts|portal_users|client_user_bindings)|createUser/);
+});
