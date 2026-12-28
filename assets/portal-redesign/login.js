@@ -170,7 +170,7 @@ addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 try { make(); } catch (e) { P = null; console.warn(e.message); }
 try { wayMake(); } catch (e) { RP = null; console.warn(e.message); }
 let wait = 0; addEventListener('resize', () => { if (going) return; clearTimeout(wait); wait = setTimeout(() => { lay(); if (calm) frame(); }, 120); });
-const start = () => { lay(); B.classList.add('ready'); if (calm) drops = []; requestAnimationFrame(frame); setTimeout(() => { if (!going) warm(); }, 450); if (B.dataset.why) { const w = WHY[B.dataset.why]; if (w) tell(...w); } if (!small()) mail.focus({ preventScroll: true }); }; const im = logo.querySelector('img'); im.complete ? start() : im.addEventListener('load', start, { once: true });
+const start = () => { lay(); B.classList.add('ready'); if (calm) drops = []; requestAnimationFrame(frame); setTimeout(() => { if (!going) warm(); }, 450); if (B.dataset.why) { const w = WHY[B.dataset.why]; if (w) tell(...w); } if (!small()) mail.focus({ preventScroll: true }); }; /* V5: first-loading animation is decorative, independent of authentication. Start immediately, including when logo image is slow or missing. */ let began = false; const begin = () => { if (began) return; began = true; T0 = performance.now(); start(); }; const film = () => { if (typeof window.RONA_ORB !== 'function') { D.querySelector('.orb')?.remove(); return begin(); } try { window.RONA_ORB(begin); } catch { D.body.classList.remove('orb-on'); D.querySelector('.orb')?.remove(); begin(); } }; film();
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); P = null; });
 window.RONA_GATE = { refuse, enter, tell };
 })();

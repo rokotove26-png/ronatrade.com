@@ -94,7 +94,7 @@ jobs:
 
 
   current-production-client-parity:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       STAGE2_BASE_SHA: 08f7b5b7b6cd810a212f24befd2aef5004b25694

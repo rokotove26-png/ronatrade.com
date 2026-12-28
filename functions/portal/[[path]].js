@@ -346,7 +346,7 @@ async function resolveAdminImpersonationForRequest(request,session){
 }
 function impersonationReturnBridge(returnView,sessionId){
   const target='/portal/admin?accessView='+(returnView==='agents'?'agents':'companies');
-  return `<script id="rona-admin-impersonation-return">(()=>{'use strict';const TARGET=${JSON.stringify(target)},SESSION=${JSON.stringify(sessionId)};const nativeFetch=window.fetch.bind(window);window.fetch=async(input,init={})=>{let nextInput=input,nextInit=init;try{const raw=typeof input==='string'?input:(input&&input.url)||'',u=new URL(raw,location.href);if(u.origin===location.origin&&(u.pathname.startsWith('/portal/api/')||u.pathname==='/portal/owner-api')){const h=new Headers((init&&init.headers)||(input instanceof Request?input.headers:undefined));h.set('x-rona-impersonation-tab',SESSION);if(input instanceof Request){nextInput=new Request(input,{...init,headers:h});nextInit=undefined}else nextInit={...init,headers:h}}}catch(_e){}const r=await nativeFetch(nextInput,nextInit);if(r.headers.get('x-rona-impersonation-ended')==='1'){location.replace(TARGET)}return r};function bind(){if(document.getElementById('ronaReturnAdmin'))return;const candidates=[...document.querySelectorAll('button,a')];const logout=candidates.find(x=>/^(выход|выйти|logout)$/i.test(String(x.textContent||'').trim()))||document.querySelector('#logoutBtn,#ronaLogout,[data-action="logout"]');if(!logout)return;const b=document.createElement('button');b.id='ronaReturnAdmin';b.type='button';b.className=logout.className||'';b.textContent='Вернуться в раздел администратора';b.setAttribute('aria-label','Вернуться в раздел администратора');b.addEventListener('click',async e=>{e.preventDefault();b.disabled=true;try{await nativeFetch('/portal/admin-authority/impersonation/end',{method:'POST',credentials:'same-origin',headers:{accept:'application/json','x-rona-impersonation-tab':SESSION}})}finally{location.replace(TARGET)}});logout.parentNode?.insertBefore(b,logout)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else queueMicrotask(bind)})();<\/script>`;
+  return `<script id="rona-admin-impersonation-return">(()=>{'use strict';const TARGET=${JSON.stringify(target)},SESSION=${JSON.stringify(sessionId)};const nativeFetch=window.fetch.bind(window);window.fetch=async(input,init={})=>{let nextInput=input,nextInit=init;try{const raw=typeof input==='string'?input:(input&&input.url)||'',u=new URL(raw,location.href);if(u.origin===location.origin&&(u.pathname.startsWith('/portal/api/')||u.pathname==='/portal/owner-api')){const h=new Headers((init&&init.headers)||(input instanceof Request?input.headers:undefined));h.set('x-rona-impersonation-tab',SESSION);if(input instanceof Request){nextInput=new Request(input,{...init,headers:h});nextInit=undefined}else nextInit={...init,headers:h}}}catch(_e){}const r=await nativeFetch(nextInput,nextInit);if(r.headers.get('x-rona-impersonation-ended')==='1'){location.replace(TARGET)}return r};function bind(){if(document.getElementById('ronaReturnAdmin'))return;const candidates=[...document.querySelectorAll('button,a')];const logout=candidates.find(x=>/^(выход|выйти|logout)$/i.test(String(x.textContent||'').trim()))||document.querySelector('#logoutBtn,#ronaLogout,[data-action="logout"]');if(!logout)return;const b=document.createElement('button');b.id='ronaReturnAdmin';b.type='button';const visualCanon=document.documentElement.dataset.ronaVisualCanon==='claude-v4';b.className=visualCanon?'key':(logout.className||'');const label=visualCanon&&typeof window._t==='function'?window._t('Вернуться в раздел администратора'):'Вернуться в раздел администратора';b.textContent=label;b.setAttribute('aria-label',label);b.addEventListener('click',async e=>{e.preventDefault();b.disabled=true;try{await nativeFetch('/portal/admin-authority/impersonation/end',{method:'POST',credentials:'same-origin',headers:{accept:'application/json','x-rona-impersonation-tab':SESSION}})}finally{location.replace(TARGET)}});logout.parentNode?.insertBefore(b,logout)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else queueMicrotask(bind)})();<\/script>`;
 }
 async function requireRealClientContext(session,impersonationToken='',impersonationTab='') {
   try {
@@ -406,6 +406,19 @@ async function serveStaticProtected(context, session, kind) {
   }
   const bridge=impersonation?.data?impersonationReturnBridge(String(impersonation.data.returnView||''),String(impersonation.data.id||'')):'';
   if(kind==='client'){
+    // The approved Claude UI owns all presentation, including its broadcast,
+    // pricing and documents. This marker is read from the protected static
+    // response *after* role/context verification, never from request input.
+    const receivedSource=await response.clone().text();
+    if(/<html\b[^>]*\bdata-rona-visual-canon=["']claude-v4["']/.test(receivedSource)){
+      const rewriter=new HTMLRewriter();
+      if(impersonation?.data)rewriter.on('head',new HeadPrepend(bridge));
+      else rewriter.on('body',new BodyAppend(presenceBridge('CLIENT')));
+      const transformed=rewriter.transform(response);
+      const headers=new Headers(transformed.headers);
+      headers.set('x-rona-visual-canon','claude-v4');
+      return secureResponse(new Response(transformed.body,{status:transformed.status,statusText:transformed.statusText,headers}),session.setCookies,true);
+    }
     // Keep the canonical Client artifact intact while appending only the bounded Radio runtime
     // required for Owner visual acceptance through Admin impersonation.
     // The existing impersonation bridge/header propagation remains authoritative for client-scoped reads.

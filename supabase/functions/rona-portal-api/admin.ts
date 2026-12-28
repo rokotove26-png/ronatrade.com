@@ -285,7 +285,7 @@ export async function adminRadioBootstrap(){
 
 export async function adminBootstrap(){
   const data:any=await baseAdminBootstrap();
-  const dealIds=[...new Set((Array.isArray(data?.deals)?data.deals:[]).map((row:any)=>String(row?.deal_id||"")).filter(Boolean))];
+  const dealIds=[...new Set<string>((Array.isArray(data?.deals)?data.deals:[]).map((row:any)=>String(row?.deal_id||"")).filter(Boolean))];
   const [applications,clientIntake,radioClients,radioMessages,financeRows]=await Promise.all([
     adminClientApplications(),
     adminClientIntake(),

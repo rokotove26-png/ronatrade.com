@@ -200,6 +200,20 @@ export async function onRequest(context) {
   const contentType=String(response.headers.get('content-type')||'').toLowerCase();
   if(response.status!==200||!contentType.includes('text/html'))return response;
 
+  // Keep the same server-session tenant validation and bounded request
+  // normalization, but never graft legacy visual runtimes onto Claude's UI.
+  if(response.headers.get('x-rona-visual-canon')==='claude-v4'){
+    const headers=new Headers(response.headers);
+    headers.delete('content-length');headers.delete('etag');
+    headers.set('cache-control','no-store, no-cache, must-revalidate');
+    headers.set('x-rona-client-tenant-context','server-session-authority-v3');
+    if(typeof HTMLRewriter==='function'){
+      class TenantGuardOnly { element(el){el.append(CLIENT_SERVER_TENANT_GUARD,{html:true});} }
+      return new HTMLRewriter().on('head',new TenantGuardOnly()).transform(new Response(response.body,{status:response.status,statusText:response.statusText,headers}));
+    }
+    const source=await response.text();
+    return new Response(source.includes('rona-client-server-tenant-guard-v1')?source:source.replace('</head>',CLIENT_SERVER_TENANT_GUARD+'</head>'),{status:response.status,statusText:response.statusText,headers});
+  }
   const headers=new Headers(response.headers);
   headers.delete('content-length');
   headers.delete('etag');

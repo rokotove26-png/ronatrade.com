@@ -855,5 +855,20 @@
  "Что обновляется автоматически": "What updates automatically",
  "Сделки и ресурс": "Deals and resources",
  "Личный кабинет клиента": "Client portal",
- "Контракт №": "Contract No."
+ "Контракт №": "Contract No.",
+ "Карта мира": "World map",
+ "Железные дороги": "Railways",
+ "Автомобильные трассы": "Road network",
+ "Вагоны и автоцистерны": "Tank wagons and trucks",
+ "Котировки рынка": "Market quotes",
+ "Сделки и документы": "Deals and documents",
+ "Связь с RONA Trade": "Link to RONA Trade",
+ "Переход в эко-систему": "Entering the ecosystem",
+ "Канал связи": "Secure channel",
+ "Шифрование": "Encryption",
+ "Права доступа": "Access rights",
+ "Журнал входов": "Sign-in log",
+ "Загружаем цифровой мир": "Loading the digital world",
+ "Проверка завершена": "Checks complete",
+ "Открываем вход": "Opening sign-in"
 };

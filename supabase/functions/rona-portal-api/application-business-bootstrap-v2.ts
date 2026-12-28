@@ -1,6 +1,7 @@
 // Production entrypoint: application business contract + Finance V7 client payments projection.
 // Non-payment behavior delegates to the exact verified production predecessor.
 import {sql,authenticate,apiRoute} from './shared.ts';
+import {createRoadTransportHandler} from '../_shared/road-transport-v1/handler.mjs';
 import {createApplicationBusinessHandler} from '../_shared/client-application-business-v2/handler.mjs';
 import {applyClientPaymentAuthorityV7,failClosedClientPaymentV7} from './client-payments-v7.js';
 
@@ -100,6 +101,7 @@ const applicationNativeServe:any=Deno.serve.bind(Deno);
  const handler=typeof first==='function'?first:second,options=typeof first==='function'?undefined:first;
  if(typeof handler!=='function')return applicationNativeServe(first,second);
  const wrapped=createApplicationBusinessHandler(handler,{sql,authenticate,apiRoute});
- return options===undefined?applicationNativeServe(wrapped):applicationNativeServe(options,wrapped);
+ const transportWrapped=createRoadTransportHandler(wrapped,{sql,authenticate,apiRoute,enabled:Deno.env.get('RONA_ROAD_TRANSPORT_V1_ENABLE')==='true',applicationsReady:Deno.env.get('RONA_ROAD_APPLICATION_STANDARD_READY')==='true',deliveredReady:Deno.env.get('RONA_ROAD_APPLICATION_DELIVERED_READY')==='true',adminWritesReady:Deno.env.get('RONA_ROAD_ADMIN_WRITE_READY')==='true'});
+ return options===undefined?applicationNativeServe(transportWrapped):applicationNativeServe(options,transportWrapped);
 };
 await import('./stage24-bootstrap.ts');

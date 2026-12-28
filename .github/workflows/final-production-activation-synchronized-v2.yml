@@ -176,17 +176,29 @@ jobs:
           node -e "const x=require('./dist/canonical-visual-integrity.json'); const c=x.client_runtime; if(x.architecture!=='CURRENT_ONLY_ADMIN_AND_CLIENT_WITH_FROZEN_CANONICAL_ASSETS'||x.admin_runtime?.state!=='CURRENT_ONLY'||x.admin_runtime?.legacy_runtime_in_deployment!==false||c?.state!=='CURRENT_ONLY'||c?.legacy_runtime_in_deployment!==false||c?.functional_bridge?.id!=='rona-client-contract-authoritative-projection-v5'||c?.functional_bridge?.marker!=='20260829-client-contract-v3-authoritative-projection-v5'||x.portal_currency_display?.standard!=='ISO_4217') process.exit(1)"
           echo 'CURRENT_ONLY_ADMIN_CLIENT_PRODUCTION_SOURCE_GATE=PASS'
 
+      - name: Verify the exact owner-approved final visual artifact and scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 node scripts/build-cloudflare-claude-canon.mjs
+
       - name: Wait for this commit in Cloudflare production
         if: github.ref == 'refs/heads/release/public-go-live-v1.1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/wait-cloudflare-commit.mjs
 
-      - name: Verify Client v11 contract projection in production
+      - name: Verify retained historical Client contract projection artifact in production
         if: github.ref == 'refs/heads/release/public-go-live-v1.1'
         env:
           TARGET_ORIGIN: https://ronaoil.com
         run: node scripts/verify-client-contract-v5-production.mjs
+
+      - name: Verify exact active Claude canon and protected production boundaries
+        if: github.ref == 'refs/heads/release/public-go-live-v1.1'
+        env:
+          TARGET_ORIGIN: https://ronaoil.com
+        run: node scripts/verify-claude-v4-production.mjs
 
       - name: Publish target production status (legacy best effort)
         if: always()
