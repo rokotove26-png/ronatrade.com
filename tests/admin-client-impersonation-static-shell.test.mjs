@@ -29,7 +29,7 @@ const normalClientHeadRewriteAt=clientBlock.indexOf(".on('head',new HeadAppend(C
 const impersonatedReturnAt=clientBlock.indexOf("return secureResponse(withMarker,session.setCookies,true)");
 assert.ok(normalClientHeadRewriteAt>impersonatedReturnAt,
   'normal Client head bootstrap must remain outside the impersonated Client branch');
-assert.ok(pkg.scripts.build.includes('apply-client-impersonation-tab-binding-v1.mjs'),
+assert.ok(pkg.scripts.build.includes('npm run build:legacy')&&pkg.scripts['build:legacy'].includes('apply-client-impersonation-tab-binding-v1.mjs'),
   'native Client impersonation tab binding must remain in the canonical build');
 for(const token of [
   'RONA_CLIENT_IMPERSONATION_TAB_BINDING_V1',
@@ -38,4 +38,6 @@ for(const token of [
   "url.pathname.startsWith('/portal/api/')"
 ])assert.ok(nativeBinding.includes(token),'native Client impersonation binding missing '+token);
 
+const current=readFileSync('assets/portal-canon-v4/client-canon.js','utf8');
+for(const marker of ["U.get('impSession')","headers.set('x-rona-impersonation-tab',impTab)","/portal/admin-authority/impersonation/end","readOnly=!!impTab"])assert.ok(current.includes(marker),'approved Client impersonation contract missing '+marker);
 console.log('CLIENT_IMPERSONATION_STATIC_SHELL=PASS mode=BOUNDED_HEADER_RADIO_REWRITE_V2 native_tab_binding=CANONICAL_BUILD claims=retired');
