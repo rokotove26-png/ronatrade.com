@@ -6,7 +6,7 @@ import {readdirSync} from 'node:fs';
 if(process.env.CF_PAGES!=='1'||process.env.CF_PAGES_BRANCH!=='release/public-go-live-v1.1'){
  console.log('Historical build complete; approved final candidate via npm run build:canon.');
 }else{
- for(const args of [['scripts/build-claude-visual-canon-v4.mjs'],['--test','tests/claude-canon-v4-emitted.test.mjs','tests/claude-visual-canon-security.test.mjs',...readdirSync('tests/road-transport-v1').filter(n=>n.endsWith('.test.mjs')).map(n=>'tests/road-transport-v1/'+n)]]){
+ for(const args of [['scripts/build-claude-visual-canon-v4.mjs'],['--test','tests/claude-canon-v4-emitted.test.mjs','tests/claude-visual-canon-security.test.mjs',...readdirSync('tests/road-transport-v1').filter(n=>n.endsWith('.test.mjs')).map(n=>'tests/road-transport-v1/'+n)],['scripts/build-ecosystem-v2-stage.mjs'],['--test','tests/ecosystem-v2-stage.test.mjs']]){
   const r=spawnSync(process.execPath,args,{stdio:'inherit'});if(r.status!==0)process.exit(r.status||1);
  }
 }

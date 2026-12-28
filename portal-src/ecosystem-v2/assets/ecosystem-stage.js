@@ -1,0 +1,66 @@
+/* RONA ecosystem v2. Owner-approved strictly visual activation; no business data binding or mutations. */
+(()=>{
+'use strict';
+const D=document, $=s=>D.querySelector(s), calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const {sin,cos,PI,min,max,sqrt,hypot,round,log,exp}=Math, TAU=PI*2, clamp=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t;
+const {I,NAV,SEC}=window.RONA_ECOSYSTEM_SECTIONS;
+const role=D.body.dataset.role, isHeld=()=> 'setup', rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join();
+const L=$('#L'),C=$('#C'),R=$('#R'),fx=$('#fx'),f=fx.getContext('2d'),phone=()=>innerWidth<=900;
+let W=0,H=0,dp=1,lens='home',trail=[];
+const routes=role==='admin'?{home:'home',prices:'prices',apps:'applications',deals:'deals',payments:'payments',rail:'monitoring',cash:'accounting',people:'access',bonus:'agent-settlements',radio:'messages',stats:'analytics',news:'market-news'}:role==='client'?{home:'home',prices:'prices',apps:'applications',deals:'deals',payments:'payments',rail:'monitoring',msgs:'messages',stats:'analytics',news:'market-news',firms:'companies'}:{home:'home',people:'clients',prices:'prices',deals:'deals',rail:'monitoring',econ:'economics',reward:'settlements',stats:'analytics',news:'market-news',msgs:'messages',me:'profile'};
+const titles=Object.fromEntries(NAV.map(([k,t])=>[k,t]));
+if(role==='admin'||role==='agent')titles.home=_t('Операционный центр');
+if(role==='agent'){titles.people=_t('Мои клиенты');titles.deals=_t('Заявки и сделки');titles.me=_t('Профиль')}
+if(role==='client')titles.firms=_t('Мои компании');
+const locale=RONA_LANG.lang;
+const words={ru:{ready:'Раздел подготовлен',next:'Подключение данных и операций — следующий этап.',ann:'Объявления: подключение',agent:'Профиль',client:'Компании',event:'События',eventPending:'Подключение событий — следующий этап.'},en:{ready:'Section ready',next:'Data and operations will be connected in the next stage.',ann:'Announcements: setup',agent:'Profile',client:'Companies',event:'Events',eventPending:'Event integration is the next stage.'},zh:{ready:'页面已就绪',next:'下一阶段将接入真实数据和业务操作。',ann:'公告：待接入',agent:'个人资料',client:'公司',event:'动态',eventPending:'下一阶段将接入动态。'}}[locale]||{};
+function put(n,h){n.innerHTML=h;n.classList.remove('in');void n.offsetWidth;n.classList.add('in');n.scrollTop=0;}
+function size(){ground();const r=fx.getBoundingClientRect();W=round(r.width);H=round(r.height);dp=min(devicePixelRatio||1,1.5);if(fx.width!==round(W*dp)||fx.height!==round(H*dp)){fx.width=round(W*dp);fx.height=round(H*dp);}}
+/* Native visual functions from owner-approved archive. */
+const bgc = $('#bg'); let cells = [], nets = [], groundKey = '';
+function ground() { const w = innerWidth, h = innerHeight, Q = window.RONA_WORLD_DATA, key = w + 'x' + h; if (!Q || key === groundKey) return; groundKey = key; const q = min(devicePixelRatio || 1, 1.5), c = bgc.getContext('2d', { willReadFrequently: true }), st = 9, sx = max(w / 150, h / 88), mer = la => -log(Math.tan(PI / 4 + clamp(la, -78, 82) * PI / 360)) * 180 / PI, y0 = mer(47), at = (lo, la) => [w / 2 + (lo - 62) * sx, h * .47 + (mer(la) - y0) * sx]; bgc.width = round(w * q); bgc.height = round(h * q); c.setTransform(q, 0, 0, q, 0, 0); c.clearRect(0, 0, w, h);
+  const nx = Math.ceil(w / st), ny = Math.ceil(h / st), m = D.createElement('canvas'); m.width = nx; m.height = ny; const mc = m.getContext('2d', { willReadFrequently: true }), path = l => { let x = 0, y = 0; for (let i = 0; i < l.length; i += 2) { x += l[i]; y += l[i + 1]; const p = at(x / Q.K, y / Q.K); mc[i ? 'lineTo' : 'moveTo'](p[0] / st, p[1] / st); } mc.closePath(); }; mc.beginPath(); Q.land.forEach(path); mc.fill('evenodd'); const px = mc.getImageData(0, 0, nx, ny).data; cells = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = (i + .5) * st, y = (j + .5) * st; if (px[(j * nx + i) * 4 + 3] > 120) { const v = clamp(.5 + .32 * sin(i * .21 + j * .13) + .28 * sin(i * .07 - j * .19 + 2) + .22 * sin(i * 12.9 + j * 78.2)), s = 1.3 + 1.5 * v; c.fillStyle = `rgba(156,192,240,${.10 + .30 * v})`; c.fillRect(x - s / 2, y - s / 2, s, s); cells.push([x, y, v]); } else if (i % 3 === 0 && j % 3 === 0) { c.fillStyle = 'rgba(150,184,230,.09)'; c.fillRect(x - .5, y - .5, 1, 1); } }
+  nets = Q.rails.map(l => l.map(p => at(p[0], p[1]))).map(l => { const d = [0]; for (let i = 1; i < l.length; i++) d.push(d[i - 1] + hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1])); return { l, d, n: d[d.length - 1] }; }).filter(o => o.n > 60); c.lineWidth = 1; c.strokeStyle = 'rgba(170,206,250,.13)'; for (const o of nets) { c.beginPath(); o.l.forEach(p => c.lineTo(p[0], p[1])); c.stroke(); } }
+/* quiet life: single points light up, squares of data go along the net at an even pace */
+function live(t) { if (phone() || !cells.length) return; const c = rgb(SEC[lens] || '#7fb2ee'); for (let i = 0; i < 54; i++) { const u = calm ? .5 : (t * .11 + i * .618) % 1, q = cells[((i + (calm ? 0 : Math.floor(t * .11 + i * .618) * 13)) * 7919) % cells.length]; f.fillStyle = `rgba(${c},${.75 * sin(u * PI)})`; f.fillRect(q[0] - 2, q[1] - 2, 4, 4); } if (calm || !nets.length) return; for (let i = 0; i < 16; i++) { const o = nets[(i * 5) % nets.length], s = (t * 15 + i * 137) % o.n; let k = 1; while (k < o.d.length - 1 && o.d[k] < s) k++; const u = (s - o.d[k - 1]) / (o.d[k] - o.d[k - 1] || 1), x = mix(o.l[k - 1][0], o.l[k][0], u), y = mix(o.l[k - 1][1], o.l[k][1], u); f.fillStyle = `rgba(${c},.18)`; f.fillRect(x - 5, y - 5, 10, 10); f.fillStyle = 'rgba(255,255,255,.7)'; f.fillRect(x - 1.5, y - 1.5, 3, 3); } }
+const SIGN = {}, GN = 60, LOCK = '<rect x="5.500" y="11" width="13" height="9.500" rx="2"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>';
+function signOf(name, body) { if (SIGN[name]) return SIGN[name]; SIGN[name] = []; const im = new Image(); im.onload = () => { const c = D.createElement('canvas'); c.width = c.height = GN; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, GN, GN); const p = x.getImageData(0, 0, GN, GN).data, o = SIGN[name]; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const a = p[(j * GN + i) * 4 + 3]; if (a > 70) o.push([i, j, a / 255, abs9(sin(i * 12.9 + j * 78.2) * 437.5) % 1]); } glyph(calm ? 0 : performance.now() / 1000); }; im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${GN}" height="${GN}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.150" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`); return SIGN[name]; }
+const abs9 = Math.abs;
+function glyph(t) { const c = C.querySelector('.glyph'); if (!c) return; const z = isHeld(), S = c.clientWidth, q = min(devicePixelRatio || 1, 2), px = round(S * q); if (!S) return; if (c.width !== px || c.height !== px) c.width = c.height = px; const x = c.getContext('2d'), u = S / (GN + 12), o = 6 * u, col = rgb(z === 'error' ? '#ffbe54' : z === 'denied' ? '#8fa3c0' : SEC[lens]); x.setTransform(q, 0, 0, q, 0, 0); x.clearRect(0, 0, S, S); const time = calm ? 1.2 : t, scan = (time * .42 % 1) * 1.5 - .25;
+  /* the quiet field around */
+  for (let j = 0; j < 24; j++) for (let i = 0; i < 24; i++) { const X0 = (i + .5) * S / 24, Y0 = (j + .5) * S / 24, r = hypot(X0 / S - .5, Y0 / S - .5) * 2, a = clamp(1 - r) * .30 * (z === 'load' ? .5 + 1.8 * exp(-(((Y0 / S) - scan) ** 2) * 60) : 1); if (a > .01) { x.fillStyle = `rgba(${col},${a})`; x.fillRect(X0 - .8, Y0 - .8, 1.6, 1.6); } }
+  const list = signOf(lens, I[lens]), k = time % 3.4, jolt = z === 'error' && k < .42 ? 1 : 0; for (const [i, j, a, r] of list) { let X0 = o + (i + .5) * u, Y0 = o + (j + .5) * u, v, s = u * .74; const d = hypot(i / GN - .5, j / GN - .5);
+    if (z === 'load') { const g = Y0 / S - scan; v = .30 + .80 * exp(-g * g * (g < 0 ? 26 : 190)); } else if (z === 'error') { const cut = i + j * .55 - GN * .80, side = cut > 0 ? 1 : -1; if (abs9(cut) < 2.2) continue; X0 += side * u * 1.1; Y0 += side * u * .9; if (jolt) X0 += sin(Math.floor(j / 5) * 7.7 + Math.floor(time * 14) * 3.1) * u * 2.6; v = .62 + .30 * r - (jolt ? .15 : 0); } else if (z === 'denied') v = .30 + .16 * r; else v = .50 + .22 * r + .55 * exp(-((d - (time * .16 % 1.1)) ** 2) * 90);
+    x.fillStyle = `rgba(${col},${clamp(v) * a})`; x.fillRect(X0 - s / 2, Y0 - s / 2, s, s); if (v > .85) { x.fillStyle = `rgba(255,255,255,${(v - .85) * 1.4 * a})`; x.fillRect(X0 - s / 2, Y0 - s / 2, s, s); } }
+  if (z === 'denied') { const w = S * .40, X1 = S * .56, Y1 = S * .53, m = w / GN, g = x.createRadialGradient(X1 + w / 2, Y1 + w / 2, 0, X1 + w / 2, Y1 + w / 2, w * .72); g.addColorStop(0, 'rgba(9,15,27,.96)'); g.addColorStop(.72, 'rgba(9,15,27,.90)'); g.addColorStop(1, 'rgba(9,15,27,0)'); x.fillStyle = g; x.fillRect(X1 - w * .25, Y1 - w * .25, w * 1.5, w * 1.5); for (const [i, j, a, r] of signOf('lock', LOCK)) if ((i + j) % 2 === 0) { const v = .74 + .26 * sin(time * 1.6 + r * 5); x.fillStyle = `rgba(255,112,94,${v * a})`; x.fillRect(X1 + i * m - 1.3, Y1 + j * m - 1.3, 2.7, 2.7); } } }
+const headline = (t, s, more = '') => `<div class="head"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true">${I[lens]}</svg></span><div><h1>${t}</h1><p class="sub">${s}</p></div>${more}</div>`;
+function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);live(calm?0:now/1000);glyph(calm?0:now/1000);}
+function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k])return;if(k!==lens&&!back)trail.push(lens);lens=k;D.body.dataset.lens=lens;D.body.dataset.state='setup';D.body.id='page-'+routes[lens];D.body.classList.add('held');D.body.style.setProperty('--sec',SEC[lens]);D.body.classList.remove('inside');
+ for(const b of D.querySelectorAll('#N [data-go]'))b.setAttribute('aria-current',b.dataset.go===lens?'page':'false');
+ $('#back').hidden=!trail.length;
+ put(L,headline(titles[lens],''));
+ put(C,`<div class="hold" role="status"><canvas class="glyph" aria-hidden="true"></canvas><h2>${words.ready}</h2><p>${words.next}</p></div>`);
+ R.replaceChildren();$('#pins').replaceChildren();size();glyph(calm?0:performance.now()/1000);
+}
+$('#N').innerHTML=NAV.map(([k,t])=>`<button type="button" data-go="${k}" data-page="${routes[k]}" title="${t}" style="--s:${SEC[k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg><span>${t}</span></button>`).join('');
+const firm=$('#firm');if(firm)firm.textContent=role==='agent'?words.agent:words.client;
+if(role==='admin'){
+ const tape=D.createElement('section');tape.className='tape';tape.setAttribute('aria-label',_t('Объявления RONA'));
+ tape.innerHTML=`<svg class="reel" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6.200"/><circle cx="12" cy="12" r="2"/><path d="M12 10V5.800M13.700 13l3.700 2.100M10.300 13l-3.700 2.100"/></svg><div class="twin"><span class="an none">${words.ann}</span></div><button type="button" class="tb add" disabled aria-label="${words.ann}" title="${words.ann}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`;
+ $('.top .logo').after(tape);
+}
+D.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();go(b.dataset.go);}});
+$('#back').onclick=()=>{if(trail.length)go(trail.pop(),true)};
+D.addEventListener('keydown',e=>{if(e.key==='Escape'&&trail.length&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))go(trail.pop(),true)});
+let gone=false;
+window.RONA_LOGOUT=async()=>{const imp=role!=='admin'&&new URLSearchParams(location.search).get('impSession')&&$('#ronaReturnAdmin');if(imp){let tab=new URLSearchParams(location.search).get('impSession');const r=await fetch('/portal/admin-authority/impersonation/end',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json','x-rona-impersonation-tab':tab}});if(!r.ok)throw Error('IMPERSONATION_END_FAILED');$('#exit').dataset.to='/portal/admin?accessView='+(role==='agent'?'agents':'companies');}else{const r=await fetch('/portal/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}});if(!r.ok)throw Error('LOGOUT_FAILED');}};
+$('#exit').addEventListener('click',async()=>{if(gone)return;gone=true;D.activeElement?.blur?.();D.body.classList.add('off');try{await Promise.all([new Promise(r=>setTimeout(r,calm?500:3600)),window.RONA_LOGOUT()]);location.assign($('#exit').dataset.to);}catch(_){gone=false;D.body.classList.remove('off');const n=$('#T');n.textContent=_t('Выйти не получилось, попробуйте ещё раз');n.classList.add('on');setTimeout(()=>n.classList.remove('on'),2600);}});
+window.RONA_ROUTE=()=>false; // No fabricated movement; mapping is not connected.
+window.RONA_STATE=()=>false; // Stage gate: actual states wired only when section approved.
+const q=new URLSearchParams(location.search),requested=q.get('page')||RONA_LANG.back()||'home';
+const first=Object.hasOwn(routes,requested)?requested:Object.keys(routes).find(k=>routes[k]===requested)||'home';
+go(first);D.fonts.ready.then(()=>{size();glyph(calm?0:performance.now()/1000)});
+addEventListener('resize',()=>{size();if(calm)frame(performance.now());});
+requestAnimationFrame(frame);
+})();

@@ -1,0 +1,68 @@
+/* ══ RONA Trade: the common components of the three cabinets. Connect it LAST, after app.css, client.css, agent.css.
+   All values come from rona-tokens.css ══ */
+
+/* ── letters ── */
+h1{font-weight:var(--w-title);letter-spacing:-.022em}h2{font-weight:var(--w-title);letter-spacing:-.012em}
+.head h1{font-weight:var(--w-title);letter-spacing:-.025em}.sub,.head .sub{color:var(--mu)}
+.facts{gap:10px 20px}.facts dt{font-size:14.500px}.facts dd{font-weight:var(--w-data);letter-spacing:.002em}.facts .big{color:var(--figure);font-weight:var(--w-title);font-size:22px;letter-spacing:-.015em}
+.sum b{color:var(--figure);font-weight:var(--w-hero);letter-spacing:-.035em}.sum.s b{font-weight:var(--w-title)}
+.rows b{font-weight:var(--w-name)}.deal b{font-weight:var(--w-name);letter-spacing:-.005em}.deal[aria-current=true] b{color:#fff;font-weight:450}.deal em{font-weight:450}
+.right h2{color:color-mix(in srgb,var(--sec) 44%,#fff)}.right>h1,.right .top9 h1{font-size:clamp(25px,1.95vw,36px)}
+.hold h2,.void h2{font-weight:var(--w-title)}.last b,.owe,.cost b,.bid b{color:var(--figure)}
+
+/* ── panels: thick matte glass with two colours of the section inside ── */
+main>:is(.left,.right){border-radius:var(--r-panel);backdrop-filter:var(--lens);box-shadow:var(--rim),var(--lip),var(--drop);
+  background:radial-gradient(120% 230px at 0 0,color-mix(in srgb,var(--sec) 30%,transparent),transparent 72%),radial-gradient(90% 46% at 100% 100%,color-mix(in srgb,var(--sec2) 17%,transparent),transparent),var(--glass)}
+main>.right{background:radial-gradient(120% 230px at 100% 0,color-mix(in srgb,var(--sec2) 27%,transparent),transparent 72%),radial-gradient(90% 46% at 0 100%,color-mix(in srgb,var(--sec) 15%,transparent),transparent),var(--glass)}
+.badge{border-radius:15px;background:linear-gradient(150deg,color-mix(in srgb,var(--sec) 78%,#fff),color-mix(in srgb,var(--sec2) 34%,transparent) 88%);box-shadow:inset 1px 1px 0 rgba(255,255,255,.72),inset 0 0 0 1px color-mix(in srgb,var(--sec) 52%,transparent),0 0 24px color-mix(in srgb,var(--sec) 30%,transparent)}
+
+/* ── plates lying on the background ── */
+:is(.sum,.track,.air,.lane){background:radial-gradient(70% 130% at 50% 0,color-mix(in srgb,var(--sec) 15%,transparent),transparent),var(--glass);backdrop-filter:var(--lens-s);box-shadow:var(--rim),var(--drop-s)}
+:is(.sum,.air,.track){border-radius:22px}.lane{border-radius:var(--r-plate)}
+/* every blurred plate is counted by the video card separately: small plates over a moving picture are dense glass without the blur */
+.lane,.air{backdrop-filter:none;background:radial-gradient(70% 130% at 50% 0,color-mix(in srgb,var(--sec) 20%,transparent),transparent),linear-gradient(160deg,rgba(66,92,140,.66),rgba(18,28,50,.78))}
+.pin,.tipc{background:linear-gradient(160deg,rgba(66,88,134,.80),rgba(18,27,49,.86));backdrop-filter:none;box-shadow:var(--rim),0 8px 22px rgba(2,5,12,.42)}
+.pin.on,.pin.tray{background:linear-gradient(160deg,rgba(66,88,134,.80),rgba(18,27,49,.86));box-shadow:var(--rim),inset 0 0 0 1px color-mix(in srgb,var(--c) 38%,transparent),0 8px 22px rgba(2,5,12,.42)}
+.dock{padding:7px;border-radius:24px;background:linear-gradient(180deg,rgba(150,180,232,.24),rgba(40,56,92,.38) 55%,rgba(70,94,142,.34));backdrop-filter:var(--lens);box-shadow:var(--rim),var(--lip),0 18px 44px rgba(2,5,12,.52)}
+#box{border-radius:28px;background:radial-gradient(90% 240px at 0 0,color-mix(in srgb,var(--sec) 26%,transparent),transparent),radial-gradient(70% 40% at 100% 100%,color-mix(in srgb,var(--sec2) 16%,transparent),transparent),var(--glass-solid);backdrop-filter:var(--lens);box-shadow:var(--rim),var(--lip),0 40px 110px rgba(0,0,0,.66)}
+#box::backdrop{background:rgba(4,8,18,.62);backdrop-filter:blur(7px)}.tongue>div{border-radius:20px;background:var(--glass-solid);box-shadow:var(--rim),0 24px 60px rgba(0,0,0,.6)}
+.term{background:linear-gradient(170deg,rgba(150,184,240,.07),transparent 40%);box-shadow:var(--rim),var(--drop);border-radius:var(--r-panel)}
+
+/* ── rows ── */
+.deal{border-radius:16px}.deal:hover{background:var(--glass-plate)}
+.deal[aria-current=true]{background:linear-gradient(100deg,color-mix(in srgb,var(--c) 30%,transparent),color-mix(in srgb,var(--c) 6%,rgba(214,230,255,.09)) 70%);box-shadow:var(--rim),0 10px 22px rgba(2,5,12,.24)}
+.deal::before{width:2px;box-shadow:0 0 12px var(--c)}.way{height:2px}.way i{box-shadow:0 0 8px color-mix(in srgb,var(--c) 70%,transparent)}
+.mini button:hover{background:var(--glass-plate)}.mini [aria-pressed=true]{background:var(--k-on);box-shadow:var(--k-on-sh)}.mini b{font-weight:var(--w-mark)}
+.rows>li,.board td,.offers tbody tr>*,.thead,.cb{border-color:var(--ln)}
+
+/* ── keys ── */
+.key{border-radius:var(--r-key);background:var(--k-glass);box-shadow:var(--k-glass-sh);color:#eef4ff;font-weight:var(--w-name);letter-spacing:.004em;transition:translate .18s,box-shadow .22s,background-color .25s,color .2s}
+.key:hover{filter:none;translate:0 -1px;background-color:rgba(190,214,255,.15);color:#fff}.key:active{translate:0 2px}
+.key.r{background:var(--k-act);box-shadow:var(--k-act-sh);color:#fff;font-weight:500}.key.r:hover{background-color:#ff6a56;box-shadow:var(--k-act-sh),0 0 26px rgba(255,70,48,.34)}.key.r:active{box-shadow:inset 0 2px 6px rgba(70,0,0,.6)}
+.key[aria-pressed=true],:is(.seg,.views,.via,.langs) .key[aria-pressed=true]{background:var(--k-on);box-shadow:var(--k-on-sh);color:#fff;font-weight:500}
+.key:disabled,.key[aria-disabled=true],button.key[disabled]{background:none;box-shadow:inset 0 0 0 1px rgba(170,194,232,.20);color:rgba(178,198,228,.62);cursor:default;translate:none}
+.dock button{border-radius:17px;color:#b4c4da}.dock [aria-current=page]{background:var(--k-on);box-shadow:var(--k-on-sh);color:#fff;font-weight:500}.dock [aria-current=page] svg{color:#fff;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--sec) 80%,transparent))}
+.lands .key{border-radius:16px;background:rgba(190,212,250,.07);box-shadow:inset 0 0 0 1px rgba(190,212,250,.20)}.lands .key[aria-pressed=true]{background:rgba(236,243,255,.90);color:#17233a;box-shadow:0 0 16px rgba(200,222,255,.22)}
+.offers td button{border-radius:11px;font-weight:var(--w-name)}.offers td button[aria-pressed=true]{background:var(--k-on);box-shadow:var(--k-on-sh)}.offers tbody b,.board td:first-child{font-weight:var(--w-name)}
+.cf strong{border-radius:var(--r-key);font-weight:500}
+
+/* ── fields ── */
+.form :is(input,select,textarea),.pick{border-radius:var(--r-field);background:var(--glass-well);box-shadow:inset 0 2px 6px rgba(0,0,0,.42),inset 0 0 0 1px rgba(190,212,250,.18),0 1px 0 rgba(255,255,255,.08)}
+.form select option{background:#16223a;color:#fff}.form :focus-visible,.pick:focus-within{box-shadow:inset 0 0 0 1.500px color-mix(in srgb,var(--sec) 70%,#fff),0 0 18px color-mix(in srgb,var(--sec) 24%,transparent)}
+
+/* ── cards of deals, companies, letters, nodes ── */
+.card{border-radius:24px;box-shadow:var(--rim),var(--lip),0 -8px 30px rgba(2,5,12,.30),0 26px 50px rgba(2,5,12,.44);background:radial-gradient(90% 190px at 0 0,color-mix(in srgb,var(--c) 42%,transparent),transparent),radial-gradient(70% 60% at 100% 100%,color-mix(in srgb,var(--sec2) 22%,transparent),transparent),linear-gradient(156deg,#5b76a8,#2f4169 44%,#1a2745)}
+.ch i,.ch b,.cb{font-weight:var(--w-title)}.ch em{font-weight:450}.cb{font-weight:var(--w-name)}
+.sheet{box-shadow:var(--rim),var(--lip),0 26px 50px rgba(2,5,12,.5);background:radial-gradient(100% 200px at 0 0,color-mix(in srgb,var(--c) 30%,transparent),transparent),linear-gradient(158deg,#5a739f,#293a5e 50%,#172340)}.sheet i{font-weight:var(--w-hero)}.sheet b{font-weight:var(--w-title)}
+.pass{border-radius:24px;box-shadow:var(--rim),var(--lip),0 28px 54px rgba(2,5,12,.54);background:radial-gradient(90% 90% at 0 0,color-mix(in srgb,var(--sec) 40%,transparent),transparent),radial-gradient(80% 80% at 100% 100%,color-mix(in srgb,var(--sec2) 26%,transparent),transparent),linear-gradient(140deg,#4a628f,#26365a 50%,#17223c)}.pass b{font-weight:var(--w-title)}
+.node button{border-radius:var(--r-plate);background:var(--glass-smoke);backdrop-filter:var(--lens-s);box-shadow:var(--rim),0 12px 26px rgba(2,5,12,.44)}.node b{font-weight:var(--w-name)}.node.co button{background:var(--k-act);box-shadow:var(--k-act-sh),0 0 54px rgba(225,6,0,.26)}.node.co b{font-weight:var(--w-title)}
+.talk article{border-radius:20px 20px 20px 6px;background:var(--glass);backdrop-filter:var(--lens-s);box-shadow:var(--rim),var(--drop-s)}.talk .they{border-radius:20px 20px 6px 20px;background:linear-gradient(160deg,rgba(255,112,94,.38),rgba(150,18,10,.40));box-shadow:var(--rim),inset -2px 0 0 #ff6a56,var(--drop-s)}.talk .they time{color:#ffe1dc}.talk article b{font-weight:500}
+.note{border-radius:16px;background:rgba(238,245,255,.94);box-shadow:0 14px 36px rgba(0,0,0,.4)}#stale{border-radius:20px}
+
+/* a section without data on a phone begins right under the header */
+@media(max-width:900px){.held main{padding-top:104px!important}.held .veil{display:none}.held[data-lens=home] main{padding-top:152px!important}}
+
+/* long subjects of letters go to the second line */
+:is([data-lens=radio],[data-lens=msgs]) .deal{height:auto;min-height:74px}:is([data-lens=radio],[data-lens=msgs]) .deal b{white-space:normal}
+
+/* ── the button of the exit stays as it was ── */
