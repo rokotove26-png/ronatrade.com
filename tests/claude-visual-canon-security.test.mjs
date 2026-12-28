@@ -53,3 +53,9 @@ test('new source contains no duplicated specific deal ID or signed document hash
  const build=await readFile('scripts/build-claude-visual-canon-v4.mjs','utf8');assert.match(build,/functions\/portal\/agent-rewards-v1-ui\.js/);assert.match(build,/OWNER_SIGNED_DS_AUTHORITY_BINDING_MISMATCH/);assert.match(build,/dist\/portal\/admin-canon-runtime\.js/);
  const client=await readFile('assets/portal-canon-v4/client-canon.js','utf8');assert.doesNotMatch(client,/DEAL-20\d{2}-\d{3}|RONA-C\d{3}|DEMO-\d{3}/);
 });
+
+test('deployed edge wrappers retain the live Payments V8 and Owner acceptance chain',async()=>{
+ const config=await readFile('supabase/config.toml','utf8');assert.match(config,/\[functions\.rona-portal-api\]\nverify_jwt = true\nentrypoint = "\.\/functions\/rona-portal-api\/payments-v8-production-hardening\.ts"/);assert.match(config,/\[functions\.rona-owner-acceptance\]\nverify_jwt = true\nentrypoint = "\.\/functions\/rona-owner-acceptance\/application-owner-boundary-bootstrap-v3\.ts"/);
+ const payment=await readFile('supabase/functions/rona-portal-api/payments-v8-production-hardening.ts','utf8');assert.match(payment,/await import\('\.\/application-business-bootstrap-v2\.ts'\)/);assert.match(payment,/ADMIN_PAYMENTS_EXECUTION_ACTIVE_ONLY_V1/);
+ const owner=await readFile('supabase/functions/rona-owner-acceptance/application-owner-boundary-bootstrap-v3.ts','utf8');assert.match(owner,/await import\("\.\/index\.ts"\)/);assert.doesNotMatch(owner,/raw\.githubusercontent\.com/);assert.match(owner,/overlayRailReadModel/);
+});

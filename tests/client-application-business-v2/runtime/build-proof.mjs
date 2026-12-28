@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import {createHash} from 'node:crypto';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {onRequest} from '../../../functions/portal/main-ui/index.js';
@@ -40,7 +41,27 @@ for(const v of ['v2','v3']){
  assert.doesNotMatch(text,/idempotency_key:detailKey|uid\('PRICE-APP-'/);
 }
 assert.doesNotMatch(read('functions/portal/admin-completed-bootstrap.js'),/mergeAdminCompletedApplications|mergeAdminDurableIntakeApplications/);
-assert.doesNotMatch(read('functions/portal/applications-total-kpi-ui.js'),/sum\s*\+|quantity_tonnes\s*\*|applicationPrice/);
+// The current approved Admin bucket KPI computes an explicitly labelled estimate from
+// canonical retained application rows. Keep legacy price inference forbidden; execute
+// the actual selectedAmount implementation for both positive and fail-closed cases.
+const kpi=read('functions/portal/applications-total-kpi-ui.js');
+assert.doesNotMatch(kpi,/function applicationPrice\b|quantity_tonnes\s*\*\s*(?:applicationPrice|proposed_price)/);
+const start=kpi.indexOf('function selectedAmount('),end=kpi.indexOf('function moneyCard(',start);
+assert.ok(start>=0&&end>start,'actual selected bucket amount implementation present');
+const helpers=kpi.match(/^const (?:upper|finite)=.*;$/gm);
+assert.equal(helpers?.length,2,'production numeric/authority helper definitions');
+const label=kpi.match(/^function appCountLabel.+$/m)?.[0];
+assert.ok(label,'production count label helper');
+const selected=vm.runInNewContext(helpers.join('\n')+'\n'+label+'\n'+kpi.slice(start,end)+'\nselectedAmount', {Intl});
+const row={business_contract:'RONA_APPLICATION_BUSINESS_V2',record_kind:'CLIENT_APPLICATION',retention_decision:'KEEP',quantity_tonnes:10,application_price:100,application_currency:'USD',price_is_agreed:true};
+const norm=x=>JSON.parse(JSON.stringify(x));
+assert.deepEqual(norm(selected([row],true).lines),[{currency:'USD',amount:1000}]);
+assert.equal(selected([row],true).state,'AGREED');
+assert.equal(selected([{...row,price_is_agreed:false}],true).state,'ESTIMATED');
+assert.equal(selected([row],false).state,'UNAVAILABLE');
+for(const bad of [{...row,retention_decision:'DROP'},{...row,business_contract:'LEGACY'},{...row,quantity_tonnes:null},{...row,application_price:null},{...row,application_currency:'??'}]) assert.equal(selected([row,bad],true).state,'UNAVAILABLE');
+assert.deepEqual(norm(selected([row,{...row,application_currency:'EUR'}],true).lines),[{currency:'EUR',amount:1000},{currency:'USD',amount:1000}]);
+assert.equal(selected([],true).state,'EMPTY');
 // The scope exception cannot disable the original freeze. Both an unrelated and an
 // allowed-but-modified artifact must still be rejected by the actual freeze guard.
 const guard='scripts/qa-client-portal-visual-freeze.mjs';

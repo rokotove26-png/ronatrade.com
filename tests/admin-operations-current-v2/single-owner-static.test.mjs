@@ -81,11 +81,17 @@ test('V2 migration uses authoritative sources and private entity-level presence'
   assert.match(sql,/CLIENT_INTAKE/);
 });
 
-test('Deals module no longer keeps an independent 15 second polling loop',()=>{
+test('Deals module emits navigation-invalidated refresh without an independent polling loop',async()=>{
   const deals=read('functions/portal/deals-current-state-ui.js');
-  assert.match(deals,/ON_DEMAND_NO_INTERVAL_V1/);
   assert.match(deals,/DEALS_LEGACY_15S_POLLING_REMAINS/);
-  assert.match(deals,/x-rona-deals-refresh':'on-demand-no-interval-v1/);
+  const {onRequest}=await import('../../functions/portal/deals-current-state-ui.js');
+  const response=await onRequest();
+  const script=await response.text();
+  assert.equal(response.headers.get('x-rona-deals-refresh'),'navigation-invalidation-v2');
+  assert.match(script,/NAVIGATION_INVALIDATED_NO_INTERVAL_V2/);
+  assert.doesNotMatch(script,/setInterval\(function\(\)\{refresh\(false\)\},15000\)/);
+  assert.match(script,/DEALS_CURRENT_PENDING_INVALIDATION__=true/);
+  assert.match(script,/DEALS_CURRENT_PENDING_INVALIDATION__=false;queueMicrotask\(function\(\)\{refresh\(true\)\}\)/);
 });
 
 test('Admin main UI activates V10 clean patch',()=>{

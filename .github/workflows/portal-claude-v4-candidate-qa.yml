@@ -44,6 +44,6 @@ jobs:
           deno-version: v2.x
       - name: Type-check changed edge deployments without credentials
         run: |
-          deno check --config supabase/functions/rona-portal-api/deno.json supabase/functions/rona-portal-api/application-business-bootstrap-v2.ts
-          deno check --config supabase/functions/rona-owner-acceptance/deno.json supabase/functions/rona-owner-acceptance/index.ts
+          deno check --config supabase/functions/rona-portal-api/deno.json supabase/functions/rona-portal-api/payments-v8-production-hardening.ts
+          deno check --config supabase/functions/rona-owner-acceptance/deno.json supabase/functions/rona-owner-acceptance/application-owner-boundary-bootstrap-v3.ts
           deno check --config supabase/functions/rona-road-gps-ingest/deno.json supabase/functions/rona-road-gps-ingest/index.ts
