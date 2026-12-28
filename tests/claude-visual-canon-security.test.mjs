@@ -46,6 +46,18 @@ test('owner-only Admin runtime uses exact protected session authority; no public
  } finally {globalThis.fetch=prev}
 });
 
+test('real Pages catch-all .js URL delegates to the protected Admin runtime, never to HTML login or 404',async()=>{
+ const {onRequest:router}=await import('../functions/portal/[[path]].js');
+ const prev=globalThis.fetch;let reads=0;
+ function fixture(role,method='GET'){return {request:new Request('https://ronaoil.com/portal/admin-canon-runtime.js?v=canonical',{method,headers:role?{cookie:'rona_portal_at=synthetic-'+role}: {}}),env:{ASSETS:{fetch:async r=>{assert.equal(new URL(r.url).pathname,'/portal/admin-canon-runtime.js');reads++;return new Response('/* CANON_ADMIN_SCRIPT */',{headers:{'content-type':'application/javascript'}});}}},next:()=>{throw Error('UNSAFE_UNPROTECTED_ASSET_FALLBACK')}};}
+ try{globalThis.fetch=async(url,opt)=>Response.json({ok:true,user:{roles:[String(opt.headers.authorization).split('synthetic-')[1]]}});
+  for(const [role,status] of [[null,401],['CLIENT',403],['AGENT',403],['RONA_OPERATOR',403]]){const r=await router(fixture(role));assert.equal(r.status,status);assert.match(r.headers.get('content-type'),/application\/json/);assert.equal(reads,0);}
+  const a=await router(fixture('ADMIN'));assert.equal(a.status,200);assert.match(a.headers.get('content-type'),/application\/javascript/);assert.match(a.headers.get('cache-control'),/no-store/);assert.equal(await a.text(),'/* CANON_ADMIN_SCRIPT */');assert.equal(reads,1);
+  const h=await router(fixture('ADMIN','HEAD'));assert.equal(h.status,200);assert.equal(await h.text(),'');assert.equal(reads,2);
+  const p=await router(fixture('ADMIN','POST'));assert.equal(p.status,405);assert.equal(reads,2);
+ }finally{globalThis.fetch=prev}
+});
+
 test('new source contains no duplicated specific deal ID or signed document hash; exact owner exception is build-derived',async()=>{
  const s=await readFile('portal-src/claude-canon-v4/admin-canon-runtime.js','utf8');
  assert.doesNotMatch(s,/DEAL-20\d{2}-\d{3}|RONA-C\d{3}|[a-f0-9]{64}/i);
