@@ -11,9 +11,29 @@ for(const [file,expected] of Object.entries(manifest.source)){
  if(sha(from)!==(manifest.published_dictionary?.[file]||expected))throw new Error('Ecosystem approved asset hash mismatch '+file);
  if(!/^lang\/(en|zh)\.js$/.test(file))copy(from,dest+'/'+file);
 }
-const roles=['admin','client','agent'], runtime=['ecosystem-stage.js','admin-clients.js','admin-client-glass.css',...roles.map(r=>r+'-sections.js')];
+const roles=['admin','client','agent'], runtime=['ecosystem-stage.js','admin-clients.js','admin-client-glass.css','client-document-core.js','client-document-reader.js',...roles.map(r=>r+'-sections.js')];
 for(const lang of ['en','zh'])copy(root+'/assets/lang/'+lang+'.js',dest+'/lang/'+lang+'.js');
 for(const f of runtime)copy(root+'/assets/'+f,dest+'/'+f);
+
+// Local-only client document extraction. Exact npm versions and integrity are in package-lock.json.
+// No CDN fallback, all workers and language data are hosted at the same origin.
+const ocr=dest+'/ocr';
+const vendor=[
+ ['pdfjs-dist/build/pdf.min.mjs','pdf.min.mjs'],
+ ['pdfjs-dist/build/pdf.worker.min.mjs','pdf.worker.min.mjs'],
+ ['pdfjs-dist/LICENSE','licenses/pdfjs.txt'],
+ ['fflate/esm/browser.js','fflate.mjs'],
+ ['fflate/LICENSE','licenses/fflate.txt'],
+ ['tesseract.js/dist/tesseract.esm.min.js','tesseract.esm.min.js'],
+ ['tesseract.js/dist/worker.min.js','worker.min.js'],
+ ['tesseract.js/LICENSE.md','licenses/tesseract-js.txt'],
+ ['tesseract.js-core/LICENSE','licenses/tesseract-core.txt']
+];
+for(const [from,to] of vendor)copy('node_modules/'+from,ocr+'/'+to);
+for(const name of fs.readdirSync('node_modules/tesseract.js-core').filter(n=>/^tesseract-core.*\.wasm(?:\.js)?$/.test(n)))copy('node_modules/tesseract.js-core/'+name,ocr+'/core/'+name);
+for(const lang of ['eng','rus','chi_sim','uzb']){copy('node_modules/@tesseract.js-data/'+lang+'/4.0.0_best_int/'+lang+'.traineddata.gz',ocr+'/lang/'+lang+'.traineddata.gz');}
+for(const dir of ['cmaps','standard_fonts','image_decoders'])fs.cpSync('node_modules/pdfjs-dist/'+dir,ocr+'/'+dir,{recursive:true});
+
 const emitted={};
 for(const role of roles){copy(root+'/'+role+'.html','dist/portal/'+role+'.html');emitted[role]={visual_canon:'ecosystem-v2',stage:'visual-only',html_sha256:sha('dist/portal/'+role+'.html'),runtime_sha256:sha(dest+'/ecosystem-stage.js')};}
 const integrity='dist/canonical-visual-integrity.json', existing=JSON.parse(fs.readFileSync(integrity,'utf8'));
