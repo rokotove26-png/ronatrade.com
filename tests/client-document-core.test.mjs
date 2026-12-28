@@ -14,3 +14,26 @@ test('empty answer cell and guidance never populate company or tax fields',()=>{
  const r=extractClientFields([doc('blank.xlsx','KYC questionnaire\nПолное наименование / Full legal name |  | Как в реестре / As registered | Заполнить / Required\nНалоговый номер / Tax identification number |  | При отсутствии поясните / If none, explain\nЮридический адрес / Registered address |  | Улица, город, индекс, страна')]);
  assert.deepEqual(r.fields,{});assert.deepEqual(r.kit,[]);
 });
+test('Arabic KYC document, Arabic-Indic identifiers and bank details',()=>{
+ const r=extractClientFields([doc('ar.pdf','شهادة التسجيل\nاسم الشركة | شركة المثال للتجارة\nدولة التسجيل | الإمارات العربية المتحدة\nرقم السجل التجاري | ١٢٣٤٥٦٧٨\nالرقم الضريبي | ٩٨٧٦٥٤٣٢١\nالعنوان القانوني | دبي، شارع المثال\nاسم المدير | أحمد المثال\nالبريد الإلكتروني | test@example.invalid\nرقم الهاتف | +٩٧١ ٥٠ ١٢٣ ٤٥٦٧'),doc('bank-ar.pdf','البيانات المصرفية\nاسم البنك | بنك المثال\nرقم الحساب | ١٢٣٤٥٦٧٨٩٠١٢٣٤٥٦٧٨٩٠\nرمز السويفت | EXAMAEAD')]);
+ assert.equal(r.fields.legalName.v,'شركة المثال للتجارة');assert.equal(r.fields.registrationCountry.v,'الإمارات العربية المتحدة');assert.equal(r.fields.registrationIdentifier.v,'12345678');assert.equal(r.fields.taxIdentifier.v,'987654321');assert.equal(r.fields.director.v,'أحمد المثال');assert.equal(r.fields.account.v,'12345678901234567890');assert.ok(r.kit.includes('cert'));assert.ok(r.kit.includes('bank'));
+});
+test('Chinese and Uzbek labels, and abbreviated name stays separate',()=>{
+ const a=extractClientFields([doc('cn.pdf','营业执照\n企业名称 | 示例贸易有限公司\n简称 | 示例\n注册国家 | 中国\n统一社会信用代码 | 913100001234567890\n住所 | 上海市示例路\n法定代表人 | 示例人')]);
+ assert.equal(a.fields.legalName.v,'示例贸易有限公司');assert.equal(a.fields.shortName.v,'示例');assert.equal(a.fields.registrationIdentifier.v,'913100001234567890');assert.ok(a.kit.includes('cert'));
+ const b=extractClientFields([doc('uz.pdf',"yuridik shaxs davlat ro'yxat\nto'liq nomi | Namuna MChJ\nqisqa nomi | Namuna\nro'yxatdan o'tgan mamlakat | O‘zbekiston\nro'yxat raqami | 123456\nSTIR | 123456789\nyuridik manzil | Toshkent")]);assert.equal(b.fields.legalName.v,'Namuna MChJ');assert.equal(b.fields.shortName.v,'Namuna');assert.ok(b.kit.includes('cert'));
+});
+test('canonical bilingual contract identifies buyer, representative and number; no prose fragments or supplier fields',()=>{
+ const source={name:'example.pdf',segments:[
+ {text:'КОНТРАКТ № SAMPLE-2026-001\nООО «РОНА Трейд», с одной стороны, и EXAMPLE FZCO, компания, в лице директора John Example, действующего на основании Устава, именуемая далее «Покупатель»',method:'text',locator:'1'},
+ {text:'CONTRACT No. SAMPLE-2026-001\nRONA Trade LLC, on the one part, and EXAMPLE FZCO, a company, represented by Director John Example acting under its constitutional documents, hereinafter the “Buyer”',method:'text',locator:'1'},
+ {text:'Company name of the contracting party shall not be disclosed\nSUPPLIER / RONA Trade LLC\nTax registration number: 123000000\nBank: Seller Bank\nE-mail: seller@example.invalid',method:'text',locator:'20'},
+ {text:'BUYER / EXAMPLE FZCO\nCountry: United Arab Emirates\nRegistration No.: ABC123456\nTax Registration Number (TRN): 123456789012345\nAddress: Example Road, Dubai\nBank: Example Bank, Dubai\nUSD Account: 1234567890123456\nSWIFT: EXAMAEAD\nE-mail: buyer@example.invalid',method:'text',locator:'21'},
+ {text:'ПОКУПАТЕЛЬ / EXAMPLE FZCO\nСтрана: Объединённые Арабские Эмираты\nРегистрационный №: ABC123456\nНалоговый номер (TRN): 123456789012345\nАдрес: Example Road, Dubai\nБанк: Example Bank, Дубай\nСчёт USD: 1234567890123456\nSWIFT: EXAMAEAD\nE-mail: buyer@example.invalid',method:'text',locator:'21'}]};
+ const r=extractClientFields([source]);
+ assert.equal(r.fields.legalName.v,'EXAMPLE FZCO');assert.equal(r.fields.registrationIdentifier.v,'ABC123456');assert.equal(r.fields.taxIdentifier.v,'123456789012345');assert.equal(r.fields.director.v,'John Example');assert.equal(r.fields.email.v,'buyer@example.invalid');assert.equal(r.fields.account.v,'1234567890123456');assert.equal(r.fields.bik.v,'EXAMAEAD');assert.ok(r.fields.bank.v.startsWith('Example Bank'));assert.equal(r.contractNumber.v,'SAMPLE-2026-001');assert.equal(r.fields.phone,undefined);assert.deepEqual(r.conflicts,{});assert.ok(!r.kit.includes('con'));
+});
+test('Chinese OCR whitespace and full-width punctuation normalized; corrupt numeric fragments rejected',()=>{
+ const r=extractClientFields([doc('scan.png','营业 执照\n企业 名 称 ： 示例 贸易 有 限 公司\n注册 国家 : 中 国\n统一 社会 信用 代码 : 913100001234567890\n法 定 代表 人 : 张 三','ocr')]);assert.equal(r.fields.legalName.v,'示例贸易有限公司');assert.equal(r.fields.registrationCountry.v,'中国');assert.equal(r.fields.director.v,'张三');assert.equal(r.fields.registrationIdentifier.v,'913100001234567890');
+ const bad=extractClientFields([doc('scan.png','الرقم الضريبي: 9/1/10477١','ocr')]);assert.equal(bad.fields.taxIdentifier,undefined);
+});

@@ -31,7 +31,7 @@ const vendor=[
 ];
 for(const [from,to] of vendor)copy('node_modules/'+from,ocr+'/'+to);
 for(const name of fs.readdirSync('node_modules/tesseract.js-core').filter(n=>/^tesseract-core.*\.wasm(?:\.js)?$/.test(n)))copy('node_modules/tesseract.js-core/'+name,ocr+'/core/'+name);
-for(const lang of ['eng','rus','chi_sim','uzb']){copy('node_modules/@tesseract.js-data/'+lang+'/4.0.0_best_int/'+lang+'.traineddata.gz',ocr+'/lang/'+lang+'.traineddata.gz');}
+for(const lang of ['eng','rus','chi_sim','uzb','ara']){copy('node_modules/@tesseract.js-data/'+lang+'/4.0.0_best_int/'+lang+'.traineddata.gz',ocr+'/lang/'+lang+'.traineddata.gz');}
 for(const dir of ['cmaps','standard_fonts','image_decoders'])fs.cpSync('node_modules/pdfjs-dist/'+dir,ocr+'/'+dir,{recursive:true});
 
 const emitted={};

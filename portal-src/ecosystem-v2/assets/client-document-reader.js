@@ -1,6 +1,6 @@
 /* Lazy, browser-local document reading. The selected files never leave this browser.
    Self-hosted pinned PDF/OCR/ZIP assets; no external model or fetch of private bytes. */
-import {extractClientFields} from './client-document-core.js?v=2ff420a087254116';
+import {extractClientFields} from './client-document-core.js?v=c092766cad8ae15b';
 const BASE=new URL('./ocr/',import.meta.url).href;
 const MAX_FILE=40*1024*1024,MAX_FILES=20,MAX_XML=6*1024*1024,MAX_PDF_PAGES=30;
 let pdfMod,zipMod,ocrMod;
@@ -52,8 +52,8 @@ function pageRows(items){
  const groups=[];
  for(const it of items){if(typeof it.str!=='string'||!it.str.trim())continue;const x=it.transform?.[4]||0,y=it.transform?.[5]||0;let row=groups.find(g=>Math.abs(g.y-y)<3);if(!row){row={y,items:[]};groups.push(row);}row.items.push({x,w:it.width||0,s:it.str});}
  return groups.sort((a,b)=>b.y-a.y).map(row=>{
-  const cells=row.items.sort((a,b)=>a.x-b.x);let r='',end=null;
-  for(const c of cells){r+=(end==null?'':c.x-end>20?' | ':' ')+c.s;end=c.x+c.w;}
+  const cells=row.items.sort((a,b)=>a.x-b.x);const rtl=/[\u0600-\u06FF]/u.test(cells.at(-1)?.s||'')&&!/[A-Za-zА-Яа-я]/u.test(cells.at(-1)?.s||'');if(rtl)cells.reverse();let r='',end=null;
+  for(const c of cells){r+=(end==null?'':(rtl?end-(c.x+c.w):c.x-end)>20?' | ':' ')+c.s;end=rtl?c.x:c.x+c.w;}
   return r;
  }).join('\n');
 }
@@ -61,7 +61,7 @@ function splitColumns(items,width){
  const left=items.filter(i=>(i.transform?.[4]||0)<width*.5),right=items.filter(i=>(i.transform?.[4]||0)>=width*.5);
  return {left:pageRows(left),right:pageRows(right)};
 }
-export async function readClientDocuments(files,{progress=()=>{},lang='rus+eng',signal}={}){
+export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+uzb+ara+chi_sim',signal}={}){
  const chosen=Array.from(files||[]).slice(0,MAX_FILES),sources=[],failures=[];
  if(files?.length>MAX_FILES)failures.push({name:'',code:'FILE_LIMIT'});
  let worker=null,workerInit=null,currentName='';
@@ -91,7 +91,7 @@ export async function readClientDocuments(files,{progress=()=>{},lang='rus+eng',
   pdfMod??=await import(BASE+'pdf.min.mjs');
   pdfMod.GlobalWorkerOptions.workerSrc=BASE+'pdf.worker.min.mjs';
   const task=pdfMod.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,cMapUrl:BASE+'cmaps/',cMapPacked:true,standardFontDataUrl:BASE+'standard_fonts/',useSystemFonts:true,stopAtErrors:false});
-  const doc=await task.promise,out=[];
+  const doc=await task.promise,out=[];let bilingualContract=false;
   try{
    if(doc.numPages>MAX_PDF_PAGES)failures.push({name:file.name,code:'PAGE_LIMIT'});
    const pages=doc.numPages<=MAX_PDF_PAGES?Array.from({length:doc.numPages},(_,i)=>i+1):[...Array.from({length:MAX_PDF_PAGES-4},(_,i)=>i+1),...Array.from({length:4},(_,i)=>doc.numPages-3+i)];
@@ -99,9 +99,11 @@ export async function readClientDocuments(files,{progress=()=>{},lang='rus+eng',
     if(stop())throw Error('CANCELLED');progress({name:file.name,phase:'pdf-page',percent:Math.round((p-1)/doc.numPages*100)});
     const page=await doc.getPage(p),viewport=page.getViewport({scale:1}),tc=await page.getTextContent(),txt=pageRows(tc.items);
     if(txt.replace(/[^\p{L}\p{N}]+/gu,'').length>=60){
-     if(/покупатель|buyer/i.test(txt)&&/поставщик|продавец|seller|supplier/i.test(txt)){
+     const sides=splitColumns(tc.items,viewport.width);if(/(?:КОНТРАКТ|ДОГОВОР)\s*№/iu.test(sides.left)&&/CONTRACT\s*(?:NO|NUMBER|#)/iu.test(sides.right))bilingualContract=true;
+     if(bilingualContract){for(const v of Object.values(sides))if(v.length>35)out.push({text:limited(v),method:'text',locator:String(p)});}
+     else if(/покупатель|buyer|المشتري|买方|xaridor/i.test(txt)&&/поставщик|продавец|seller|supplier|البائع|المورد|卖方|yetkazib beruvchi/i.test(txt)){
       const cols=splitColumns(tc.items,viewport.width);
-      const classify=v=>/покупатель|buyer/i.test(v)&&!/поставщик|seller|supplier/i.test(v)?'buyer':/поставщик|seller|supplier/i.test(v)&&!/покупатель|buyer/i.test(v)?'seller':null;
+      const classify=v=>/покупатель|buyer|المشتري|买方|xaridor/i.test(v)&&!/поставщик|seller|supplier/i.test(v)?'buyer':/поставщик|seller|supplier/i.test(v)&&!/покупатель|buyer|المشتري|买方|xaridor/i.test(v)?'seller':null;
       if(classify(cols.left)&&classify(cols.right)&&classify(cols.left)!==classify(cols.right)){
         for(const v of Object.values(cols))if(v.length>35)out.push({text:limited(v),method:'text',locator:String(p),side:classify(v)});
       }else out.push({text:limited(txt),method:'text',locator:String(p)});
@@ -110,8 +112,8 @@ export async function readClientDocuments(files,{progress=()=>{},lang='rus+eng',
      const scale=Math.min(3,2400/Math.max(viewport.width,viewport.height)),vp=page.getViewport({scale}),c=canvasFor(vp.width,vp.height),ctx=c.getContext('2d');
      await page.render({canvasContext:ctx,viewport:vp}).promise;
      const r=await ocr(c);out.push({...r,method:'ocr',locator:String(p)});
-     if(/покупатель|buyer/i.test(r.text)&&/поставщик|продавец|seller|supplier/i.test(r.text)){
-       for(let half=0;half<2;half++){const w=Math.floor(c.width/2),part=canvasFor(w,c.height);part.getContext('2d').drawImage(c,half*w,0,w,c.height,0,0,w,c.height);const z=await ocr(part);out.push({...z,method:'ocr',locator:String(p),side:/покупатель|buyer/i.test(z.text)&&!/поставщик|seller|supplier/i.test(z.text)?'buyer':/поставщик|seller|supplier/i.test(z.text)&&!/покупатель|buyer/i.test(z.text)?'seller':half?'right':'left'});}
+     if(/покупатель|buyer|المشتري|买方|xaridor/i.test(r.text)&&/поставщик|продавец|seller|supplier|البائع|المورد|卖方|yetkazib beruvchi/i.test(r.text)){
+       for(let half=0;half<2;half++){const w=Math.floor(c.width/2),part=canvasFor(w,c.height);part.getContext('2d').drawImage(c,half*w,0,w,c.height,0,0,w,c.height);const z=await ocr(part);out.push({...z,method:'ocr',locator:String(p),side:/покупатель|buyer|المشتري|买方|xaridor/i.test(z.text)&&!/поставщик|seller|supplier/i.test(z.text)?'buyer':/поставщик|seller|supplier/i.test(z.text)&&!/покупатель|buyer|المشتري|买方|xaridor/i.test(z.text)?'seller':half?'right':'left'});}
      }
     }
     page.cleanup();
