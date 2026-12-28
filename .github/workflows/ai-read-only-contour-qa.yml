@@ -101,11 +101,28 @@ jobs:
             git diff --exit-code "origin/$BASE_REF"...HEAD -- \
               functions/portal/_middleware.js \
               functions/portal/_middleware-core.js \
-              'functions/portal/[[path]].js' \
               functions/portal/agent/_middleware.js \
               portal-src/current/admin.html \
               portal-src/current/client \
               portal-src/canonical/RONA_Trade_Agent_Portal_v0_4_3_EDITOR_SECURITY_STATUS_TYPOGRAPHY_FINAL_CANDIDATE_20260812.html
+            # The login presentation is owner-approved. All router/auth/API code remains byte-identical.
+            BASE_REF="$BASE_REF" node --input-type=module <<'NODE'
+          import {execFileSync} from 'node:child_process';
+          import {readFileSync} from 'node:fs';
+          const file='functions/portal/[[path]].js';
+          const base=execFileSync('git',['show',`origin/${process.env.BASE_REF}:${file}`],{encoding:'utf8'});
+          const actual=readFileSync(file,'utf8');
+          const importLine='import { redesignLoginView } from "./redesign-login-view.js";\n';
+          const begin=base.indexOf('function loginPage('),end=base.indexOf('function unavailablePage(',begin);
+          if(begin<0||end<=begin)throw new Error('BASE_LOGIN_VIEW_BOUNDARY_MISSING');
+          const replacement=`function loginPage(message = "") {
+            const why = /доступ/i.test(message) && !/неверн/i.test(message) ? "closed" : /слишком|недоступ/i.test(message) ? "net" : message ? "bad" : "";
+            return redesignLoginView(why);
+          }\n`;
+          const expected=importLine+base.slice(0,begin)+replacement+base.slice(end);
+          if(actual!==base&&actual!==expected)throw new Error('PORTAL_AUTH_ROUTER_NONVISUAL_DELTA');
+          console.log('PORTAL_AUTH_ROUTER_EXACT_PRESENTATION_DELTA=PASS');
+          NODE
           fi
           test "$(sha256sum 'portal-src/canonical/RONA_Trade_Agent_Portal_v0_4_3_EDITOR_SECURITY_STATUS_TYPOGRAPHY_FINAL_CANDIDATE_20260812.html' | awk '{print $1}')" = '4fc9de4e561c4e55cbba9507b5eb1122f77d1efa990bef2fb6a957b2b135484c'
           test ! -e 'portal-src/canonical/RONA_Trade_Client_Portal_v1_5_14_SIGNED_CONTRACT_AUTHORITY_FINAL_FIX_CANDIDATE_20260812.html'
@@ -121,7 +138,8 @@ jobs:
           grep -q "path.startsWith('/portal/admin-authority')" 'functions/portal/[[path]].js'
           grep -q 'data-rona-admin-shell="current-only-v2"' portal-src/current/admin.html
           grep -q "__RONA_ADMIN_CURRENT_ROUTER__='current-only-router-v2'" portal-src/current/admin.html
-          grep -q 'clients-agents-current-ui' portal-src/current/admin.html
+          grep -q "access:{src:'/portal/clients-agents-current-ui?v=20260919-self-heal-v1'}" assets/portal-admin-shell-fast-v1.js
+          ! grep -q 'clients-agents-current-ui' portal-src/current/admin.html
           grep -q "AUTH='/portal/admin-authority'" functions/portal/clients-agents-current-ui.js
           grep -q "dataset.ronaCreateAccess='primary'" functions/portal/clients-agents-current-ui.js
           grep -q '/access/users' functions/portal/clients-agents-current-ui.js

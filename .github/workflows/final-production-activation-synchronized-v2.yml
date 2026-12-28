@@ -89,6 +89,15 @@ jobs:
               const hoverCount=normalized.split(canonicalHover).length-1;
               if(hoverCount!==1) throw new Error(`ADMIN_CANONICAL_BUTTON_HOVER_BRIDGE_COUNT_${hoverCount}`);
               normalized=normalized.replace(canonicalHover,'');
+              // Owner-approved visual shell is a narrow, exact set of attachments.
+              // The remaining Admin HTML must still equal the canonical source byte-for-byte.
+              const redesignMarker=' data-rona-redesign="v1" data-rona-redesign-role="admin"';
+              const redesignHead=['rona-fonts.css','portal-shell.css','lang.css'].map(name=>`<link rel="stylesheet" href="/assets/portal-redesign/${name}">`).join('');
+              const redesignBody=['lang/en.js','lang/zh.js','lang.js','portal-shell.js','rona-map.js','rona-world.js','portal-radar-background.js','logo-data.js','world3d.js','rail-route-adapter.js','finance-lanes.js'].map(name=>`<script src="/assets/portal-redesign/${name}" defer></script>`).join('');
+              for(const [name,value] of [['MARKER',redesignMarker],['HEAD',redesignHead],['BODY',redesignBody]]){
+                if(normalized.split(value).length!==2)throw new Error(`ADMIN_REDESIGN_${name}_COUNT_MISMATCH`);
+                normalized=normalized.replace(value,'');
+              }
             }
             if(normalized!==source) throw new Error(`${label}_EMITTED_DIFF_EXCEEDS_APPROVED_BUILD_ATTACHMENTS`);
           }
