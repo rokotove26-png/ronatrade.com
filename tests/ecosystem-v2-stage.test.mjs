@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+const dir='dist/assets/portal-ecosystem-v2';
+const src='portal-src/ecosystem-v2';
+const manifest=JSON.parse(fs.readFileSync(src+'/visual-assets.sha256.json','utf8'));
+const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+test('exact canonical visual assets and protected role shells',()=>{
+ for(const [name,hash] of Object.entries(manifest.source))if(!name.startsWith('lang/'))assert.equal(sha(dir+'/'+name),hash,name);
+ for(const role of ['admin','client','agent']){
+ const h=fs.readFileSync('dist/portal/'+role+'.html','utf8');
+ assert.match(h,/data-rona-visual-canon="ecosystem-v2"/);
+ assert.match(h,new RegExp('data-role="'+role+'"'));
+ assert.doesNotMatch(h,/demo\.js|class="demo"|portal-canon-v4|portal-runtime/);
+ assert.match(h,/ecosystem-stage\.js/);
+ }
+});
+test('stage cannot issue business mutations or simulated business state',()=>{
+ const js=fs.readFileSync(dir+'/ecosystem-stage.js','utf8');
+ assert.doesNotMatch(js,/\/portal\/api\/|\/portal\/owner-api|DEMO-|localStorage\.setItem/);
+ assert.match(js,/\/portal\/auth\/logout/);
+ assert.match(js,/window\.RONA_ROUTE=\(\)=>false/);
+ for(const name of fs.readdirSync(dir))assert.doesNotMatch(name,/demo|^app\.js$|^client\.js$|^agent\.js$/);
+ const route=fs.readFileSync('functions/portal/[[path]].js','utf8');
+ const gate=route.slice(route.indexOf('async function serveStaticProtected'));
+ assert.ok(gate.indexOf('if(!normalAllowed&&!impersonation?.data)')<gate.indexOf('ecosystemSource'));
+ assert.ok(gate.indexOf('requireRealClientContext')<gate.indexOf('ecosystemSource'));
+});

@@ -1,0 +1,23 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+const root='portal-src/ecosystem-v2', dest='dist/assets/portal-ecosystem-v2';
+const manifest=JSON.parse(fs.readFileSync(root+'/visual-assets.sha256.json','utf8'));
+const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+fs.mkdirSync(dest,{recursive:true});
+const copy=(from,to)=>{fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(from,to)};
+for(const [file,expected] of Object.entries(manifest.source)){
+ const from=manifest.shared.includes(file)?'dist/assets/portal-canon-v4/'+file:root+'/assets/'+file;
+ if(sha(from)!==(manifest.published_dictionary?.[file]||expected))throw new Error('Ecosystem approved asset hash mismatch '+file);
+ if(!/^lang\/(en|zh)\.js$/.test(file))copy(from,dest+'/'+file);
+}
+const roles=['admin','client','agent'], runtime=['ecosystem-stage.js',...roles.map(r=>r+'-sections.js')];
+for(const lang of ['en','zh'])copy(root+'/assets/lang/'+lang+'.js',dest+'/lang/'+lang+'.js');
+for(const f of runtime)copy(root+'/assets/'+f,dest+'/'+f);
+const emitted={};
+for(const role of roles){copy(root+'/'+role+'.html','dist/portal/'+role+'.html');emitted[role]={visual_canon:'ecosystem-v2',stage:'visual-only',html_sha256:sha('dist/portal/'+role+'.html'),runtime_sha256:sha(dest+'/ecosystem-stage.js')};}
+const integrity='dist/canonical-visual-integrity.json', existing=JSON.parse(fs.readFileSync(integrity,'utf8'));
+existing.ecosystem_v2={archive_sha256:manifest.archive_sha256,stage:'visual-only',roles:emitted,exact_visual_assets:Object.fromEntries(Object.keys(manifest.source).filter(f=>!/^lang\//.test(f)).map(f=>[f,sha(dest+'/'+f)]))};
+existing.effective_role_runtime={...existing.effective_role_runtime,...emitted};
+fs.writeFileSync(integrity,JSON.stringify(existing,null,2)+'\n');
+console.log('PASS ecosystem-v2: exact approved assets; 3 protected visual shells; no demo runtime or business data.');

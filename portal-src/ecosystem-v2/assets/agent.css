@@ -1,0 +1,40 @@
+/* ── the cabinet of an agent ── */
+.sum button{text-align:center;color:var(--mu);transition:color .2s}.sum button:hover,.sum button:focus-visible{color:#fff}.sum button:hover b{color:#ffd9d2}
+.pin.gr{--c:var(--gr)}.pin.ice{--c:var(--ice)}
+[data-lens=home] #pins{pointer-events:none}
+.seg.three{display:grid;grid-template-columns:repeat(3,1fr)}.seg.three .key{padding:0 6px}.seg+.seg{margin-top:12px}
+[data-lens=deals]:not(.inside) .right .facts{display:grid}
+.now+h2,.sub+h2{margin-top:22px!important}.now time{margin-left:auto;color:var(--mu);font-size:14px}.now{color:#fff;font-weight:500}
+.sub+.keys,.rows+.keys,.facts+.keys{margin-top:16px}
+.err{min-height:1.4em;margin-top:12px;color:#ff9a8f;font-size:15px}
+.rows .lnk{font-size:14px;white-space:nowrap}
+/* prices */
+.terms{margin:16px 0 12px}.keys.two{display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:9px;margin-top:10px}.keys.two .key{padding:0 8px}
+/* the commercial offer: a white sheet with the graphite band of the letterhead */
+.kp{margin-top:12px;border-radius:6px;overflow:hidden;background:#fff;color:#20262e;font:400 15px/1.45 var(--t);box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.kp header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 26px;background:linear-gradient(105deg,#2b3038,#171a20 70%)}.kp header img{width:132px;height:auto}.kp header p{color:#c9d0da;font-size:13px;text-align:right}.kp header b{display:block;color:#fff;font:600 15px/1.3 var(--d)}
+.kp .tape{display:block;height:7px;background:linear-gradient(100deg,#e10600 0 62%,#fff 62% 63%,#e10600 63% 71%,#fff 71% 72%,#e10600 72% 76%,#fff 76%)}
+.kp h2{margin:16px 26px 2px;color:#171a20;font:600 23px/1.15 var(--d);letter-spacing:-.02em}.kp h2+p{margin:0 26px;color:#5a626d}
+.kp table{width:calc(100% - 52px);margin:14px 26px 0;border-collapse:collapse}.kp th,.kp td{padding:6px 0;border-bottom:1px solid #e2e5ea;text-align:left;vertical-align:baseline}.kp th{width:44%;color:#5a626d;font-weight:400}.kp td{color:#20262e;font-weight:500}.kp strong{color:#c50500;font:600 23px/1 var(--d);letter-spacing:-.02em}
+.kp footer{margin:12px 26px 16px;color:#5a626d;font-size:13px}
+@media print{@page{margin:14mm}.kp-print body>:not(#box){display:none!important}.kp-print,.kp-print body{background:#fff!important;height:auto!important;overflow:visible!important}.kp-print #box{position:static;width:100%;max-width:none;max-height:none;margin:0;padding:0;background:none!important;box-shadow:none;overflow:visible}.kp-print #box>:not(#kp9){display:none!important}.kp-print #box::backdrop{display:none}.kp-print .kp{margin:0;box-shadow:none;border-radius:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* the column of an application */
+.pin.tray{padding:7px 14px 8px;border:0;border-radius:11px;background:rgba(7,11,19,.72);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent);backdrop-filter:blur(8px)}.pin.tray::before,.pin.tray::after{display:none}.pin.tray b{display:block;color:#fff;font:var(--w-name) 16px/1.25 var(--d)}.pin.tray span{color:var(--c);font-size:14px}
+/* rewards */
+.rest9{align-self:center}.firms9 small{line-height:1.4}
+/* language */
+.langs{display:grid;gap:10px;margin:16px 0 14px}.langs .key{min-height:48px;font-size:17px}.langs .key[aria-pressed=true]{background:var(--k-act);box-shadow:var(--k-act-sh)}
+[data-lens=msgs] .talk .keys{justify-self:end;margin:2px 0 6px}[data-lens=msgs] .talk{max-height:40vh;overflow:auto;scrollbar-width:none}
+.left h2.cap{margin-top:20px}
+@media(max-width:900px){.firm{display:inline-flex!important;padding:0 12px}.seg.three .key{font-size:13.500px}.kp header{padding:14px 16px}.kp header img{width:112px}.kp h2,.kp h2+p,.kp footer{margin-left:16px;margin-right:16px}.kp table{width:calc(100% - 32px);margin-left:16px;margin-right:16px}.kp strong{font-size:19px}.pin.tray{padding:5px 10px 6px}.pin.tray b{font-size:14px}.pin.tray span{font-size:13px}[data-lens=msgs] .talk{max-height:none}}
+.sum :is(button,div){white-space:nowrap}
+@media(min-width:901px){#box:has(.kp){padding-block:22px}[data-lens=people] .right .seg{gap:6px;flex-wrap:nowrap}[data-lens=people] .right .seg .key{flex:1 1 auto;padding:0 6px;font-size:13.500px}}
+/* long names in the facts never leave the panel */
+.right .facts{grid-template-columns:fit-content(46%) minmax(0,1fr)}.right .facts dd{overflow-wrap:anywhere}
+[data-lens=reward] .deal b,[data-lens=deals] .deal b{overflow:visible}
+@media(max-height:800px) and (min-width:901px){.deal{height:67px;padding-bottom:11px}main>.left .keys:last-child{margin-top:10px}.card{transform:translateY(calc((var(--n) - 1 - var(--o))*52px)) translateZ(calc(var(--o)*-62px))}.card:not(.on):hover{transform:translateY(calc((var(--n) - 1 - var(--o))*52px - 10px)) translateZ(calc(var(--o)*-62px))}[data-lens=prices] .left .terms{margin:6px 0 8px}[data-lens=prices] .left .keys.two{margin-top:0}}
+@media(min-width:901px) and (max-width:1240px){.head .via .haul{display:none}[data-lens=people] .right .seg{gap:4px}[data-lens=people] .right .seg .key{padding:0 2px;font-size:12.5px}[data-lens=me] .right .facts{column-gap:12px}[data-lens=me] .right .facts{column-gap:8px}[data-lens=me] .right .facts :is(dt,dd){font-size:14px}.market .seg{flex-wrap:nowrap}.goods .key{flex:1 1 auto;padding:0 3px;font-size:12.5px;white-space:nowrap}.lands .key{flex:1 1 auto;padding:0 3px;font-size:11.5px;white-space:nowrap}.keys.two .key{padding:0 4px;font-size:14px}[data-lens=home] .right .rows .key{padding:0 10px;font-size:14px}[data-lens=reward] .deal em,[data-lens=me] .deal em{font-size:13px}[data-lens=me] .deal b{font-size:15.5px}}
+/* a phone: the way back and the profile are two small keys, the exit always stays in sight */
+@media(max-width:900px){.top{gap:10px}.who{gap:8px}#back,.firm{position:relative;width:42px;min-width:42px;padding:0!important;font-size:0}#back::before{content:'‹';font:var(--w-title) 27px/1 var(--d);translate:0 -2px}#firm{position:absolute;inset:0;font-size:0}#firm>*{display:none}.firm::before,.firm::after{content:'';position:absolute;left:50%;translate:-50% 0;background:#dfe9f8}.firm::before{top:10px;width:9px;height:9px;border-radius:50%}.firm::after{top:21px;width:18px;height:9px;border-radius:9px 9px 3px 3px}#back{display:grid;place-items:center}#back[hidden]{display:none}}
+@media(min-width:901px) and (max-width:1240px){html[lang=en] .market .goods{flex-wrap:wrap}html[lang=en] .goods .key{flex:0 1 auto;padding:0 6px}}
+@media(min-width:901px) and (max-width:1240px){html[lang=en] [data-lens=prices] .head h1{font-size:16px}.sum{padding-inline:10px;gap:10px}.sum :is(button,div){font-size:13.5px}}
