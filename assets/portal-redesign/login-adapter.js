@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const allowed = new Set(['/portal/admin','/portal/client','/portal/staff','/portal/agent','/portal/select']);
+  const allowed = new Set(['/portal/admin','/portal/client','/portal/staff','/portal/agent']);
   const target = value => {
     try { const u = new URL(String(value || ''), location.origin); return u.origin === location.origin && allowed.has(u.pathname) && !u.search && !u.hash ? u.pathname : null; }
     catch { return null; }
