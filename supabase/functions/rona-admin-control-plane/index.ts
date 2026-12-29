@@ -911,6 +911,9 @@ Deno.serve(async (req) => {
         if(agentAccessCreate&&req.method==="POST"){const b=await jsonBody(req);if(b.confirm!==true)return send(400,{ok:false,code:'AGENT_ACCESS_CONFIRMATION_REQUIRED'});return send(201,{ok:true,data:await createAgentUser(ctx,req,b,agentAccessCreate[1])});}
         const agentAccessAction=path.match(/^\/agents\/cards\/([0-9a-f-]+)\/access\/([0-9a-f-]+)\/(password|block|unblock)$/i);
         if(agentAccessAction&&req.method==="POST")return send(200,{ok:true,data:await updateCardAgentAccess(ctx,req,agentAccessAction[1],agentAccessAction[2],agentAccessAction[3].toLowerCase())});
+        const agentLogo=path.match(/^\/agents\/cards\/([0-9a-f-]+)\/logo$/i);
+        if(agentLogo&&req.method==="GET")return await agentCards.logo(ctx,req,agentLogo[1]);
+        if(agentLogo&&req.method==="POST")return send(200,{ok:true,data:await agentCards.logo(ctx,req,agentLogo[1])});
         const agentDownload=path.match(/^\/agents\/cards\/([0-9a-f-]+)\/contract$/i);
         if(agentDownload&&req.method==="GET")return await agentCards.download(ctx,req,agentDownload[1]);
         return send(404,{ok:false,code:"AGENT_CARD_ROUTE_NOT_FOUND"});

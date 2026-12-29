@@ -34,7 +34,7 @@ const matches=()=>rows.filter(x=>[displayName(x),x.legal_name,x.client_id,x.tax_
 const search=()=>'<label class="find9"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input type="search" data-cr-search value="'+esc(q)+'" placeholder="'+esc(t('Название, номер, сделка'))+'" aria-label="'+esc(t('Найти компанию'))+'"></label>';
 // A finite drawer page keeps exposed tabs legible at desktop or phone size.
 // Search, sort and filters still operate on the full real company register.
-let filePage=0,fileMotion=false,activeFileTransition=null,motionSerial=0,fileScrollY=0;
+let filePage=0,fileMotion=false,activeFileTransition=null,activeFileMotionCleanup=null,motionSerial=0,fileScrollY=0,agentFileScrollY=0;
 const FILE_DRAWER_SIZE=5,FILE_PAGE_SIZE=15;
 const filePageCount=()=>Math.max(1,Math.ceil(matches().length/FILE_PAGE_SIZE));
 const fileLetter=x=>Array.from(displayName(x).trim())[0]?.toLocaleUpperCase()||'•';
@@ -55,14 +55,19 @@ function counts(){D.querySelectorAll('.cnt9').forEach(x=>x.textContent=t('Все
 const hydratedCompanyLogos=new WeakSet();
 function hydrateCompanyLogos(root=C()){root?.querySelectorAll('img[data-company-logo]').forEach(n=>{if(hydratedCompanyLogos.has(n))return;hydratedCompanyLogos.add(n);n.addEventListener('error',()=>n.remove(),{once:true});n.addEventListener('load',()=>n.parentElement?.classList.add('logo-ready'),{once:true});if(n.complete){if(n.naturalWidth)n.parentElement?.classList.add('logo-ready');else n.remove();}});}
 function refreshRows(){const n=C().querySelector('.filing-stage');if(n){n.innerHTML=filingDrawers();hydrateCompanyLogos(n);listMarkup.delete(n.closest('.filing-reg'));}const pg=C().querySelector('.file-pagination');if(pg)pg.innerHTML=filePagination();const reset=L().querySelector('.rs9');if(reset)reset.hidden=!(q||state||agent||kycFilter);counts();}
+function stopCardMotion(){
+ ++motionSerial;if(activeFileTransition){try{activeFileTransition.skipTransition();}catch{}activeFileTransition=null;}
+ activeFileMotionCleanup?.();activeFileMotionCleanup=null;fileMotion=false;
+}
 function cardMotion(from,update,target,focusTarget=false){
- const token=++motionSerial;if(activeFileTransition){try{activeFileTransition.skipTransition();}catch{}activeFileTransition=null;}fileMotion=false;
- let finished=false;const apply=()=>{if(token!==motionSerial)return;update();finished=true;};
+ stopCardMotion();const token=motionSerial;
+ let finished=false;const apply=()=>{if(token!==motionSerial||!active())return false;update();finished=true;return true;};
  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
- if(!from||reduced||typeof D.startViewTransition!=='function'){apply();if(!reduced){const n=target();n?.animate?.([{opacity:0,transform:'translateY(12px) scale(.97)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:280,easing:'ease-out'});}if(focusTarget)target()?.focus?.({preventScroll:true});return;}
+ if(!from||reduced||typeof D.startViewTransition!=='function'){if(!apply())return;if(!reduced){const n=target();n?.animate?.([{opacity:0,transform:'translateY(12px) scale(.97)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:280,easing:'ease-out'});}if(focusTarget)target()?.focus?.({preventScroll:true});return;}
  fileMotion=true;from.style.viewTransitionName='client-file-motion';let to;
- try{const transition=D.startViewTransition(()=>{if(token!==motionSerial)return;apply();to=target();if(to){to.style.viewTransitionName='client-file-motion';if(focusTarget)to.focus?.({preventScroll:true});}});activeFileTransition=transition;transition.finished.catch(()=>{}).finally(()=>{if(token!==motionSerial)return;from.style.viewTransitionName='';if(to)to.style.viewTransitionName='';fileMotion=false;activeFileTransition=null;if(focusTarget)to?.focus?.({preventScroll:true});});}
- catch{from.style.viewTransitionName='';fileMotion=false;if(!finished)apply();}
+ const cleanup=()=>{from.style.viewTransitionName='';if(to)to.style.viewTransitionName='';};activeFileMotionCleanup=cleanup;
+ try{const transition=D.startViewTransition(()=>{if(!apply())return;to=target();if(to){to.style.viewTransitionName='client-file-motion';if(focusTarget)to.focus?.({preventScroll:true});}});activeFileTransition=transition;transition.finished.catch(()=>{}).finally(()=>{if(token!==motionSerial)return;cleanup();activeFileMotionCleanup=null;fileMotion=false;activeFileTransition=null;if(focusTarget&&active())to?.focus?.({preventScroll:true});});}
+ catch{cleanup();activeFileMotionCleanup=null;fileMotion=false;if(!finished&&apply()&&focusTarget)target()?.focus?.({preventScroll:true});}
 }
 function openClientCard(id,from){
  const update=()=>{selected=id;mode='card';render();};
@@ -73,6 +78,18 @@ function closeClientCard(){
  const update=()=>{resetReading();mode='list';error='';const index=matches().findIndex(x=>x.client_id===id);if(index>=0)filePage=Math.floor(index/FILE_PAGE_SIZE);render();if(from){window.scrollTo(0,fileScrollY);const dest=[...C().querySelectorAll('.filing-card')].find(x=>x.dataset.company===id);if(dest){const r=dest.getBoundingClientRect();if(r.top<100||r.bottom>innerHeight-100)dest.scrollIntoView({block:'center',behavior:'instant'});}}};
  cardMotion(from,update,()=>Array.from(C().querySelectorAll('.filing-card')).find(x=>x.dataset.company===id),!!from);
 }
+function agentFolder(id){return Array.from(C().querySelectorAll('.agent-filing .filing-card')).find(x=>x.dataset.arCard===id);}
+function openAgentCard(next,from,id){
+ const update=()=>{mode=next;render();};
+ if(mode==='list'&&next==='agent-card'&&id&&from?.classList?.contains('filing-card')){agentFileScrollY=window.scrollY||0;cardMotion(from,update,()=>C().querySelector('.agent-dossier'));}
+ else{stopCardMotion();update();}
+}
+function closeAgentCard(id){
+ const from=mode==='agent-card'?C().querySelector('.agent-dossier'):null;
+ const update=()=>{mode='list';if(from&&id)agentUI?.ensureFolderVisible(id);render();if(from){window.scrollTo(0,agentFileScrollY);const dest=agentFolder(id);if(dest){const r=dest.getBoundingClientRect();if(r.top<100||r.bottom>innerHeight-100)dest.scrollIntoView({block:'center',behavior:'instant'});}}};
+ if(from&&id)cardMotion(from,update,()=>agentFolder(id),true);else{stopCardMotion();update();}
+}
+
 function filingSortControls(){return '<div class="filing-tools"><label class="filing-sort"><span>'+esc(pwText('Сортировка','Sort','排序'))+'</span><select data-cr-sort-select>'+cols.map(([k,n])=>'<option value="'+esc(k)+'"'+(sort===k?' selected':'')+'>'+esc(n==='Алфавит'?pwText('Алфавит','Alphabet','字母顺序'):t(n))+'</option>').join('')+'</select></label><button type="button" class="key filing-direction" data-cr-sort="'+esc(sort)+'" aria-label="'+esc(pwText('Изменить направление сортировки','Reverse sort order','反转排序'))+'">'+(asc?'↑':'↓')+'</button><button class="lk9 rs9" data-cr="reset"'+(q||state||agent||kycFilter?'':' hidden')+'>'+esc(t('Снять фильтры'))+'</button></div>';}
 function header(){
  const head='<div class="head"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true">'+window.RONA_ECOSYSTEM_SECTIONS.I.people+'</svg></span><div><h1>'+esc(t('Клиенты'))+'</h1><p class="sub">'+esc(t('Компании, договоры и доступы'))+'</p></div></div>';
@@ -84,9 +101,9 @@ let agentUI=null,agentUIOpening=null;
 async function ensureAgentUI(){
  if(agentUI)return agentUI;if(agentUIOpening)return agentUIOpening;
  agentUIOpening=(async()=>{
-  const mod=await import('./agent-register-ui.js?v=a73f56d29ed06c78');
+  const mod=await import('./agent-register-ui.js?v=ae8f30b573bddf2f');
   window.RONA_AGENT_READ=async(files,opts)=>{const reader=await import('./agent-document-reader.js?v=3873c5c1d61095f1');return reader.readClientDocuments(files,{...opts,role:'agent'});};
-  agentUI=mod.makeAgentRegister({read,render,companies:()=>rows,open(next){mode=next;render();},back(){mode='list';render();},esc,t,pwText,sharedPasswordFields:passwordFields,sharedBindPasswordFields:bindPasswordFields,sharedDialog:dialog,sharedPost:post});
+  agentUI=mod.makeAgentRegister({read,render,companies:()=>rows,open:openAgentCard,back:closeAgentCard,esc,t,pwText,sharedPasswordFields:passwordFields,sharedBindPasswordFields:bindPasswordFields,sharedDialog:dialog,sharedPost:post,sharedLogoDialog:(card,isCurrent,refresh)=>logoDialog(card,{path:'/agents/cards/'+encodeURIComponent(card.id)+'/logo',isCurrent:()=>active()&&mode==='agent-card'&&isCurrent(),refresh})});
   await agentUI.load();return agentUI;
  })().catch(()=>{agentUIOpening=null;return null;});
  return agentUIOpening;
@@ -109,8 +126,9 @@ const fieldsByCard=x=>[
 const activeDeals=x=>(x.deals||[]).filter(d=>!['CANCELLED','CANCELED','ANNULLED','CLOSED','COMPLETED','ARCHIVED'].includes(String(d.status||'').toUpperCase()));
 const logoInitials=x=>esc(displayName(x).replace(/[«»"]/g,'').split(/\s+/).filter(w=>/^\p{L}/u.test(w)).slice(-2).map(w=>w[0]).join(''));
 function logoBadge(x){return `<span class="mono company-logo" aria-hidden="true" title="${esc(x.profile?.logoSourceReference||'')}"><span>${logoInitials(x)}</span>${x.profile?.logoAvailable===true?`<img data-company-logo src="/portal/admin-authority/companies/${encodeURIComponent(x.client_id)}/logo" alt="">`:''}</span>`;}
-function logoDialog(x){if(!x)return;let sourceCanvas=null,crop=null,preview=null,epoch=0;
- const dlg=dialog('Логотип компании',`<p class="sub">${esc(t('Выберите только логотип этой компании. Не используйте логотип RONA, банка, печать или подпись.'))}</p><label><span>${esc(t('Источник логотипа'))}</span><select name="sourceKind" required><option value="COMPANY_DOCUMENT">${esc(t('Документ компании'))}</option><option value="OFFICIAL_WEBSITE">${esc(t('Официальный сайт'))}</option><option value="COMPANY_SUPPLIED">${esc(t('Предоставлен компанией'))}</option></select></label><label><span>${esc(t('Ссылка на источник или название документа'))}</span><input name="sourceReference" maxlength="500" required></label><label><span>${esc(t('Изображение или PDF (первая страница)'))}</span><input name="file" type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" required></label><p class="sub">${esc(t('Для PDF выделите прямоугольником только знак компании. Документ обрабатывается локально, передаётся только подтверждённый фрагмент.'))}</p><canvas class="logo-candidate" hidden></canvas><img class="logo-preview" alt="" hidden><label class="attest-switch"><input name="confirmed" type="checkbox" required><i aria-hidden="true"></i><span>${esc(t('Подтверждаю принадлежность логотипа компании и достоверность источника.'))}</span></label>`,async f=>{if(!preview||!f.get('confirmed')||chosen()?.client_id!==x.client_id)throw Error('LOGO_CONFIRMATION_REQUIRED');const ref=String(f.get('sourceReference')||'').trim();if(!ref)throw Error('LOGO_SOURCE_REQUIRED');await read('/companies/'+encodeURIComponent(x.client_id)+'/logo',{png:preview,sourceKind:String(f.get('sourceKind')),sourceReference:ref,confirmed:true});await load(true);},'Сохранить логотип');
+function logoDialog(x,scope=null){if(!x)return;let sourceCanvas=null,crop=null,preview=null,epoch=0;
+ const stillCurrent=scope?.isCurrent||(()=>chosen()?.client_id===x.client_id),logoPath=scope?.path||('/companies/'+encodeURIComponent(x.client_id)+'/logo'),refreshLogo=scope?.refresh||(()=>load(true));
+ const dlg=dialog('Логотип компании',`<p class="sub">${esc(t('Выберите только логотип этой компании. Не используйте логотип RONA, банка, печать или подпись.'))}</p><label><span>${esc(t('Источник логотипа'))}</span><select name="sourceKind" required><option value="COMPANY_DOCUMENT">${esc(t('Документ компании'))}</option><option value="OFFICIAL_WEBSITE">${esc(t('Официальный сайт'))}</option><option value="COMPANY_SUPPLIED">${esc(t('Предоставлен компанией'))}</option></select></label><label><span>${esc(t('Ссылка на источник или название документа'))}</span><input name="sourceReference" maxlength="500" required></label><label><span>${esc(t('Изображение или PDF (первая страница)'))}</span><input name="file" type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.pdf" required></label><p class="sub">${esc(t('Для PDF выделите прямоугольником только знак компании. Документ обрабатывается локально, передаётся только подтверждённый фрагмент.'))}</p><canvas class="logo-candidate" hidden></canvas><img class="logo-preview" alt="" hidden><label class="attest-switch"><input name="confirmed" type="checkbox" required><i aria-hidden="true"></i><span>${esc(t('Подтверждаю принадлежность логотипа компании и достоверность источника.'))}</span></label>`,async f=>{if(!preview||!f.get('confirmed')||!stillCurrent())throw Error('LOGO_CONFIRMATION_REQUIRED');const ref=String(f.get('sourceReference')||'').trim();if(!ref)throw Error('LOGO_SOURCE_REQUIRED');await read(logoPath,{png:preview,sourceKind:String(f.get('sourceKind')),sourceReference:ref,confirmed:true});await refreshLogo();},'Сохранить логотип');
  const form=dlg.querySelector('form'),file=form.querySelector('[name=file]'),can=dlg.querySelector('canvas'),img=dlg.querySelector('.logo-preview'),confirm=form.querySelector('[name=confirmed]'),err=dlg.querySelector('.err');
  const domain=String(x.profile?.email||'').split('@').pop().trim().toLowerCase();if(/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/.test(domain)&&!/(gmail\.com|mail\.ru|yandex\.ru|outlook\.com|hotmail\.com|qq\.com)$/.test(domain)){const a=D.createElement('a');a.textContent=t('Проверить возможный официальный сайт')+' · '+domain;a.href='https://'+domain;a.target='_blank';a.rel='noopener noreferrer';form.prepend(a);}
  const reset=()=>{preview=null;crop=null;sourceCanvas=null;img.hidden=true;img.removeAttribute('src');can.hidden=true;confirm.checked=false;err.textContent='';};
@@ -398,5 +416,5 @@ D.addEventListener('click',e=>{if(!active())return;if(agentUI?.event(e))return;c
  if(d.cr?.startsWith('attach:')){void attachDialog(Number(d.cr.split(':')[1]));return;}
  switch(d.cr){case'logo':logoDialog(chosen());return;case'edit':beginClientEdit(chosen());return;case'new':resetReading();selected='';mode='new';draft={};way='hand';error='';break;case'all':closeClientCard();return;case'reset':q=state=agent=kycFilter='';filePage=0;limit=40;break;case'file-prev':filePage=Math.max(0,filePage-1);break;case'file-next':filePage=Math.min(filePageCount()-1,filePage+1);break;case'more':filePage=Math.min(filePageCount()-1,filePage+1);break;case'retry':void load(true);return;case'ocr-retry':void startDocumentRead();return;case'external-check':void checkExternal();return;}render();
 });
-window.RONA_CLIENT_REGISTER={enter(){resetReading();mode='list';error='';listMarkup=new WeakMap();render();void load(true,true);void ensureAgentUI();},back(){if(active()&&mode.startsWith('agent-')){if(agentUI?.cancelEdit?.())return true;agentUI?.reset();mode='list';render();return true;}if(active()&&mode!=='list'){closeClientCard();return true;}return false;}};
+window.RONA_CLIENT_REGISTER={enter(){stopCardMotion();resetReading();mode='list';error='';listMarkup=new WeakMap();render();void load(true,true);void ensureAgentUI();},back(){if(active()&&mode.startsWith('agent-')){if(agentUI?.cancelEdit?.())return true;const id=agentUI?.selectedId?.();agentUI?.reset();closeAgentCard(id);return true;}if(active()&&mode!=='list'){closeClientCard();return true;}return false;}};
 })();
