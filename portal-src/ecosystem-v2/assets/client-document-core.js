@@ -82,6 +82,41 @@ const sellerHeader=/^\s*(?:\d+(?:\.\d+)*\.?\s*)?[«"“]?(?:ПОСТАВЩИК|�
 const footer=/^[_\s«»"'—–-]{3,}$|^(?:[«"“]?поставщик[»"”]?\s*[«"“]?покупатель|[«"“]?supplier[»"”]?\s*[«"“]?buyer)|^(?:зарегистрировано|registered\s*\|\s*rona|rona-doc-)/iu;
 // Scanned contract fields are accepted only from a separately verified buyer
 // column or the buyer's preamble, never from unclassified surrounding prose.
+// Contract preambles use the genitive after "в лице ... директора".
+// Convert only identifiable three-part Russian names with an inflected
+// patronymic; leave initials, non-Russian names and uncertain forms intact.
+export function nominativeDirector(value){
+ const v=norm(value),parts=v.split(' ');
+ if(parts.length!==3||!parts.every(p=>/^[А-ЯЁа-яё]+(?:-[А-ЯЁа-яё]+)*$/u.test(p)))return v;
+ const [surname,first,patronymic]=parts;
+ const titleCase=(s,lower)=>s===s.toUpperCase()?lower.toUpperCase():s[0]===s[0].toUpperCase()?lower[0].toUpperCase()+lower.slice(1):lower;
+ const irregularMale={павла:'павел',льва:'лев',петра:'пётр',игоря:'игорь',ильи:'илья',никиты:'никита',кузьмы:'кузьма',фомы:'фома',евгения:'евгений',дмитрия:'дмитрий',юрия:'юрий',василия:'василий',виталия:'виталий',сергея:'сергей',андрея:'андрей',алексея:'алексей',анатолия:'анатолий',артемия:'артемий',валерия:'валерий',геннадия:'геннадий'};
+ const irregularFemale={любови:'любовь',нинели:'нинель',ольги:'ольга',марии:'мария',наталии:'наталия',софии:'софия',юлии:'юлия',лилии:'лилия',анастасии:'анастасия'};
+ const n=first.toLowerCase(),sn=surname.toLowerCase(),pn=patronymic.toLowerCase();
+ let sf=sn,f=n,pf=pn;
+ if(/(?:овича|евича|ича)$/u.test(pn)){
+  if(/(?:ова|ева|ина|ына)$/u.test(sn))sf=sn.slice(0,-1);
+  else if(/(?:ского|цкого)$/u.test(sn))sf=sn.replace(/ого$/u,'ий');
+  else return v;
+  pf=pn.slice(0,-1);
+  if(irregularMale[n])f=irregularMale[n];
+  else if(n.endsWith('а')&&n.length>3)f=n.slice(0,-1);
+  else if(n.endsWith('ия')&&n.length>4)f=n.slice(0,-1)+'й';
+  else if(n.endsWith('ея')&&n.length>3)f=n.slice(0,-1)+'й';
+  else return v;
+ }else if(/(?:овны|евны|иничны|ичны)$/u.test(pn)){
+  if(/(?:овой|евой|иной|ыной)$/u.test(sn))sf=sn.replace(/ой$/u,'а');
+  else if(/(?:ской|цкой)$/u.test(sn))sf=sn.replace(/ой$/u,'ая');
+  else return v;
+  pf=pn.slice(0,-1)+'а';
+  if(irregularFemale[n])f=irregularFemale[n];
+  else if(n.endsWith('ы'))f=n.slice(0,-1)+'а';
+  else if(n.endsWith('ии')||n.endsWith('ьи'))f=n.slice(0,-1)+'я';
+  else if(/[гкхжчшщ]и$/u.test(n))f=n.slice(0,-1)+'а';
+  else return v;
+ }else return v;
+ return [titleCase(surname,sf),titleCase(first,f),titleCase(patronymic,pf)].join(' ');
+}
 function scannedContractData(doc){
  const output=[],numbers=[];
  const add=(field,value,seg,score=20)=>{
@@ -107,10 +142,10 @@ function scannedContractData(doc){
     }
     if(nm)add('legalName',nm[1].replace(/[,;]\s*$/,'').replace(/\s*\((?:LLC|ООО|ОсОО)\s*["“«']?[^)]{1,35}\)\s*$/iu,''),seg,18);
     const director=sub.match(/(?:represented by\s+(?:the\s+)?(?:general\s+)?director|в лице\s+(?:генерального\s+)?директора)\s+(.{4,180}?)(?=,|\s+acting\b|\s+действующ)/iu);
-    if(director)add('director',director[1],seg,25);
+    if(director)add('director',nominativeDirector(director[1]),seg,25);
     const tail=txt.slice(buyer.index+buyer[0].length,buyer.index+buyer[0].length+230);
     const after=tail.match(/(?:represented by\s+(?:the\s+)?(?:general\s+)?(?:director|manager)|в лице\s+(?:генерального\s+)?директора)\s+(.{4,180}?)(?=,|\s+acting\b|\s+действующ|\s+с другой стороны)/iu);
-    if(after)add('director',after[1],seg,seg.language==='ru'?31:25);
+    if(after)add('director',nominativeDirector(after[1]),seg,seg.language==='ru'?31:25);
    }
    if(seg.language==='en'){
     const after=txt.match(/(?:referred to as\s+(?:the\s+)?[“"«']?buyer[”"»']?\s*,?\s*represented by\s+(?:the\s+)?(?:general\s+)?(?:director|manager))\s+(.{4,180}?)(?=,|\s+on the other|\s+acting)/iu);
@@ -118,7 +153,7 @@ function scannedContractData(doc){
    }
    if(seg.language==='ru'){
     const after=txt.match(/(?:именуем\p{L}*\s+(?:далее|в дальнейшем)\s*[«"“]?покупател\p{L}*[»"”]?\s*,?\s*в лице\s+(?:генерального\s+)?директора)\s+(.{4,180}?)(?=,|\s+с другой стороны|\s+действующ)/iu);
-    if(after)add('director',after[1],seg,31);
+    if(after)add('director',nominativeDirector(after[1]),seg,31);
    }
    continue;
   }
@@ -191,7 +226,7 @@ function contractData(doc){
    const sub=a[1],name=sub.match(/^\s*([^,;]{2,180})[,;]/u);
    if(name)add('legalName',name[1],seg,15);
    const person=sub.match(/(?:в лице\s+(?:генерального\s+)?директора|represented by\s+(?:the\s+)?(?:general\s+)?director)\s+(.{3,180}?)(?=\s+действующ|\s+acting\b|\s*,?\s+under\b|,|;)/iu);
-   if(person)add('director',person[1],seg,16);
+   if(person)add('director',nominativeDirector(person[1]),seg,16);
    const reg=sub.match(/(?:регистрационный\s*(?:№|номер)|registration\s*(?:no\.?|number))\s*[:.]?\s*([\p{L}\p{N}\-./]{4,80})/iu);
    if(reg)add('registrationIdentifier',reg[1],seg,14);
   }
