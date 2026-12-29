@@ -705,7 +705,7 @@ async function companyLogo(ctx,req,clientId) {
  return sql.begin(async tx=>{
   const r=await tx`select c.id from portal_private.clients c join portal_private.client_card_profiles p on p.client_key=c.id where c.client_id=${clientId} and c.authority_state not in ('REJECTED','SUPERSEDED') and c.lifecycle_state not in ('ARCHIVED','SUPERSEDED') for update of c`;
   if(r.length!==1)throw Object.assign(new Error("CLIENT_NOT_FOUND"),{status:404});
-  await tx`insert into portal_private.client_card_logos(client_key,png,sha256,source_kind,source_reference,confirmed_by) values(${r[0].id}::uuid,decode(${b.png},'base64'),${sha},${b.sourceKind},${reference},${ctx.user}::uuid) on conflict(client_key) do update set png=excluded.png,sha256=excluded.sha256,source_kind=excluded.source_kind,source_reference=excluded.source_reference,confirmed_by=excluded.confirmed_by,confirmed_at=now()`;
+  await tx`insert into portal_private.client_card_logos(client_key,png,sha256,source_kind,source_reference,confirmed_by) values(${r[0].id}::uuid,decode(${b.png},'base64'),${sha},${b.sourceKind},${reference},${ctx.user}::uuid) on conflict(client_key) do update set png=excluded.png,sha256=excluded.sha256,source_kind=excluded.source_kind,source_reference=excluded.source_reference,confirmed_by=excluded.confirmed_by,confirmed_at=now(),verification_origin='ADMIN_CONFIRMED',official_asset_url=null`;
   await audit(tx,ctx,"ADMIN_COMPANY_LOGO_CONFIRMED","CLIENT",clientId,req,{sha256:sha,source_kind:b.sourceKind,access_changed:false,kyc_changed:false});
   return send(200,{ok:true,data:{clientId,sha256:sha}});
  });

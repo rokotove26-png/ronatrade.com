@@ -147,6 +147,6 @@ body[data-role="admin"][data-lens="people"] .attest-switch>input:checked+i{backg
 body[data-role="admin"][data-lens="people"] .attest-switch>input:checked+i::after{transform:translateX(16px);background:#d6fff0}
 body[data-role="admin"][data-lens="people"] .attest-switch>input:focus-visible+i{outline:2px solid #93dced;outline-offset:3px}
 body[data-role="admin"][data-lens="people"] .attest-switch>span{line-height:1.35;color:#dcebf0}
-body[data-role="admin"][data-lens="people"] .company-logo.logo-ready{width:clamp(80px,8vw,124px);background:linear-gradient(145deg,#223d4e,#132a39)}
+body[data-role="admin"][data-lens="people"] .company-logo.logo-ready{width:60px;background:linear-gradient(145deg,#223d4e,#132a39)}
 @media(max-width:600px){body[data-role="admin"][data-lens="people"] #box{padding:18px}body[data-role="admin"][data-lens="people"] #box .contract-choice{grid-template-columns:32px minmax(0,1fr);padding:10px}body[data-role="admin"][data-lens="people"] #box .contract-state{grid-column:2}}
 body[data-role="admin"][data-lens="people"] #box :is([data-contract-file],.logo-preview,.logo-candidate)[hidden] {display:none!important}
