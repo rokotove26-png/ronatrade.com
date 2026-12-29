@@ -800,3 +800,9 @@ body[data-role="admin"][data-lens="people"] .counterparty-delete:not(:disabled):
 body[data-role="admin"][data-lens="people"] .counterparty-delete:disabled{opacity:.5;cursor:not-allowed}
 .counterparty-retirement-name{display:grid;gap:4px;overflow-wrap:anywhere}
 .counterparty-retirement-name span{font-size:12px;color:#a6c0d0}
+
+/* A light, opaque logo is an uninterrupted matte, in both the register and
+   the open dossier. Fit the entire graphic; no zoom, stretching or new frame. */
+body[data-role="admin"][data-lens="people"] .company-logo.logo-ready.logo-paper{background:var(--company-logo-paper,#fdfdfd)!important;box-shadow:0 4px 9px #07162266!important}
+body[data-role="admin"][data-lens="people"] .dossier-card:not(.agent-dossier)>.dh .company-logo.logo-ready.logo-paper{width:60px;height:60px}
+body[data-role="admin"][data-lens="people"] .company-logo.logo-ready.logo-paper img{inset:0;width:100%;height:100%;object-fit:contain}
