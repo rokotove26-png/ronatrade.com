@@ -2,6 +2,7 @@
 import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
 import { createAdminEntityControl } from "./admin-entity-control-v1.ts";
+import {clientLoginAddress} from "./client-login-address.js";
 
 const DB = Deno.env.get("SUPABASE_DB_URL");
 const SUPA_URL = Deno.env.get("SUPABASE_URL");
@@ -430,8 +431,11 @@ async function createAuthUser(email, password, login, name, extra = {}) {
 }
 
 async function createClientUser(ctx, req, b) {
-  const name = requiredText(b.name, "NAME", 200), login = requiredText(b.login, "LOGIN", 160), email = requiredText(b.email, "EMAIL", 320).toLowerCase(), password = validatePassword(b.initialPassword);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Object.assign(new Error("INVALID_EMAIL"), { status: 400 });
+  const name = requiredText(b.name, "NAME", 200), login = requiredText(b.login, "LOGIN", 160), password = validatePassword(b.initialPassword);
+  const contactEmail = String(b.email || "").trim().toLowerCase() || null;
+  if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) throw Object.assign(new Error("INVALID_EMAIL"), {status:400});
+  let email;
+  try { email = contactEmail || await clientLoginAddress(login); } catch { throw Object.assign(new Error("INVALID_LOGIN"), {status:400}); }
   await assertLoginAvailable(login);
   const requested = Array.isArray(b.contractIds) ? [...new Set(b.contractIds.map(String).filter(Boolean))] : [];
   if (!requested.length) throw Object.assign(new Error("COMPANY_REQUIRED"), { status: 400 });
@@ -467,7 +471,7 @@ async function createClientUser(ctx, req, b) {
         `;
       }
       await audit(tx, ctx, "CLIENT_PORTAL_USER_CREATED_BY_ADMIN", "PORTAL_USER", userId, req, {
-        login, email, requested_contract_ids: requested, linked_contract_ids: eligible.map((x) => String(x.contract_id)), pending_contract_ids: pending.map((x) => String(x.contract_id)), password_admin_set: true, password_hash_verified: true, account_creation_independent_from_signed_pdf: true, pending_contract_access_fail_closed: true,
+        login, email:contactEmail, auth_identity_kind:contactEmail?"EMAIL":"INTERNAL_LOGIN", requested_contract_ids: requested, linked_contract_ids: eligible.map((x) => String(x.contract_id)), pending_contract_ids: pending.map((x) => String(x.contract_id)), password_admin_set: true, password_hash_verified: true, account_creation_independent_from_signed_pdf: true, pending_contract_access_fail_closed: true,
       });
       return { userId, linkedContractIds: eligible.map((x) => String(x.contract_id)), pendingContractIds: pending.map((x) => String(x.contract_id)) };
     });
