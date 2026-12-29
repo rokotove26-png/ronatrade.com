@@ -50,21 +50,49 @@ export function makeAgentRegister({read,render,companies,open,back,esc,t,pwText}
  const x=cards.find(c=>c.id===selected);if(!x)return '<div class="dos">Агент не найден</div>';
  return '<article class="dos dossier-card agent-dossier"><header class="dh"><h1>'+esc(x.name)+'</h1><div class="keys"><button class="key" data-ar="back">‹ В картотеку</button></div></header><div class="blks"><section class="blk"><header><h2>Реквизиты</h2></header><dl class="facts"><dt>ID</dt><dd>'+esc(x.agent_id)+'</dd><dt>Страна</dt><dd>'+esc(x.country)+'</dd><dt>ИНН</dt><dd>'+esc(x.tax||'—')+'</dd></dl></section><section class="blk"><header><h2>Договор</h2></header>'+esc(x.contract_number||'Ждёт договор')+(x.signed?'<a class="key" href="/portal/admin-authority/agents/cards/'+encodeURIComponent(x.id)+'/contract">Скачать PDF</a>':'')+'</section><section class="blk"><header><h2>Компании</h2></header>'+(x.clients||[]).map(c=>'<p>'+esc(c.name)+' · '+esc(c.percent)+'%</p>').join('')+'</section></div></article>';
  }
+ function externalIdentity(){return [draft.name,draft.country,draft.tax,draft.registration].map(v=>String(v||'').trim());}
+ function externalIdentityKey(){return JSON.stringify(externalIdentity());}
+ function syncExternalState(value){
+  if(value!==undefined)externalState=value;
+  const n=document.querySelector('[data-ar-external-state]');if(n)n.textContent=externalState;
+  const button=document.querySelector('[data-ar="external"]');if(button)button.disabled=busy||externalBusy;
+ }
+ function externalIdentityChanged(){
+  if(!externalKey||externalKey===externalIdentityKey())return;
+  externalRun++;externalKey='';externalBusy=false;syncExternalState('Реквизиты изменились. Выполните сверку заново.');
+ }
+ const externalReason=e=>{const code=String(e?.message||'');return ({EXTERNAL_CHECK_LIMIT:'Достигнут лимит запросов. Повторите позже.',PORTAL_ACCESS_DENIED:'Сессия истекла. Войдите в кабинет повторно.',ROLE_MISMATCH:'Недостаточно прав для сверки.',INVALID_LEGAL_NAME:'Проверьте полное название юридического лица.',INVALID_REGISTRATION_COUNTRY:'Проверьте страну регистрации.',EXTERNAL_CHECK_NOT_FOUND:'Запрос не найден или недоступен.'})[code]||('Не удалось запустить сверку.'+(/^[A-Z][A-Z_0-9]{2,79}$/.test(code)?' Код: '+code:''));};
  async function checkExternal(){
-  if(draft.kind!=='LEGAL_ENTITY'){externalState='Внешняя сверка доступна только для публичных реквизитов юридического лица.';render();return;}
-  if(!draft.name||!draft.country){externalState='Сначала укажите название и страну.';render();return;}
-  if(externalBusy)return;const token=++externalRun;const key=[draft.name,draft.country,draft.tax||'',draft.registration||''].join('|');externalKey=key;externalBusy=true;externalState='Сверяем публичные источники…';render();
-  try{let r=(await read('/companies/external-check',{legalName:draft.name,registrationCountry:draft.country,taxIdentifier:draft.tax||'',registrationIdentifier:draft.registration||''})).data;
-   for(let i=0;i<180&&token===externalRun;i++){if(r.status==='COMPLETE'||r.status==='NO_MATCH'){
+  if(externalBusy)return;
+  if(busy){syncExternalState('Дождитесь окончания распознавания.');return;}
+  if(draft.kind!=='LEGAL_ENTITY'){syncExternalState('Внешняя сверка доступна только для публичных реквизитов юридического лица.');return;}
+  const [name,country,tax,reg]=externalIdentity();
+  if(!name||!country){syncExternalState('Сначала укажите '+(!name&&!country?'название и страну.':!name?'название юридического лица.':'страну регистрации.'));return;}
+  const token=++externalRun,key=externalIdentityKey();externalKey=key;externalBusy=true;syncExternalState('Запрашиваем сверку публичных источников…');
+  const current=()=>token===externalRun&&draft.kind==='LEGAL_ENTITY'&&key===externalIdentityKey();
+  let changed=false;
+  try{
+   let r=(await read('/companies/external-check',{legalName:name,registrationCountry:country,taxIdentifier:tax,registrationIdentifier:reg})).data;
+   const reused=r?.status==='COMPLETE'||r?.status==='NO_MATCH';
+   for(let i=0;i<180&&current();i++){
+    if(!r||typeof r.status!=='string')throw Error('INVALID_EXTERNAL_RESPONSE');
+    const note=typeof r.result?.note==='string'?r.result.note.trim().slice(0,600):'';
+    if(r.status==='COMPLETE'||r.status==='NO_MATCH'){
     const map={legalName:'name',registrationCountry:'country',taxIdentifier:'tax',registrationIdentifier:'registration',registeredAddress:'address',phone:'phone',email:'email'};let filled=0,choices=0;
     for(const [k,items] of Object.entries(r.result?.fields||{})){const target=map[k];if(!target||!Array.isArray(items))continue;const options=items.filter(x=>typeof x.v==='string'&&x.v&&/^https:\/\//i.test(x.sourceUrl||'')&&['VERIFIED','CANDIDATE'].includes(x.confidence));if(!options.length)continue;if(!draft[target]&&options.length===1&&options[0].confidence==='VERIFIED'){draft[target]=options[0].v;evidence[target]=options[0];filled++;continue;}const normalize=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');if(draft[target]&&options.every(x=>normalize(x.v)===normalize(draft[target])))continue;conflicts[target]=[...(draft[target]?[{v:draft[target],externalLabel:'Из документа'}]:[]),...options.map(x=>({...x,externalLabel:x.sourceLabel||x.sourceUrl}))];choices++;}
-    externalState='Сверка завершена. Заполнено: '+filled+' · На выбор: '+choices;return;}
-    if(r.status==='FAILED'||r.status==='EXPIRED'){externalState='Сверку не удалось завершить. Повторите запрос.';return;}
-    externalState='Сверка ожидает обработки. Можно продолжать заполнение.';render();
-    await new Promise(resolve=>setTimeout(resolve,5000));if(token!==externalRun)return;r=(await read('/companies/external-check/'+encodeURIComponent(r.requestId))).data;
+     changed=filled>0||choices>0;
+     const prefix=reused?'Получен результат ранее выполненной сверки. ':'Сверка завершена. ';
+     syncExternalState(prefix+(r.status==='NO_MATCH'?'Точное совпадение в доступных публичных источниках не подтверждено.':'Заполнено: '+filled+' · На выбор: '+choices)+(note?' '+note:''));
+     return;
+    }
+    if(r.status==='FAILED'||r.status==='EXPIRED'){syncExternalState((r.status==='EXPIRED'?'Срок запроса истёк.':'Сверку не удалось завершить.')+(note?' '+note:'')+' Повторите запрос.');return;}
+    if(!['PENDING','PROCESSING'].includes(r.status)||!r.requestId)throw Error('INVALID_EXTERNAL_RESPONSE');
+    syncExternalState(r.status==='PROCESSING'?'Идёт проверка открытых источников. Можно продолжать заполнение.':'Запрос принят, ожидает обработки. Можно продолжать заполнение.');
+    await new Promise(resolve=>setTimeout(resolve,5000));if(!current())return;r=(await read('/companies/external-check/'+encodeURIComponent(r.requestId))).data;
    }
-   if(token===externalRun)externalState='Сверка ещё не завершена. Можно продолжать заполнение.';
-  }catch(e){if(token===externalRun)externalState='Не удалось выполнить сверку.';}finally{if(token===externalRun){externalBusy=false;render();}}
+   if(current())syncExternalState('Сверка ещё не завершена. Можно продолжать заполнение; нажмите кнопку повторно для получения результата.');
+  }catch(e){if(current())syncExternalState(externalReason(e));}
+  finally{if(token===externalRun){externalBusy=false;syncExternalState();if(changed)render();}}
  }
  async function ocr(){
  if(!files.length||busy)return;reading?.abort();reading=new AbortController();const signal=reading.signal;busy=true;notice='Читаем документы…';formError='';render();
@@ -76,7 +104,7 @@ export function makeAgentRegister({read,render,companies,open,back,esc,t,pwText}
   if(!file&&files.filter(x=>/\.pdf$/i.test(x.name)).length===1)file=files.find(x=>/\.pdf$/i.test(x.name));
   const n=parsedCount+(r.contractNumber?1:0);notice=n?'Извлечено полей: '+n+(Object.keys(conflicts).length?' · На выбор: '+Object.keys(conflicts).length:'')+'. Проверьте сведения перед сохранением.':'Не удалось распознать реквизиты. Повторите распознавание или заполните вручную.';
   if(r.contractNumberConflict)notice+=' Найдено несколько номеров договора; укажите верный.';
- }catch{if(!signal.aborted)notice='Не удалось распознать документы. Повторите или заполните вручную.';}finally{if(!signal.aborted){busy=false;render();if(draft.kind==='LEGAL_ENTITY'&&draft.name&&draft.country&&[draft.name,draft.country,draft.tax||'',draft.registration||''].join('|')!==externalKey)void checkExternal();}}
+ }catch{if(!signal.aborted)notice='Не удалось распознать документы. Повторите или заполните вручную.';}finally{if(!signal.aborted){busy=false;render();if(draft.kind==='LEGAL_ENTITY'&&draft.name&&draft.country&&externalIdentityKey()!==externalKey)void checkExternal();}}
  }
  function reset(){reading?.abort();reading=null;draft={kind:'INDIVIDUAL'};file=null;files=[];occupancy=new Map();busy=false;conflicts={};notice='';way='hand';pickerQuery='';pickerOpen=false;parsedCount=0;externalRun++;externalState='';externalBusy=false;externalKey='';evidence={};formError='';}
 
@@ -87,8 +115,8 @@ export function makeAgentRegister({read,render,companies,open,back,esc,t,pwText}
  function event(e){
  const b=e.target.closest('[data-ar],[data-ar-way],[data-ar-pick],[data-ar-remove],[data-ar-state],[data-ar-kyc],[data-ar-card]');
  if(e.type==='click'&&b){e.preventDefault();const d=b.dataset;if(d.ar==='new'){reset();open('agent-new');}else if(d.ar==='back'){reset();back();}else if(d.ar==='retry')void load();else if(d.ar==='direction'){asc=!asc;render();}else if(d.ar==='ocr')void ocr();else if(d.ar==='external')void checkExternal();else if(d.ar==='picker-toggle'){pickerOpen=!pickerOpen;syncPicker({focus:true});}else if(d.arWay){way=d.arWay;render();}else if(d.arPick){if(activeCompanies().some(c=>c.client_id===d.arPick)&&!occupancy.has(d.arPick)){occupancy.set(d.arPick,'');pickerQuery='';syncPicker({focus:true,results:true,selected:true});}}else if(d.arRemove){occupancy.delete(d.arRemove);syncPicker({focus:pickerOpen,results:true,selected:true});}else if(d.arState!==undefined){state=d.arState;render();}else if(d.arKyc){kyc=kyc===d.arKyc?'':d.arKyc;render();}else if(d.arCard){selected=d.arCard;open('agent-card');}return true;}
- if(e.type==='input'){if(e.target.matches('[data-ar-picker-search]')){pickerQuery=e.target.value;const list=document.querySelector('.agent-picker-results');if(list)list.innerHTML=pickerOptions();return true;}if(e.target.matches('[data-ar-search]')){query=e.target.value;const pos=e.target.selectionStart;render();const el=document.querySelector('[data-ar-search]');el?.focus();el?.setSelectionRange(pos,pos);return true;}if(e.target.closest('#agent-card-create')&&e.target.name){draft[e.target.name]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(e.target.name==='signed'){let slot=document.querySelector('[data-ar-signed-slot]');if(slot){slot.className=e.target.checked?'ok':'gr';slot.querySelector('em').textContent=e.target.checked?'Подтверждено':'Ждём';}}else if(e.target.name!=='kind')delete evidence[e.target.name];return true;}if(e.target.matches('[data-ar-percent]')){occupancy.set(e.target.dataset.arPercent,e.target.value);return true;}}
- if(e.type==='change'){if(e.target.matches('[data-ar-kind-select]')){draft.kind=e.target.value;if(draft.kind==='INDIVIDUAL'){delete draft.representative;delete draft.registration;externalRun++;externalBusy=false;}render();return true;}if(e.target.matches('[data-ar-ocr-lang]')){ocrLang=e.target.value;if(files.length)void ocr();return true;}if(e.target.matches('[data-ar-contract-file]')){file=files.find(x=>x.name===e.target.value)||null;draft.signed=false;render();return true;}if(e.target.matches('[data-ar-sort]')){sort=e.target.value;render();return true;}if(e.target.matches('[data-ar-client-filter]')){clientFilter=e.target.value;render();return true;}if(e.target.matches('[data-ar-file]')){files=[...new Map([...files,...e.target.files].map(f=>[f.name+':'+f.size+':'+f.lastModified,f])).values()].slice(0,20);draft.signed=false;if(files.length)void ocr();return true;}if(e.target.matches('[data-ar-client]')){const k=e.target.dataset.arClient,enabled=e.target.checked,fieldEl=[...document.querySelectorAll('[data-ar-percent]')].find(x=>x.dataset.arPercent===k);if(enabled)occupancy.set(k,'');else occupancy.delete(k);if(fieldEl){fieldEl.disabled=!enabled;fieldEl.required=enabled;if(!enabled)fieldEl.value='';}return true;}if(e.target.matches('[data-ar-candidate]')&&e.target.value!==''){const k=e.target.dataset.arCandidate;draft[k]=conflicts[k][Number(e.target.value)].v;delete conflicts[k];render();return true;}}
+ if(e.type==='input'){if(e.target.matches('[data-ar-picker-search]')){pickerQuery=e.target.value;const list=document.querySelector('.agent-picker-results');if(list)list.innerHTML=pickerOptions();return true;}if(e.target.matches('[data-ar-search]')){query=e.target.value;const pos=e.target.selectionStart;render();const el=document.querySelector('[data-ar-search]');el?.focus();el?.setSelectionRange(pos,pos);return true;}if(e.target.closest('#agent-card-create')&&e.target.name){draft[e.target.name]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(e.target.name==='signed'){let slot=document.querySelector('[data-ar-signed-slot]');if(slot){slot.className=e.target.checked?'ok':'gr';slot.querySelector('em').textContent=e.target.checked?'Подтверждено':'Ждём';}}else if(e.target.name!=='kind'){delete evidence[e.target.name];if(['name','country','tax','registration'].includes(e.target.name))externalIdentityChanged();}return true;}if(e.target.matches('[data-ar-percent]')){occupancy.set(e.target.dataset.arPercent,e.target.value);return true;}}
+ if(e.type==='change'){if(e.target.matches('[data-ar-kind-select]')){draft.kind=e.target.value;if(draft.kind==='INDIVIDUAL'){delete draft.representative;delete draft.registration;externalRun++;externalBusy=false;externalKey='';externalState='';}render();return true;}if(e.target.matches('[data-ar-ocr-lang]')){ocrLang=e.target.value;if(files.length)void ocr();return true;}if(e.target.matches('[data-ar-contract-file]')){file=files.find(x=>x.name===e.target.value)||null;draft.signed=false;render();return true;}if(e.target.matches('[data-ar-sort]')){sort=e.target.value;render();return true;}if(e.target.matches('[data-ar-client-filter]')){clientFilter=e.target.value;render();return true;}if(e.target.matches('[data-ar-file]')){files=[...new Map([...files,...e.target.files].map(f=>[f.name+':'+f.size+':'+f.lastModified,f])).values()].slice(0,20);draft.signed=false;if(files.length)void ocr();return true;}if(e.target.matches('[data-ar-client]')){const k=e.target.dataset.arClient,enabled=e.target.checked,fieldEl=[...document.querySelectorAll('[data-ar-percent]')].find(x=>x.dataset.arPercent===k);if(enabled)occupancy.set(k,'');else occupancy.delete(k);if(fieldEl){fieldEl.disabled=!enabled;fieldEl.required=enabled;if(!enabled)fieldEl.value='';}return true;}if(e.target.matches('[data-ar-candidate]')&&e.target.value!==''){const k=e.target.dataset.arCandidate;draft[k]=conflicts[k][Number(e.target.value)].v;delete conflicts[k];if(['name','country','tax','registration'].includes(k))externalIdentityChanged();render();return true;}}
  if(e.type==='submit'&&e.target.id==='agent-card-create'){e.preventDefault();void save(e.target);return true;}return false;
  }
  return {load,controls,cabinet,form,dossier,side,event,reset,clientAgents(id){return cards.flatMap(a=>(a.clients||[]).filter(c=>c.id===id).map(c=>({id:a.agent_id,name:a.name,percent:c.percent,directory:true})))}};
