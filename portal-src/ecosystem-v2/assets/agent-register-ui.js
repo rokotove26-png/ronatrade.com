@@ -6,7 +6,7 @@ export function makeAgentRegister({read,render,companies,open,back,esc,t,pwText,
  const name=x=>x?.kind==='LEGAL_ENTITY'?compact(x.name||''):x?.name||'';
  function agentLogoBadge(x,initials=''){const fallback=initials||Array.from(name(x).replace(/[«»"]/g,'').trim().split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]||'').join('').toUpperCase()).join('')||'—';return '<span class="mono company-logo" aria-hidden="true" title="'+esc(x.profile?.logoSourceReference||'')+'"><span>'+esc(fallback)+'</span>'+(x.profile?.logoAvailable===true&&x.id?'<img data-company-logo src="/portal/admin-authority/agents/cards/'+encodeURIComponent(String(x.id))+'/logo" alt="">':'')+'</span>';}
  const filtered=()=>cards.filter(x=>(!query||[x.name,x.agent_id,x.contract_number,x.country].join(' ').toLowerCase().includes(query.toLowerCase()))&&(!state||(x.signed?'ACTIVE':'DRAFT')===state)&&(!kyc||x.kyc_state===kyc)&&(!clientFilter||(x.clients||[]).some(c=>c.id===clientFilter))).sort((a,b)=>(asc?1:-1)*String(a[sort]||'').localeCompare(String(b[sort]||''),'ru',{numeric:true}));
- const statuses=[['','Все'],['ACTIVE','Активен'],['DRAFT','Ждёт договор']],kycStatuses=[['PASSED','Проверен','ok'],['REVIEW','На проверке','ice'],['NEED','KYC не завершён','am'],['EXPIRED','Срок истёк','er']];
+ const statuses=[['','Все'],['ACTIVE','Активен'],['DRAFT','Ждёт договор']],kycStatuses=[['PASSED','KYC пройден','ok'],['REVIEW','На проверке','ice'],['NEED','KYC не завершён','am'],['EXPIRED','Срок истёк','er']];
  async function load(){try{const r=await read('/agents/cards');if(!Array.isArray(r.data?.agents))throw Error('INVALID_AGENT_REGISTER');cards=r.data.agents;loaded=true;error='';}catch(e){error=String(e.message||e);loaded=false;}render();return loaded;}
  function controls(){
  const head='<div class="head"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true">'+window.RONA_ECOSYSTEM_SECTIONS.I.people+'</svg></span><div><h1>'+esc(t('Агенты'))+'</h1><p class="sub">'+tr('Агенты, договоры и доступы','Agents, contracts and access','代理、合同与访问权限')+'</p></div></div>';
@@ -132,8 +132,8 @@ export function makeAgentRegister({read,render,companies,open,back,esc,t,pwText,
   finally{if(token===externalRun){externalBusy=false;syncExternalState();if(changed)render();}}
  }
  async function ocr(){
- if(!files.length||busy)return;reading?.abort();reading=new AbortController();const signal=reading.signal;busy=true;notice='Читаем документы…';formError='';render();
- try{const r=await window.RONA_AGENT_READ(files,{signal,role:'agent',lang:ocrLang,progress:p=>{const el=document.querySelector('[data-ar-notice]');if(el)el.textContent='Читаем документ '+(p.percent??0)+'%';}});if(signal.aborted)return;
+ if(!files.length||(busy&&!reading))return;reading?.abort();reading=new AbortController();const signal=reading.signal;busy=true;notice='Читаем документы…';formError='';render();
+ try{const r=await window.RONA_AGENT_READ(files,{signal,role:'agent',lang:ocrLang,progress:p=>{if(signal.aborted||reading?.signal!==signal)return;const el=document.querySelector('[data-ar-notice]');if(el)el.textContent=(p.phase==='loading-ocr'?'Загрузка распознавания…':'Читаем документ')+(Number.isFinite(p.percent)?' '+p.percent+'%':'');}});if(signal.aborted)return;
   for(const [k,v] of Object.entries(r.fields||{})){if(!draft[k]||evidence[k]){draft[k]=v.v;evidence[k]=v;}}
   conflicts=r.conflicts||{};parsedCount=Object.keys(r.fields||{}).length;
   if(r.fields?.name?.v&&legalName(r.fields.name.v)||r.fields?.representative?.v)draft.kind='LEGAL_ENTITY';
@@ -141,7 +141,9 @@ export function makeAgentRegister({read,render,companies,open,back,esc,t,pwText,
   if(!file&&files.filter(x=>/\.pdf$/i.test(x.name)).length===1)file=files.find(x=>/\.pdf$/i.test(x.name));
   const n=parsedCount+(r.contractNumber?1:0);notice=n?'Извлечено полей: '+n+(Object.keys(conflicts).length?' · На выбор: '+Object.keys(conflicts).length:'')+'. Проверьте сведения перед сохранением.':'Не удалось распознать реквизиты. Повторите распознавание или заполните вручную.';
   if(r.contractNumberConflict)notice+=' Найдено несколько номеров договора; укажите верный.';
- }catch{if(!signal.aborted)notice='Не удалось распознать документы. Повторите или заполните вручную.';}finally{if(!signal.aborted){busy=false;render();if(draft.kind==='LEGAL_ENTITY'&&draft.name&&draft.country&&externalIdentityKey()!==externalKey)void checkExternal();}}
+  if(r.failures?.length)notice+=' Не прочитано полностью: '+r.failures.length+'.';
+  if(r.failures?.some(f=>/^(READ_TIMEOUT_|OCR_ENGINE_)/.test(f.code||'')))notice+=' Модуль чтения не ответил вовремя. Повторите распознавание или заполните непрочитанные поля вручную.';
+ }catch(e){if(!signal.aborted)notice=/^(READ_TIMEOUT_|OCR_ENGINE_)/.test(e?.message||'')?'Модуль чтения не ответил вовремя. Повторите распознавание или заполните вручную.':'Не удалось распознать документы. Повторите или заполните вручную.';}finally{if(reading?.signal===signal){reading=null;busy=false;render();if(!signal.aborted&&draft.kind==='LEGAL_ENTITY'&&draft.name&&draft.country&&externalIdentityKey()!==externalKey)void checkExternal();}}
  }
  function reset(){reading?.abort();reading=null;draft={kind:'INDIVIDUAL'};file=null;files=[];occupancy=new Map();busy=false;conflicts={};notice='';way='hand';pickerQuery='';pickerOpen=false;parsedCount=0;externalRun++;externalState='';externalBusy=false;externalKey='';evidence={};formError='';editingId=null;editRevision='';editOriginal={};editIdentityAllowed=false;editContractLocked=false;editOriginalClients=new Map();}
 

@@ -1,0 +1,25 @@
+name: Portal document OCR real browser QA
+on:
+  pull_request:
+    paths:
+      - 'portal-src/ecosystem-v2/assets/*document-reader.js'
+      - 'portal-src/ecosystem-v2/assets/document-read-watchdog.js'
+      - 'scripts/qa-portal-document-ocr-browser.mjs'
+      - '.github/workflows/portal-document-ocr-browser-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  emitted-document-ocr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
+      - run: npm install --no-save --ignore-scripts playwright@1.54.2
+      - name: Synthetic PDF and printed image with real browser, local assets and admin CSP
+        run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-portal-document-ocr-browser.mjs
