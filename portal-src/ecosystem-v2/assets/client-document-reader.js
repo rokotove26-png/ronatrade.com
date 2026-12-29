@@ -1,6 +1,6 @@
 /* Lazy, browser-local document reading. The selected files never leave this browser.
    Self-hosted pinned PDF/OCR/ZIP assets; no external model or fetch of private bytes. */
-import {extractClientFields} from './client-document-core.js?v=8310f7e785f4ecb3';
+import {extractClientFields} from './client-document-core.js?v=dc096f23354ee207';
 const BASE=new URL('./ocr/',import.meta.url).href;
 const MAX_FILE=40*1024*1024,MAX_FILES=20,MAX_XML=6*1024*1024,MAX_PDF_PAGES=30;
 let pdfMod,zipMod,ocrMod;
@@ -109,14 +109,15 @@ export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+u
      if(pageImage&&!scannedContract&&txt.replace(/[^\p{L}\p{N}]+/gu,'').length<60&&doc.numPages>1&&/(?:contract|договор|контракт)/iu.test(file.name)){
       const scale=Math.min(3.6,3000/Math.max(viewport.width,viewport.height)),vp=page.getViewport({scale}),c=canvasFor(vp.width,vp.height);
       await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
-      const half=Math.floor(c.width*.52),leftEnd=Math.floor(c.width*.535),height=Math.floor(c.height*.40);
+      const half=Math.floor(c.width*.50),leftEnd=Math.floor(c.width*.535),height=Math.floor(c.height*.40);
       const crop=async(x,w,l)=>{const a=canvasFor(w,height);a.getContext('2d').drawImage(c,x,0,w,height,0,0,w,height);return ocr(a,l);};
-      const en=await crop(half,c.width-half,'eng');
-      if(/\bCONTRACT\s*(?:NO\.?|NUMBER|#)\s*[:.]?\s*[A-Z0-9]/iu.test(en.text)){
+      const en=await crop(half,c.width-half,'eng'),ru=await crop(0,leftEnd,'rus');
+      const enTitle=/\b(?:CONTRACT|AGREEMENT)\b/iu.test(en.text),ruTitle=/(?:КОНТРАКТ|ДОГОВОР)/iu.test(ru.text);
+      if(enTitle||ruTitle){
        scannedContract=true;pureImageContract=true;
-       out.push({...en,method:'ocr',locator:'1',contractScan:true,section:'preamble',language:'en'});
-       const ru=await crop(0,leftEnd,'rus');
-       if(/(?:КОНТРАКТ|ДОГОВОР)\s*(?:№|NO|N[°o])/iu.test(ru.text))out.push({...ru,method:'ocr',locator:'1',contractScan:true,section:'preamble',language:'ru'});
+       if(enTitle)out.push({...en,method:'ocr',locator:'1',contractScan:true,section:'preamble',language:'en'});
+       if(ruTitle)out.push({...ru,method:'ocr',locator:'1',contractScan:true,section:'preamble',language:'ru'});
+       if(!enTitle){const full=await crop(0,c.width,'rus+eng');if(/(?:КОНТРАКТ|ДОГОВОР)/iu.test(full.text))out.push({...full,method:'ocr',locator:'1',contractScan:true,section:'preamble',language:'ru'});}
        // Last page usually contains details. Try it first; only OCR earlier
        // pages if no explicit buyer section was found.
        pages.splice(1,pages.length-1,...pages.slice(1).reverse());
@@ -145,11 +146,16 @@ export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+u
      if(!buyerSectionRead&&p>=Math.max(2,doc.numPages-5)){
       const scale=Math.min(3.6,3000/Math.max(viewport.width,viewport.height)),vp=page.getViewport({scale}),c=canvasFor(vp.width,vp.height);
       await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
-      const half=Math.floor(c.width*.52),part=canvasFor(c.width-half,c.height);
+      const half=Math.floor(c.width*.50),part=canvasFor(c.width-half,c.height);
       part.getContext('2d').drawImage(c,half,0,c.width-half,c.height,0,0,c.width-half,c.height);
       const en=await ocr(part,'eng');
       const lines=en.text.split(/\r?\n/),start=lines.findIndex(v=>/^\s*\d+(?:\.\d+)*\.?\s+(?:BUYER|CUSTOMER)\s*[:：]\s*$/iu.test(v));
       if(start>=0){const after=lines.slice(start),end=after.findIndex((v,i)=>i>0&&/^\s*\d+(?:\.\d+)*\.?\s+SIGNATURES\b/iu.test(v));const buyer=after.slice(0,end<0?undefined:end).join('\n');if(/TIN|INN|Registration|Address|Republic/i.test(buyer)&&/Bank|SWIFT|Account/i.test(buyer)){out.push({text:buyer,method:'ocr',locator:String(p),side:'buyer',contractScan:true,section:'buyer-stacked',language:'en'});buyerSectionRead=true;}}
+      if(buyerSectionRead){
+       const left=canvasFor(Math.floor(c.width*.50),c.height);left.getContext('2d').drawImage(c,0,0,left.width,c.height,0,0,left.width,c.height);
+       const ru=await ocr(left,'rus+eng'),ls=ru.text.split(/\r?\n/),a=ls.findIndex(v=>/^\s*\d+(?:\.\d+)*\.?\s+ПОКУПАТЕЛЬ\s*[:：.]?\s*$/iu.test(v));
+       if(a>=0){const after=ls.slice(a),z=after.findIndex((v,i)=>i>0&&/^\s*\d+(?:\.\d+)*\.?\s+ПОДПИСИ\b/iu.test(v));const txt=after.slice(0,z<0?undefined:z).join('\n');if(/ИНН|ОГРН|Юридический адрес/iu.test(txt))out.push({text:txt,method:'ocr',locator:String(p),side:'buyer',contractScan:true,section:'buyer-stacked',language:'ru'});}
+      }
       if(!buyerSectionRead){
        // A two-by-two bilingual party table may have no native text or
        // numbered section. Try visually separated quarters and independently
