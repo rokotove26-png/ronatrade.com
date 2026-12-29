@@ -18,7 +18,7 @@ export const FIELD_RULES=[
 const norm=v=>String(v||'').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\u00a0/g,' ').replace(/\s+/g,' ').replace(/(?<=\p{Script=Han})\s+(?=\p{Script=Han})/gu,'').trim();
 const clean=v=>norm(v).replace(/^[\s:：;；=|—–-]+|[\s;|]+$/g,'').trim();
 const digits=v=>v.replace(/[٠-٩۰-۹]/g,c=>String((c.charCodeAt(0)>=0x6f0?c.charCodeAt(0)-0x6f0:c.charCodeAt(0)-0x660)));
-const entity=v=>{const n=norm(v).toLocaleLowerCase();if(/^(?:объедин[её]нные арабские эмираты|оаэ|united arab emirates|uae|الإمارات العربية المتحدة|阿联酋)$/iu.test(n))return 'uae';if(/^(?:узбекистан|uzbekistan|o['ʻ’]?zbekiston|乌兹别克斯坦|أوزبكستان)$/iu.test(n))return 'uzbekistan';return n.replace(/[^\p{L}\p{N}]+/gu,'');};
+const entity=v=>{const n=norm(v).toLocaleLowerCase();if(/^(?:объедин[её]нные арабские эмираты|оаэ|united arab emirates|uae|الإمارات العربية المتحدة|阿联酋)$/iu.test(n))return 'uae';if(/^(?:кыргызская республика|киргизская республика|кыргызстан|kyrgyz republic|kyrgyzstan)$/iu.test(n))return 'kyrgyzstan';if(/^(?:узбекистан|uzbekistan|o['ʻ’]?zbekiston|乌兹别克斯坦|أوزبكستان)$/iu.test(n))return 'uzbekistan';return n.replace(/[^\p{L}\p{N}]+/gu,'');};
 const own=v=>/rona\s*trade|рона\s*трейд/i.test(v);
 const generic=v=>!v||/^(?:[-—–]+|нет|не применимо|n\/a|not applicable|please specify|укажите|заполните|заполнить(?:\s*\/\s*required)?|required|as registered|как в реестре(?:\s*\/\s*as registered)?|registry id|номер из реестра(?:\s*\/\s*registry id)?|business email|рабочая почта(?:\s*\/\s*business email)?|include country code|с кодом страны(?:\s*\/\s*include country code)?|по ситуации(?:\s*\/\s*if applicable)?|if applicable|yes|no|да|нет)$/i.test(v);
 function values(field,v){
@@ -97,14 +97,50 @@ function scannedContractData(doc){
   if(seg.section==='preamble'){
    const txt=norm(seg.text),m=contractHead.exec(txt);
    if(m)numbers.push({v:m[1]||m[2],from:doc.name,locator:seg.locator||'1'});
-   const buyer=txt.match(/(?:on the [oa]ne (?:hand|part)\s*,?\s*and|с одной стороны\s*,?\s*и)\s+(.{10,650}?)(?:hereinafter\s+(?:referred to as\s+)?(?:the\s+)?[“"«']?buyer|именуем\p{L}* далее\s*[«"“]?покупатель)/iu);
+   const buyer=txt.match(/(?:on the [oa]ne (?:hand|pa[rt]t)\s*,?\s*and|с одной стор[оа]н[ыи]\s*,?\s*и)\s+(.{10,650}?)(?:hereinafter\s+(?:referred to as\s+)?(?:the\s+)?[“"«']?buyer|именуем\p{L}* (?:далее|в дальнейшем)\s*[«"“]?покупатель)/iu);
    if(buyer){
     const sub=buyer[1],nm=sub.match(/^\s*(.+?)(?=\s*,?\s*represented by\b|\s*,?\s*в лице\b)/iu);
+    if(seg.language==='ru'){
+     const n=sub.match(/^\s*((?:ОсОО|ООО|Общество с ограниченной ответственностью)\s*[«"“][^»"”]{2,180}[»"”])/iu);
+     if(n){const name=n[1].replace(/\s*\([^)]{2,25}\)(?=[»"”]$)/u,'');add('legalName',name,seg,33);}
+     const c=sub.match(/Кыргызская Республика|Киргизская Республика|Республика Узбекистан|Казахстан|Таджикистан/iu);if(c)add('registrationCountry',c[0],seg,29);
+    }
     if(nm)add('legalName',nm[1].replace(/[,;]\s*$/,'').replace(/\s*\((?:LLC|ООО|ОсОО)\s*["“«']?[^)]{1,35}\)\s*$/iu,''),seg,18);
     const director=sub.match(/(?:represented by\s+(?:the\s+)?(?:general\s+)?director|в лице\s+(?:генерального\s+)?директора)\s+(.{4,180}?)(?=,|\s+acting\b|\s+действующ)/iu);
     if(director)add('director',director[1],seg,25);
+    const tail=txt.slice(buyer.index+buyer[0].length,buyer.index+buyer[0].length+230);
+    const after=tail.match(/(?:represented by\s+(?:the\s+)?(?:general\s+)?(?:director|manager)|в лице\s+(?:генерального\s+)?директора)\s+(.{4,180}?)(?=,|\s+acting\b|\s+действующ|\s+с другой стороны)/iu);
+    if(after)add('director',after[1],seg,seg.language==='ru'?31:25);
+   }
+   if(seg.language==='en'){
+    const after=txt.match(/(?:referred to as\s+(?:the\s+)?[“"«']?buyer[”"»']?\s*,?\s*represented by\s+(?:the\s+)?(?:general\s+)?(?:director|manager))\s+(.{4,180}?)(?=,|\s+on the other|\s+acting)/iu);
+    if(after)add('director',after[1],seg,25);
+   }
+   if(seg.language==='ru'){
+    const after=txt.match(/(?:именуем\p{L}*\s+(?:далее|в дальнейшем)\s*[«"“]?покупател\p{L}*[»"”]?\s*,?\s*в лице\s+(?:генерального\s+)?директора)\s+(.{4,180}?)(?=,|\s+с другой стороны|\s+действующ)/iu);
+    if(after)add('director',after[1],seg,31);
    }
    continue;
+  }
+  if(seg.section==='buyer-stacked' &&seg.side==='buyer'){
+   const at=lines.findIndex(v=>/^\s*\d+(?:\.\d+)*\.?\s+(?:BUYER|CUSTOMER)\s*[:：]\s*$/iu.test(v));
+   if(at!==0)continue;
+   if(lines[1])add('legalName',lines[1],seg,25);
+   let bank=false;
+   for(let i=at+2;i<lines.length;i++){
+    const line=lines[i];
+    if(/^\s*\d+(?:\.\d+)*\.?\s+(?:SIGNATURES|SELLER|SUPPLIER)\b/iu.test(line))break;
+    if(/^\s*\d+(?:\.\d+)*\.?\s+(?:BUYER['’]?S|CUSTOMER['’]?S)\s+BANK DETAILS\s*[:：]?/iu.test(line)){bank=true;if(lines[i+1])add('bank',lines[i+1],seg,25);continue;}
+    if(!bank){
+     if(/^(?:Kyrgyz Republic|Kyrgyzstan|Republic of Uzbekistan|Uzbekistan|Kazakhstan|Republic of Kazakhstan|Tajikistan)$/iu.test(line)){add('registrationCountry',line,seg,25);if(lines[i+1]&&!/^(?:TIN|INN|Registration|Tel|E-mail)/iu.test(lines[i+1]))add('registeredAddress',line+', '+lines[i+1],seg,25);}
+     if(/^(?:TIN|INN)(?:\s*\/\s*KPP)?\s*[:：;]?\s*(\d{6,16})(?:\/\d+)?$/iu.test(line)){add('taxIdentifier',line.match(/\d{6,16}/)[0],seg,25);}
+     if(/^(?:Tel\.?|Telephone|Phone)\s*[:：;]?/iu.test(line))add('phone',line.replace(/^(?:Tel\.?|Telephone|Phone)\s*[:：;]?\s*/iu,''),seg,25);
+     if(/^E-?mail\s*[:：;]/iu.test(line))add('email',line.replace(/^E-?mail\s*[:：;]\s*/iu,''),seg,25);
+    }else{
+     if(/^SWIFT\s*[:：;]/iu.test(line))add('bik',line.replace(/^SWIFT\s*[:：;]\s*/iu,''),seg,25);
+     if(/^Account\s*[:：;]/iu.test(line))add('account',line.replace(/^Account\s*[:：;]\s*/iu,''),seg,25);
+    }
+   }continue;
   }
   if(seg.section!=='party-details'||seg.side!=='buyer')continue;
   const start=lines.findIndex(v=>party.test(v));if(start<0||start>4)continue;
@@ -229,6 +265,6 @@ export function extractClientFields(sources,{existing={},role='client'}={}){
  if(found.has('authority')&&has('director'))kit.push('authority');
  // Passport/ownership/financial/contract authenticity requires human/document registry verification.
  if(Object.keys(conflicts).length)cautions.push('CONFLICTING_VALUES');
- const numberSet=[...new Map(contractNumbers.map(x=>[entity(x.v),x])).values()];
+ const numberIdentity=v=>entity(String(v||'').replace(/^(\d+\/)(?:РТ|PT|RT)(?=-\d+-\d+$)/iu,'$1RT'));const numberSet=[...new Map(contractNumbers.map(x=>[numberIdentity(x.v),x])).values()];
  return {fields,conflicts,kit,cautions,contractNumber:numberSet.length===1?numberSet[0]:null,contractNumberConflict:numberSet.length>1};
 }

@@ -16,3 +16,7 @@ test('historical alias restoration requires explicit contract confirmation and v
  assert.match(draft,/historicContractKey\(c.current_external_contract_number\)===expected/);
  assert.match(draft,/historical_records_preserved:true,contract_created:false,access_created:false/);
 });
+test('standard Russian LLC abbreviation and Latin alias match exact same primary name',()=>{
+ assert.equal(legalStem('ОсОО «Пример (Example)»'),legalStem('Общество с ограниченной ответственностью \\"Пример\\"'));
+ assert.equal(countryKey('Кыргызская Республика'),countryKey('Kyrgyz Republic'));
+});
