@@ -1,6 +1,6 @@
 /* Lazy, browser-local document reading. The selected files never leave this browser.
    Self-hosted pinned PDF/OCR/ZIP assets; no external model or fetch of private bytes. */
-import {extractClientFields} from './client-document-core.js?v=89afbdb6ef04ef0e';
+import {extractClientFields} from './client-document-core.js?v=8310f7e785f4ecb3';
 const BASE=new URL('./ocr/',import.meta.url).href;
 const MAX_FILE=40*1024*1024,MAX_FILES=20,MAX_XML=6*1024*1024,MAX_PDF_PAGES=30;
 let pdfMod,zipMod,ocrMod;
@@ -123,13 +123,21 @@ export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+u
        page.cleanup();continue;
       }
      }
-     if(scannedContract){
-      const english=tc.items.some(i=>/\bCONTRACT\s*(?:NO|NUMBER|#)/i.test(i.str||'')&&(i.transform?.[4]||0)>viewport.width*.5);
+     const cardHint=/(?:partner[ _-]*card|карта[ _-]*партн[её]ра|карточка[ _-]*(?:партн[её]ра|реквизитов))/iu.test(file.name);
+     if(pageImage&&!scannedContract&&doc.numPages===1&&(cardHint||scanOps.fnArray.some(op=>op===pdfMod.OPS.paintImageMaskXObject))){
       const scale=Math.min(3.6,3000/Math.max(viewport.width,viewport.height)),vp=page.getViewport({scale}),c=canvasFor(vp.width,vp.height);
       await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
-      const x=english?Math.floor(c.width*.50):0,w=c.width-x,h=Math.floor(c.height*.40),part=canvasFor(w,h);
-      part.getContext('2d').drawImage(c,x,0,w,h,0,0,w,h);
-      const r=await ocr(part,english?'eng':lang);out.push({...r,method:'ocr',locator:String(p),contractScan:true,section:'preamble',language:english?'en':null});
+      const r=await ocr(c,cardHint?'rus+eng':lang);out.push({...r,method:'ocr',locator:'1',partnerCard:/(?:КАРТА\s+ПАРТН[ЕЁ]РА|КАРТОЧКА\s+(?:ПАРТН[ЕЁ]РА|РЕКВИЗИТОВ)|PARTNER\s+CARD)/iu.test(r.text)});page.cleanup();continue;
+     }
+     if(scannedContract){
+      const english=/\bCONTRACT\s*(?:NO|NUMBER|#)/i.test(splitColumns(tc.items,viewport.width).right.replace(/\s*\|\s*/g,' '));
+      const scale=Math.min(3.6,3000/Math.max(viewport.width,viewport.height)),vp=page.getViewport({scale}),c=canvasFor(vp.width,vp.height);
+      await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      const h=Math.floor(c.height*.40);
+      const crop=async(sx,ex,l)=>{const x=Math.floor(c.width*sx),w=Math.ceil(c.width*ex)-x,part=canvasFor(w,h);part.getContext('2d').drawImage(c,x,0,w,h,0,0,w,h);return ocr(part,l);};
+      if(english){const en=await crop(.50,1,'eng');out.push({...en,method:'ocr',locator:String(p),contractScan:true,section:'preamble',language:'en'});const ru=await crop(0,.50,'rus+eng');if(/(?:КОНТРАКТ|ДОГОВОР)/iu.test(ru.text))out.push({...ru,method:'ocr',locator:String(p),contractScan:true,section:'preamble',language:'ru'});}
+      else{const r=await crop(0,1,lang);out.push({...r,method:'ocr',locator:String(p),contractScan:true,section:'preamble',language:null});}
+      pages.splice(1,pages.length-1,...pages.slice(1).reverse());
       page.cleanup();continue;
      }
     }
@@ -157,10 +165,11 @@ export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+u
      page.cleanup();continue;
     }
     if(scannedContract){
+     if(buyerSectionRead){page.cleanup();continue;}
      // An explicit buyer/supplier heading on the same row identifies a real
      // party details column. Crop only its own column, never the seller's.
      const labels=tc.items.filter(i=>i.str?.trim()&&i.transform?.length).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width||0}));
-     const roleOf=v=>/^[\s"'«»“”’.]*(?:BUYER|ПОКУПАТЕЛЬ|CUSTOMER|XARIDOR|买方|المشتري)(?:[\s"'«»“”’:：|I]*$)/iu.test(v)?'buyer':/^[\s"'«»“”’.]*(?:SUPPLIER|SELLER|ПОСТАВЩИК|ПРОДАВЕЦ|YETKAZIB BERUVCHI|卖方|البائع|المورد)(?:[\s"'«»“”’:：|I]*$)/iu.test(v)?'seller':null;
+     const roleOf=v=>/^[\s"'«»“”’.<>]*(?:BUYER|ПОКУПАТЕЛЬ|CUSTOMER|XARIDOR|买方|المشتري)(?:[\s"'«»“”’:：|I<>]*$)/iu.test(v)?'buyer':/^[\s"'«»“”’.<>]*(?:SUPPLIER|SELLER|ПОСТАВЩИК|ПРОДАВЕЦ|YETKAZIB BERUVCHI|卖方|البائع|المورد)(?:[\s"'«»“”’:：|I<>]*$)/iu.test(v)?'seller':null;
      const headings=labels.filter(v=>roleOf(v.s)).map(v=>({...v,role:roleOf(v.s)}));
      const paired=headings.filter(v=>v.role==='buyer'&&headings.some(z=>z.role==='seller'&&Math.abs(z.y-v.y)<viewport.height*.035&&Math.abs(z.x-v.x)>viewport.width*.12)&&v.y>viewport.height*.25);
      if(paired.length){
@@ -175,7 +184,17 @@ export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+u
        const part=canvasFor(ex-sx,ey-sy);part.getContext('2d').drawImage(c,sx,sy,ex-sx,ey-sy,0,0,ex-sx,ey-sy);
        const r=await ocr(part,/BUYER|CUSTOMER/i.test(heading.s)?'eng':lang);
        // OCR must independently recover the buyer heading; if not, do not infer fields from this crop.
-       if(r.text.split(/\r?\n/).slice(0,5).some(v=>roleOf(v.trim())==='buyer'))out.push({...r,method:'ocr',locator:String(p),side:'buyer',contractScan:true,section:'party-details',language:/BUYER|CUSTOMER/i.test(heading.s)?'en':null});
+       if(r.text.split(/\r?\n/).slice(0,5).some(v=>roleOf(v.trim())==='buyer')){out.push({...r,method:'ocr',locator:String(p),side:'buyer',contractScan:true,section:'party-details',language:/BUYER|CUSTOMER/i.test(heading.s)?'en':null});buyerSectionRead=true;}
+      }
+     }
+     if(!buyerSectionRead&&p>=Math.max(2,doc.numPages-4)){
+      const scale=Math.min(3.6,3000/Math.max(viewport.width,viewport.height)),vp=page.getViewport({scale}),c=canvasFor(vp.width,vp.height);
+      await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      for(const [a,b,l] of [[.73,1,'eng'],[.25,.50,'rus+eng']]){
+       const sx=Math.floor(c.width*a),ex=Math.floor(c.width*b),sy=Math.floor(c.height*.28),part=canvasFor(ex-sx,c.height-sy);
+       part.getContext('2d').drawImage(c,sx,sy,ex-sx,c.height-sy,0,0,ex-sx,c.height-sy);
+       const z=await ocr(part,l),ls=z.text.split(/\r?\n/),start=ls.findIndex(v=>roleOf(v.trim())==='buyer');
+       if(start>=0&&/TIN|ИНН|SWIFT|Account|Сч[её]т/iu.test(ls.slice(start).join(' '))){out.push({...z,text:ls.slice(start).join('\n'),method:'ocr',locator:String(p),side:'buyer',contractScan:true,section:'party-details',language:l==='eng'?'en':'ru'});buyerSectionRead=true;break;}
       }
      }
      page.cleanup();continue;
