@@ -409,7 +409,7 @@ body[data-role="admin"][data-lens="people"][data-sub="list"]{overflow-y:auto}
 body[data-role="admin"][data-lens="people"][data-sub="list"] main{
  position:relative;inset:auto;min-height:100vh;display:grid;align-items:start;
  grid-template-columns:minmax(180px,.73fr) minmax(210px,1fr) minmax(365px,1.9fr) minmax(200px,.85fr);
- grid-template-areas:"client-controls client-files agent-controls agent-files";gap:clamp(10px,1.1vw,20px)
+ grid-template-areas:"client-controls client-files agent-files agent-controls";gap:clamp(10px,1.1vw,20px)
 }
 body[data-role="admin"][data-lens="people"][data-sub="list"] main>.left{grid-area:client-controls;min-width:0;padding:16px 13px;overflow:visible}
 body[data-role="admin"][data-lens="people"][data-sub="list"] main>#R{display:flex;grid-area:agent-controls;min-width:0;padding:16px 13px;overflow:visible}
@@ -438,7 +438,7 @@ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-co
  body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-stack .file-entry{height:104px!important}
 }
 @media(min-width:1181px){
- body[data-role="admin"][data-lens="people"][data-sub="list"] main{grid-template-columns:minmax(190px,.75fr) minmax(330px,1.55fr) minmax(190px,.75fr) minmax(330px,1.55fr)}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] main{grid-template-columns:minmax(190px,.75fr) minmax(330px,1.55fr) minmax(330px,1.55fr) minmax(190px,.75fr)}
  body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .fcs .mini button{height:30px}
  body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .fcs .mini b{font-size:13px}
  body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .head .sub{font-size:13px}
@@ -474,3 +474,21 @@ body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-reg{contain
 body[data-role="admin"][data-lens="people"][data-sub="list"] .agent-file-controls :is(input,select,button):disabled{cursor:default}
 body[data-role="admin"][data-lens="people"][data-sub="list"] .agent-file-controls .fcs :is(button):disabled{opacity:.9}
 body[data-role="admin"][data-lens="people"][data-sub="list"] .agent-drawer .drawer-handle{width:92px}
+/* Agent panel is the same visual component as the client panel.
+   Disabled semantics remain until real onboarding is enabled; paint matches the approved canon. */
+body[data-role="admin"][data-lens="people"][data-sub="list"] .agent-file-controls::after{display:none!important}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .agent-file-controls .key:disabled{background:var(--k-glass);box-shadow:var(--k-glass-sh);color:#eef4ff;opacity:1;filter:none;translate:none}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .agent-file-controls .key[aria-pressed=true]:disabled{background:var(--k-on);box-shadow:var(--k-on-sh);color:#fff;font-weight:500}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .agent-file-controls .key.r:disabled{background:var(--k-act);box-shadow:var(--k-act-sh);color:#fff;font-weight:500}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .agent-file-controls .mini button:not(.er):disabled{color:inherit;opacity:1;background:none}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .agent-file-controls .mini button:not(.er):disabled .lamp{opacity:1}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .agent-file-controls .mini button:not(.er):disabled b{font-weight:var(--w-mark)}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .agent-file-controls :is(input,select):disabled{opacity:1;color:#e3eff7;-webkit-text-fill-color:currentColor}
+
+body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .keys>.key{width:100%;margin-inline:0}
+body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .cap{color:#eaf6ff}
+@media(min-width:1181px){
+ body[data-role="admin"][data-lens="people"][data-sub="list"] main{align-content:start}
+ body[data-role="admin"][data-lens="people"][data-sub="list"][data-filing-multi="false"] main>:is(.client-file-controls,.agent-file-controls){align-self:stretch;max-height:none;min-height:0}
+ body[data-role="admin"][data-lens="people"][data-sub="list"][data-filing-multi="false"] :is(.client-file-controls,.agent-file-controls) .keys{margin-top:auto;padding-top:10px}
+}
