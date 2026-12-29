@@ -9,6 +9,10 @@ body[data-role]{
  --portal-content-bottom:max(18px,env(safe-area-inset-bottom,0px));
 }
 @media(max-height:800px){body[data-role]{--portal-nav-top:calc(20px + 160px*.4828125 + 6px)}}
+/* Give the filing workspace breathing room beneath the unchanged header. */
+body[data-role="admin"][data-lens="people"][data-sub="list"]{
+ --portal-content-top:calc(max(calc(var(--portal-header-bottom) + 10px),calc(var(--portal-nav-top) + var(--portal-nav-height) + 10px)) + 18px);
+}
 /* Original #1363 dock CSS remains authoritative in app.css/rona-ui.css.
    Change only its vertical anchor; width, centering, glass, active/inactive
    styles, icons, label sizes, padding and mobile behavior stay exactly native. */

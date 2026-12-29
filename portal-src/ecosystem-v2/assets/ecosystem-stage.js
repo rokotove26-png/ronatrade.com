@@ -6,7 +6,7 @@ const {sin,cos,PI,min,max,sqrt,hypot,round,log,exp}=Math, TAU=PI*2, clamp=(v,a=0
 const {I,NAV,SEC}=window.RONA_ECOSYSTEM_SECTIONS;
 const role=D.body.dataset.role, isHeld=()=> 'setup', rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join();
 const L=$('#L'),C=$('#C'),R=$('#R'),fx=$('#fx'),f=fx.getContext('2d'),phone=()=>innerWidth<=900;
-let W=0,H=0,dp=1,lens='home',trail=[];
+let W=0,H=0,dp=1,lens='home',trail=[],sectionMounted=false;
 const routes=role==='admin'?{home:'home',prices:'prices',apps:'applications',deals:'deals',payments:'payments',rail:'monitoring',cash:'accounting',people:'access',bonus:'agent-settlements',radio:'messages',stats:'analytics',news:'market-news'}:role==='client'?{home:'home',prices:'prices',apps:'applications',deals:'deals',payments:'payments',rail:'monitoring',msgs:'messages',stats:'analytics',news:'market-news',firms:'companies'}:{home:'home',people:'clients',prices:'prices',deals:'deals',rail:'monitoring',econ:'economics',reward:'settlements',stats:'analytics',news:'market-news',msgs:'messages',me:'profile'};
 const titles=Object.fromEntries(NAV.map(([k,t])=>[k,t]));
 if(role==='admin'||role==='agent')titles.home=_t('Операционный центр');
@@ -14,7 +14,7 @@ if(role==='agent'){titles.people=_t('Мои клиенты');titles.deals=_t('З
 if(role==='client')titles.firms=_t('Мои компании');
 const locale=RONA_LANG.lang;
 const words={ru:{ready:'Раздел подготовлен',next:'Подключение данных и операций — следующий этап.',ann:'Объявления: подключение',agent:'Профиль',client:'Компании',event:'События',eventPending:'Подключение событий — следующий этап.'},en:{ready:'Section ready',next:'Data and operations will be connected in the next stage.',ann:'Announcements: setup',agent:'Profile',client:'Companies',event:'Events',eventPending:'Event integration is the next stage.'},zh:{ready:'页面已就绪',next:'下一阶段将接入真实数据和业务操作。',ann:'公告：待接入',agent:'个人资料',client:'公司',event:'动态',eventPending:'下一阶段将接入动态。'}}[locale]||{};
-function put(n,h){n.innerHTML=h;n.classList.remove('in');void n.offsetWidth;n.classList.add('in');n.scrollTop=0;}
+function put(n,h){n.classList.remove('in');n.innerHTML=h;n.scrollTop=0;}
 function size(){ground();const r=fx.getBoundingClientRect();W=round(r.width);H=round(r.height);dp=min(devicePixelRatio||1,1.5);if(fx.width!==round(W*dp)||fx.height!==round(H*dp)){fx.width=round(W*dp);fx.height=round(H*dp);}}
 /* Native visual functions from owner-approved archive. */
 const bgc = $('#bg'); let cells = [], nets = [], groundKey = '';
@@ -57,13 +57,26 @@ function adminEmptyView(){
 }
 D.addEventListener('click',e=>{const b=e.target.closest('[data-visual-radio-mode]');if(!b)return;D.querySelectorAll('[data-visual-radio-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
 D.addEventListener('input',e=>{if(e.target.matches('[data-visual-radio-text]')){const n=R.querySelector('.count');if(n)n.textContent=e.target.value.length+' '+_t("из 1000");}});
-function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k])return;if(k!==lens&&!back)trail.push(lens);lens=k;visualBorn=performance.now();D.body.dataset.lens=lens;D.body.dataset.state='setup';D.body.id='page-'+routes[lens];D.body.classList.add('held');D.body.style.setProperty('--sec',SEC[lens]);D.body.classList.remove('inside');
+function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k]||(sectionMounted&&k===lens))return;if(k!==lens&&!back)trail.push(lens);sectionMounted=true;
+ // A section change must never retain the previous drawer's screenshot or
+ // layout classes. Card-to-card animation remains available within its section.
+ if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.leave?.();
+ D.body.removeAttribute('data-sub');D.body.removeAttribute('data-filing-multi');
+ L.className='left';C.className='mid';R.className='right';
+ D.body.classList.remove('news-live');
+ D.querySelector('main')?.style.removeProperty('--registry-rail-height');
+ f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);
+ lens=k;visualBorn=performance.now();D.body.dataset.lens=lens;D.body.dataset.state='setup';D.body.id='page-'+routes[lens];D.body.classList.add('held');D.body.style.setProperty('--sec',SEC[lens]);D.body.classList.remove('inside');
  for(const b of D.querySelectorAll('#N [data-go]'))b.setAttribute('aria-current',b.dataset.go===lens?'page':'false');
  const nav=D.querySelector('#N'),current=nav?.querySelector('[aria-current=page]');if(current&&nav.scrollWidth>nav.clientWidth){const nr=nav.getBoundingClientRect(),ar=current.getBoundingClientRect();if(ar.left<nr.left||ar.right>nr.right)nav.scrollLeft+=ar.left-nr.left-(nav.clientWidth-ar.width)/2;}
  $('#back').hidden=!trail.length;
- put(L,headline(titles[lens],''));
- put(C,`<div class="hold" role="status"><canvas class="glyph" aria-hidden="true"></canvas><h2>${words.ready}</h2><p>${words.next}</p></div>`);
- R.replaceChildren();$('#pins').replaceChildren();if(role==='admin'&&lens!=='people')adminEmptyView();size();glyph(calm?0:performance.now()/1000);if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.enter();
+ const liveSection=lens==='stats'||lens==='news'||(role==='admin'&&lens==='people');
+ put(L,headline(titles[lens],role==='admin'?(adminSub[lens]||''):''));
+ // Live sections render their real loading state/data; do not briefly mount
+ // a legacy "not connected" or "no data" composition before that state.
+ if(liveSection)put(C,'<div class="hold" role="status"><p>'+_t("Загрузка…")+'</p></div>');
+ else put(C,`<div class="hold" role="status"><canvas class="glyph" aria-hidden="true"></canvas><h2>${words.ready}</h2><p>${words.next}</p></div>`);
+ R.replaceChildren();$('#pins').replaceChildren();if(role==='admin'&&!liveSection)adminEmptyView();size();glyph(calm?0:performance.now()/1000);if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.enter();
 }
 $('#N').innerHTML=NAV.map(([k,t])=>`<button type="button" data-go="${k}" data-page="${routes[k]}" title="${t}" style="--s:${SEC[k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg><span>${t}</span></button>`).join('');
 const firm=$('#firm');if(firm)firm.textContent=role==='agent'?words.agent:words.client;

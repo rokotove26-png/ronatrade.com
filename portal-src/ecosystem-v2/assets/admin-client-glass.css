@@ -278,7 +278,7 @@ body[data-role="admin"][data-lens="people"] .filing-reg{
 .filing-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;z-index:2;margin:0 0 clamp(12px,2vh,24px)}
 .filing-caption{display:flex;gap:12px;align-items:center;min-width:0}
 .filing-caption h2{margin:0;color:#ebf9ff;font:500 clamp(20px,2vw,29px)/1.2 var(--d);letter-spacing:-.03em}
-.filing-caption .cnt9{display:block;color:#9ebccc;font-size:13px;margin-top:3px}
+.filing-caption :is(.cnt9,.agent-count9){display:block;color:#9ebccc;font-size:13px;margin-top:3px}
 .filing-emblem{display:grid;place-items:center;width:47px;height:47px;border:1px solid rgba(109,223,236,.38);border-radius:14px;background:linear-gradient(145deg,#284d5d,#122a37);box-shadow:inset 0 0 12px #61e1f116,0 0 12px #52d1e417}
 .filing-emblem svg{width:26px;height:26px;fill:none;stroke:#9cdef0;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 .filing-tools{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
@@ -362,7 +362,7 @@ body[data-role="admin"][data-lens="people"] .filing-reg::before,
 body[data-role="admin"][data-lens="people"] .filing-stage::before{display:none}
 body[data-role="admin"][data-lens="people"] .filing-head{width:min(100%,var(--drawer-width));margin:0 0 12px;padding:3px 4px;gap:12px}
 .filing-caption h2{font-size:clamp(18px,1.7vw,23px)}
-.filing-caption .cnt9{font-size:12px}
+.filing-caption :is(.cnt9,.agent-count9){font-size:12px}
 .filing-emblem{width:38px;height:38px;border-radius:11px}
 .filing-emblem svg{width:22px;height:22px}
 body[data-role="admin"][data-lens="people"] .filing-stage{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;gap:22px;flex:0 0 auto;place-items:start;padding:0;width:100%}
@@ -789,3 +789,6 @@ body[data-role="admin"][data-lens="people"][data-sub="list"] .risk-monitor{margi
  .risk-screen{padding:5px;gap:4px}.risk-visual{min-height:28px;max-height:34px;flex:0 0 30px}.risk-radar{width:29px;height:29px}.risk-meta{font-size:9px;gap:1px}.risk-meta time,.risk-meta strong{font-size:10px}.risk-coverage{padding-top:3px}.risk-monitor-state strong{font-size:12px;line-height:1.15}.risk-monitor-detail{min-height:26px;padding:3px 6px}
  .risk-monitor:has(.risk-stale-note) .risk-screen{gap:3px}.risk-monitor:has(.risk-stale-note) .risk-visual{min-height:24px;max-height:28px;flex:0 0 26px}.risk-monitor:has(.risk-stale-note) .risk-radar{width:25px;height:25px}
 }
+
+/* Allow square client marks to fill their existing rounded badge, without a dark inner border. */
+.filing-reg:not(.agent-filing) .filing-card .company-logo img{inset:0;width:100%;height:100%;object-fit:contain}
