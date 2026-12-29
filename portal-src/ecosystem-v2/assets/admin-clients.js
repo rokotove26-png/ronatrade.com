@@ -195,7 +195,7 @@ function cardMotion(from,update,target,focusTarget=false){
  if(!from||reduced||typeof D.startViewTransition!=='function'){if(!apply())return;if(!reduced){const n=target();n?.animate?.([{opacity:0,transform:'translateY(12px) scale(.97)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:280,easing:'ease-out'});}if(focusTarget)target()?.focus?.({preventScroll:true});return;}
  fileMotion=true;from.style.viewTransitionName='client-file-motion';let to;
  const cleanup=()=>{from.style.viewTransitionName='';if(to)to.style.viewTransitionName='';};activeFileMotionCleanup=cleanup;
- try{const transition=D.startViewTransition(()=>{if(!apply())return;to=target();if(to){to.style.viewTransitionName='client-file-motion';if(focusTarget)to.focus?.({preventScroll:true});}});activeFileTransition=transition;transition.ready.catch(()=>{});transition.finished.catch(()=>{}).finally(()=>{if(token!==motionSerial)return;cleanup();activeFileMotionCleanup=null;fileMotion=false;activeFileTransition=null;if(focusTarget&&active())to?.focus?.({preventScroll:true});});}
+ try{const transition=D.startViewTransition(()=>{if(!apply())return;to=target();if(to){to.style.viewTransitionName='client-file-motion';if(focusTarget)to.focus?.({preventScroll:true});}});activeFileTransition=transition;transition.ready?.catch(()=>{});transition.finished.catch(()=>{}).finally(()=>{if(token!==motionSerial)return;cleanup();activeFileMotionCleanup=null;fileMotion=false;activeFileTransition=null;if(focusTarget&&active())to?.focus?.({preventScroll:true});});}
  catch{cleanup();activeFileMotionCleanup=null;fileMotion=false;if(!finished&&apply()&&focusTarget)target()?.focus?.({preventScroll:true});}
 }
 function openClientCard(id,from){
@@ -243,7 +243,7 @@ let agentUI=null,agentUIOpening=null;
 async function ensureAgentUI(){
  if(agentUI)return agentUI;if(agentUIOpening)return agentUIOpening;
  agentUIOpening=(async()=>{
-  const mod=await import('./agent-register-ui.js?v=42511b205f0bacbd');
+  const mod=await import('./agent-register-ui.js?v=9c2d203fbe0eb0e6');
   window.RONA_AGENT_READ=async(files,opts)=>{const reader=await loadLocalDocumentReader(()=>import('./agent-document-reader.js?v=1591128d61866963'),opts);return reader.readClientDocuments(files,{...opts,role:'agent'});};
   agentUI=mod.makeAgentRegister({read,render,companies:()=>rows,drawerMarkup,riskPriority,riskCardClass,riskCardBadge,riskStatusLabel,riskSyncIdentities:syncRiskIdentities,riskInvalidateIdentity:invalidateRiskIdentity,riskRegisterFailed,open:openAgentCard,back:closeAgentCard,esc,t,pwText,sharedPasswordFields:passwordFields,sharedBindPasswordFields:bindPasswordFields,sharedDialog:dialog,sharedPost:post,sharedLogoDialog:(card,isCurrent,refresh)=>logoDialog(card,{path:'/agents/cards/'+encodeURIComponent(card.id)+'/logo',isCurrent:()=>active()&&mode==='agent-card'&&isCurrent(),refresh})});
   await agentUI.load();return agentUI;
