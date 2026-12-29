@@ -83,8 +83,8 @@ let agentUI=null,agentUIOpening=null;
 async function ensureAgentUI(){
  if(agentUI)return agentUI;if(agentUIOpening)return agentUIOpening;
  agentUIOpening=(async()=>{
-  const mod=await import('./agent-register-ui.js?v=f7fa3a875fefbf06');
-  window.RONA_AGENT_READ=async(files,opts)=>{const reader=await import('./agent-document-reader.js?v=da0da669a22095b6');return reader.readClientDocuments(files,{...opts,role:'agent'});};
+  const mod=await import('./agent-register-ui.js?v=affe60077169f832');
+  window.RONA_AGENT_READ=async(files,opts)=>{const reader=await import('./agent-document-reader.js?v=3873c5c1d61095f1');return reader.readClientDocuments(files,{...opts,role:'agent'});};
   agentUI=mod.makeAgentRegister({read,render,companies:()=>rows,open(next){mode=next;render();},back(){mode='list';render();},esc,t,pwText});
   await agentUI.load();return agentUI;
  })().catch(()=>{agentUIOpening=null;return null;});
@@ -162,7 +162,7 @@ const fields=[
  ['Работа с RONA',[]]
 ];
 const fieldHTML=([n,l,max,req])=>'<label class="fd'+(way==='docs'&&fieldEvidence[n]?(fieldEvidence[n].conflict?' am':fieldEvidence[n].manual?' ice':fieldEvidence[n].sure?' ok':' am'):'')+'" data-fd="'+esc(n)+'"><span>'+esc(t(l))+(noteFor(n)?'<em>'+noteFor(n)+'</em>':'')+'</span><textarea rows="1" name="'+n+'" maxlength="'+max+'"'+(req?' required':'')+' autocomplete="off">'+esc(draft[n]||'')+'</textarea>'+(way==='docs'&&fieldEvidence[n]?.conflict?'<select data-candidate-field="'+esc(n)+'"><option value="">'+esc(t('Выберите подтверждённое значение'))+'</option>'+fieldEvidence[n].candidates.map((o,i)=>'<option value="'+i+'">'+esc(o.v+(o.externalLabel?' · '+o.externalLabel:''))+'</option>').join('')+'</select>':'')+'</label>';
-function fitFields(){for(const el of C().querySelectorAll('.fd textarea')){el.style.height='0px';el.style.height=Math.max(40,el.scrollHeight+2)+'px';}}
+function fitFields(){for(const el of C().querySelectorAll('.fd textarea')){el.style.height='0px';el.style.height=Math.max(mode==='agent-new'?34:40,el.scrollHeight+2)+'px';}}
 window.addEventListener('resize',()=>{if(active()&&(mode==='new'||mode==='edit'))fitFields();});
 
 
@@ -364,7 +364,7 @@ async function existingUserDialog(){
  }catch(e){toast(tr('Не удалось получить список пользователей: ','Could not load users: ','无法加载用户列表：')+e.message);}
 }
 
-function render(){if(!active())return;D.body.classList.remove('held');D.body.dataset.state=error&&!loaded?'error':'ready';D.body.dataset.sub=mode==='agent-new'?'new':mode==='agent-card'?'card':mode;const left=D.querySelector('#L'),right=D.querySelector('#R');if(mode==='list'){left.innerHTML=header();left.classList.add('client-file-controls');right.innerHTML=agentControls();right.classList.add('agent-file-controls');C().innerHTML=register()+agentCabinet();}else{right.replaceChildren();right.classList.remove('agent-file-controls');left.classList.remove('client-file-controls');left.innerHTML=header();C().innerHTML=mode==='agent-new'?agentUI?.form()||'':mode==='agent-card'?agentUI?.dossier()||'':(mode==='new'||mode==='edit')?form():card(chosen());}counts();hydrateCompanyLogos();if(mode==='new'||mode==='edit'||mode==='agent-new')fitFields();window.RONA_RENDER_BACKDROP?.();}
+function render(){if(!active())return;D.body.classList.remove('held');D.body.dataset.state=error&&!loaded?'error':'ready';D.body.dataset.sub=mode==='agent-new'?'new':mode==='agent-card'?'card':mode;const left=D.querySelector('#L'),right=D.querySelector('#R');if(mode==='list'){left.classList.remove('agent-side');left.innerHTML=header();left.classList.add('client-file-controls');right.innerHTML=agentControls();right.classList.add('agent-file-controls');C().innerHTML=register()+agentCabinet();}else{right.replaceChildren();right.classList.remove('agent-file-controls');left.classList.remove('client-file-controls');left.classList.toggle('agent-side',mode.startsWith('agent-'));left.innerHTML=mode.startsWith('agent-')?(agentUI?.side()||''):header();C().innerHTML=mode==='agent-new'?agentUI?.form()||'':mode==='agent-card'?agentUI?.dossier()||'':(mode==='new'||mode==='edit')?form():card(chosen());}counts();hydrateCompanyLogos();if(mode==='new'||mode==='edit'||mode==='agent-new')fitFields();window.RONA_RENDER_BACKDROP?.();}
 
 async function load(force=false){if(pending)return pending;if(loaded&&!force){render();return;}error='';render();pending=(async()=>{try{const j=await read('/companies/register');if(!Array.isArray(j.data?.clients))throw Error('INVALID_REGISTER');rows=j.data.clients;loaded=true;}catch(e){error=t('Не удалось загрузить реестр')+' ('+e.message+')';}finally{pending=null;render();}})();return pending}
 const historicContractKey=v=>String(v||'').normalize('NFKC').trim().toUpperCase().replace(/\s+/g,'').replace(/^(\d+\/)(?:РТ|PT|RT)(?=-\d+-\d+$)/u,'$1RT');

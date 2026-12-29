@@ -492,14 +492,71 @@ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-co
  body[data-role="admin"][data-lens="people"][data-sub="list"][data-filing-multi="false"] main>:is(.client-file-controls,.agent-file-controls){align-self:stretch;max-height:none;min-height:0}
  body[data-role="admin"][data-lens="people"][data-sub="list"][data-filing-multi="false"] :is(.client-file-controls,.agent-file-controls) .keys{margin-top:auto;padding-top:10px}
 }
-body[data-role="admin"][data-lens="people"] #agent-card-create .fset{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto}
-body[data-role="admin"][data-lens="people"] #agent-card-create .fset fieldset:nth-child(1){grid-column:1;grid-row:1}
-body[data-role="admin"][data-lens="people"] #agent-card-create .fset fieldset:nth-child(2){grid-column:2;grid-row:1}
-body[data-role="admin"][data-lens="people"] #agent-card-create .fset fieldset:nth-child(3){grid-column:1;grid-row:2}
-body[data-role="admin"][data-lens="people"] #agent-card-create .fset fieldset:nth-child(4){grid-column:2;grid-row:2}
-.agent-client-choice{display:grid;grid-template-columns:minmax(0,1fr) 100px;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--ln)}
-.agent-client-choice>label{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;overflow-wrap:anywhere}
-.agent-client-choice>label:last-child{flex-direction:column;align-items:stretch;font-size:11px}
-.agent-client-choice input[type=number]{background:#102131;border:1px solid #416376;border-radius:9px;color:#e3eff7;min-width:0;width:100%;height:34px;padding:5px 8px}
-.agent-client-choice input[type=checkbox]{accent-color:#39b8dc;width:17px;height:17px;flex:none}
-@media(max-width:900px){body[data-role="admin"][data-lens="people"] #agent-card-create .fset{grid-template-columns:minmax(0,1fr)}body[data-role="admin"][data-lens="people"] #agent-card-create .fset fieldset:nth-child(n){grid-column:1;grid-row:auto}}
+
+/* Agent visual canon: identical client geometry and typography, sapphire hue. */
+body[data-role="admin"][data-lens="people"] :is(.agent-file-controls,.agent-side,.agent-editor,.agent-dossier,.agent-filing){
+ --sec:#6599ed!important;--sec2:#3156a8!important;
+ --glass-plate:linear-gradient(145deg,rgba(42,65,112,.82),rgba(17,30,57,.97) 68%);
+ --glass-well:linear-gradient(180deg,#0d1930,#172d4a);
+ --k-glass:linear-gradient(145deg,#34466d,#1b2c4c 57%,#152344);
+ --k-on:radial-gradient(ellipse at 18% 0%,rgba(119,163,247,.25),transparent 58%),linear-gradient(145deg,#2b4384,#1b335c 58%,#152b52);
+ --k-on-sh:inset 0 1px 0 rgba(206,226,255,.55),inset 0 0 0 1px rgba(104,159,245,.68),0 0 18px rgba(66,109,215,.15);
+ --rim:inset 0 1px 0 rgba(204,222,250,.20),inset 0 0 0 1px rgba(109,134,210,.26);
+ --ln:rgba(143,164,218,.23);
+ --mu:#aec0da;
+}
+body[data-role="admin"][data-lens="people"] :is(.agent-file-controls,.agent-side,.agent-editor,.agent-dossier){background:radial-gradient(ellipse at 90% 0%,rgba(48,85,170,.21),transparent 52%),radial-gradient(ellipse at 0% 100%,rgba(33,53,126,.19),transparent 60%),linear-gradient(151deg,rgba(27,42,76,.98),rgba(12,21,43,.98) 50%,rgba(21,32,63,.96))!important}
+body[data-role="admin"][data-lens="people"] :is(.agent-file-controls,.agent-side) .badge{background:linear-gradient(145deg,#4a75c4,#18386e)!important}
+body[data-role="admin"][data-lens="people"] .agent-filing .drawer-rear{background:linear-gradient(160deg,#2c437c,#0d1932 38%,#203766);border-color:#5f7cba}
+body[data-role="admin"][data-lens="people"] .agent-filing .drawer-rails{border-inline-color:#435f99}
+body[data-role="admin"][data-lens="people"] .agent-filing .drawer-front{background:linear-gradient(180deg,#657fb1,#304b82 14%,#1a2e57 58%,#121e3a);border-color:#526b9e;border-top-color:#a1bdeb}
+body[data-role="admin"][data-lens="people"] .agent-filing .filing-card::before{background:linear-gradient(115deg,#91b7ee99,#445981 30%,#5474ad 60%,#3b578f)}
+body[data-role="admin"][data-lens="people"] .agent-filing .filing-card::after{background:linear-gradient(113deg,rgba(64,99,174,.36),transparent 48%),repeating-linear-gradient(0deg,#a1c9de07 0 1px,transparent 1px 5px),linear-gradient(156deg,#2b437a,#1a2e58 53%,#12264d)}
+body[data-role="admin"][data-lens="people"] .agent-filing .filing-card:is(:hover,:focus-visible)::before{background:linear-gradient(100deg,#b2ccff,#6c9bf2 40%,#4a75bf)}
+body[data-role="admin"][data-lens="people"] .agent-filing .folder-letter{background:linear-gradient(#274778,#142a4f);border-color:#688bc7;color:#c5daff}
+body[data-role="admin"][data-lens="people"] .agent-editor :is(.fd textarea,.fd select,.zone9,.agent-picker-toggle,.agent-picker-popup input){background-color:#101d36;border-color:#5876af}
+body[data-role="admin"][data-lens="people"] .agent-editor .zone9 svg{stroke:#94b8ff}
+.agent-client-picker{position:relative;margin-top:8px;display:grid;gap:7px;min-width:0}
+.agent-client-picker>.fd{margin:0}.agent-picker-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;font-size:14px!important;padding-inline:12px!important}
+.agent-picker-popup{position:absolute;top:66px;left:0;right:0;z-index:20;padding:9px;border-radius:12px;background:#10213e;border:1px solid #5b7bad;box-shadow:0 12px 28px #000b}
+.agent-picker-popup .find9{margin:0 0 5px}.agent-picker-results{max-height:210px;overflow-y:auto;display:grid;gap:4px}
+.agent-picker-option{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;text-align:left;align-items:center;border:0;border-radius:8px;padding:8px 10px;background:var(--k-glass);color:#eaf1ff;cursor:pointer;font:var(--w-name) 14px/1.2 var(--d)}
+.agent-picker-option:hover,.agent-picker-option:focus-visible{background:var(--k-on);outline:1px solid #85b3ff}
+.agent-picker-option small{color:var(--mu);font:11px var(--t)}
+.agent-selected{display:grid;gap:5px}.agent-client-choice{display:grid;grid-template-columns:minmax(0,1fr) 92px 32px;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--ln);border-radius:8px;background:var(--glass-well)}
+.agent-client-choice>b{font:var(--w-name) 14px/1.2 var(--d);overflow-wrap:anywhere}
+.agent-percent{display:flex;align-items:center;gap:5px;font:13px var(--t);color:var(--mu)}
+.agent-percent input{background:#101d36;border:1px solid #5573a8;border-radius:8px;color:#e3eff7;min-width:0;width:100%;height:34px;padding:4px 7px;font:14px var(--t);appearance:textfield}
+.agent-remove.key{width:32px;height:32px!important;padding:0!important}.agent-commission-note{font-size:12px!important;line-height:1.35;margin:0}
+.agent-editor .fset fieldset:last-child{overflow:visible}
+body[data-role="admin"][data-lens="people"] .dos:is(.agent-editor,.agent-dossier) :is(.kit,.fset fieldset,.blk){
+ background:linear-gradient(150deg,rgba(37,56,100,.94),rgba(17,29,53,.97) 74%)!important;
+ --plate-edge:rgba(112,153,232,.44);
+}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor .way9[aria-pressed=true]{
+ background:radial-gradient(ellipse at 10% 0%,rgba(128,176,255,.25),transparent 70%),linear-gradient(150deg,#355485,#233a66 75%);
+ box-shadow:inset 0 1px 0 rgba(181,215,255,.55),inset 0 0 0 1px rgba(109,158,240,.74),0 6px 17px rgba(0,12,22,.30)
+}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor .way9[aria-pressed=true] svg{stroke:#c0d8ff;filter:drop-shadow(0 0 4px #81b2ff66)}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor :is(.fd input,.fd textarea,.fd select,.zone9){background:linear-gradient(180deg,#0d1930,#172d4a)!important}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor .zone9{border-color:#799ee5}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor .zone9 svg{stroke:#abc6ff;color:#abc6ff}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor .fd{margin-top:7px}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor .agent-client-choice{padding-block:4px}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor .agent-percent input{height:31px}
+@media(min-width:1241px){
+ body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .fill{grid-template-columns:minmax(0,.84fr) minmax(0,2.16fr)}
+ body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .fset{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto}
+ body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .fset fieldset:first-child{grid-column:1;grid-row:1/3}
+ body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .fset fieldset:nth-child(2){grid-column:2;grid-row:1}
+ body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .fset fieldset:nth-child(3){grid-column:2;grid-row:2}
+ body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .fset fieldset:last-child{grid-column:1/-1;grid-row:3;display:grid;grid-template-columns:1fr 1.5fr;gap:6px 14px}
+ body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .fset fieldset:last-child legend{grid-column:1/-1}
+ body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .fset fieldset:last-child .contract-check{grid-column:1;grid-row:3}
+ body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .fset fieldset:last-child .agent-client-picker{grid-column:2;grid-row:2/4}
+}
+body[data-role="admin"][data-lens="people"] main>:is(.agent-file-controls,.agent-side){
+ background:radial-gradient(ellipse at 90% 0%,rgba(48,85,170,.21),transparent 52%),radial-gradient(ellipse at 0% 100%,rgba(33,53,126,.19),transparent 60%),linear-gradient(151deg,rgba(27,42,76,.98),rgba(12,21,43,.98) 50%,rgba(21,32,63,.96))!important
+}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor .kit .keys{width:100%;display:grid;grid-template-columns:minmax(0,1fr)}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor .kit .keys .key{width:100%;min-width:0;white-space:normal;height:auto!important;min-height:39px;padding:8px 10px!important;line-height:1.2}

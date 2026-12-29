@@ -100,15 +100,17 @@ export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+u
     if(stop())throw Error('CANCELLED');progress({name:file.name,phase:'pdf-page',percent:Math.round((p-1)/doc.numPages*100)});
     const page=await doc.getPage(p),viewport=page.getViewport({scale:1}),tc=await page.getTextContent(),txt=pageRows(tc.items);
     if(role==='agent'){
-     const cols=splitColumns(tc.items,viewport.width),ag=x=>/(?:^|\n)\s*(?:АГЕНТ|AGENT)\s*[:：|]?(?:\s|$)/iu.test(x),pr=x=>/(?:^|\n)\s*(?:ПРИНЦИПАЛ|PRINCIPAL)\s*[:：|]?(?:\s|$)/iu.test(x);
-     if(txt.replace(/[^\p{L}\p{N}]+/gu,'').length>=60){
-       if((ag(cols.left)&&pr(cols.right))||(ag(cols.right)&&pr(cols.left))){for(const v of Object.values(cols))if(v.length>20)out.push({text:limited(v),method:'text',locator:String(p)});}
+     const cols=splitColumns(tc.items,viewport.width);
+     const letters=x=>String(x||'').replace(/[^\p{L}\p{N}]+/gu,'').length;
+     const bilingual=(/[А-Яа-яЁё]/u.test(cols.left)&&/[A-Za-z]/u.test(cols.right)&&letters(cols.left)>30&&letters(cols.right)>30&&(/(?:АГЕНТСКИЙ|ПРИНЦИПАЛ|АГЕНТ|ИНН|ДОГОВОР)/iu.test(cols.left)||/(?:AGENCY|PRINCIPAL|AGENT|TIN|AGREEMENT)/iu.test(cols.right)));
+     if(letters(txt)>=60){
+       if(bilingual){out.push({text:limited(cols.left),method:'text',locator:String(p),language:'ru'});out.push({text:limited(cols.right),method:'text',locator:String(p),language:'en'});}
        else out.push({text:limited(txt),method:'text',locator:String(p)});
      }else{
        const scale=Math.min(3,2400/Math.max(viewport.width,viewport.height)),vp=page.getViewport({scale}),can=canvasFor(vp.width,vp.height);
        await page.render({canvasContext:can.getContext('2d'),viewport:vp}).promise;
        const z=await ocr(can);out.push({...z,method:'ocr',locator:String(p)});
-       if(ag(z.text)&&pr(z.text)){for(let i=0;i<2;i++){const w=Math.floor(can.width/2),part=canvasFor(w,can.height);part.getContext('2d').drawImage(can,i*w,0,w,can.height,0,0,w,can.height);const z2=await ocr(part);if(ag(z2.text)&&!pr(z2.text))out.push({...z2,method:'ocr',locator:String(p)});}}
+       if(/АГЕНТ|AGENT/iu.test(z.text)&&/ПРИНЦИПАЛ|PRINCIPAL/iu.test(z.text)){for(let i=0;i<2;i++){const w=Math.floor(can.width/2),part=canvasFor(w,can.height);part.getContext('2d').drawImage(can,i*w,0,w,can.height,0,0,w,can.height);const z2=await ocr(part);out.push({...z2,method:'ocr',locator:String(p),language:i?'en':'ru'});}}
      }page.cleanup();continue;
     }
 
@@ -252,7 +254,7 @@ export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+u
     sources.push({name:file.name,segments});progress({name:file.name,phase:'file-done',percent:100});
    }catch(e){if(stop())throw e;failures.push({name:file.name,code:String(e?.message||'READ_FAILED').slice(0,80)});}
   }
-  const result=role==='agent'?(await import('./agent-document-core.js?v=33965861bec3943a')).extractAgentFields(sources):extractClientFields(sources);
+  const result=role==='agent'?(await import('./agent-document-core.js?v=45d6055436636f34')).extractAgentFields(sources):extractClientFields(sources);
   return {...result,failures,readCount:sources.length,selectedCount:chosen.length};
  }finally{if(worker)await worker.terminate().catch(()=>{});if(stop())progress({phase:'cancelled'});}
 }
