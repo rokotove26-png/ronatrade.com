@@ -201,7 +201,7 @@ async function normalizeBootstrapCompanyNames(response, cookies = []) {
   return json(payload, response.status, cookies);
 }
 function clientAuthorityTarget(path) {
-  return path === '/companies' || path === '/companies/register' || path === '/companies/draft' || /^\/companies\/[^/]+\/contracts\/registered$/.test(path) || /^\/companies\/[^/]+\/contracts\/[^/]+\/download$/.test(path) || /^\/companies\/[^/]+\/profile$/.test(path) || /^\/contracts\/[^/]+\/signed-document\/attach$/.test(path);
+  return path === '/companies' || path === '/companies/register' || path === '/companies/draft' || /^\/companies\/[^/]+\/contracts\/registered$/.test(path) || /^\/companies\/[^/]+\/contracts\/[^/]+\/download$/.test(path) || /^\/companies\/[^/]+\/logo$/.test(path) || /^\/companies\/[^/]+\/profile$/.test(path) || /^\/contracts\/[^/]+\/signed-document\/attach$/.test(path);
 }
 
 export async function onRequest(context) {
