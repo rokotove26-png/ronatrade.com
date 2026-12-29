@@ -2,7 +2,7 @@
 (()=> {
 'use strict';
 const D=document, C=D.querySelector('#C'), role=D.body.dataset.role;
-if(!C||!['admin','client'].includes(role))return;
+if(!C||!['admin','client','agent'].includes(role))return;
 const T=(ru,en,zh)=>({ru,en,zh}[window.RONA_LANG?.lang]||ru),
   E=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])),
   txt=v=>typeof v==='string'?v.trim():'',
