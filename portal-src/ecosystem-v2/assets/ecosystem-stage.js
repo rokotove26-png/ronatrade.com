@@ -59,6 +59,7 @@ D.addEventListener('click',e=>{const b=e.target.closest('[data-visual-radio-mode
 D.addEventListener('input',e=>{if(e.target.matches('[data-visual-radio-text]')){const n=R.querySelector('.count');if(n)n.textContent=e.target.value.length+' '+_t("из 1000");}});
 function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k])return;if(k!==lens&&!back)trail.push(lens);lens=k;visualBorn=performance.now();D.body.dataset.lens=lens;D.body.dataset.state='setup';D.body.id='page-'+routes[lens];D.body.classList.add('held');D.body.style.setProperty('--sec',SEC[lens]);D.body.classList.remove('inside');
  for(const b of D.querySelectorAll('#N [data-go]'))b.setAttribute('aria-current',b.dataset.go===lens?'page':'false');
+ const nav=D.querySelector('#N'),current=nav?.querySelector('[aria-current=page]');if(current&&nav.scrollWidth>nav.clientWidth){const nr=nav.getBoundingClientRect(),ar=current.getBoundingClientRect();if(ar.left<nr.left||ar.right>nr.right)nav.scrollLeft+=ar.left-nr.left-(nav.clientWidth-ar.width)/2;}
  $('#back').hidden=!trail.length;
  put(L,headline(titles[lens],''));
  put(C,`<div class="hold" role="status"><canvas class="glyph" aria-hidden="true"></canvas><h2>${words.ready}</h2><p>${words.next}</p></div>`);
