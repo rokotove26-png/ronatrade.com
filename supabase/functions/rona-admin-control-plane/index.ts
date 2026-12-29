@@ -61,7 +61,7 @@ async function adminContext(req) {
     where a.session_allowed and (s.not_after is null or s.not_after>now())
   `;
   if (rows.length !== 1 || !(rows[0].roles || []).map(String).includes("ADMIN")) return null;
-  return { auth: data.user.id, user: String(rows[0].portal_user_id), name: String(rows[0].display_name || ""), sid };
+  return { auth: data.user.id, user: String(rows[0].portal_user_id), name: String(rows[0].display_name || ""), sid, email: String(data.user.email || "").toLowerCase(), portalIdentity: String(data.user.app_metadata?.portal_identity || "") };
 }
 
 function requestIds(req) {
@@ -901,6 +901,15 @@ Deno.serve(async (req) => {
   if (!ctx) return send(403, { ok: false, code: "ADMIN_SESSION_REQUIRED" });
   const path = pathOf(req);
   try {
+    if(path==="/companies/risk-monitor"){
+      if(req.method!=="GET")return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});
+      // Same verified owner identity as the pinned owner-auth fallback; role alone is insufficient.
+      if(ctx.email!=="office_kg@ronaoil.com"||ctx.portalIdentity!=="OWNER_ADMIN")return send(403,{ok:false,code:"OWNER_REQUIRED"});
+      try{const rows=await sql`select portal_private.risk_monitor_projection_v1() as data`;
+        if(rows.length!==1||!rows[0].data)return send(503,{ok:false,code:"RISK_MONITOR_UNAVAILABLE"});
+        return send(200,{ok:true,data:rows[0].data});
+      }catch{return send(503,{ok:false,code:"RISK_MONITOR_UNAVAILABLE"});}
+    }
     if(path==="/agents/cards"||/^\/agents\/cards\//.test(path)){
       try {
         if(path==="/agents/cards"&&req.method==="GET")return send(200,{ok:true,data:{agents:await agentCards.register()}});

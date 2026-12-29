@@ -1,0 +1,32 @@
+name: Admin risk monitor read-only UI QA
+on:
+  pull_request:
+    paths:
+      - 'portal-src/ecosystem-v2/assets/admin-clients.js'
+      - 'portal-src/ecosystem-v2/assets/agent-register-ui.js'
+      - 'portal-src/ecosystem-v2/assets/admin-client-glass.css'
+      - 'tests/admin-risk-monitor-ui.test.mjs'
+      - 'tests/risk-monitor-private-v1.test.mjs'
+      - 'supabase/migrations/20261229175700_risk_monitor_private_v1.sql'
+      - 'supabase/functions/rona-admin-control-plane/index.ts'
+      - 'scripts/qa-admin-risk-monitor-browser.mjs'
+      - '.github/workflows/portal-admin-risk-monitor-browser-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  risk-monitor-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm install --no-save --ignore-scripts @electric-sql/pglite@0.3.14
+      - run: node --test tests/risk-monitor-private-v1.test.mjs
+      - run: node --test tests/admin-risk-monitor-ui.test.mjs tests/admin-agent-register-mirror-layout.test.mjs tests/admin-agent-folder-motion.test.mjs tests/admin-registry-drawer-fold.test.mjs tests/admin-agent-company-picker-stability.test.mjs
+      - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
+      - run: npm install --no-save --ignore-scripts playwright@1.54.2
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-risk-monitor-browser.mjs

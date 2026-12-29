@@ -22,7 +22,7 @@ const input = (ui, sel, attrs) => ui.event({type:'input',target:{closest(){retur
 test('agent create and existing card use original right panel and return to unmodified client layout',async()=>{
  const L=panel(), C=panel(), R=panel(), body={dataset:{lens:'people'},classList:classList()};
  const stubDocument={body,querySelector(q){return {'#L':L,'#C':C,'#R':R}[q]||null},createElement(tag){assert.equal(tag,'template');return template()}};
- const sandbox={restoreDrawers(){},sizeRegistryRails(){},D:stubDocument,active:()=>true,error:'',loaded:true,mode:'list',C:()=>C,counts(){},hydrateCompanyLogos(){},fitFields(){},window:{},header:()=>'<header>Клиенты</header>',register:()=>'<article class="filing-reg">Картотека клиентов</article>',form:()=>'<form>Клиент</form>',card:()=>'<article>Досье клиента</article>',chosen(){}};
+ const sandbox={syncRiskPanel(){},restoreDrawers(){},sizeRegistryRails(){},D:stubDocument,active:()=>true,error:'',loaded:true,mode:'list',C:()=>C,counts(){},hydrateCompanyLogos(){},fitFields(){},window:{},header:()=>'<header>Клиенты</header>',register:()=>'<article class="filing-reg">Картотека клиентов</article>',form:()=>'<form>Клиент</form>',card:()=>'<article>Досье клиента</article>',chosen(){}};
  const existingAgent={id:'a1',name:'Агент тест',agent_id:'T01',country:'KG',signed:false,clients:[]};
  const company={client_id:'c1',legal_name:'ООО Тест',lifecycle_state:'ACTIVE'};
  const ui=makeAgentRegister({read:async()=>({data:{agents:[existingAgent]}}),render:()=>sandbox.render(),companies:()=>[company],open(m){sandbox.mode=m;sandbox.render()},back(){sandbox.mode='list';sandbox.render()},esc:String,t:s=>s,pwText:s=>s});
@@ -62,7 +62,7 @@ test('independent initial registry responses preserve the already-painted filing
  const stubDocument={body,querySelector(q){return {'#L':L,'#C':C,'#R':R}[q]||null},createElement(tag){assert.equal(tag,'template');return template()}};
  let companyText='',agentText='';
  const mk=(kind,text)=>'<article class="filing-reg '+kind+'">'+(text?'<li class="file-entry">'+text+'</li>':'Загрузка…')+'</article>';
- const sandbox={restoreDrawers(){},sizeRegistryRails(){},D:stubDocument,active:()=>true,error:'',loaded:true,mode:'list',C:()=>C,counts(){},hydrateCompanyLogos(){},fitFields(){},window:{},header:()=>'<header>Клиенты</header>',agentControls:()=>'<header>Агенты</header>',register:()=>mk('company-filing',companyText),agentCabinet:()=>mk('agent-filing',agentText)};
+ const sandbox={agentUI:null,syncRiskPanel(){},restoreDrawers(){},sizeRegistryRails(){},D:stubDocument,active:()=>true,error:'',loaded:true,mode:'list',C:()=>C,counts(){},hydrateCompanyLogos(){},fitFields(){},window:{},header:()=>'<header>Клиенты</header>',agentControls:()=>'<header>Агенты</header>',register:()=>mk('company-filing',companyText),agentCabinet:()=>mk('agent-filing',agentText)};
  vm.createContext(sandbox);vm.runInContext(renderSource,sandbox);
  sandbox.render();assert.equal(C.children.length,2);
  const emptyCompany=C.children[0],emptyAgent=C.children[1];sandbox.render();assert.equal(C.children[0],emptyCompany);assert.equal(C.children[1],emptyAgent);
