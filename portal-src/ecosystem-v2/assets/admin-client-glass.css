@@ -726,17 +726,32 @@ body[data-role="admin"][data-lens="people"][data-sub="list"] .registry-head .reg
 @media(min-width:1181px) and (max-width:1550px){body[data-role="admin"][data-lens="people"][data-sub="list"] .registry-head{grid-template-columns:auto minmax(0,1fr) 32px;gap:6px}body[data-role="admin"][data-lens="people"][data-sub="list"] .registry-head .registry-add{width:32px;height:32px}.registry-add svg{width:19px;height:19px}body[data-role="admin"][data-lens="people"][data-sub="list"] .registry-head .badge{width:34px;height:34px;flex:none}body[data-role="admin"][data-lens="people"][data-sub="list"] .registry-head .badge svg{width:21px;height:21px}}
 /* The animated text is explicitly decorative; only the separate status and
    checked date above it are authoritative. No JS timers or network traffic. */
-.risk-data-decoration{display:flex;flex-direction:column;flex:1 1 43px;min-height:39px;min-width:0;gap:4px;position:relative;padding-top:5px;border-top:1px solid #7098b52f}
-.risk-flow-label{color:#a7bac7;font-size:9px;font-weight:500;line-height:1.2;overflow-wrap:anywhere;letter-spacing:.015em}
-.risk-code-flow{position:relative;flex:1 1 32px;min-height:32px;max-height:100px;overflow:hidden;border-radius:4px;color:var(--risk-color);background:repeating-linear-gradient(90deg,transparent 0 16px,#6ba4be0b 16px 17px),linear-gradient(90deg,#0b1725,color-mix(in srgb,var(--risk-glow) 33%,#0b1725) 55%,#0b1725);mask-image:linear-gradient(0deg,transparent,#000 10%,#000 90%,transparent)}
-.risk-code-flow::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 0 36%,color-mix(in srgb,var(--risk-color) 13%,transparent) 50%,transparent 64%);transform:translateX(-100%);animation:risk-code-scan 6s ease-in-out infinite;pointer-events:none}
-.risk-code-track{display:flex;flex-direction:column;gap:3px;padding:3px 5px;animation:risk-code-drift 17s linear infinite;opacity:.94}
-.risk-code-track span{display:block;color:inherit;font:500 9.5px/1.15 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:clip;letter-spacing:.055em;text-shadow:0 0 8px var(--risk-glow)}.risk-code-track span:nth-child(3n){opacity:.72}.risk-code-track span:nth-child(3n+1){opacity:.96}.risk-code-track span:nth-child(3n+2){opacity:.84}
-@keyframes risk-code-drift{from{transform:translateY(0)}to{transform:translateY(-50%)}}@keyframes risk-code-scan{0%,15%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}
+/* The remaining screen area is an illustrative, responsive instrument. The
+   bounded two-block tracks repeat by CSS and fill the available height; they
+   never make requests or feed the real status/date/coverage. */
+.risk-screen>.risk-visual,.risk-screen>.risk-monitor-state,.risk-screen>.risk-meta,.risk-screen>.risk-stale-note{flex-shrink:0}
+.risk-data-decoration{display:flex;flex-direction:column;flex:1 1 38px;min-height:38px;min-width:0;gap:4px;position:relative;padding-top:5px;border-top:1px solid #7098b52f}
+.risk-code-flow{position:relative;display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:4px;flex:1 1 32px;min-height:32px;max-height:none;min-width:0;overflow:hidden;isolation:isolate;border-radius:4px;padding:3px 4px;color:var(--risk-color);background:repeating-linear-gradient(0deg,transparent 0 15px,#6ba4be12 15px 16px),repeating-linear-gradient(90deg,transparent 0 16px,#6ba4be10 16px 17px),radial-gradient(ellipse at 52% 64%,color-mix(in srgb,var(--risk-glow) 42%,#0b1725),#0b1725 74%);box-shadow:inset 0 0 16px #020b15a0}
+.risk-code-flow::before,.risk-code-flow::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3}
+.risk-code-flow::before{background:linear-gradient(0deg,transparent 0 45%,color-mix(in srgb,var(--risk-color) 7%,transparent) 48%,color-mix(in srgb,var(--risk-color) 28%,transparent) 50%,transparent 51%);transform:translateY(-100%);animation:risk-code-sweep 9s linear infinite}
+.risk-code-flow::after{background:linear-gradient(90deg,transparent 0 33%,color-mix(in srgb,#9bd9ff 9%,transparent) 50%,transparent 66%);transform:translateX(-100%);animation:risk-code-scan 12s ease-in-out infinite}
+.risk-code-lane{position:relative;min-width:0;min-height:0;overflow:hidden;mask-image:linear-gradient(0deg,transparent,#000 5%,#000 95%,transparent);z-index:1}
+.risk-code-lane--packets{border-left:1px solid #78a5c036;padding-left:4px}
+.risk-code-track{position:absolute;top:0;left:0;right:0;height:max(200%,832px);display:flex;flex-direction:column;opacity:.92;animation:risk-code-drift 23s linear infinite;animation-delay:-5s}
+.risk-code-track--packets{animation-duration:34s;animation-direction:reverse;animation-delay:-13s;opacity:.84}
+.agent-file-controls .risk-code-track--script{animation-delay:-14s}.agent-file-controls .risk-code-track--packets{animation-delay:-24s}.agent-file-controls .risk-code-flow::before{animation-delay:-4s}.agent-file-controls .risk-code-flow::after{animation-delay:-7s}
+.risk-code-block{flex:0 0 50%;display:flex;flex-direction:column;justify-content:space-around;min-height:0;min-width:0}
+.risk-code-token{display:block;flex:none;min-height:11px;color:var(--risk-color);font:500 9.5px/1.15 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:clip;letter-spacing:.035em;text-shadow:0 0 8px var(--risk-glow)}
+.risk-code-token--cyan{color:#90d3ed}.risk-code-token--violet{color:#b4a9f3}.risk-code-token--gold{color:#e4c28a}.risk-code-token--muted{color:#8ba5b6;opacity:.82}.risk-code-token--signal{color:var(--risk-color)}
+.risk-code-wave{position:absolute;z-index:2;inset:auto 0 0;height:min(24%,76px);min-height:0;overflow:hidden;pointer-events:none;background:linear-gradient(0deg,#071421d9 0%,#07142188 70%,transparent);border-top:1px solid #83aabc1c;mask-image:linear-gradient(0deg,#000 0 90%,transparent)}
+.risk-code-wave svg{display:block;width:100%;height:100%;overflow:visible}.risk-code-wave path{fill:none;stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.risk-wave-primary{stroke:var(--risk-color);opacity:.75;filter:drop-shadow(0 0 3px var(--risk-color));stroke-dasharray:20 6;animation:risk-wave-drift 5s linear infinite}.risk-wave-secondary{stroke:#9bd9ff;opacity:.42;stroke-dasharray:9 7;animation:risk-wave-drift 8s linear infinite reverse}
+@keyframes risk-code-drift{from{transform:translateY(0)}to{transform:translateY(-50%)}}@keyframes risk-code-scan{0%,15%{transform:translateX(-100%)}70%,100%{transform:translateX(100%)}}@keyframes risk-code-sweep{from{transform:translateY(-100%)}to{transform:translateY(100%)}}@keyframes risk-wave-drift{to{stroke-dashoffset:-52}}
+
 body[data-role="admin"][data-lens="people"][data-sub="list"] .risk-monitor{margin-top:10px}
 .risk-monitor:has(.risk-stale-note) .risk-data-decoration{min-height:34px}.risk-monitor:has(.risk-stale-note) .risk-code-flow{min-height:24px}
-@media(max-width:1180px){.risk-data-decoration{flex:0 0 46px;min-height:46px}.risk-code-flow{max-height:40px}}
-@media(prefers-reduced-motion:reduce){.risk-code-track,.risk-code-flow::after{animation:none!important;transform:none!important}.registry-add{transition:none!important}}
+@media(max-width:1180px){.risk-data-decoration{flex:0 0 46px;min-height:46px}.risk-code-wave{height:20%;opacity:.8}}
+@media(prefers-reduced-motion:reduce){.risk-code-track,.risk-code-flow::before,.risk-code-flow::after,.risk-code-wave path{animation:none!important;transform:none!important}.risk-code-flow::before,.risk-code-flow::after{opacity:.15}.registry-add{transition:none!important}}
 
 /* Compact four-column registry rails on short desktop viewports. Preserve all
    filters and the full risk status/flow without an obligatory rail scroll. */
