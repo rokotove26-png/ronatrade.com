@@ -43,3 +43,61 @@ body[data-role="admin"][data-lens="people"] .ed .fd textarea:disabled {opacity:.
 body[data-role="admin"][data-lens="people"] .ed .fd span {overflow-wrap:anywhere;}
 body[data-role="admin"][data-lens="people"] .slots .ok em,
 body[data-role="admin"][data-lens="people"] .docs .ok em {color:var(--ok);}
+
+/* RONA / Clients — owner-directed graphite glass refinement.
+   Scope is this section only; no structure, actions, icon geometry or data changes. */
+body[data-role="admin"][data-lens="people"] {
+  --sec:#39b8dc !important;
+  --sec2:#258798 !important;
+  --glass-plate:linear-gradient(145deg,rgba(42,71,91,.76),rgba(17,30,46,.96) 68%);
+  --glass-well:linear-gradient(180deg,#0b1521,#111d2a);
+  --k-glass:linear-gradient(145deg,#334b60,#1b2b3c 57%,#152434);
+  --k-glass-sh:inset 0 1px 0 rgba(220,244,255,.25),inset 0 0 0 1px rgba(114,180,215,.18),0 2px 0 #07121d,0 6px 12px rgba(2,7,12,.32);
+  --k-on:radial-gradient(ellipse at 18% 0%,rgba(119,233,247,.26),transparent 58%),linear-gradient(145deg,#23546b,#17394c 58%,#112c3c);
+  --k-on-sh:inset 0 1px 0 rgba(206,252,255,.55),inset 0 0 0 1px rgba(95,208,235,.68),0 0 18px rgba(51,171,215,.15);
+  --rim:inset 0 1px 0 rgba(204,234,250,.20),inset 0 0 0 1px rgba(109,166,200,.22);
+  --ln:rgba(143,190,218,.19);
+  --mu:#a9c1d0;
+}
+body[data-role="admin"][data-lens="people"] main > .left,
+body[data-role="admin"][data-lens="people"] .dos {
+  background:radial-gradient(ellipse at 90% 0%,rgba(45,133,164,.16),transparent 52%),radial-gradient(ellipse at 0% 100%,rgba(25,83,104,.14),transparent 60%),linear-gradient(151deg,rgba(29,48,66,.98),rgba(13,25,39,.98) 50%,rgba(22,39,54,.96)) !important;
+  box-shadow:inset 0 1px 0 rgba(209,243,255,.34),inset 0 0 0 1px rgba(108,186,218,.27),0 8px 26px rgba(0,7,14,.32),0 23px 57px rgba(0,5,12,.30);
+}
+body[data-role="admin"][data-lens="people"] .dos :is(.blk,.kit,.fset fieldset) {
+  --plate-edge:rgba(79,192,218,.38);
+  background:linear-gradient(150deg,rgba(31,60,78,.92),rgba(15,29,44,.96) 73%) !important;
+  box-shadow:inset 0 1px 0 var(--plate-edge),inset 0 0 0 1px rgba(107,159,187,.17),0 9px 22px rgba(0,7,14,.28);
+}
+body[data-role="admin"][data-lens="people"] .dos :is(.fset fieldset:nth-child(2),.b3) {--plate-edge:rgba(222,183,117,.43)}
+body[data-role="admin"][data-lens="people"] .dos :is(.fset fieldset:nth-child(3),.b6) {--plate-edge:rgba(123,218,191,.40)}
+body[data-role="admin"][data-lens="people"] .dos :is(.fset fieldset:nth-child(4),.b4) {--plate-edge:rgba(111,182,238,.44)}
+body[data-role="admin"][data-lens="people"] .dos :is(.blk h2,.fset legend) {
+  color:#e4f1f8;font-weight:350;letter-spacing:-.018em;
+}
+body[data-role="admin"][data-lens="people"] .dos .fset fieldset:nth-child(2) legend {color:#edd4a7}
+body[data-role="admin"][data-lens="people"] .dos .fset fieldset:nth-child(3) legend {color:#b4e9dc}
+body[data-role="admin"][data-lens="people"] .dos .fset fieldset:nth-child(4) legend {color:#b7daff}
+body[data-role="admin"][data-lens="people"] .dos :is(.fd input,.fd textarea,.fd select,.zone9),
+body[data-role="admin"][data-lens="people"] .find9 input {
+  background:linear-gradient(180deg,#0a1520,#111d2a) !important;
+  box-shadow:inset 0 1px 4px rgba(0,0,0,.33),inset 0 0 0 1px rgba(104,158,186,.20),0 1px 0 rgba(207,239,250,.04);
+}
+body[data-role="admin"][data-lens="people"] .dos .zone9 {border-color:rgba(93,200,227,.56)}
+body[data-role="admin"][data-lens="people"] .dos .zone9 svg {color:#75d7ec;stroke:#75d7ec}
+body[data-role="admin"][data-lens="people"] .dos .way9[aria-pressed=true] {
+  background:radial-gradient(ellipse at 10% 0%,rgba(118,235,247,.22),transparent 70%),linear-gradient(150deg,#28596a,#163b4b 75%);
+  box-shadow:inset 0 1px 0 rgba(181,247,255,.55),inset 0 0 0 1px rgba(91,204,226,.74),0 6px 17px rgba(0,12,22,.30);
+}
+body[data-role="admin"][data-lens="people"] .way9[aria-pressed=true] svg {stroke:#b2eff8;filter:drop-shadow(0 0 4px rgba(86,213,238,.35))}
+body[data-role="admin"][data-lens="people"] .slots .gr em,
+body[data-role="admin"][data-lens="people"] .docs .gr em {color:#e8bc78}
+body[data-role="admin"][data-lens="people"] .slots .gr .lamp {background:#d9a966;opacity:.78}
+body[data-role="admin"][data-lens="people"] .top :is(#back,.tongue>.key) {
+  position:relative;min-height:42px;border-radius:22px;padding:0 15px;color:#dcf4fb;font-weight:500;
+  background:radial-gradient(ellipse at 30% 0%,rgba(151,230,242,.23),transparent 50%),linear-gradient(155deg,#36596e,#173244 53%,#102334);
+  box-shadow:inset 0 1px 0 rgba(214,247,255,.48),inset 0 0 0 1px rgba(113,200,224,.35),0 3px 0 rgba(0,12,20,.85),0 7px 17px rgba(0,12,22,.43);
+}
+body[data-role="admin"][data-lens="people"] .top :is(#back,.tongue>.key):hover {filter:brightness(1.20);box-shadow:inset 0 1px 0 rgba(218,252,255,.58),inset 0 0 0 1px rgba(120,226,240,.62),0 3px 0 #071722,0 0 17px rgba(48,180,219,.21)}
+body[data-role="admin"][data-lens="people"] .top :is(#back,.tongue>.key):active {translate:0 2px;box-shadow:inset 0 2px 6px rgba(0,10,20,.6)}
+@media(max-width:900px){body[data-role="admin"][data-lens="people"] .top :is(#back,.tongue>.key){min-height:36px;padding:0 10px;border-radius:18px}}
