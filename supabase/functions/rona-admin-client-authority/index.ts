@@ -1,3 +1,4 @@
+import {documentAiIntake,isDocumentAiPath} from "./document-ai-intake.mjs";
 import {clientLoginAddress} from "./client-login-address.js";
 // @ts-nocheck
 import { createClient } from "@supabase/supabase-js";
@@ -781,6 +782,10 @@ Deno.serve(async req => {
   const ctx = await adminContext(req); if (!ctx) return send(403, { ok: false, code: "ADMIN_SESSION_REQUIRED" });
   const path = pathOf(req);
   try {
+    if(isDocumentAiPath(path)){
+      try{return send(req.method==="POST"?202:200,{ok:true,data:await documentAiIntake(sql,ctx,req,path)});}
+      catch(e){const status=Number(e?.status||500),code=String(e?.message||"");return send(status>=400&&status<600?status:500,{ok:false,code:/^AI_[A-Z_]{1,60}$|^(?:ADMIN_SESSION_REQUIRED|METHOD_NOT_ALLOWED)$/.test(code)?code:"AI_INTAKE_FAILED"});}
+    }
     if(path==="/companies/external-check"&&req.method==="POST")return send(202,{ok:true,data:await externalCompanyCheck(ctx,req)});
     const external=path.match(/^\/companies\/external-check\/([0-9a-f-]+)$/i);if(external&&req.method==="GET")return send(200,{ok:true,data:await externalCompanyCheck(ctx,req,external[1])});
     const logo=path.match(/^\/companies\/([^/]+)\/logo$/);if(logo)return await companyLogo(ctx,req,decodeURIComponent(logo[1]));

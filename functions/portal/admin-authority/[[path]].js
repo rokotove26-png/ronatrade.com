@@ -201,7 +201,7 @@ async function normalizeBootstrapCompanyNames(response, cookies = []) {
   return json(payload, response.status, cookies);
 }
 function clientAuthorityTarget(path) {
-  return path === '/companies' || path === '/companies/register' || path === '/companies/draft' || path === '/companies/external-check' || /^\/companies\/external-check\/[0-9a-f-]+$/i.test(path) || /^\/companies\/[^/]+\/contracts\/registered$/.test(path) || /^\/companies\/[^/]+\/contracts\/[^/]+\/download$/.test(path) || /^\/companies\/[^/]+\/logo$/.test(path) || /^\/companies\/[^/]+\/profile$/.test(path) || /^\/contracts\/[^/]+\/signed-document\/attach$/.test(path);
+  return path === '/document-ai' || /^\/document-ai\/[0-9a-f-]+(?:\/(?:chunk|finalize|cancel))?$/i.test(path) || path === '/companies' || path === '/companies/register' || path === '/companies/draft' || path === '/companies/external-check' || /^\/companies\/external-check\/[0-9a-f-]+$/i.test(path) || /^\/companies\/[^/]+\/contracts\/registered$/.test(path) || /^\/companies\/[^/]+\/contracts\/[^/]+\/download$/.test(path) || /^\/companies\/[^/]+\/logo$/.test(path) || /^\/companies\/[^/]+\/profile$/.test(path) || /^\/contracts\/[^/]+\/signed-document\/attach$/.test(path);
 }
 
 export async function onRequest(context) {
@@ -292,7 +292,10 @@ export async function onRequest(context) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
+  const aiIntake=path==='/document-ai'||path.startsWith('/document-ai/');
+  if(aiIntake&&Number(request.headers.get('content-length')||0)>370000)return json({ok:false,code:'AI_BODY_LIMIT'},413,session.setCookies);
   const bodyBytes = !['GET','HEAD'].includes(request.method) ? await request.clone().arrayBuffer() : null;
+  if(aiIntake&&bodyBytes?.byteLength>370000)return json({ok:false,code:'AI_BODY_LIMIT'},413,session.setCookies);
   const init = { method: request.method, headers };
   if (bodyBytes) init.body = bodyBytes;
 
