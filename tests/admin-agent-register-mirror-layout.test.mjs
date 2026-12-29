@@ -74,6 +74,6 @@ test('independent initial registry responses preserve the already-painted filing
  companyText='Client A • Agent A';sandbox.render();assert.notEqual(C.children[0],company);assert.equal(C.children[0].querySelector('.file-entry').style.animation,'none');assert.equal(C.children[1],agent);
  // In the reverse response order, the already-painted agents remain unchanged.
  C.replaceChildren();companyText=agentText='';sandbox.render();agentText='Agent B';sandbox.render();const reverse=C.children[1];companyText='Client B';sandbox.render();assert.equal(C.children[1],reverse);assert.equal(C.children[0].querySelector('.file-entry').style.animation,undefined);
- assert.match(source,/enter\(\)\{[^}]*render\(\);void load\(true,true\)/);
+ assert.match(source,/enter\(\)\{[^}]*render\(\);const clientReload=load\(true,true\)/);
  assert.match(source,/if\(!alreadyPainted\)render\(\);pending=/);
 });
