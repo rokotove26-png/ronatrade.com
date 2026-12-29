@@ -15,3 +15,17 @@ export function validateAgentCard(raw,hasFile){
  if(out.clients.length&&!hasFile)throw error('SIGNED_CONTRACT_REQUIRED_FOR_ASSIGNMENTS');
  return out;
 }
+
+// Profile corrections only. The document, identity kind, signature and assignment
+// are separate authoritative records; no generic JSON merge from the caller.
+export const AGENT_PROFILE_EDIT_FIELDS=Object.freeze({name:320,country:80,tax:80,registration:120,representative:320,address:500,email:320,phone:120,bank:320,account:120,bic:120,contractNumber:180});
+export const AGENT_IDENTITY_EDIT_FIELDS=Object.freeze(['name','country','tax','registration','representative']);
+export function validateAgentProfilePatch(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).some(k=>!['expectedRevision','fields','directoryChanges','confirmDirectory'].includes(k))||typeof raw.expectedRevision!=='string'||raw.expectedRevision.length>80||!Number.isFinite(Date.parse(raw.expectedRevision)))throw error('INVALID_AGENT_PROFILE_REVISION');
+ const f=raw.fields;if(!f||typeof f!=='object'||Array.isArray(f)||Object.keys(f).some(k=>!Object.hasOwn(AGENT_PROFILE_EDIT_FIELDS,k)))throw error('INVALID_AGENT_PROFILE_FIELDS');
+ const fields={};for(const [k,v] of Object.entries(f)){if(typeof v!=='string'||v.length>AGENT_PROFILE_EDIT_FIELDS[k]||/[\u0000-\u001f]/u.test(v))throw error('INVALID_'+k.toUpperCase());const x=v.trim();if(['name','country','representative'].includes(k)&&!x)throw error('REQUIRED_'+k.toUpperCase());fields[k]=x||null;}
+ if(fields.name&&/RONA\s*TRADE|РОНА\s*ТРЕЙД/iu.test(fields.name))throw error('AGENT_CANNOT_BE_RONA');
+ if(fields.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email))throw error('INVALID_EMAIL');
+ const changes=raw.directoryChanges;if(changes!==undefined){if(raw.confirmDirectory!==true)throw error('AGENT_DIRECTORY_CONFIRMATION_REQUIRED');if(!Array.isArray(changes)||changes.length>100||changes.some(x=>!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).some(k=>!['id','percent'].includes(k))||typeof x.id!=='string'||!/^RONA-C\d{3,}$/.test(x.id)||(x.percent!==null&&(typeof x.percent!=='number'||!Number.isFinite(x.percent)||x.percent<0||x.percent>100||Math.abs(x.percent*1000-Math.round(x.percent*1000))>0.000001)))||new Set(changes.map(x=>x.id)).size!==changes.length)throw error('INVALID_CLIENT_SELECTION_OR_PERCENT');}
+ return{expectedRevision:raw.expectedRevision,fields,directoryChanges:changes||[]};
+}

@@ -84,9 +84,9 @@ let agentUI=null,agentUIOpening=null;
 async function ensureAgentUI(){
  if(agentUI)return agentUI;if(agentUIOpening)return agentUIOpening;
  agentUIOpening=(async()=>{
-  const mod=await import('./agent-register-ui.js?v=0d60daa52120ce70');
+  const mod=await import('./agent-register-ui.js?v=a73f56d29ed06c78');
   window.RONA_AGENT_READ=async(files,opts)=>{const reader=await import('./agent-document-reader.js?v=3873c5c1d61095f1');return reader.readClientDocuments(files,{...opts,role:'agent'});};
-  agentUI=mod.makeAgentRegister({read,render,companies:()=>rows,open(next){mode=next;render();},back(){mode='list';render();},esc,t,pwText});
+  agentUI=mod.makeAgentRegister({read,render,companies:()=>rows,open(next){mode=next;render();},back(){mode='list';render();},esc,t,pwText,sharedPasswordFields:passwordFields,sharedBindPasswordFields:bindPasswordFields,sharedDialog:dialog,sharedPost:post});
   await agentUI.load();return agentUI;
  })().catch(()=>{agentUIOpening=null;return null;});
  return agentUIOpening;
@@ -398,5 +398,5 @@ D.addEventListener('click',e=>{if(!active())return;if(agentUI?.event(e))return;c
  if(d.cr?.startsWith('attach:')){void attachDialog(Number(d.cr.split(':')[1]));return;}
  switch(d.cr){case'logo':logoDialog(chosen());return;case'edit':beginClientEdit(chosen());return;case'new':resetReading();selected='';mode='new';draft={};way='hand';error='';break;case'all':closeClientCard();return;case'reset':q=state=agent=kycFilter='';filePage=0;limit=40;break;case'file-prev':filePage=Math.max(0,filePage-1);break;case'file-next':filePage=Math.min(filePageCount()-1,filePage+1);break;case'more':filePage=Math.min(filePageCount()-1,filePage+1);break;case'retry':void load(true);return;case'ocr-retry':void startDocumentRead();return;case'external-check':void checkExternal();return;}render();
 });
-window.RONA_CLIENT_REGISTER={enter(){resetReading();mode='list';error='';listMarkup=new WeakMap();render();void load(true,true);void ensureAgentUI();},back(){if(active()&&mode.startsWith('agent-')){agentUI?.reset();mode='list';render();return true;}if(active()&&mode!=='list'){closeClientCard();return true;}return false;}};
+window.RONA_CLIENT_REGISTER={enter(){resetReading();mode='list';error='';listMarkup=new WeakMap();render();void load(true,true);void ensureAgentUI();},back(){if(active()&&mode.startsWith('agent-')){if(agentUI?.cancelEdit?.())return true;agentUI?.reset();mode='list';render();return true;}if(active()&&mode!=='list'){closeClientCard();return true;}return false;}};
 })();
