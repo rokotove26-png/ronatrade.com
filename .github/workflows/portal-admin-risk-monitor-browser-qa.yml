@@ -10,6 +10,7 @@ on:
       - 'tests/admin-risk-live-refresh.test.mjs'
       - 'scripts/qa-admin-risk-live-browser.mjs'
       - 'scripts/qa-registry-visual-browser.mjs'
+      - 'scripts/qa-risk-scanflow-browser.mjs'
       - 'scripts/qa-portal-top-navigation-browser.mjs'
       - 'portal-src/ecosystem-v2/assets/risk-registry-events.js'
       - 'portal-src/ecosystem-v2/assets/top-navigation.css'
@@ -48,6 +49,7 @@ jobs:
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-risk-identity-browser.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-risk-live-browser.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-registry-visual-browser.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-risk-scanflow-browser.mjs
   top-navigation-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 12

@@ -70,7 +70,7 @@ const firm=$('#firm');if(firm)firm.textContent=role==='agent'?words.agent:words.
 if(role==='admin'){
  const tape=D.createElement('section');tape.className='tape';tape.setAttribute('aria-label',_t('Объявления RONA'));
  tape.innerHTML=`<svg class="reel" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6.200"/><circle cx="12" cy="12" r="2"/><path d="M12 10V5.800M13.700 13l3.700 2.100M10.300 13l-3.700 2.100"/></svg><div class="twin"><span class="an none">${words.ann}</span></div><button type="button" class="tb add" disabled aria-label="${words.ann}" title="${words.ann}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`;
- $('.top .logo').after(tape);
+ D.body.insertBefore(tape,$('#T'));
 }
 D.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();go(b.dataset.go);}});
 $('#back').onclick=()=>{if(window.RONA_CLIENT_REGISTER?.back())return;if(trail.length)go(trail.pop(),true)};
@@ -81,6 +81,10 @@ $('#exit').addEventListener('click',async()=>{if(gone)return;gone=true;D.activeE
 window.RONA_RENDER_BACKDROP=()=>{if(calm)requestAnimationFrame(frame)};
 window.RONA_ROUTE=()=>false; // No fabricated movement; mapping is not connected.
 window.RONA_STATE=()=>false; // Stage gate: actual states wired only when section approved.
+/* Visual-only header measurement: the original logo and controls determine its size. */
+const portalHeader=$('.top'),portalNav=$('#N');let portalHeaderHeight=-1,portalNavHeight=-1;
+function syncPortalHeader(){if(!portalHeader||!portalNav)return;const next=Math.ceil(portalHeader.getBoundingClientRect().height)+6,navHeight=Math.ceil(portalNav.getBoundingClientRect().height);if(next===portalHeaderHeight&&navHeight===portalNavHeight)return;portalHeaderHeight=next;portalNavHeight=navHeight;D.body.style.setProperty('--portal-nav-top',next+'px');D.body.style.setProperty('--portal-nav-height',navHeight+'px');window.dispatchEvent(new Event('resize'));}
+syncPortalHeader();if(typeof ResizeObserver==='function'&&portalHeader&&portalNav){const observer=new ResizeObserver(syncPortalHeader);observer.observe(portalHeader);observer.observe(portalNav);}D.fonts.ready.then(syncPortalHeader);window.addEventListener('resize',syncPortalHeader);
 const q=new URLSearchParams(location.search),requested=q.get('page')||RONA_LANG.back()||'home';
 const first=Object.hasOwn(routes,requested)?requested:Object.keys(routes).find(k=>routes[k]===requested)||'home';
 go(first);D.fonts.ready.then(()=>{size();glyph(calm?0:performance.now()/1000)});
