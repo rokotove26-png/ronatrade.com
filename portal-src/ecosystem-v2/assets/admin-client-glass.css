@@ -256,3 +256,10 @@ body[data-role="admin"][data-lens="people"] .dossier-card .facts dd a {
  color:#8fd8ed;text-decoration:underline;text-decoration-color:rgba(143,216,237,.45);text-underline-offset:3px;overflow-wrap:anywhere;
 }
 body[data-role="admin"][data-lens="people"] .dossier-card .facts dd a:hover {color:#d5f8ff;text-decoration-color:#8fd8ed}
+
+/* Password policy is visible before a client account is submitted. */
+body[data-role="admin"][data-lens="people"] #box .pw-guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;padding:8px 10px;margin-top:-8px;border-radius:10px;background:rgba(8,21,31,.45);box-shadow:inset 0 0 0 1px rgba(110,174,197,.16)}
+body[data-role="admin"][data-lens="people"] #box .pw-guide small{display:flex;align-items:flex-start;gap:6px;color:#b1c2cf;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+body[data-role="admin"][data-lens="people"] #box .pw-guide small.met{color:var(--ok)}
+body[data-role="admin"][data-lens="people"] #box .pw-guide i{font-style:normal;flex:none}
+body[data-role="admin"][data-lens="people"] #box .pw-guide small:last-child{grid-column:1/-1}
