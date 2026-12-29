@@ -560,3 +560,17 @@ body[data-role="admin"][data-lens="people"] main>:is(.agent-file-controls,.agent
 }
 body[data-role="admin"][data-lens="people"] .dos.agent-editor .kit .keys{width:100%;display:grid;grid-template-columns:minmax(0,1fr)}
 body[data-role="admin"][data-lens="people"] .dos.agent-editor .kit .keys .key{width:100%;min-width:0;white-space:normal;height:auto!important;min-height:39px;padding:8px 10px!important;line-height:1.2}
+
+/* Agent detail: mirror the client detail while keeping the agent sidebar in #R. */
+body[data-role="admin"][data-lens="people"]:not(.held):is([data-sub="new"],[data-sub="card"]) main:has(> #R.agent-side)>#L{display:none}
+body[data-role="admin"][data-lens="people"]:not(.held):is([data-sub="new"],[data-sub="card"]) main>#R.agent-side{display:flex;min-width:0;overflow:hidden}
+@media(min-width:901px){
+ body[data-role="admin"][data-lens="people"]:not(.held):is([data-sub="new"],[data-sub="card"]) main:has(> #R.agent-side){grid-template-columns:minmax(0,1fr) var(--side)}
+ body[data-role="admin"][data-lens="people"]:not(.held):is([data-sub="new"],[data-sub="card"]) main:has(> #R.agent-side)>#C{grid-column:1;grid-row:1}
+ body[data-role="admin"][data-lens="people"]:not(.held):is([data-sub="new"],[data-sub="card"]) main>#R.agent-side{grid-column:2;grid-row:1}
+ body[data-role="admin"][data-lens="people"] main>#R.agent-side::after{display:none}
+}
+@media(max-width:900px){
+ body[data-role="admin"][data-lens="people"]:not(.held):is([data-sub="new"],[data-sub="card"]) main>#R.agent-side{order:-1;padding:10px 14px;overflow:visible}
+ body[data-role="admin"][data-lens="people"]:not(.held):is([data-sub="new"],[data-sub="card"]) main>#R.agent-side :is(.head,.find9,.r8s){display:none}
+}
