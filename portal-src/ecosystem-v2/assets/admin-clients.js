@@ -112,7 +112,7 @@ let agentUI=null,agentUIOpening=null;
 async function ensureAgentUI(){
  if(agentUI)return agentUI;if(agentUIOpening)return agentUIOpening;
  agentUIOpening=(async()=>{
-  const mod=await import('./agent-register-ui.js?v=00d0d121dc8604cc');
+  const mod=await import('./agent-register-ui.js?v=01a86127ae25080c');
   window.RONA_AGENT_READ=async(files,opts)=>{const reader=await loadLocalDocumentReader(()=>import('./agent-document-reader.js?v=2d0f5debd28d9d8d'),opts);return reader.readClientDocuments(files,{...opts,role:'agent'});};
   agentUI=mod.makeAgentRegister({read,render,companies:()=>rows,open:openAgentCard,back:closeAgentCard,esc,t,pwText,sharedPasswordFields:passwordFields,sharedBindPasswordFields:bindPasswordFields,sharedDialog:dialog,sharedPost:post,sharedLogoDialog:(card,isCurrent,refresh)=>logoDialog(card,{path:'/agents/cards/'+encodeURIComponent(card.id)+'/logo',isCurrent:()=>active()&&mode==='agent-card'&&isCurrent(),refresh})});
   await agentUI.load();return agentUI;
@@ -216,7 +216,7 @@ async function startDocumentRead(localOnly=false){
  docResult=null;const currentFiles=[...selectedFiles];statusText(localOnly?t('Читаем документы…'):'Готовим защищённую передачу Лео…');render();
  const prev={...fieldEvidence};
  try{
-  const ai=await loadLocalDocumentReader(()=>import('./document-ai-reader.mjs?v=b5ab5ee33f35f50c'),{signal:controller.signal});
+  const ai=await loadLocalDocumentReader(()=>import('./document-ai-reader.mjs?v=a8b3174646198cc5'),{signal:controller.signal});
   const r=!localOnly?await ai.readAiDocuments(currentFiles,{kind:'client',signal:controller.signal,progress:p=>{if(run===readRun&&!controller.signal.aborted)statusText(p);}}):await window.RONA_CLIENT_READ(currentFiles,{lang:ocrLang,signal:controller.signal,progress:p=>{if(run!==readRun||controller.signal.aborted)return;statusText(t(p.phase==='loading-ocr'?'Загрузка распознавания…':'Читаем документы…')+(Number.isFinite(p.percent)?' '+p.percent+'%':''));}});
   if(run!==readRun||controller.signal.aborted)return;
   docResult=r;

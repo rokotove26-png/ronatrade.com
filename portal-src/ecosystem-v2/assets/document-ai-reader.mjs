@@ -1,3 +1,4 @@
+import {boundedOperation,READ_TIMEOUTS} from './document-read-watchdog.js?v=0e86dc62f751b994';
 // Same-origin, user-initiated AI recognition queue; no public provider or background browser secret.
 export const AI_MAX=25*1024*1024,AI_PART=262144,AI_COUNT=8,AI_WAIT_MS=25*60*1000;
 const MIME={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
@@ -48,8 +49,8 @@ export async function readAiDocuments(files,{kind,signal,progress=()=>{}}={}){
  try{
   progress('Готовим защищённую передачу документов…');
   for(const f of files){check(signal);const mime=MIME[f.name.split('.').pop().toLowerCase()];if(!mime||f.size<1||!f.name.trim()||f.name.length>180||names.has(f.name))throw Error('AI_INVALID_FILE');names.add(f.name);
-   const bytes=new Uint8Array(await f.arrayBuffer());check(signal);if(bytes.length!==f.size)throw Error('AI_INVALID_FILE');
-   manifest.push({filename:f.name,mime,bytes:bytes.length,sha256:hex(await crypto.subtle.digest('SHA-256',bytes))});buffers.push(bytes);
+   const bytes=new Uint8Array(await boundedOperation(()=>f.arrayBuffer(),{signal,timeoutMs:READ_TIMEOUTS.fileBytes,code:'AI_FILE_READ_TIMEOUT'}));check(signal);if(bytes.length!==f.size)throw Error('AI_INVALID_FILE');
+   manifest.push({filename:f.name,mime,bytes:bytes.length,sha256:hex(await boundedOperation(()=>crypto.subtle.digest('SHA-256',bytes),{signal,timeoutMs:READ_TIMEOUTS.fileBytes,code:'AI_DIGEST_TIMEOUT'}))});buffers.push(bytes);
   }
   check(signal);
   const started=await call('',{kind,files:manifest},signal);if(!ID.test(started?.requestId||'')||started.status!=='UPLOADING')throw Error('AI_INVALID_RESPONSE');requestId=started.requestId;
@@ -68,7 +69,7 @@ export async function readAiDocuments(files,{kind,signal,progress=()=>{}}={}){
    if(r.status==='COMPLETE'){const out=validateAiResult(r.result,files,kind);complete=true;return out;}
    if(['FAILED','CANCELLED','EXPIRED'].includes(r.status))throw Error(r.result?.error||'AI_'+r.status);
    if(!['PENDING','PROCESSING'].includes(r.status))throw Error('AI_INVALID_RESPONSE');
-   progress(r.status==='PROCESSING'?'Лео читает договор в защищённом контуре. Можно продолжать заполнение.':'Документы переданы. Ожидают фонового распознавания Лео.');
+   progress(r.status==='PROCESSING'?'Лео читает договор в защищённом контуре. Можно продолжать заполнение.':'Документы переданы Лео. Проверка очереди каждые 10 минут; можно заполнять вручную.');
    await sleep(5000,signal);r=await call('/'+requestId,undefined,signal);
   }
   throw Error('AI_TIMEOUT');

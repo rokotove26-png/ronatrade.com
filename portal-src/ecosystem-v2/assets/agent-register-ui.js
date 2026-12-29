@@ -1,4 +1,4 @@
-import {readAiDocuments,mergeAiField} from './document-ai-reader.mjs?v=b5ab5ee33f35f50c';
+import {readAiDocuments,mergeAiField} from './document-ai-reader.mjs?v=a8b3174646198cc5';
 // Isolated UI controller for the existing Admin filing shell.
 // Invoked only by the authenticated Admin UI.
 export function makeAgentRegister({read,render,companies,open,back,esc,t,pwText,sharedPasswordFields,sharedBindPasswordFields,sharedDialog,sharedPost,sharedLogoDialog}){

@@ -81,6 +81,22 @@ test('browser upload same-origin exact digest, stale response rejected and cance
  await new Promise(resolve=>setTimeout(resolve,0));assert.ok(calls.some(x=>x.path.endsWith('/cancel')));
  }finally{globalThis.fetch=oldFetch;Object.defineProperty(globalThis,'crypto',{value:oldCrypto,configurable:true});}
 });
+test('AI intake cancels hanging file bytes and digest without starting a queue',async()=>{
+ const oldCrypto=globalThis.crypto,oldFetch=globalThis.fetch;let calls=0;
+ globalThis.fetch=async()=>{calls++;throw Error('UNEXPECTED_QUEUE')};
+ const hang=()=>new Promise(()=>{});
+ try{
+  Object.defineProperty(globalThis,'crypto',{value:webcrypto,configurable:true});
+  const a=new AbortController(),p=readAiDocuments([{name:filename,size:1,arrayBuffer:hang}],{kind:'agent',signal:a.signal});
+  a.abort();await assert.rejects(p,/CANCELLED|Cancelled/);
+  const b=new AbortController();let digestStarted=false;
+  Object.defineProperty(globalThis,'crypto',{value:{subtle:{digest(){digestStarted=true;return hang()}}},configurable:true});
+  const q=readAiDocuments([{name:filename,size:1,arrayBuffer:async()=>new ArrayBuffer(1)}],{kind:'agent',signal:b.signal});
+  for(let i=0;i<20&&!digestStarted;i++)await new Promise(r=>setTimeout(r,1));
+  assert.equal(digestStarted,true);b.abort();await assert.rejects(q,/CANCELLED|Cancelled/);
+  assert.equal(calls,0);
+ }finally{globalThis.fetch=oldFetch;Object.defineProperty(globalThis,'crypto',{value:oldCrypto,configurable:true});}
+});
 test('migration and edge mount defense in depth',()=>{
  const sql=fs.readFileSync(new URL('../supabase/migrations/20261229085000_document_ai_intake_v1.sql',import.meta.url),'utf8');
  for(const t of ['requests','files','chunks'])assert.match(sql,new RegExp('alter table portal_private.document_ai_'+t+'_v1 enable row level security'));
@@ -89,4 +105,5 @@ test('migration and edge mount defense in depth',()=>{
  assert.match(sql,/cron\.schedule\('document-ai-intake-cleanup-v1'/);
  const api=fs.readFileSync(new URL('../supabase/functions/rona-admin-client-authority/index.ts',import.meta.url),'utf8');
  assert.ok(api.indexOf('const ctx = await adminContext(req)')<api.indexOf('if(isDocumentAiPath(path))'));
+ const proxy=fs.readFileSync(new URL('../functions/portal/admin-authority/[[path]].js',import.meta.url),'utf8');assert.match(proxy,/const reader=request\.body\?\.getReader\(\)/);assert.match(proxy,/size>370000/);
 });

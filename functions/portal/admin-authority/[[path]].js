@@ -293,9 +293,18 @@ export async function onRequest(context) {
     if (value) headers.set(name, value);
   }
   const aiIntake=path==='/document-ai'||path.startsWith('/document-ai/');
-  if(aiIntake&&Number(request.headers.get('content-length')||0)>370000)return json({ok:false,code:'AI_BODY_LIMIT'},413,session.setCookies);
-  const bodyBytes = !['GET','HEAD'].includes(request.method) ? await request.clone().arrayBuffer() : null;
-  if(aiIntake&&bodyBytes?.byteLength>370000)return json({ok:false,code:'AI_BODY_LIMIT'},413,session.setCookies);
+  let bodyBytes=null;
+  if(!['GET','HEAD'].includes(request.method)){
+    if(aiIntake){
+      if(Number(request.headers.get('content-length')||0)>370000)return json({ok:false,code:'AI_BODY_LIMIT'},413,session.setCookies);
+      const reader=request.body?.getReader();let size=0;const chunks=[];
+      if(!reader)return json({ok:false,code:'AI_INVALID_REQUEST'},400,session.setCookies);
+      try{
+        for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>370000){void reader.cancel().catch(()=>{});return json({ok:false,code:'AI_BODY_LIMIT'},413,session.setCookies);}chunks.push(value);}
+        const joined=new Uint8Array(size);let offset=0;for(const value of chunks){joined.set(value,offset);offset+=value.byteLength;}bodyBytes=joined.buffer;
+      }catch(_){return json({ok:false,code:'AI_INVALID_REQUEST'},400,session.setCookies);}finally{reader.releaseLock();}
+    }else bodyBytes=await request.clone().arrayBuffer();
+  }
   const init = { method: request.method, headers };
   if (bodyBytes) init.body = bodyBytes;
 
