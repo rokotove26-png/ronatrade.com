@@ -1,3 +1,4 @@
+import {validateCompanyLogo} from './company-logo.js';
 import {validateAgentCard,validateAgentProfilePatch,AGENT_IDENTITY_EDIT_FIELDS,error} from './agent-card-validation.mjs';
 const BUCKET='rona-portal-private',MAX_PDF=20*1024*1024;
 const hash=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -11,7 +12,7 @@ export function createAgentCardService({sql,service,audit,nextAgentPersonId}){
  coalesce(le.legal_name,ap.full_name) name,ac.country,ac.registered_address as address,
  coalesce(le.tax_identifier,ap.tax_identifier) tax,le.registration_identifier registration,
  case when le.id is not null then ap.full_name else null end representative,
- ac.profile,ac.kyc_state,ac.profile->'kycApproval'->>'source' as kyc_source,ac.contract_reference as contract_number,ac.updated_at::text as profile_revision,
+ (ac.profile||jsonb_build_object('logoAvailable',al.agent_card_key is not null,'logoSourceReference',al.source_reference)) as profile,ac.kyc_state,ac.profile->'kycApproval'->>'source' as kyc_source,ac.contract_reference as contract_number,ac.updated_at::text as profile_revision,
  (ac.contract_storage_key is not null or ac.bilateral_signed_at is not null) as contract_locked,
  (ac.contract_storage_key is null and ac.bilateral_signed_at is null and ap.authority_state='DRAFT' and (le.id is null or le.authority_state='DRAFT')) as identity_editable,
  (ac.contract_storage_key is not null and so.storage_state='VERIFIED') signed,
@@ -39,6 +40,7 @@ export function createAgentCardService({sql,service,audit,nextAgentPersonId}){
  from portal_private.agent_card_profiles_v1 ac join portal_private.agent_persons ap on ap.id=ac.agent_person_key
  left join portal_private.agent_legal_entities le on le.id=ac.agent_legal_entity_key
  left join portal_private.storage_objects so on so.id=ac.contract_storage_key
+ left join portal_private.agent_card_logos_v1 al on al.agent_card_key=ac.id
  where ap.lifecycle_state not in ('ARCHIVED','SUPERSEDED') and ap.authority_state not in ('REJECTED','SUPERSEDED')
  and (le.id is null or (le.lifecycle_state not in ('ARCHIVED','SUPERSEDED') and le.authority_state not in ('REJECTED','SUPERSEDED')))
  order by coalesce(le.legal_name,ap.full_name)`;
@@ -188,6 +190,33 @@ export function createAgentCardService({sql,service,audit,nextAgentPersonId}){
    and not exists(select 1 from portal_private.client_user_bindings cb where cb.user_id=u.id and cb.status in ('ACTIVE','SUSPENDED') and cb.revoked_at is null) for update of u,ub`;
   if(rows.length!==1)throw error('AGENT_CARD_USER_SCOPE_MISMATCH',409);const u=rows[0];if((action==='block'&&(u.status!=='ACTIVE'||u.binding_status!=='ACTIVE'))||(action==='unblock'&&(u.status!=='SUSPENDED'||u.binding_status!=='SUSPENDED')))throw error('AGENT_ACCESS_STATUS_CHANGED_RELOAD',409);return u;
  }
+ async function logo(ctx,req,id){
+  if(!uuid.test(id))throw error('INVALID_AGENT_CARD_ID');
+  if(req.method==='GET'){
+   const rows=await sql`select encode(l.png,'base64') image from portal_private.agent_card_logos_v1 l join portal_private.agent_card_profiles_v1 ac on ac.id=l.agent_card_key
+    join portal_private.agent_persons ap on ap.id=ac.agent_person_key left join portal_private.agent_legal_entities le on le.id=ac.agent_legal_entity_key
+    where ac.id=${id}::uuid and ap.lifecycle_state not in ('ARCHIVED','SUPERSEDED') and ap.authority_state not in ('REJECTED','SUPERSEDED') and (le.id is null or (le.lifecycle_state not in ('ARCHIVED','SUPERSEDED') and le.authority_state not in ('REJECTED','SUPERSEDED'))) `;
+   if(rows.length!==1)throw error('LOGO_NOT_FOUND',404);
+   return new Response(Uint8Array.from(atob(rows[0].image),c=>c.charCodeAt(0)),{headers:{'content-type':'image/png','cache-control':'private,no-store','x-content-type-options':'nosniff','cross-origin-resource-policy':'same-origin'}});
+  }
+  if(req.method!=='POST')throw error('METHOD_NOT_ALLOWED',405);
+  if(Number(req.headers.get('content-length')||0)>355000)throw error('LOGO_TOO_LARGE',413);const raw=await req.text();if(raw.length>355000)throw error('LOGO_TOO_LARGE',413);
+  let b;try{b=JSON.parse(raw);}catch{throw error('INVALID_LOGO_REQUEST');}
+  if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).some(k=>!['png','sourceKind','sourceReference','confirmed'].includes(k)))throw error('INVALID_LOGO_REQUEST');
+  if(b.confirmed!==true||!['COMPANY_DOCUMENT','OFFICIAL_WEBSITE','COMPANY_SUPPLIED'].includes(b.sourceKind))throw error('LOGO_CONFIRMATION_REQUIRED');
+  if(typeof b.sourceReference!=='string'||!b.sourceReference.trim()||b.sourceReference.length>500||/[\u0000-\u001f]/u.test(b.sourceReference))throw error('INVALID_LOGO_SOURCE');
+  let reference=b.sourceReference.trim();if(b.sourceKind==='OFFICIAL_WEBSITE'){let u;try{u=new URL(reference);}catch{throw error('INVALID_WEBSITE_REFERENCE');}if(u.protocol!=='https:'||u.username||u.password||u.href.length>500)throw error('INVALID_WEBSITE_REFERENCE');reference=u.href;}
+  const image=await validateCompanyLogo(b.png),sha=await hash(image.bytes);
+  return await sql.begin(async tx=>{
+   const rows=await tx`select ac.id from portal_private.agent_card_profiles_v1 ac join portal_private.agent_persons ap on ap.id=ac.agent_person_key left join portal_private.agent_legal_entities le on le.id=ac.agent_legal_entity_key
+    where ac.id=${id}::uuid and ap.lifecycle_state not in ('ARCHIVED','SUPERSEDED') and ap.authority_state not in ('REJECTED','SUPERSEDED') and (le.id is null or (le.lifecycle_state not in ('ARCHIVED','SUPERSEDED') and le.authority_state not in ('REJECTED','SUPERSEDED'))) for update of ac`;
+   if(rows.length!==1)throw error('AGENT_CARD_NOT_FOUND',404);
+   await tx`insert into portal_private.agent_card_logos_v1(agent_card_key,png,sha256,source_kind,source_reference,verification_origin,confirmed_by) values(${id}::uuid,decode(${b.png},'base64'),${sha},${b.sourceKind},${reference},'ADMIN_CONFIRMED',${ctx.user}::uuid)
+    on conflict(agent_card_key) do update set png=excluded.png,sha256=excluded.sha256,source_kind=excluded.source_kind,source_reference=excluded.source_reference,verification_origin='ADMIN_CONFIRMED',confirmed_by=excluded.confirmed_by,confirmed_at=now()`;
+   await audit(tx,ctx,'ADMIN_AGENT_LOGO_CONFIRMED','AGENT_CARD',id,req,{sha256:sha,source_kind:b.sourceKind,verification_origin:'ADMIN_CONFIRMED',access_changed:false,kyc_changed:false,contract_changed:false,client_links_changed:false});
+   return{id,sha256:sha};
+  });
+ }
  async function download(ctx,req,id){
   if(!uuid.test(id))throw error('INVALID_AGENT_CARD_ID');
   const r=await sql`select ac.id,ac.profile,so.object_name,so.bucket_id from portal_private.agent_card_profiles_v1 ac join portal_private.storage_objects so on so.id=ac.contract_storage_key and so.storage_state='VERIFIED' where ac.id=${id}::uuid`;
@@ -197,5 +226,5 @@ export function createAgentCardService({sql,service,audit,nextAgentPersonId}){
   await sql.begin(tx=>audit(tx,ctx,'ADMIN_AGENT_CONTRACT_DOWNLOADED','AGENT_CARD',id,req,{}));
   return new Response(got.data,{headers:{'content-type':'application/pdf','content-disposition':'attachment; filename="agent-contract.pdf"','cache-control':'no-store','x-content-type-options':'nosniff'}});
  }
- return {register,create,updateProfile,accessTarget,assertAccessAvailable,accessUser,download};
+ return {register,create,updateProfile,accessTarget,assertAccessAvailable,accessUser,logo,download};
 }
