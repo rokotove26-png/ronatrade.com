@@ -586,21 +586,21 @@ async function companyRegister() {
     select cl.client_id, cl.legal_name, cl.tax_identifier, cl.registration_identifier,
            cl.registration_country, cl.registered_address, cl.authority_state::text, cl.lifecycle_state::text,
            (select jsonb_build_object('shortName',p.short_name,'bank',p.bank_name,'account',p.bank_account,'bik',p.bank_bic,'director',p.director_name,'phone',p.contact_phone,'email',p.contact_email,'website',p.website_url,'publicContactProvenance',p.public_contact_provenance,'evidence',p.extraction_evidence,'logoAvailable',exists(select 1 from portal_private.client_card_logos l where l.client_key=p.client_key),'logoSourceReference',(select l.source_reference from portal_private.client_card_logos l where l.client_key=p.client_key)) from portal_private.client_card_profiles p where p.client_key=cl.id) profile,
-           coalesce((select jsonb_agg(jsonb_build_object('action',h.action,'at',h.created_at) order by h.created_at desc) from (select action,created_at from portal_private.audit_events where entity_type='CLIENT' and entity_id=cl.client_id order by created_at desc limit 15) h),'[]'::jsonb) history,
+           coalesce((select jsonb_agg(jsonb_build_object('action',h.action,'at',h.event_at) order by h.event_at desc) from (select ae.action,ae.event_at from portal_private.audit_events ae where ae.entity_type='CLIENT' and ae.entity_id=cl.client_id and ae.event_at>=workspace.visible_since order by ae.event_at desc limit 4) h),'[]'::jsonb) history,
 
            coalesce((select jsonb_agg(jsonb_build_object('id',ct.contract_id,'number',ct.current_external_contract_number,'status',ct.contract_status,'signed',ct.signed_contract_confirmed_at is not null) order by ct.created_at desc)
              from portal_private.contracts ct where ct.client_key=cl.id and ct.authority_state not in ('REJECTED','SUPERSEDED') and ct.lifecycle_state not in ('ARCHIVED','SUPERSEDED')),'[]'::jsonb) contracts,
            coalesce((select jsonb_agg(jsonb_build_object('id',ap.agent_person_id,'name',ap.full_name) order by ap.full_name)
              from portal_private.agent_client_assignments a join portal_private.agent_persons ap on ap.id=a.agent_person_key
-             where a.client_key=cl.id and a.status='ACTIVE' and a.lifecycle_state='ACTIVE' and a.valid_to is null),'[]'::jsonb) agents,
+             where a.client_key=cl.id and a.status='ACTIVE' and a.lifecycle_state='ACTIVE' and a.valid_to is null and a.created_at>=workspace.visible_since and nullif(btrim(ap.full_name),'') is not null),'[]'::jsonb) agents,
            coalesce((select jsonb_agg(jsonb_build_object('id',a.application_id,'status',a.status) order by a.created_at desc)
-             from portal_private.client_applications a where a.client_key=cl.id and a.authority_state not in ('REJECTED','SUPERSEDED') and a.lifecycle_state not in ('ARCHIVED','SUPERSEDED')),'[]'::jsonb) applications,
+             from portal_private.client_applications a where a.client_key=cl.id and a.authority_state not in ('REJECTED','SUPERSEDED') and a.lifecycle_state not in ('ARCHIVED','SUPERSEDED') and a.created_at>=workspace.visible_since and upper(a.status::text) not in ('CANCELLED','CANCELED','ANNULLED')),'[]'::jsonb) applications,
            coalesce((select jsonb_agg(jsonb_build_object('id',d.deal_id,'status',d.business_status) order by d.created_at desc)
-             from portal_private.deals d where d.client_key=cl.id and d.authority_state not in ('REJECTED','SUPERSEDED') and d.lifecycle_state not in ('ARCHIVED','SUPERSEDED')),'[]'::jsonb) deals,
+             from portal_private.deals d where d.client_key=cl.id and d.authority_state not in ('REJECTED','SUPERSEDED') and d.lifecycle_state not in ('ARCHIVED','SUPERSEDED') and d.created_at>=workspace.visible_since and upper(d.business_status::text) not in ('CANCELLED','CANCELED','ANNULLED')),'[]'::jsonb) deals,
            coalesce((select jsonb_agg(distinct jsonb_build_object('id',u.id,'name',u.display_name,'login',u.login_name,'status',b.status::text,'contractId',(select ct.contract_id from portal_private.contracts ct where ct.id=b.contract_key)))
              from portal_private.client_user_bindings b join portal_private.portal_users u on u.id=b.user_id
              where b.client_key=cl.id and b.status='ACTIVE' and b.lifecycle_state='ACTIVE'),'[]'::jsonb) users
-    from portal_private.clients cl where cl.authority_state not in ('REJECTED','SUPERSEDED') and cl.lifecycle_state not in ('ARCHIVED','SUPERSEDED')
+    from portal_private.clients cl cross join lateral (select coalesce(min(ae.event_at),now()) visible_since from portal_private.audit_events ae where ae.entity_type='CLIENT' and ae.entity_id=cl.client_id and ae.action in ('ADMIN_COMPANY_DRAFT_CREATED','ADMIN_COMPANY_RESTORED_IN_NEW_REGISTER')) workspace where cl.authority_state not in ('REJECTED','SUPERSEDED') and cl.lifecycle_state not in ('ARCHIVED','SUPERSEDED')
       and exists(select 1 from portal_private.client_card_profiles p where p.client_key=cl.id)
     order by cl.legal_name,cl.client_id`;
 }
