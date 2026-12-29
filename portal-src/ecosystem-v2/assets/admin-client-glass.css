@@ -381,27 +381,27 @@ body[data-role="admin"][data-lens="people"][data-sub="list"][data-filing-multi="
 }
 
 /* Keep all list controls together in the left-side Client filter rail. */
-body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .filing-tools{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:end;gap:7px;margin-top:12px;width:100%}
-body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .filing-sort{min-width:0;color:var(--mu);font-size:13px;letter-spacing:0}
-body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .filing-sort select{width:100%;max-width:none;min-width:0;height:39px;background:linear-gradient(180deg,#0a1520,#111d2a);border:1px solid #416376;border-radius:var(--r-field);color:#e3eff7;font-size:14px}
-body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .filing-direction{height:39px!important;width:40px;padding:0!important}
-body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .filing-tools .rs9{grid-column:1/-1;margin:4px 0 0}
-body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .filing-tools .rs9[hidden]{display:none}
+body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .filing-tools{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:end;gap:7px;margin-top:12px;width:100%}
+body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .filing-sort{min-width:0;color:var(--mu);font-size:13px;letter-spacing:0}
+body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .filing-sort select{width:100%;max-width:none;min-width:0;height:39px;background:linear-gradient(180deg,#0a1520,#111d2a);border:1px solid #416376;border-radius:var(--r-field);color:#e3eff7;font-size:14px}
+body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .filing-direction{height:39px!important;width:40px;padding:0!important}
+body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .filing-tools .rs9{grid-column:1/-1;margin:4px 0 0}
+body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .filing-tools .rs9[hidden]{display:none}
 body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-head{justify-content:flex-start}
-@media(min-width:901px) and (max-height:800px){body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .filing-tools{margin-top:7px}body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .filing-sort select,body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .filing-direction{height:34px!important}}
+@media(min-width:901px) and (max-height:800px){body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .filing-tools{margin-top:7px}body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .filing-sort select,body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .filing-direction{height:34px!important}}
 /* Short desktop windows: preserve access to New Company without a hidden rail scroll. */
 @media(min-width:901px) and (max-height:800px){
- body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .fs9{flex-wrap:nowrap;gap:4px}
- body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .fs9 .key{padding-inline:7px!important;font-size:12px!important;height:30px!important;white-space:nowrap;min-width:0}
- body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .fs9 .key i{font-size:11px;margin-left:3px}
- body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .fcs .mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
- body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .fcs .mini button{height:30px;gap:5px;padding-inline:0;min-width:0}
- body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .fcs .mini b{font-size:12px;line-height:1.15;white-space:normal}
- body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .fcs .mini span{font-size:12px}
- body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .cap{font-size:18px;margin-block:8px 4px}
- body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .find9 input{height:37px}
- body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .fa9 select{height:35px}
- body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls) .keys .key{height:35px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .fs9{flex-wrap:nowrap;gap:4px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .fs9 .key{padding-inline:7px!important;font-size:12px!important;height:30px!important;white-space:nowrap;min-width:0}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .fs9 .key i{font-size:11px;margin-left:3px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .fcs .mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .fcs .mini button{height:30px;gap:5px;padding-inline:0;min-width:0}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .fcs .mini b{font-size:12px;line-height:1.15;white-space:normal}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .fcs .mini span{font-size:12px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .cap{font-size:18px;margin-block:8px 4px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .find9 input{height:37px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .fa9 select{height:35px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.left,.client-file-controls,.agent-file-controls) .keys .key{height:35px}
 }
 
 /* One filing section, two independently expandable registries. No historical agent imports. */
@@ -427,21 +427,9 @@ body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-caption h2{
 .agent-drawer .drawer-handle{width:54px}
 body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-drawer{padding-inline:12px}
 body[data-role="admin"][data-lens="people"][data-sub="list"] .drawer-front{margin-inline:-6px;padding-inline:10px}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-content{grid-template-columns:20px 30px minmax(0,1fr) minmax(70px,.56fr);gap:5px 6px}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-letter{grid-row:1/3;width:20px;height:25px;font-size:14px}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-card .company-logo{grid-row:1/3;width:30px!important;height:30px!important}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-identity{grid-column:3/5;gap:3px}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-identity>b{font-size:15px}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-contract{grid-column:3;grid-row:2;margin:0;padding:0;border:0;gap:1px}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-contract strong{font-size:11px}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-status{grid-column:4;grid-row:2;margin:0;font-size:10px;gap:3px}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-arrow,body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-detail{display:none}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-stack .file-entry{height:94px!important;margin-inline:0!important}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-card{padding:9px 10px}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-card::before,body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-card::after{clip-path:polygon(0 0,calc(100% - 46px) 0,calc(100% - 32px) 13px,100% 13px,100% 100%,0 100%)}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .head h1,body[data-role="admin"][data-lens="people"][data-sub="list"] .right .head h1{font-size:24px}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .fcs .mini{display:grid;grid-template-columns:1fr;gap:0}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .fs9{flex-wrap:wrap}
+body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .head h1,body[data-role="admin"][data-lens="people"][data-sub="list"] .right .head h1{font-size:24px}
+body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .fcs .mini{display:grid;grid-template-columns:1fr;gap:0}
+body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .fs9{flex-wrap:wrap}
 @media(min-width:901px) and (max-width:1180px){
  body[data-role="admin"][data-lens="people"][data-sub="list"] main{grid-template-columns:minmax(210px,.7fr) minmax(0,1.3fr);grid-template-areas:"client-controls client-files" "agent-controls agent-files";gap:20px}
 }
@@ -451,12 +439,38 @@ body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-contro
 }
 @media(min-width:1181px){
  body[data-role="admin"][data-lens="people"][data-sub="list"] main{grid-template-columns:minmax(190px,.75fr) minmax(330px,1.55fr) minmax(190px,.75fr) minmax(330px,1.55fr)}
- body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .fcs .mini button{height:30px}
- body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .fcs .mini b{font-size:13px}
- body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .head .sub{font-size:13px}
- body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .cap{font-size:18px;margin-block:8px 4px}
- body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .find9{margin-top:12px}
- body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .fs9{margin-top:9px;gap:4px}
- body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .fa9{margin-top:8px}
- body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .keys{margin-top:10px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .fcs .mini button{height:30px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .fcs .mini b{font-size:13px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .head .sub{font-size:13px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .cap{font-size:18px;margin-block:8px 4px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .find9{margin-top:12px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .fs9{margin-top:9px;gap:4px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .fa9{margin-top:8px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] :is(.client-file-controls,.agent-file-controls) .keys{margin-top:10px}
 }
+
+/* Preserve the previously approved folder composition. On narrower cabinets only,
+   reduce element widths equally rather than rearranging the face of the card. */
+body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-reg{container-type:inline-size}
+@media(min-width:901px){
+ @container (max-width:680px){
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-content{grid-template-columns:20px 34px minmax(0,1.35fr) minmax(70px,.86fr) minmax(63px,.65fr) 17px;gap:6px;padding:0}
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-letter{width:20px;height:26px;font-size:14px}
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-card .company-logo{width:33px!important;height:33px!important}
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-identity>b{font-size:14px}
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-meta{font-size:10px;gap:3px}
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-contract{padding-left:6px;margin-top:8px;gap:2px}
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-contract small{font-size:9px}
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-contract strong{font-size:10px}
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-status{font-size:10px;gap:4px}
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-arrow{width:17px;height:20px}
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-arrow svg{width:12px}
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-detail{margin-left:60px;margin-right:20px;gap:8px}
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-card{padding:9px 10px}
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-card::before,body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-card::after{clip-path:polygon(0 0,calc(100% - 105px) 0,calc(100% - 86px) 18px,100% 18px,100% 100%,0 100%)}
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-stack .file-entry{height:clamp(74px,9.2vh,92px)!important;margin-inline:calc(var(--slot)*1.5px)}
+ }
+}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .agent-file-controls :is(input,select,button):disabled{cursor:default}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .agent-file-controls .fcs :is(button):disabled{opacity:.9}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .agent-drawer .drawer-handle{width:92px}
