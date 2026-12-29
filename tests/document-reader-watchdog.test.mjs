@@ -58,7 +58,7 @@ test('agent UI local fallback clears busy after a timed-out run, rejects stale c
  const ui=makeAgentRegister({read:async()=>({data:{agents:[]}}),render(){renders++},companies:()=>[],open(){},back(){},esc:String,t:s=>s,pwText:s=>s});
  const click=d=>ui.event({type:'click',target:{closest(){return{dataset:d}}},preventDefault(){}});
  const file=(name)=>ui.event({type:'change',target:{closest(){return null},matches:q=>q==='[data-ar-file]',files:[{name,size:1,lastModified:1}]} });
- try{await ui.load();click({ar:'new'});click({arWay:'docs'});file('a.png');click({ar:'ocr-cancel'});click({ar:'ocr-local'});assert.equal(calls.length,1);file('b.png');click({ar:'ocr-cancel'});click({ar:'ocr-local'});assert.equal(calls.length,2);assert.equal(calls[0].opts.signal.aborted,true);
+ try{await ui.load();click({ar:'new'});click({arWay:'docs'});file('a.png');await sleep(0);click({ar:'ocr-local'});assert.equal(calls.length,1);file('b.png');await sleep(0);click({ar:'ocr-local'});assert.equal(calls.length,2);assert.equal(calls[0].opts.signal.aborted,true);
  calls[0].resolve({fields:{name:{v:'STALE NAME'}},failures:[]});calls[1].resolve({fields:{},failures:[{code:'READ_TIMEOUT_OCR_INIT'}]});await sleep(0);const h=ui.form();assert.doesNotMatch(h,/STALE NAME/);assert.match(h,/Модуль чтения не ответил вовремя/);assert.doesNotMatch(h,/data-ar="ocr" disabled/);assert.ok(renders>0);
  click({ar:'ocr-local'});assert.equal(calls.length,3);calls[2].reject(Error('READ_TIMEOUT_READER_MODULE'));await sleep(0);assert.doesNotMatch(ui.form(),/data-ar="ocr" disabled/);
  }finally{cleanup()}

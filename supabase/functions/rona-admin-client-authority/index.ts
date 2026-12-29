@@ -1,3 +1,4 @@
+import {scheduleDocumentAiWake} from "./document-ai-wake-dispatch.mjs";
 import {documentAiIntake,isDocumentAiPath} from "./document-ai-intake.mjs";
 import {clientLoginAddress} from "./client-login-address.js";
 // @ts-nocheck
@@ -783,7 +784,12 @@ Deno.serve(async req => {
   const path = pathOf(req);
   try {
     if(isDocumentAiPath(path)){
-      try{return send(req.method==="POST"?202:200,{ok:true,data:await documentAiIntake(sql,ctx,req,path)});}
+      try{
+      const data=await documentAiIntake(sql,ctx,req,path);
+      const waitUntil=typeof globalThis.EdgeRuntime?.waitUntil==="function"?globalThis.EdgeRuntime.waitUntil.bind(globalThis.EdgeRuntime):undefined;
+      scheduleDocumentAiWake({sql,projectUrl:SUPA_URL,path,method:req.method,data,waitUntil});
+      return send(req.method==="POST"?202:200,{ok:true,data});
+      }
       catch(e){const status=Number(e?.status||500),code=String(e?.message||"");return send(status>=400&&status<600?status:500,{ok:false,code:/^AI_[A-Z_]{1,60}$|^(?:ADMIN_SESSION_REQUIRED|METHOD_NOT_ALLOWED)$/.test(code)?code:"AI_INTAKE_FAILED"});}
     }
     if(path==="/companies/external-check"&&req.method==="POST")return send(202,{ok:true,data:await externalCompanyCheck(ctx,req)});

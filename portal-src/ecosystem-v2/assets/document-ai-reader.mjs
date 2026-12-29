@@ -45,7 +45,7 @@ export function validateAiResult(r,files,kind){
 export async function readAiDocuments(files,{kind,signal,progress=()=>{}}={}){
  check(signal);if(!['client','agent'].includes(kind)||!files.length||files.length>AI_COUNT)throw Error('AI_FILES_LIMIT');
  const total=files.reduce((n,f)=>n+f.size,0);if(total<1||total>AI_MAX)throw Error('AI_FILES_LIMIT');
- const names=new Set(),manifest=[],buffers=[];let requestId=null,complete=false;
+ const names=new Set(),manifest=[],buffers=[];let requestId=null,complete=false,finalized=false;
  try{
   progress('Готовим защищённую передачу документов…');
   for(const f of files){check(signal);const mime=MIME[f.name.split('.').pop().toLowerCase()];if(!mime||f.size<1||!f.name.trim()||f.name.length>180||names.has(f.name))throw Error('AI_INVALID_FILE');names.add(f.name);
@@ -63,19 +63,28 @@ export async function readAiDocuments(files,{kind,signal,progress=()=>{}}={}){
   }}
   // The actual source File objects remain in the current draft; no permanent AI copy.
   buffers.length=0;
-  let r=await call('/'+requestId+'/finalize',{},signal),deadline=Date.now()+AI_WAIT_MS;
-  while(Date.now()<deadline){
+  let r=await call('/'+requestId+'/finalize',{},signal);
+  finalized=r?.requestId===requestId&&['PENDING','PROCESSING','COMPLETE','FAILED','CANCELLED','EXPIRED'].includes(r.status);
+  const queuedAt=Date.now(),deadline=queuedAt+AI_WAIT_MS;
+  const elapsed=()=>{const t=Math.max(0,Math.floor((Date.now()-queuedAt)/1000));return Math.floor(t/60)+' мин '+String(t%60).padStart(2,'0')+' сек';};
+    while(Date.now()<deadline){
    check(signal);if(r?.requestId!==requestId)throw Error('AI_INVALID_RESPONSE');
    if(r.status==='COMPLETE'){const out=validateAiResult(r.result,files,kind);complete=true;return out;}
    if(['FAILED','CANCELLED','EXPIRED'].includes(r.status))throw Error(r.result?.error||'AI_'+r.status);
    if(!['PENDING','PROCESSING'].includes(r.status))throw Error('AI_INVALID_RESPONSE');
-   progress(r.status==='PROCESSING'?'Лео читает договор в защищённом контуре. Можно продолжать заполнение.':'Документы переданы Лео. Проверка очереди каждые 10 минут; можно заполнять вручную.');
-   await sleep(5000,signal);r=await call('/'+requestId,undefined,signal);
+   progress(r.status==='PROCESSING'?'Лео распознаёт документ · прошло '+elapsed()+'. Реквизиты появятся автоматически.':'Документы в очереди · прошло '+elapsed()+'. Лео получит сигнал для фоновой обработки; результат заполнит карточку автоматически. Можно продолжать заполнение или свернуть черновик в этой вкладке. При недоступности сигнала работает резервная проверка.');
+   // A temporary network interruption must not discard an already queued job.
+   for(;;){
+    await sleep(5000,signal);check(signal);
+    try{r=await call('/'+requestId,undefined,signal);break;}
+    catch(e){check(signal);const code=String(e?.message||'');if(/^(?:AI_REQUEST_NOT_FOUND|ADMIN_SESSION_REQUIRED|ROLE_MISMATCH|PORTAL_ACCESS_DENIED|AI_HTTP_4[0-9]{2})$/.test(code)||Date.now()>=deadline)throw e;progress('Связь с кабинетом прервалась · прошло '+elapsed()+'. Проверяем тот же запрос, повторная загрузка не нужна.');}
+   }
   }
   throw Error('AI_TIMEOUT');
  }finally{
   buffers.length=0;
-  // A completed result is already purged of raw bytes. Cancel stale/manual/error requests.
-  if(requestId&&!complete)void call('/'+requestId+'/cancel',{}).catch(()=>{});
+  // Cancel only explicit user abort or incomplete upload. A finalized request
+  // remains authoritative on network failure/timeout and expires server-side.
+  if(requestId&&!complete&&(signal?.aborted||!finalized))void call('/'+requestId+'/cancel',{}).catch(()=>{});
  }
 }
