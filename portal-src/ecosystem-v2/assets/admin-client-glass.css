@@ -379,3 +379,27 @@ body[data-role="admin"][data-lens="people"][data-sub="list"][data-filing-multi="
   body[data-role="admin"][data-lens="people"] .filing-drawer{padding:12px 12px 24px}
   body[data-role="admin"][data-lens="people"] .filing-stage{gap:20px}
 }
+
+/* Keep all list controls together in the left-side Client filter rail. */
+body[data-role="admin"][data-lens="people"][data-sub="list"] .left .filing-tools{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:end;gap:7px;margin-top:12px;width:100%}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .left .filing-sort{min-width:0;color:var(--mu);font-size:13px;letter-spacing:0}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .left .filing-sort select{width:100%;max-width:none;min-width:0;height:39px;background:linear-gradient(180deg,#0a1520,#111d2a);border:1px solid #416376;border-radius:var(--r-field);color:#e3eff7;font-size:14px}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .left .filing-direction{height:39px!important;width:40px;padding:0!important}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .left .filing-tools .rs9{grid-column:1/-1;margin:4px 0 0}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .left .filing-tools .rs9[hidden]{display:none}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-head{justify-content:flex-start}
+@media(min-width:901px) and (max-height:800px){body[data-role="admin"][data-lens="people"][data-sub="list"] .left .filing-tools{margin-top:7px}body[data-role="admin"][data-lens="people"][data-sub="list"] .left .filing-sort select,body[data-role="admin"][data-lens="people"][data-sub="list"] .left .filing-direction{height:34px!important}}
+/* Short desktop windows: preserve access to New Company without a hidden rail scroll. */
+@media(min-width:901px) and (max-height:800px){
+ body[data-role="admin"][data-lens="people"][data-sub="list"] .left .fs9{flex-wrap:nowrap;gap:4px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] .left .fs9 .key{padding-inline:7px!important;font-size:12px!important;height:30px!important;white-space:nowrap;min-width:0}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] .left .fs9 .key i{font-size:11px;margin-left:3px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] .left .fcs .mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] .left .fcs .mini button{height:30px;gap:5px;padding-inline:0;min-width:0}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] .left .fcs .mini b{font-size:12px;line-height:1.15;white-space:normal}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] .left .fcs .mini span{font-size:12px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] .left .cap{font-size:18px;margin-block:8px 4px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] .left .find9 input{height:37px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] .left .fa9 select{height:35px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] .left .keys .key{height:35px}
+}
