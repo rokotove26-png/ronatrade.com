@@ -342,7 +342,7 @@ async function parseSignedPdfForm(req) {
   const claimsSigned = String(form.get("adminClaimsBilateralSigned") || "").toLowerCase() === "true";
   let attestation = {}; try { attestation = JSON.parse(String(form.get("adminAttestation") || "{}")); } catch { throw Object.assign(new Error("ATTESTATION_INVALID"), { status: 400 }); }
   if (!claimsSigned || attestation?.confirmed !== true || String(attestation?.type || "") !== "BILATERAL_SIGNED_CONTRACT_ATTESTATION") throw Object.assign(new Error("BILATERAL_ATTESTATION_REQUIRED"), { status: 400 });
-  return { file, bytes, clientId, attestation, sha256: await sha256Hex(bytes) };
+  return { file, bytes, clientId, attestation, contractNumber:String(form.get('contractNumber')||'').trim(), registryNumber:String(form.get('registryNumber')||'').trim(), sha256: await sha256Hex(bytes) };
 }
 async function rawStorageObjectId(objectName) {
   const rows = await sql`select id from storage.objects where bucket_id=${BUCKET} and name=${objectName} limit 1`;
@@ -460,6 +460,78 @@ async function attachAndActivateContract(ctx, req, selectionId) {
 }
 
 
+
+// Owner-authorized import of an already registered current PDF into the selected client.
+// The registry's immutable file hash and counterparty are mandatory; mere OCR is not authority.
+async function registeredClientContract(ctx,req,clientId) {
+ const parsed=await parseSignedPdfForm(req);
+ if(parsed.clientId!==clientId)throw Object.assign(new Error("CLIENT_SCOPE_MISMATCH"),{status:409});
+ const number=requiredText(parsed.contractNumber,"EXTERNAL_CONTRACT_NUMBER",160);
+ if(!/^[\p{L}\p{N}][\p{L}\p{N}\s._\/—–-]{1,159}$/u.test(number))throw Object.assign(new Error("INVALID_CONTRACT_NUMBER"),{status:400});
+ const err=(message,status=409)=>Object.assign(new Error(message),{status});
+ const source=await sql`select r.id registry_key,r.registry_number,r.document_type,r.counterparty,r.counterparty_code,r.external_number,r.authoritative_filename,r.linked_entity_type,r.linked_entity_id,r.document_date,v.id version_key,v.version_number,v.source_ref
+ from portal_private.assistant_document_register_v1 r join lateral(select * from portal_private.assistant_document_versions_v1 vv where vv.document_registry_id=r.id order by vv.version_number desc limit 1) v on true
+ where r.status='REGISTERED' and lower(r.sha256)=${parsed.sha256} and lower(v.sha256)=${parsed.sha256} and (${parsed.registryNumber}='' or r.registry_number=${parsed.registryNumber})`;
+ if(source.length!==1)throw err(source.length?"REGISTERED_DOCUMENT_AMBIGUOUS":"CURRENT_REGISTERED_PDF_NOT_FOUND");
+ const a=source[0],filename=String(a.authoritative_filename||"");
+ if(!/\.(pdf)$/i.test(filename)||!/(?:contract|agreement|договор|контракт)/iu.test(a.document_type)||/(?:agency|agent|агентск)/iu.test(a.document_type))throw err("REGISTERED_SUPPLY_CONTRACT_REQUIRED");
+ // A current version with explicit buyer-unsigned evidence is not a bilateral contract.
+ if(/(?:BUYER[_ -]UNSIGNED|WITHOUT_BUYER_SIGNATURE|SELLER[_ -]FACSIMILE[_ -]ONLY|BUYER[_ -]PENDING)/i.test(String(a.source_ref||""))&&!/BILATERAL_SIGNATURES_VISIBLE|BILATERAL_SIGNED|BOTH_PARTIES_SIGNED/i.test(String(a.source_ref||"")))throw err("CURRENT_REGISTERED_VERSION_UNSIGNED");
+ if(a.external_number&&String(a.external_number).trim()!==number)throw err("REGISTERED_CONTRACT_NUMBER_MISMATCH");
+ if(!a.external_number&&(!companyIdentity(number)||![filename,a.source_ref].some(v=>companyIdentity(v).includes(companyIdentity(number)))))throw err("REGISTERED_CONTRACT_NUMBER_UNVERIFIED");
+ const c0=await sql`select cl.id,cl.client_id,cl.legal_name,cl.registration_identifier,cl.tax_identifier from portal_private.clients cl where cl.client_id=${clientId} and cl.authority_state not in ('REJECTED','SUPERSEDED') and cl.lifecycle_state not in ('ARCHIVED','SUPERSEDED')`;
+ if(c0.length!==1)throw err("CLIENT_NOT_FOUND",404);
+ // The actual counterparty name or an identical registration ID is required independently of OCR.
+ const partyMatches=cl=>!!a.counterparty&&companyIdentity(a.counterparty)===companyIdentity(cl.legal_name)||!!a.counterparty_code&&[cl.registration_identifier,cl.tax_identifier].filter(Boolean).some(x=>companyIdentity(x)===companyIdentity(a.counterparty_code));
+ if(!partyMatches(c0[0]))throw err("REGISTERED_CONTRACT_PARTY_MISMATCH");
+ const before=await sql`select ct.contract_id,ct.client_key,dv.sha256 from portal_private.contracts ct left join portal_private.documents d on d.id=ct.current_signed_document_id left join portal_private.document_versions dv on dv.id=d.current_version_id where ct.current_external_contract_number=${number}`;
+ if(before.length){if(before.length===1&&String(before[0].client_key)===String(c0[0].id)&&before[0].sha256===parsed.sha256)return {clientId,contractId:before[0].contract_id,externalContractNumber:number,documentId:a.registry_number,duplicate:true};throw err("CONTRACT_NUMBER_ALREADY_REGISTERED");}
+ // The object lives in the same private bucket, under the source registry number; canonical filename preserved.
+ const payload={...parsed,file:new File([parsed.bytes],filename,{type:"application/pdf"})};
+ const raw=await uploadRawPdf({client_id:clientId,contract_id:a.registry_number},payload);
+ try {
+  return await sql.begin(async tx=>{
+   await tx`select pg_advisory_xact_lock(hashtext('RONA_ADMIN_REGISTERED_CLIENT_CONTRACT_V1'))`;
+   const current=await tx`select r.id,r.registry_number,r.linked_entity_type,r.linked_entity_id,r.sha256,v.id version_key from portal_private.assistant_document_register_v1 r join lateral(select vv.id,vv.sha256 from portal_private.assistant_document_versions_v1 vv where vv.document_registry_id=r.id order by vv.version_number desc limit 1) v on true where r.id=${a.registry_key}::uuid and r.status='REGISTERED' and lower(r.sha256)=${parsed.sha256} and lower(v.sha256)=${parsed.sha256} for update of r`;
+   if(current.length!==1||String(current[0].version_key)!==String(a.version_key))throw err("REGISTERED_PDF_CHANGED");
+   const q=await tx`select id,client_id,legal_name,registration_identifier,tax_identifier from portal_private.clients where client_id=${clientId} and authority_state not in ('REJECTED','SUPERSEDED') and lifecycle_state not in ('ARCHIVED','SUPERSEDED') for update`;
+   if(q.length!==1||!partyMatches(q[0]))throw err("REGISTERED_CONTRACT_PARTY_MISMATCH");
+   const c=q[0],dupe=await tx`select 1 from portal_private.contracts where current_external_contract_number=${number}`;
+   if(dupe.length)throw err("CONTRACT_NUMBER_ALREADY_REGISTERED");
+   if(current[0].linked_entity_id)throw err("REGISTERED_DOCUMENT_ALREADY_LINKED");
+   const date=new Date(a.document_date||Date.now());if(!Number.isFinite(date.getTime()))throw err("REGISTERED_CONTRACT_DATE_INVALID");const year=String(date.getUTCFullYear());
+   const prefix=clientId+"-CTR-"+year+"-";
+   // Only the internal relation ID is allocated. The external contract number is copied byte-for-byte.
+   const last=await tx`select coalesce(max(substring(contract_id from '[0-9]+$')::bigint),0) n from portal_private.contracts where contract_id like ${prefix+"%"} and contract_id ~ '-[0-9]+$'`;
+   const contractId=prefix+String(Number(last[0].n)+1).padStart(3,"0");
+   await assertSignedPdfSourceNotRevoked(contractId,parsed.sha256,tx);
+   await assertSignedPdfSourceNotRevoked(number,parsed.sha256,tx);
+   const docKey=crypto.randomUUID(),versionKey=crypto.randomUUID();
+   const exists=await tx`select 1 from portal_private.documents where document_id=${a.registry_number}`;
+   if(exists.length)throw err("REGISTERED_DOCUMENT_ALREADY_LINKED");
+   const inserted=await tx`insert into portal_private.contracts(contract_id,client_key,current_external_contract_number,contract_status,source_system,source_version,source_timestamp,authority_state,lifecycle_state)
+    values(${contractId},${c.id}::uuid,${number},'ACTIVE','ASSISTANT_DOCUMENT_REGISTRY',${a.registry_number+':V'+a.version_number},now(),'CONFIRMED','ACTIVE') returning id`;
+   const contractKey=inserted[0].id;
+   await tx`insert into portal_private.documents(id,document_id,document_type,client_key,contract_key,authoritative_filename,current_version_id,source_system,source_version,source_timestamp,authority_state,lifecycle_state)
+    values(${docKey}::uuid,${a.registry_number},'КОНТРАКТ',${c.id}::uuid,${contractKey}::uuid,${filename},null,'ASSISTANT_DOCUMENT_REGISTRY',${a.registry_number+':V'+a.version_number},now(),'CONFIRMED','ACTIVE')`;
+   await tx`insert into portal_private.document_versions(id,document_key,version_number,authoritative_filename,sha256,storage_path,uploaded_by,is_current,is_effective,source_system,source_version,source_timestamp,authority_state,lifecycle_state)
+    values(${versionKey}::uuid,${docKey}::uuid,1,${filename},${parsed.sha256},${raw.objectName},${ctx.user}::uuid,true,true,'ASSISTANT_DOCUMENT_REGISTRY',${a.registry_number+':V'+a.version_number},now(),'CONFIRMED','ACTIVE')`;
+   await tx`update portal_private.documents set current_version_id=${versionKey}::uuid,updated_at=now() where id=${docKey}::uuid`;
+   await tx`insert into portal_private.storage_objects(bucket_id,object_name,storage_object_id,object_kind,client_key,contract_key,document_version_key,content_type,byte_size,sha256,storage_state,created_by,verified_by,verified_at)
+    values(${BUCKET},${raw.objectName},${raw.rawId}::uuid,'DOCUMENT',${c.id}::uuid,${contractKey}::uuid,${versionKey}::uuid,'application/pdf',${parsed.file.size},${parsed.sha256},'VERIFIED',${ctx.user}::uuid,${ctx.user}::uuid,now())`;
+   await tx`insert into portal_private.contract_external_references(contract_key,reference_value,reference_type,source_document_id,source_note,authority_state,created_by)
+    values(${contractKey}::uuid,${number},'CURRENT',${docKey}::uuid,${'Exact current registered PDF '+a.registry_number},'CONFIRMED',${ctx.user}::uuid)`;
+   await tx`update portal_private.contracts set current_signed_document_id=${docKey}::uuid,signed_contract_confirmed_at=now(),signed_contract_confirmed_by=${ctx.user}::uuid,updated_at=now() where id=${contractKey}::uuid`;
+   await tx`update portal_private.clients set authority_state='CONFIRMED',lifecycle_state='ACTIVE',updated_at=now() where id=${c.id}::uuid`;
+   await tx`update portal_private.assistant_document_register_v1 set linked_entity_type='CONTRACT',linked_entity_id=${contractId},updated_at=now() where id=${a.registry_key}::uuid`;
+   await audit(tx,ctx,"ADMIN_REGISTERED_CLIENT_CONTRACT_LINKED","CONTRACT",contractId,req,{client_id:clientId,source_registry_number:a.registry_number,source_version:a.version_number,external_number:number,sha256:parsed.sha256,access_changed:false});
+   await audit(tx,ctx,"BILATERAL_CONTRACT_ATTACH_CONFIRMED","CONTRACT",contractId,req,{document_id:a.registry_number,sha256:parsed.sha256,storage_verified:true,source_first_activation:true,source_registry_number:a.registry_number,access_changed:false});
+   await audit(tx,ctx,"SIGNED_CONTRACT_STORAGE_REGISTERED","DOCUMENT",a.registry_number,req,{contract_id:contractId,client_id:clientId,sha256:parsed.sha256,object_name:raw.objectName,attestation_type:parsed.attestation.type});
+   // No user, binding, agent, or deal is created or activated as a side effect.
+   return {clientId,contractId,externalContractNumber:number,documentId:a.registry_number,sha256:parsed.sha256,serverConfirmed:true,bilateralSignedConfirmed:true,clientDownloadAllowed:true,activatedPendingBindings:0};
+  });
+ }catch(e){await cleanupRaw(raw.objectName);throw e;}
+}
 // Owner-approved 29 Dec: a company exists independently of a contract or login.
 // This path is deliberately separate from signed-contract activation.
 async function companyRegister() {
@@ -600,6 +672,8 @@ Deno.serve(async req => {
     if(req.method==="GET"&&download)return await downloadCompanyContract(decodeURIComponent(download[1]),decodeURIComponent(download[2]));
     if(req.method!=="POST")return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});
     if(path==="/companies/draft")return send(201,{ok:true,company:await createDraftCompany(ctx,req)});
+    const registeredContract=path.match(/^\/companies\/([^/]+)\/contracts\/registered$/);
+    if(registeredContract)return send(201,{ok:true,data:await registeredClientContract(ctx,req,decodeURIComponent(registeredContract[1]))});
     const profile=path.match(/^\/companies\/([^/]+)\/profile$/);
     if(profile)return send(200,{ok:true,company:await editCardProfile(ctx,req,decodeURIComponent(profile[1]))});
     if (path === "/access/users") return send(201, { ok: true, ...(await createClientUser(ctx, req)) });
