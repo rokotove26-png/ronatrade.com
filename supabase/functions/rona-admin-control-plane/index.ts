@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
 import { createAdminEntityControl } from "./admin-entity-control-v1.ts";
 import {clientLoginAddress} from "./client-login-address.js";
+import {createAgentCardService} from "./agent-card-service.mjs";
 
 const DB = Deno.env.get("SUPABASE_DB_URL");
 const SUPA_URL = Deno.env.get("SUPABASE_URL");
@@ -871,6 +872,7 @@ async function bootstrap(req) {
 }
 
 const adminEntityControl=createAdminEntityControl({sql,service,audit,jsonBody});
+const agentCards=createAgentCardService({sql,service,audit,nextAgentPersonId});
 
 Deno.serve(async (req) => {
   if (!["GET","POST"].includes(req.method)) return send(405, { ok: false, code: "METHOD_NOT_ALLOWED" });
@@ -878,6 +880,15 @@ Deno.serve(async (req) => {
   if (!ctx) return send(403, { ok: false, code: "ADMIN_SESSION_REQUIRED" });
   const path = pathOf(req);
   try {
+    if(path==="/agents/cards"||/^\/agents\/cards\//.test(path)){
+      try {
+        if(path==="/agents/cards"&&req.method==="GET")return send(200,{ok:true,data:{agents:await agentCards.register()}});
+        if(path==="/agents/cards"&&req.method==="POST")return send(201,{ok:true,data:await agentCards.create(ctx,req)});
+        const agentDownload=path.match(/^\/agents\/cards\/([0-9a-f-]+)\/contract$/i);
+        if(agentDownload&&req.method==="GET")return await agentCards.download(ctx,req,agentDownload[1]);
+        return send(404,{ok:false,code:"AGENT_CARD_ROUTE_NOT_FOUND"});
+      }catch(e){const status=Number(e?.status)||500;return send(status>=400&&status<500?status:500,{ok:false,code:status>=400&&status<500?String(e?.message||"INVALID_AGENT_CARD"):"AGENT_CARD_SERVER_ERROR"});}
+    }
     const targetMatch=path.match(/^\/impersonation\/targets\/(company|agent)\/([^/]+)$/i);
     if(targetMatch&&req.method==="GET")return send(200,{ok:true,data:await adminEntityControl.targets(targetMatch[1].toUpperCase()==="COMPANY"?"COMPANY":"AGENT",decodeURIComponent(targetMatch[2]))});
     if(path==="/impersonation/start"&&req.method==="POST")return send(200,{ok:true,data:await adminEntityControl.start(ctx,req)});
