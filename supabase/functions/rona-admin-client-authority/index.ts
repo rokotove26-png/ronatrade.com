@@ -78,6 +78,10 @@ function companyIdentity(v) {
 function legalStem(v) {
  let n=String(v||"").normalize("NFKC").trim().replace(/^[\s"'«»“”]+|[\s"'«»“”]+$/g,"");
  n=n.replace(/^(?:обществ[оа]\s+с\s+ограниченной\s+ответственностью|limited\s+liability\s+company|llc|ооо|осоо|mchj)(?=[\s"'«»“”.,-]|$)[\s"'«»“”.,-]*/iu,"").replace(/[\s"'«»“”.,-]+(?:llc|ооо|осоо|mchj|limited\s+liability\s+company)$/iu,"");
+ n=n.replace(/^[\s"'«»“”]+|[\s"'«»“”]+$/g,"");
+ // Optional Latin-script alias appended to a Cyrillic legal name; the
+ // exact primary name and independently verified contract are still required.
+ if(/\p{Script=Cyrillic}/u.test(n))n=n.replace(/\s*\([A-Za-z][A-Za-z0-9 .’'-]{1,60}\)\s*$/u,"");
  return companyIdentity(n);
 }
 function historicContractKey(v) {
@@ -85,6 +89,7 @@ function historicContractKey(v) {
 }
 function countryKey(v){
  const k=companyIdentity(v);
+ if(/^(?:кыргызскаяреспублика|киргизскаяреспублика|кыргызстан|kyrgyzrepublic|kyrgyzstan)$/u.test(k))return "kyrgyzstan";
  return /^(?:узбекистан|республикаузбекистан|uzbekistan|republicofuzbekistan)$/u.test(k)?"uzbekistan":k;
 }
 function validatePassword(v) {

@@ -1,6 +1,6 @@
 /* Lazy, browser-local document reading. The selected files never leave this browser.
    Self-hosted pinned PDF/OCR/ZIP assets; no external model or fetch of private bytes. */
-import {extractClientFields} from './client-document-core.js?v=1d7f2954a24bb828';
+import {extractClientFields} from './client-document-core.js?v=923fedfd3853a230';
 const BASE=new URL('./ocr/',import.meta.url).href;
 const MAX_FILE=40*1024*1024,MAX_FILES=20,MAX_XML=6*1024*1024,MAX_PDF_PAGES=30;
 let pdfMod,zipMod,ocrMod;
@@ -92,7 +92,7 @@ export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+u
   pdfMod??=await import(BASE+'pdf.min.mjs');
   pdfMod.GlobalWorkerOptions.workerSrc=BASE+'pdf.worker.min.mjs';
   const task=pdfMod.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,cMapUrl:BASE+'cmaps/',cMapPacked:true,standardFontDataUrl:BASE+'standard_fonts/',useSystemFonts:true,stopAtErrors:false});
-  const doc=await task.promise,out=[];let bilingualContract=false,scannedContract=false;
+  const doc=await task.promise,out=[];let bilingualContract=false,scannedContract=false,pureImageContract=false,buyerSectionRead=false;
   try{
    if(doc.numPages>MAX_PDF_PAGES)failures.push({name:file.name,code:'PAGE_LIMIT'});
    const pages=doc.numPages<=MAX_PDF_PAGES?Array.from({length:doc.numPages},(_,i)=>i+1):[...Array.from({length:MAX_PDF_PAGES-4},(_,i)=>i+1),...Array.from({length:4},(_,i)=>doc.numPages-3+i)];
@@ -106,6 +106,23 @@ export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+u
      const pageImage=scanOps.fnArray.some((op,i)=>op===pdfMod.OPS.paintImageXObject&&(scanOps.argsArray[i]?.[1]||0)>=750&&(scanOps.argsArray[i]?.[2]||0)>=750);
      const title=pageRows(tc.items.filter(i=>(i.transform?.[5]||0)>viewport.height*.67));
      scannedContract=pageImage&&(/(?:\bCONTRACT\b|\bAGREEMENT\b|КОНТРАКТ|ДОГОВОР|KOHTPAKT)\s*(?:№|NO|NE|#|N[°o])/iu.test(title)||/(?:contract|договор|контракт)/iu.test(file.name)&&/\bCONTRACT\b|KOHTPAKT|КОНТРАКТ|ДОГОВОР/iu.test(title));
+     if(pageImage&&!scannedContract&&txt.replace(/[^\p{L}\p{N}]+/gu,'').length<60&&doc.numPages>1&&/(?:contract|договор|контракт)/iu.test(file.name)){
+      const scale=Math.min(3.6,3000/Math.max(viewport.width,viewport.height)),vp=page.getViewport({scale}),c=canvasFor(vp.width,vp.height);
+      await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      const half=Math.floor(c.width*.52),leftEnd=Math.floor(c.width*.535),height=Math.floor(c.height*.40);
+      const crop=async(x,w,l)=>{const a=canvasFor(w,height);a.getContext('2d').drawImage(c,x,0,w,height,0,0,w,height);return ocr(a,l);};
+      const en=await crop(half,c.width-half,'eng');
+      if(/\bCONTRACT\s*(?:NO\.?|NUMBER|#)\s*[:.]?\s*[A-Z0-9]/iu.test(en.text)){
+       scannedContract=true;pureImageContract=true;
+       out.push({...en,method:'ocr',locator:'1',contractScan:true,section:'preamble',language:'en'});
+       const ru=await crop(0,leftEnd,'rus');
+       if(/(?:КОНТРАКТ|ДОГОВОР)\s*(?:№|NO|N[°o])/iu.test(ru.text))out.push({...ru,method:'ocr',locator:'1',contractScan:true,section:'preamble',language:'ru'});
+       // Last page usually contains details. Try it first; only OCR earlier
+       // pages if no explicit buyer section was found.
+       pages.splice(1,pages.length-1,...pages.slice(1).reverse());
+       page.cleanup();continue;
+      }
+     }
      if(scannedContract){
       const english=tc.items.some(i=>/\bCONTRACT\s*(?:NO|NUMBER|#)/i.test(i.str||'')&&(i.transform?.[4]||0)>viewport.width*.5);
       const scale=Math.min(3.6,3000/Math.max(viewport.width,viewport.height)),vp=page.getViewport({scale}),c=canvasFor(vp.width,vp.height);
@@ -115,6 +132,29 @@ export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+u
       const r=await ocr(part,english?'eng':lang);out.push({...r,method:'ocr',locator:String(p),contractScan:true,section:'preamble',language:english?'en':null});
       page.cleanup();continue;
      }
+    }
+    if(pureImageContract){
+     if(!buyerSectionRead&&p>=Math.max(2,doc.numPages-5)){
+      const scale=Math.min(3.6,3000/Math.max(viewport.width,viewport.height)),vp=page.getViewport({scale}),c=canvasFor(vp.width,vp.height);
+      await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      const half=Math.floor(c.width*.52),part=canvasFor(c.width-half,c.height);
+      part.getContext('2d').drawImage(c,half,0,c.width-half,c.height,0,0,c.width-half,c.height);
+      const en=await ocr(part,'eng');
+      const lines=en.text.split(/\r?\n/),start=lines.findIndex(v=>/^\s*\d+(?:\.\d+)*\.?\s+(?:BUYER|CUSTOMER)\s*[:：]\s*$/iu.test(v));
+      if(start>=0){const after=lines.slice(start),end=after.findIndex((v,i)=>i>0&&/^\s*\d+(?:\.\d+)*\.?\s+SIGNATURES\b/iu.test(v));const buyer=after.slice(0,end<0?undefined:end).join('\n');if(/TIN|INN|Registration|Address|Republic/i.test(buyer)&&/Bank|SWIFT|Account/i.test(buyer)){out.push({text:buyer,method:'ocr',locator:String(p),side:'buyer',contractScan:true,section:'buyer-stacked',language:'en'});buyerSectionRead=true;}}
+      if(!buyerSectionRead){
+       // A two-by-two bilingual party table may have no native text or
+       // numbered section. Try visually separated quarters and independently
+       // require an explicit buyer heading before using the crop.
+       for(const region of [[.72,1,'eng'],[.25,.5,'rus']]){
+        const sx=Math.floor(c.width*region[0]),ex=Math.floor(c.width*region[1]),piece=canvasFor(ex-sx,c.height);
+        piece.getContext('2d').drawImage(c,sx,0,ex-sx,c.height,0,0,ex-sx,c.height);
+        const z=await ocr(piece,region[2]),ls=z.text.split(/\r?\n/),a=ls.findIndex(v=>/^[\s"'«»“”]*(?:BUYER|ПОКУПАТЕЛЬ)\s*["'«»“”:]?\s*$/iu.test(v.trim()));
+        if(a>=0&&/TIN|ИНН|SWIFT|Account|Сч[её]т/iu.test(ls.slice(a).join(' '))){out.push({text:ls.slice(a).join('\n'),method:'ocr',locator:String(p),side:'buyer',contractScan:true,section:'party-details',language:region[2]==='eng'?'en':'ru'});buyerSectionRead=true;break;}
+       }
+      }
+     }
+     page.cleanup();continue;
     }
     if(scannedContract){
      // An explicit buyer/supplier heading on the same row identifies a real
