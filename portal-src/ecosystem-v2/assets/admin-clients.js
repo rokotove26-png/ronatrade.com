@@ -97,12 +97,23 @@ function header(){
  const a=[...new Map(rows.flatMap(x=>directoryAgents(x)).map(a=>[a.id,a])).values()];
  return head+search()+'<div class="fcs"><div class="seg fs9">'+[['','Все'],['ACTIVE','Активен'],['DRAFT','Ждёт договор']].map(([v,n])=>'<button class="key" data-cr-state="'+v+'" aria-pressed="'+(state===v)+'">'+esc(t(n))+'<i>'+rows.filter(x=>!v||x.lifecycle_state===v).length+'</i></button>').join('')+'</div><h2 class="cap">'+esc(t('Проверка KYC'))+'</h2><ul class="mini">'+[['PASSED','Проверен','ok'],['REVIEW','На проверке','ice'],['NEED','Нужны документы','am'],['EXPIRED','Срок истёк','er']].map(([v,n,k])=>'<li><button class="'+k+'" type="button" data-cr-kyc="'+v+'" aria-pressed="'+(kycFilter===v)+'"'+(v==='EXPIRED'?' disabled':'')+'><i class="lamp"></i><b>'+esc(t(n))+'</b><span>'+rows.filter(x=>kycState(x)===v).length+'</span></button></li>').join('')+'</ul></div><div class="form fa9"><label><span>'+esc(t('Кто ведёт клиента'))+'</span><select data-cr-agent><option value="">'+esc(t('Все'))+'</option>'+a.map(x=>'<option value="'+esc(x.id)+'"'+(agent===x.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label></div>'+filingSortControls()+'<div class="keys">'+key('new','Новая компания',true)+'</div>';
 }
+// A lazy module request must also settle or the form never leaves reading state.
+function loadLocalDocumentReader(load,opts={}){
+ const signal=opts.signal;
+ return new Promise((resolve,reject)=>{
+  let done=false,timer;const stop=()=>finish(Error('CANCELLED'));
+  const finish=(error,value)=>{if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener('abort',stop);error?reject(error):resolve(value);};
+  if(signal?.aborted){stop();return;}signal?.addEventListener('abort',stop,{once:true});
+  timer=setTimeout(()=>finish(Error('READ_TIMEOUT_READER_MODULE')),45000);
+  Promise.resolve().then(load).then(value=>finish(null,value),finish);
+ }).then(reader=>{if(signal?.aborted)throw Error('CANCELLED');return reader;});
+}
 let agentUI=null,agentUIOpening=null;
 async function ensureAgentUI(){
  if(agentUI)return agentUI;if(agentUIOpening)return agentUIOpening;
  agentUIOpening=(async()=>{
-  const mod=await import('./agent-register-ui.js?v=ae8f30b573bddf2f');
-  window.RONA_AGENT_READ=async(files,opts)=>{const reader=await import('./agent-document-reader.js?v=3873c5c1d61095f1');return reader.readClientDocuments(files,{...opts,role:'agent'});};
+  const mod=await import('./agent-register-ui.js?v=22b84d13acaa2b37');
+  window.RONA_AGENT_READ=async(files,opts)=>{const reader=await loadLocalDocumentReader(()=>import('./agent-document-reader.js?v=2d0f5debd28d9d8d'),opts);return reader.readClientDocuments(files,{...opts,role:'agent'});};
   agentUI=mod.makeAgentRegister({read,render,companies:()=>rows,open:openAgentCard,back:closeAgentCard,esc,t,pwText,sharedPasswordFields:passwordFields,sharedBindPasswordFields:bindPasswordFields,sharedDialog:dialog,sharedPost:post,sharedLogoDialog:(card,isCurrent,refresh)=>logoDialog(card,{path:'/agents/cards/'+encodeURIComponent(card.id)+'/logo',isCurrent:()=>active()&&mode==='agent-card'&&isCurrent(),refresh})});
   await agentUI.load();return agentUI;
  })().catch(()=>{agentUIOpening=null;return null;});
@@ -197,7 +208,7 @@ function kitPanel(){return `<div class="kit"><label class="zone9"><input type="f
 function resetReading(){externalRun++;externalState='';externalBusy=false;externalAutoKey='';readControl?.abort();readRun++;readControl=null;selectedFiles=[];readState='';docResult=null;fieldEvidence={};manualFields=new Set();kitAccepted=new Set();kitWaived=new Set();recognizedContract=null;contractConfirmed=false;}
 function noteFor(n){const o=fieldEvidence[n];if(!o||way!=='docs')return '';return o.conflict?esc(t('Несколько значений — проверьте')):!o.sure&&!o.manual?esc(t('Проверьте')):'';}
 function statusText(s){readState=s;const n=C().querySelector('[data-ocr-status]');if(n)n.textContent=s;}
-window.RONA_CLIENT_READ=async(files,opts)=>{const reader=await import('./client-document-reader.js?v=1835a0d3280d4922');return reader.readClientDocuments(files,opts);};
+window.RONA_CLIENT_READ=async(files,opts)=>{const reader=await loadLocalDocumentReader(()=>import('./client-document-reader.js?v=69570de51f5e81b6'),opts);return reader.readClientDocuments(files,opts);};
 async function startDocumentRead(){
  if(!selectedFiles.length)return;
  readControl?.abort();const controller=new AbortController(),run=++readRun;readControl=controller;
@@ -219,9 +230,10 @@ async function startDocumentRead(){
   for(const id of r.kit||[]){kitAccepted.add(id);kitWaived.delete(id);}
   if(!draft.shortName&&!manualFields.has('shortName')&&draft.legalName&&!r.conflicts?.legalName&&!r.conflicts?.shortName){draft.shortName=compactCompanyName(draft.legalName);fieldEvidence.shortName={...(fieldEvidence.legalName||{}),derived:true};}
   const c=Object.keys(r.fields||{}).length+(r.contractNumber?1:0),conf=Object.keys(r.conflicts||{}).length+(r.contractNumberConflict?1:0);
-  statusText(t('Извлечено полей: {0}',c)+(conf?' · '+t('Требуют проверки: {0}',conf):'')+(r.failures?.length?' · '+t('Не прочитано полностью: {0}',r.failures.length):'')+'. '+t('Проверьте перед сохранением.'));
+  const timed=r.failures?.some(f=>/^(READ_TIMEOUT_|OCR_ENGINE_)/.test(f.code||''));
+  statusText(t('Извлечено полей: {0}',c)+(conf?' · '+t('Требуют проверки: {0}',conf):'')+(r.failures?.length?' · '+t('Не прочитано полностью: {0}',r.failures.length):'')+'. '+(timed?'Модуль чтения не ответил вовремя. Повторите распознавание или заполните непрочитанные поля вручную. ':'' )+t('Проверьте перед сохранением.'));
   render();
- }catch(e){if(run!==readRun||controller.signal.aborted)return;statusText(t('Не удалось прочитать документы. Повторите или введите сведения вручную.'));}finally{if(run===readRun){readControl=null;const r=docResult;if(r?.fields?.legalName&&r?.fields?.registrationCountry&&(draft.taxIdentifier||draft.registrationIdentifier)&&!['legalName','registrationCountry','taxIdentifier','registrationIdentifier'].some(k=>r.conflicts?.[k])){const autoKey=JSON.stringify([draft.legalName,draft.registrationCountry,draft.taxIdentifier||'',draft.registrationIdentifier||'']);if(autoKey!==externalAutoKey){externalAutoKey=autoKey;void checkExternal();}}}}
+ }catch(e){if(run!==readRun||controller.signal.aborted)return;statusText(/^READ_TIMEOUT_|OCR_ENGINE_/.test(e?.message||'')?'Модуль чтения не ответил вовремя. Повторите распознавание или заполните вручную.':t('Не удалось прочитать документы. Повторите или введите сведения вручную.'));}finally{if(run===readRun){readControl=null;const r=docResult;if(r?.fields?.legalName&&r?.fields?.registrationCountry&&(draft.taxIdentifier||draft.registrationIdentifier)&&!['legalName','registrationCountry','taxIdentifier','registrationIdentifier'].some(k=>r.conflicts?.[k])){const autoKey=JSON.stringify([draft.legalName,draft.registrationCountry,draft.taxIdentifier||'',draft.registrationIdentifier||'']);if(autoKey!==externalAutoKey){externalAutoKey=autoKey;void checkExternal();}}}}
 }
 function externalStatus(v){externalState=v;const n=C().querySelector('[data-external-state]');if(n)n.textContent=v;}
 const externalFieldNames=new Set(['registrationIdentifier','taxIdentifier','registrationCountry','legalName','registeredAddress','website','phone','email']);
@@ -302,14 +314,14 @@ const contractErrors={
 };
 function contractError(e){return t(contractErrors[e?.message]||e?.message||'Не удалось зарегистрировать договор');}
 function newContractDialog(){
- const x=chosen();if(!x)return;let selectedRecord=null,options=[],reading=0;
+ const x=chosen();if(!x)return;let selectedRecord=null,options=[],reading=0,contractReader=null;
  const dlg=dialog('Новый договор',`<p class="sub">${esc(t('Выберите действующий договор из реестра компании. Оригинальный номер сохраняется.'))}</p><div class="contract-picks" data-contract-list role="group"><p class="sub">${esc(t('Загрузка…'))}</p></div><label class="fd"><span>${esc(t('Номер договора'))}</span><input name="number" maxlength="160" required autocomplete="off"></label><label class="contract-file" data-contract-file hidden><span>${esc(t('Приложить зарегистрированный PDF'))}</span><input name="file" type="file" accept="application/pdf,.pdf" disabled></label><p class="sub" data-contract-read role="status"></p><label class="attest-switch"><input type="checkbox" name="confirm" required><i aria-hidden="true"></i><span>${esc(t('Подтверждаю двустороннее подписание договора'))}</span></label>`,async f=>{
   try{const file=f.get('file'),ready=selectedRecord?.pdfAvailable===true;await registerContractFor(x.client_id,ready?null:file,f.get('number'),selectedRecord?.registryNumber||'');await load(true);toast('Договор сохранён');}catch(e){throw Error(contractError(e));}
  },'Сохранить');
  const list=dlg.querySelector('[data-contract-list]'),file=dlg.querySelector('[name=file]'),number=dlg.querySelector('[name=number]'),status=dlg.querySelector('[data-contract-read]'),confirm=dlg.querySelector('[name=confirm]');
  const fallback=dlg.querySelector('[data-contract-file]');
  function choose(i){
-  selectedRecord=options[i]||null;for(const b of list.querySelectorAll('[data-contract-choice]'))b.setAttribute('aria-pressed',String(Number(b.dataset.contractChoice)===i));
+  contractReader?.abort();contractReader=null;reading++;selectedRecord=options[i]||null;for(const b of list.querySelectorAll('[data-contract-choice]'))b.setAttribute('aria-pressed',String(Number(b.dataset.contractChoice)===i));
   number.value=selectedRecord?.number||'';number.readOnly=!!selectedRecord?.number;const ready=selectedRecord?.pdfAvailable===true;if(!ready){fallback.hidden=false;file.disabled=false;file.required=true;}else{fallback.hidden=true;file.disabled=true;file.required=false;}
   file.value='';confirm.checked=false;status.textContent=t(ready?'Зарегистрированный PDF проверен и готов к прикреплению.':'Выберите текущий зарегистрированный PDF.');
  }
@@ -321,7 +333,8 @@ function newContractDialog(){
   if(i<0){fallback.hidden=false;file.disabled=false;file.required=true;}
  }).catch(e=>{list.textContent=t('Не удалось загрузить список договоров');fallback.hidden=false;file.disabled=false;file.required=true;status.textContent=contractError(e);});
  list.addEventListener('click',ev=>{const b=ev.target.closest('[data-contract-choice],[data-contract-other]');if(!b||b.disabled)return;if(b.hasAttribute('data-contract-other'))choose(-1);else choose(Number(b.dataset.contractChoice));});
- file.addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;const id=++reading;status.textContent=t('Читаем документы…');try{const r=await window.RONA_CLIENT_READ([f],{lang:ocrLang});if(id!==reading||!dlg.open)return;if(r.contractNumber?.v&&!number.readOnly)number.value=r.contractNumber.v;status.textContent=t(number.value?'Проверьте номер договора':'Введите номер из зарегистрированного договора');}catch(e){if(id===reading)status.textContent=t('Введите номер из зарегистрированного договора');}});
+ dlg.addEventListener('close',()=>{contractReader?.abort();contractReader=null;reading++;},{once:true});
+ file.addEventListener('change',async ev=>{contractReader?.abort();contractReader=null;const f=ev.target.files[0],id=++reading;if(!f)return;const controller=new AbortController();contractReader=controller;status.textContent=t('Читаем документы…');try{const r=await window.RONA_CLIENT_READ([f],{lang:ocrLang,signal:controller.signal});if(id!==reading||controller.signal.aborted||!dlg.open)return;if(r.contractNumber?.v&&!number.readOnly)number.value=r.contractNumber.v;status.textContent=t(number.value?'Проверьте номер договора':'Введите номер из зарегистрированного договора');}catch(e){if(id===reading&&!controller.signal.aborted)status.textContent=t('Введите номер из зарегистрированного договора');}finally{if(contractReader===controller)contractReader=null;}});
 }
 async function enterClient(){try{const x=chosen(),r=await read('/impersonation/targets/company/'+encodeURIComponent(x.client_id));const z=r.data||r,us=z.users||[];if(z.canImpersonate===false||(!us.length&&z.subjectMode!=='ADMIN_ENTITY'))return toast('Для этой сущности нет активной Portal-учётной записи.');
 dialog('Кабинет клиента','<p class="sub">'+esc(x.legal_name)+'</p>'+(us.length?'<label><span>'+esc(t('Пользователь кабинета'))+'</span><select name="target">'+us.map(u=>'<option value="'+esc(u.portal_user_id||u.id)+'">'+esc(u.display_name||u.name||u.login_name)+'</option>').join('')+'</select></label>':''),async f=>{const p=await post('/impersonation/start',{kind:'COMPANY',entityId:x.client_id,targetPortalUserId:f.get('target')||null},{'x-rona-admin-handoff':'clients-agents-v8'});if(p.targetPath!=='/portal/client'||!p.impersonation?.id)throw Error('IMPERSONATION_START_FAILED');location.assign('/portal/client?impSession='+encodeURIComponent(p.impersonation.id));},'Войти в кабинет');}catch(e){toast(e.message)}}
