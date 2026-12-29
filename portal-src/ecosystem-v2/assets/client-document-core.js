@@ -37,7 +37,7 @@ function values(field,v){
  if(field==='bik'){const m=v.match(/\b[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?\b|\b\d{5,12}\b/i);return m?.[0]||'';}
  if(field==='registrationCountry')return v.length<=80&&/\p{L}/u.test(v)?v:'';
  if(field==='director')return v.length<=180&&/\p{L}/u.test(v)&&!/^\d+$/.test(v)?v:'';
- if(field==='legalName'||field==='shortName')return v.length<=320&&/\p{L}/u.test(v)&&!/^(?:of the|the|of|name|entity|company|the company|legal|and|parties|наименование|компания|покупатель|поставщик|buyer|supplier|seller|الاسم|الشركة)$/iu.test(v)&&!/^\s*(?:of|the|by|for|and|in|to)\s+(?:the|a|an|of|by|for|and|in|to)\b/iu.test(v)?v:'';
+ if(field==='legalName'||field==='shortName')return v.length<=320&&/\p{L}/u.test(v)&&!/^(?:of the|the|of|name|entity|company|the company|legal|and|parties|наименование|название|компания|организация|организации|organisation|organization|покупатель|поставщик|buyer|supplier|seller|الاسم|الشركة)$/iu.test(v)&&!/^\s*(?:of|the|by|for|and|in|to)\s+(?:the|a|an|of|by|for|and|in|to)\b/iu.test(v)?v:'';
  if(field==='bank')return v.length<=320&&/\p{L}/u.test(v)?v:'';
  return v.length<=500?v:'';
 }
@@ -80,11 +80,68 @@ const contractHead=/(?<!\p{L})(?:КОНТРАКТ|ДОГОВОР|CONTRACT|AGREEM
 const buyerHeader=/^\s*(?:\d+(?:\.\d+)*\.?\s*)?[«"“]?(?:ПОКУПАТЕЛЬ|BUYER|CUSTOMER|المشتري|买方|XARIDOR)[»"”]?\s*(?:\/|[:：]|[—–])\s*(.*)$/iu;
 const sellerHeader=/^\s*(?:\d+(?:\.\d+)*\.?\s*)?[«"“]?(?:ПОСТАВЩИК|ПРОДАВЕЦ|SUPPLIER|SELLER|البائع|المورد|卖方|YETKAZIB BERUVCHI)[»"”]?\s*(?:\/|[:：]|[—–])/iu;
 const footer=/^[_\s«»"'—–-]{3,}$|^(?:[«"“]?поставщик[»"”]?\s*[«"“]?покупатель|[«"“]?supplier[»"”]?\s*[«"“]?buyer)|^(?:зарегистрировано|registered\s*\|\s*rona|rona-doc-)/iu;
+// Scanned contract fields are accepted only from a separately verified buyer
+// column or the buyer's preamble, never from unclassified surrounding prose.
+function scannedContractData(doc){
+ const output=[],numbers=[];
+ const add=(field,value,seg,score=20)=>{
+  const v=values(field,value);if(v&&!(/@(?:www\.)?ronaoil\.com$/i.test(v)))output.push([field,{v,from:doc.name,locator:seg.locator||'',sure:false,score,method:'ocr'}]);
+ };
+ const party=/^[\s"'«»“”’.]*(?:BUYER|ПОКУПАТЕЛЬ|CUSTOMER|XARIDOR|买方|المشتري)[\s"'«»“”’:：|I]*$/iu;
+ const boundary=/^(?:[«"'“]?SUPPLIER|SELLER|ПОСТАВЩИК|ПРОДАВЕЦ)\b|^(?:signed|signature|подпись|signature of|seal)\b/iu;
+ const detail=/^(?:TIN|INN|ИНН|STIR|OKPO|ОКПО|Reg\.?\s*(?:No|Number)|Registration|Legal address|Registered address|Юридический адрес|Registration country|Country|Bank|Beneficiary bank|Банк|Account|Расч[её]тный сч[её]т|SWIFT|BIC|Phone|Tel\.?|Тел\.?|Email|E-mail|Электронная почта|КПП|KPP|MFO|Correspondent|Корреспондентский|Р\/С|Сч[её]т|RF ruble account)\b/iu;
+ const label=(line)=>detail.test(line)||isLabel(line)||boundary.test(line);
+ for(const seg of doc.segments||[]){
+  if(!seg.contractScan)continue;
+  const lines=String(seg.text||'').split(/\r?\n/).map(x=>norm(x)).filter(Boolean);
+  if(seg.section==='preamble'){
+   const txt=norm(seg.text),m=contractHead.exec(txt);
+   if(m)numbers.push({v:m[1]||m[2],from:doc.name,locator:seg.locator||'1'});
+   const buyer=txt.match(/(?:on the [oa]ne (?:hand|part)\s*,?\s*and|с одной стороны\s*,?\s*и)\s+(.{10,650}?)(?:hereinafter\s+(?:referred to as\s+)?(?:the\s+)?[“"«']?buyer|именуем\p{L}* далее\s*[«"“]?покупатель)/iu);
+   if(buyer){
+    const sub=buyer[1],nm=sub.match(/^\s*(.+?)(?=\s*,?\s*represented by\b|\s*,?\s*в лице\b)/iu);
+    if(nm)add('legalName',nm[1].replace(/[,;]\s*$/,'').replace(/\s*\((?:LLC|ООО|ОсОО)\s*["“«']?[^)]{1,35}\)\s*$/iu,''),seg,18);
+    const director=sub.match(/(?:represented by\s+(?:the\s+)?(?:general\s+)?director|в лице\s+(?:генерального\s+)?директора)\s+(.{4,180}?)(?=,|\s+acting\b|\s+действующ)/iu);
+    if(director)add('director',director[1],seg,25);
+   }
+   continue;
+  }
+  if(seg.section!=='party-details'||seg.side!=='buyer')continue;
+  const start=lines.findIndex(v=>party.test(v));if(start<0||start>4)continue;
+  let i=start+1,names=[];
+  while(i<lines.length&&names.length<4&&!label(lines[i])&&/\p{L}/u.test(lines[i])){names.push(lines[i++]);}
+  if(names.length)add('legalName',names.join(' '),seg,25);
+  let inBank=false,correspondent=false;
+  for(;i<lines.length;i++){
+   const line=lines[i];if(boundary.test(line))break;
+   if(/^(?:Correspondent|Корреспондентский|Корр\.?\s*сч[её]т|Банк[- ]корреспондент|Intermediary)/iu.test(line)){correspondent=true;continue;}
+   if(/^(?:Bank details|Банковские реквизиты|Bank\s*:|Банк\s*:|Beneficiary bank)/iu.test(line))inBank=true;
+   if(/^(?:Bank TIN|ИНН банка|Bank address|Адрес банка|KPP|КПП|OKPO|ОКПО)/iu.test(line))continue;
+   if(correspondent&&!/^(?:E-?mail|Тел\.?|Tel\.?|Phone|Электронная почта)/iu.test(line))continue;
+   if(/^(?:TIN|INN|ИНН|STIR)\s*[:：;；]?\s*(\d{6,16})$/iu.test(line)&&!inBank){add('taxIdentifier',line.match(/\d{6,16}/)[0],seg,25);continue;}
+   if(/^(?:Reg\.?\s*(?:No\.?|Number)|Registration number|Регистрационный (?:номер|№)|Рег\.?\s*№)\s*[:：;；]?\s*(.*)$/iu.test(line)&&!inBank){let v=line.replace(/^(?:Reg\.?\s*(?:No\.?|Number)|Registration number|Регистрационный (?:номер|№)|Рег\.?\s*№)\s*[:：;；]?\s*/iu,'');add('registrationIdentifier',v||lines[i+1]||'',seg,25);continue;}
+   if(/^(?:Legal address|Registered(?: office)? address|Юридический адрес|Адрес регистрации)\s*[:：;；]?/iu.test(line)&&!inBank){
+    let a=line.replace(/^(?:Legal address|Registered(?: office)? address|Юридический адрес|Адрес регистрации)\s*[:：;；]?\s*/iu,'');for(let j=i+1;j<Math.min(lines.length,i+5)&&!label(lines[j]);j++)a+=' '+lines[j];a=clean(a);if(a){
+     add('registeredAddress',a,seg,25);
+     const country=a.match(/^(?:Republic of\s+|Республика\s+|Респ\.\s*)?([\p{L}][\p{L}’' -]{2,45})(?=,|;)/u)?.[1]?.trim();
+     if(country)add('registrationCountry',country,seg,25);
+    }continue;
+   }
+   if(/^(?:Bank|Beneficiary bank|Банк)\s*[:：;；]/iu.test(line)){let a=line.replace(/^(?:Bank|Beneficiary bank|Банк)\s*[:：;；]\s*/iu,'');for(let j=i+1;j<Math.min(lines.length,i+3)&&!label(lines[j]);j++)a+=' '+lines[j];add('bank',a,seg,25);continue;}
+   if(/^(?:RF ruble account|(?:USD|EUR|RUB|KGS|UZS) account|account(?: (?:number|no\.?))?|Сч[её]т(?: в рублях РФ)?|Р\/С)\s*[:：;；]?/iu.test(line)){let a=line.replace(/^(?:RF ruble account|(?:USD|EUR|RUB|KGS|UZS) account|account(?: (?:number|no\.?))?|Сч[её]т(?: в рублях РФ)?|Р\/С)\s*[:：;；]?\s*/iu,'');if(!a)a=lines[i+1]||'';add('account',a,seg,25);continue;}
+   if(/^(?:SWIFT|BIC|БИК|MFO)\s*[:：;；]/iu.test(line)){add('bik',line.replace(/^(?:SWIFT|BIC|БИК|MFO)\s*[:：;；]\s*/iu,''),seg,25);continue;}
+   if(/^(?:Tel\.?|Telephone|Phone|Тел\.?|Телефон)\s*[:：;；]?/iu.test(line)){add('phone',line.replace(/^(?:Tel\.?|Telephone|Phone|Тел\.?|Телефон)\s*[:：;；]?\s*/iu,''),seg,25);continue;}
+   if(/^(?:E-?mail|Электронная почта)\s*[:：;；]/iu.test(line)){add('email',line.replace(/^(?:E-?mail|Электронная почта)\s*[:：;；]\s*/iu,''),seg,25);continue;}
+  }
+ }
+ return {output,numbers};
+}
 function contractData(doc){
+ if(doc.segments?.some(s=>s.contractScan))return scannedContractData(doc);
  const segs=doc.segments||[],all=segs.map(x=>x.text).join('\n');
  const title=segs.slice(0,4).map(x=>norm(x.text)).join(' ');
  const head=contractHead.exec(title);
- if(!head&&!/юридические адреса и реквизиты сторон|legal addresses and details of the parties|legal details of the parties/iu.test(all))return null;
+ if(!head&&!/юридические адреса и реквизиты сторон|legal addresses and details of the parties|legal details of the parties/iu.test(all)){if(/(?:contract|договор|контракт)/iu.test(doc.name||'')&&/rona|рона/iu.test(all)&&/buyer|покупатель|supplier|поставщик/iu.test(all))return {output:[],numbers:[]};return null;}
  const output=[],numbers=[];
  const add=(field,value,seg,score=15)=>{
   const v=values(field,value);if(v)output.push([field,{v,from:doc.name,locator:seg.locator||'',sure:seg.method!=='ocr',score,method:seg.method}]);
