@@ -7,7 +7,8 @@ test('agent RONA Post is attached to the approved visual shell',()=>{
  assert.match(h,/data-role="agent"/);
  assert.match(h,/\/news-live\.css\?v=/);
  assert.match(h,/\/news-live\.js\?v=/);
- assert.doesNotMatch(h,/market-analytics-live\.js|admin-clients\.js|agent-register-ui\.js/);
+ assert.match(h,/market-analytics-live\.js/);
+ assert.doesNotMatch(h,/admin-clients\.js|agent-register-ui\.js/);
  const j=read('portal-src/ecosystem-v2/assets/news-live.js');
  assert.match(j,/\['admin','client','agent'\]\.includes\(role\)/);
  assert.match(j,/fetch\('\/portal\/news-feed\?edition=rona-post&offset='/);
