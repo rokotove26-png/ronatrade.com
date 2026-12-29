@@ -73,13 +73,16 @@ try{
   ui=makeAgentRegister({read:async(p,b)=>{if(p==='/agents/cards')return {data:{agents:[]}};if(p==='/companies/external-check'){external++;return {data:{status:'COMPLETE',result:{fields:{}}}}}throw Error('unexpected lookup')},render(){root.innerHTML=ui.form()},companies:()=>[],open(){root.innerHTML=ui.form()},back(){},esc:s=>String(s).replace(/[&<>"']/g,''),t:s=>s,pwText:s=>s});
   root.addEventListener('click',e=>ui.event(e));root.addEventListener('change',e=>ui.event(e));root.addEventListener('input',e=>ui.event(e));
   await ui.load();ui.event({type:'click',target:{closest(){return {dataset:{ar:'new'}}}},preventDefault(){}});root.querySelector('[data-ar-way="docs"]').click();
+  if(root.querySelector('[data-ar="external"]')?.hidden!==false)throw Error('external action missing before upload');
   const file=new File([new Uint8Array(bytes)],source,{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});const dt=new DataTransfer();dt.items.add(file);const input=root.querySelector('[data-ar-file]');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));
   const until=async predicate=>{const end=performance.now()+15000;while(!predicate()){if(performance.now()>end)throw Error('fixture timeout');await new Promise(r=>setTimeout(r,30));}};
   try{
    const t=performance.now();await until(()=>root.querySelector('[name="email"]')?.value==='agent@example.invalid');const previewMs=Math.round(performance.now()-t);
    if(root.querySelector('[name="signed"]')||!root.innerText.includes('Предварительно заполнено'))throw Error('invalid preview state');
+   if(root.querySelector('[data-ar="external"]')?.hidden!==false)throw Error('external action hidden during document preview');
    const phone=root.querySelector('[name="phone"]');phone.value='manual-phone';phone.dispatchEvent(new Event('input',{bubbles:true}));ready=true;
-   await until(()=>root.querySelector('[data-ar-candidate="email"]'));await until(()=>external===1);
+   await until(()=>root.querySelector('[data-ar-candidate="email"]'));await until(()=>external===1);await until(()=>root.querySelector('[data-ar="external"]')?.disabled===false);
+   const externalAction=root.querySelector('[data-ar="external"]');if(!externalAction||externalAction.hidden)throw Error('external action hidden after automatic check');externalAction.click();await until(()=>root.innerText.includes('Сверка уже завершена'));
    return {previewMs,uploads,external,phone:root.querySelector('[name="phone"]').value,choices:[...root.querySelector('[data-ar-candidate="email"]').options].map(x=>x.textContent),signed:!!root.querySelector('[name="signed"]')};
   }finally{window.fetch=previousFetch;root.remove();}
  },{prefix,bytes:ooxml('agent','docx')});

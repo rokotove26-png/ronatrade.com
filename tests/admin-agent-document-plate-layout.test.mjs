@@ -14,13 +14,13 @@ test('document mode has two independent form stacks and manual fields/actions un
  try {
  await ui.load(); click(ui,{ar:'new'});
  const manual=ui.form(),manualBody=formBody(manual);assert.deepEqual(legends(manualBody),['Агент','Банк','Контакты','Работа с RONA']);assert.doesNotMatch(manualBody,/agent-form-column/);
- click(ui,{ar:'picker-toggle'});assert.match(ui.form(),/data-ar-pick="c1"/);click(ui,{arPick:'c1'});input(ui,'[data-ar-percent]',{dataset:{arPercent:'c1'},value:'12.5'});
+ assert.match(ui.form(),/data-ar="picker-toggle"/);assert.doesNotMatch(ui.form(),/data-ar-pick=|data-ar-percent=|data-ar-picker-search/);
  click(ui,{arWay:'docs'});const docs=ui.form(),body=formBody(docs);
  const middle=body.split('<div class="agent-form-column agent-form-work">')[0],right=body.split('<div class="agent-form-column agent-form-work">')[1];
  assert.match(middle,/^<div class="agent-form-column agent-form-profile">/);assert.deepEqual(legends(middle),['Агент','Компании агента']);assert.deepEqual(legends(right),['Банк','Контакты','Работа с RONA']);
- assert.match(middle,/data-ar-percent="c1" value="12\.5"/);assert.match(middle,/data-ar-picker-search/);assert.doesNotMatch(middle,/name="contractNumber"/);assert.match(right,/name="contractNumber"/);assert.doesNotMatch(right,/data-ar-percent|agent-client-picker/);
+ assert.match(middle,/Выбрано: 0/);assert.match(middle,/aria-haspopup="dialog"/);assert.doesNotMatch(middle,/data-ar-percent|data-ar-picker-search/);assert.doesNotMatch(middle,/name="contractNumber"/);assert.match(right,/name="contractNumber"/);assert.doesNotMatch(right,/data-ar-percent|agent-client-picker/);
  assert.deepEqual(fieldNames(body),fieldNames(manualBody));assert.match(docs,/data-ar-file/);assert.doesNotMatch(docs,/data-ar-ocr-lang|data-ar="ocr-local"/);assert.match(docs,/form="agent-card-create"/);
- click(ui,{arWay:'hand'});assert.deepEqual(legends(formBody(ui.form())),legends(manualBody));assert.match(ui.form(),/data-ar-percent="c1" value="12\.5"/);
+ click(ui,{arWay:'hand'});assert.deepEqual(legends(formBody(ui.form())),legends(manualBody));assert.match(ui.form(),/Выбрано: 0/);
  } finally {delete globalThis.document}
 });
 test('document stacks are independently sized, responsive, with no spanning fieldset rules',()=>{

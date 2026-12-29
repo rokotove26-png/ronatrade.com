@@ -68,10 +68,35 @@ export function createAgentCardService({sql,service,audit,nextAgentPersonId}){
     // Do not infer identity or revive a legacy agent from a name alone.
     const all=await tx`select id,full_name,display_alias,tax_identifier,contact_email,contact_phone from portal_private.agent_persons`;
     if(all.some(a=>norm(a.full_name)===norm(personName)||norm(a.display_alias)===norm(personName)||(p.kind==='INDIVIDUAL'&&p.tax&&a.tax_identifier===p.tax)))throw error('AGENT_IDENTITY_ALREADY_EXISTS',409);
+    let legacyProof=null;
     if(p.kind==='LEGAL_ENTITY'){
      await tx`select pg_advisory_xact_lock(hashtext('portal_private.agent_legal_entity_identity_v1'))`;
-     const entities=await tx`select legal_name,tax_identifier,registration_identifier from portal_private.agent_legal_entities`;
-     if(entities.some(a=>norm(a.legal_name)===norm(p.name)||(p.tax&&a.tax_identifier===p.tax)||(p.registration&&a.registration_identifier===p.registration)))throw error('AGENT_LEGAL_ENTITY_ALREADY_EXISTS',409);
+     const entities=await tx`select id,legal_name,tax_identifier,registration_identifier from portal_private.agent_legal_entities`;
+     const matches=entities.filter(a=>norm(a.legal_name)===norm(p.name)||(p.tax&&norm(a.tax_identifier)===norm(p.tax))||(p.registration&&norm(a.registration_identifier)===norm(p.registration)));
+     if(matches.length){
+      // A fresh register card is NOT a revival of a pre-register frozen identity.
+      // Only a single, exact legacy-name match and identical independently verified
+      // archived signed agency PDF can permit an otherwise blocked new identity.
+      // Old entity, person, document, assignments, terms and bindings remain untouched.
+      const conflict=error('AGENT_LEGAL_ENTITY_ALREADY_EXISTS',409);
+      if(matches.length!==1||!hasFile||!p.signed||!sha||norm(matches[0].legal_name)!==norm(p.name))throw conflict;
+      const old=await tx`select le.id,le.legal_name,le.tax_identifier,le.registration_identifier from portal_private.agent_legal_entities le
+       where le.id=${matches[0].id}::uuid and le.source_system='SOURCE_FREEZE_V5/AGENT' and le.source_version='v0.4'
+       and le.lifecycle_state='ACTIVE' and le.authority_state='CONFIRMED'
+       and not exists(select 1 from portal_private.agent_card_profiles_v1 ac where ac.agent_legal_entity_key=le.id)
+       and not exists(select 1 from portal_private.agent_user_bindings ub where ub.agent_legal_entity_key=le.id and (ub.status is distinct from 'REVOKED' or ub.revoked_at is null))
+       for update of le`;
+      if(old.length!==1||norm(old[0].legal_name)!==norm(p.name)||(old[0].tax_identifier&&norm(old[0].tax_identifier)!==norm(p.tax))||(old[0].registration_identifier&&norm(old[0].registration_identifier)!==norm(p.registration)))throw conflict;
+      const proof=await tx`select d.id as document_id,d.agent_legal_entity_key,d.storage_object_key from portal_private.agent_agency_contract_documents d
+       join portal_private.storage_objects so on so.id=d.storage_object_key
+       join storage.objects ob on ob.id=so.storage_object_id and ob.bucket_id=so.bucket_id and ob.name=so.object_name
+       where d.document_kind='AGENCY_CONTRACT' and d.lifecycle_state='ACTIVE' and d.authority_state in ('SOURCE_RECEIVED','CONFIRMED')
+       and lower(d.sha256)=${sha} and d.byte_size=${file.size} and so.bucket_id=${BUCKET} and so.object_kind='DOCUMENT' and so.content_type='application/pdf'
+       and so.storage_state='VERIFIED' and so.verified_by is not null and so.verified_at is not null and lower(so.sha256)=${sha} and so.byte_size=${file.size}
+       for share of d,so,ob`;
+      if(proof.length!==1||proof[0].agent_legal_entity_key!==old[0].id)throw conflict;
+      legacyProof={source_entity_id:old[0].id,source_document_id:proof[0].document_id,source_storage_key:proof[0].storage_object_key,source_class:'SOURCE_FREEZE_V5/AGENT:v0.4',identity_reused:false,legacy_records_changed:false};
+     }
     }
     const ids=p.clients.length?await tx`select c.id,c.client_id from portal_private.clients c join portal_private.client_card_profiles cp on cp.client_key=c.id where c.client_id=any(${p.clients.map(x=>x.id)}::text[]) and c.lifecycle_state='ACTIVE' and c.authority_state not in ('REJECTED','SUPERSEDED') for update of c`:[];
     if(ids.length!==p.clients.length)throw error('CLIENT_SELECTION_NOT_ACTIVE',409);
@@ -98,7 +123,7 @@ export function createAgentCardService({sql,service,audit,nextAgentPersonId}){
     const cards=await tx`insert into portal_private.agent_card_profiles_v1(agent_person_key,agent_legal_entity_key,agent_kind,country,registered_address,profile,kyc_state,contract_reference,contract_storage_key,bilateral_signed_at,bilateral_signed_by,created_by)
      values(${person[0].id}::uuid,${legalKey}::uuid,${p.kind},${p.country},${p.address},${sql.json(profile)},'PASSED',${p.contractNumber},${storageKey}::uuid,${hasFile?new Date().toISOString():null}::timestamptz,${hasFile?ctx.user:null}::uuid,${ctx.user}::uuid) returning id`;
     for(const c of ids)await tx`insert into portal_private.agent_card_client_links_v1(agent_card_key,client_key,commission_percent,linked_by) values(${cards[0].id}::uuid,${c.id}::uuid,${p.clients.find(x=>x.id===c.client_id).percent},${ctx.user}::uuid)`;
-    await audit(tx,ctx,'ADMIN_AGENT_CARD_CREATED','AGENT_CARD',agentId,req,{card_id:cards[0].id,kind:p.kind,bilateral_signed:hasFile,contract_sha256:sha,client_links:p.clients,kyc_state:'PASSED',kyc_approval:kycApproval,access_changed:false,deal_terms_changed:false});
+    await audit(tx,ctx,'ADMIN_AGENT_CARD_CREATED','AGENT_CARD',agentId,req,{card_id:cards[0].id,kind:p.kind,bilateral_signed:hasFile,contract_sha256:sha,client_links:p.clients,kyc_state:'PASSED',kyc_approval:kycApproval,access_changed:false,deal_terms_changed:false,...(legacyProof?{legacy_predecessor_evidence:legacyProof}:{})});
     return{id:cards[0].id,agentId,signed:hasFile};
    });committed=true;return result;
   }finally{if(objectName&&!committed)await service.storage.from(BUCKET).remove([objectName]).catch(()=>null);}
