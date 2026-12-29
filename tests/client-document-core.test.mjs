@@ -72,3 +72,20 @@ test('scanned joint venture card retains original name, rejects prose and separa
  assert.equal(r.conflicts.account.length,2);
  assert.ok(r.conflicts.legalName.some(x=>x.v.includes('NORTH STARR')&&x.v.startsWith('Совместное предприятие')));
 });
+
+test('scanned Russian multi-line partner card has distinct bank, taxpayer and director fields',()=>{
+ const r=extractClientFields([{name:'partner-card.pdf',segments:[{partnerCard:true,method:'ocr',locator:'1',text:'344103, Российская Федерация, г. Пример\nИНН/КПП 1234567890/123456789, ОГРН 1234567890123\nР/с 12345678901234567890 — в ПАО КБ «Пример», г. Пример\nк/с 00001111222233334444, БИК 012345678\ne-mail: test@example.invalid\nКАРТА ПАРТНЕРА\nПолное наименование Общество с ограниченной\nответственностью Топливная компания «ПРИМЕР»\nЮридический адрес 344103, г. Пример, ул. Тестова\nд. 1, офис 2\nПочтовый адрес: иной адрес\nТелефоны +7(900)111-22-33,\n+7(900)222-33-44\nГенеральный директор Иванов Иван\nИванович\nдействует на основании Устава'}]}]);
+ assert.equal(r.fields.legalName.v,'Общество с ограниченной ответственностью Топливная компания «ПРИМЕР»');
+ assert.equal(r.fields.registrationCountry.v,'Российская Федерация');
+ assert.equal(r.fields.registrationIdentifier.v,'1234567890123');
+ assert.equal(r.fields.taxIdentifier.v,'1234567890');
+ assert.equal(r.fields.account.v,'12345678901234567890');
+ assert.equal(r.fields.bik.v,'012345678');
+ assert.equal(r.fields.director.v,'Иванов Иван Иванович');
+ assert.equal(r.conflicts.phone.length,2);
+ assert.ok(r.fields.registeredAddress.v.includes('д. 1, офис 2'));
+});
+test('unclassified scanned contract prose must not be used as KYC',()=>{
+ const r=extractClientFields([{name:'contract.pdf',segments:[{method:'ocr',text:'company name: a clause of the agreement\nBank name: seller bank'}]}]);
+ assert.deepEqual(r.fields,{});
+});
