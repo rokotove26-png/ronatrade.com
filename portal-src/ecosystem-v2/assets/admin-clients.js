@@ -83,7 +83,7 @@ let agentUI=null,agentUIOpening=null;
 async function ensureAgentUI(){
  if(agentUI)return agentUI;if(agentUIOpening)return agentUIOpening;
  agentUIOpening=(async()=>{
-  const mod=await import('./agent-register-ui.js?v=affe60077169f832');
+  const mod=await import('./agent-register-ui.js?v=c65686b96b5a3a11');
   window.RONA_AGENT_READ=async(files,opts)=>{const reader=await import('./agent-document-reader.js?v=3873c5c1d61095f1');return reader.readClientDocuments(files,{...opts,role:'agent'});};
   agentUI=mod.makeAgentRegister({read,render,companies:()=>rows,open(next){mode=next;render();},back(){mode='list';render();},esc,t,pwText});
   await agentUI.load();return agentUI;
