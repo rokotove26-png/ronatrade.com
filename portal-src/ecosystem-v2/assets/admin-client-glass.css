@@ -548,9 +548,17 @@ body[data-role="admin"][data-lens="people"] .dos.agent-editor .agent-percent inp
    Manual form uses its existing direct-fieldset grid. */
 body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .fset{grid-template-rows:auto;align-items:start}
 body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .agent-form-column{display:flex;flex-direction:column;gap:14px;min-width:0}
-body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .agent-form-column>fieldset{min-width:0;flex:none}
+/* Nested document fieldsets are independent plates, not children of the
+   legacy shared grid. Explicitly reset its placement and internal tracks. */
+body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .agent-form-column>fieldset{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;flex:none;align-self:stretch;grid-column:auto;grid-row:auto;grid-template-columns:none;grid-template-rows:none}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .agent-form-column>fieldset>:is(.fd,.contract-check){display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;grid-column:1/-1;grid-row:auto}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .agent-form-column>fieldset>.contract-check{display:grid}
 body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .agent-companies-plate{overflow:visible}
-body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .agent-companies-plate .agent-client-picker>.fd{display:none}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .agent-companies-plate>.agent-client-picker{width:100%;min-width:0;max-width:100%;box-sizing:border-box;grid-column:1/-1;grid-row:auto;grid-template-columns:minmax(0,1fr)}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .agent-companies-plate>.agent-client-picker>.fd{display:none!important}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .agent-companies-plate :is(.agent-picker-toggle,.agent-picker-popup,.find9,.agent-picker-results,.agent-picker-option,.agent-selected,.agent-client-choice,.agent-commission-note){width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .agent-companies-plate :is(.agent-picker-results,.agent-selected){grid-template-columns:minmax(0,1fr)}
+body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .agent-companies-plate :is(.agent-picker-option>b,.agent-picker-option>small,.agent-client-choice>b,.agent-commission-note){min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
 /* Retain the same section accent colors, despite the new column wrappers. */
 body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .agent-form-work>fieldset:first-child legend{color:#edd4a7}
 body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .agent-form-work>fieldset:nth-child(2) legend{color:#b4e9dc}
