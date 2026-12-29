@@ -263,3 +263,6 @@ body[data-role="admin"][data-lens="people"] #box .pw-guide small{display:flex;al
 body[data-role="admin"][data-lens="people"] #box .pw-guide small.met{color:var(--ok)}
 body[data-role="admin"][data-lens="people"] #box .pw-guide i{font-style:normal;flex:none}
 body[data-role="admin"][data-lens="people"] #box .pw-guide small:last-child{grid-column:1/-1}
+
+body[data-role="admin"][data-lens="people"] .access-actions{display:flex;align-items:flex-end;justify-content:flex-end;flex-wrap:wrap;gap:6px 12px}
+body[data-role="admin"][data-lens="people"] .access-actions button{white-space:normal;text-align:right}
