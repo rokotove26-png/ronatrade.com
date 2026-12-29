@@ -1,6 +1,6 @@
 /* Lazy, browser-local document reading. The selected files never leave this browser.
    Self-hosted pinned PDF/OCR/ZIP assets; no external model or fetch of private bytes. */
-import {extractClientFields} from './client-document-core.js?v=dd4854c665362e5c';
+import {extractClientFields} from './client-document-core.js?v=1d7f2954a24bb828';
 const BASE=new URL('./ocr/',import.meta.url).href;
 const MAX_FILE=40*1024*1024,MAX_FILES=20,MAX_XML=6*1024*1024,MAX_PDF_PAGES=30;
 let pdfMod,zipMod,ocrMod;
@@ -64,19 +64,20 @@ function splitColumns(items,width){
 export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+uzb+ara+chi_sim',signal}={}){
  const chosen=Array.from(files||[]).slice(0,MAX_FILES),sources=[],failures=[];
  if(files?.length>MAX_FILES)failures.push({name:'',code:'FILE_LIMIT'});
- let worker=null,workerInit=null,currentName='';
+ let worker=null,workerInit=null,workerLang=null,currentName='';
  const stop=()=>signal?.aborted;
- async function getWorker(){
-  if(worker)return worker;if(workerInit)return workerInit;
+ async function getWorker(selectedLang=lang){
+  if(worker&&workerLang!==selectedLang){await worker.terminate().catch(()=>{});worker=null;workerInit=null;}
+  if(worker)return worker;if(workerInit)return workerInit;workerLang=selectedLang;
   progress({name:currentName,phase:'loading-ocr',percent:0});
   ocrMod??=await import(BASE+'tesseract.esm.min.js');
   const createWorker=ocrMod.createWorker||ocrMod.default?.createWorker;
   if(!createWorker)throw Error('OCR_ENGINE_UNAVAILABLE');
-  workerInit=createWorker(lang,1,{workerPath:BASE+'worker.min.js',corePath:BASE+'core',langPath:BASE+'lang',workerBlobURL:false,cacheMethod:'none',logger:m=>progress({name:currentName,phase:m.status||'recognizing',percent:Math.round((m.progress||0)*100)})});
+  workerInit=createWorker(selectedLang,1,{workerPath:BASE+'worker.min.js',corePath:BASE+'core',langPath:BASE+'lang',workerBlobURL:false,cacheMethod:'none',logger:m=>progress({name:currentName,phase:m.status||'recognizing',percent:Math.round((m.progress||0)*100)})});
   worker=await workerInit;return worker;
  }
- async function ocr(canvas){
-  if(stop())throw Error('CANCELLED');const w=await getWorker();
+ async function ocr(canvas,selectedLang=lang){
+  if(stop())throw Error('CANCELLED');const w=await getWorker(selectedLang);
   const r=await w.recognize(canvas);
   if(stop())throw Error('CANCELLED');
   return {text:limited(r.data?.text||''),confidence:r.data?.confidence};
@@ -91,13 +92,54 @@ export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+u
   pdfMod??=await import(BASE+'pdf.min.mjs');
   pdfMod.GlobalWorkerOptions.workerSrc=BASE+'pdf.worker.min.mjs';
   const task=pdfMod.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,cMapUrl:BASE+'cmaps/',cMapPacked:true,standardFontDataUrl:BASE+'standard_fonts/',useSystemFonts:true,stopAtErrors:false});
-  const doc=await task.promise,out=[];let bilingualContract=false;
+  const doc=await task.promise,out=[];let bilingualContract=false,scannedContract=false;
   try{
    if(doc.numPages>MAX_PDF_PAGES)failures.push({name:file.name,code:'PAGE_LIMIT'});
    const pages=doc.numPages<=MAX_PDF_PAGES?Array.from({length:doc.numPages},(_,i)=>i+1):[...Array.from({length:MAX_PDF_PAGES-4},(_,i)=>i+1),...Array.from({length:4},(_,i)=>doc.numPages-3+i)];
    for(const p of pages){
     if(stop())throw Error('CANCELLED');progress({name:file.name,phase:'pdf-page',percent:Math.round((p-1)/doc.numPages*100)});
     const page=await doc.getPage(p),viewport=page.getViewport({scale:1}),tc=await page.getTextContent(),txt=pageRows(tc.items);
+    // A scanned contract may contain a broken invisible OCR text layer. Do not
+    // trust its superficially long text; re-read actual pixels at relevant places.
+    if(p===1){
+     const scanOps=await page.getOperatorList();
+     const pageImage=scanOps.fnArray.some((op,i)=>op===pdfMod.OPS.paintImageXObject&&(scanOps.argsArray[i]?.[1]||0)>=750&&(scanOps.argsArray[i]?.[2]||0)>=750);
+     const title=pageRows(tc.items.filter(i=>(i.transform?.[5]||0)>viewport.height*.67));
+     scannedContract=pageImage&&(/(?:\bCONTRACT\b|\bAGREEMENT\b|КОНТРАКТ|ДОГОВОР|KOHTPAKT)\s*(?:№|NO|NE|#|N[°o])/iu.test(title)||/(?:contract|договор|контракт)/iu.test(file.name)&&/\bCONTRACT\b|KOHTPAKT|КОНТРАКТ|ДОГОВОР/iu.test(title));
+     if(scannedContract){
+      const english=tc.items.some(i=>/\bCONTRACT\s*(?:NO|NUMBER|#)/i.test(i.str||'')&&(i.transform?.[4]||0)>viewport.width*.5);
+      const scale=Math.min(3.6,3000/Math.max(viewport.width,viewport.height)),vp=page.getViewport({scale}),c=canvasFor(vp.width,vp.height);
+      await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      const x=english?Math.floor(c.width*.50):0,w=c.width-x,h=Math.floor(c.height*.40),part=canvasFor(w,h);
+      part.getContext('2d').drawImage(c,x,0,w,h,0,0,w,h);
+      const r=await ocr(part,english?'eng':lang);out.push({...r,method:'ocr',locator:String(p),contractScan:true,section:'preamble',language:english?'en':null});
+      page.cleanup();continue;
+     }
+    }
+    if(scannedContract){
+     // An explicit buyer/supplier heading on the same row identifies a real
+     // party details column. Crop only its own column, never the seller's.
+     const labels=tc.items.filter(i=>i.str?.trim()&&i.transform?.length).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width||0}));
+     const roleOf=v=>/^[\s"'«»“”’.]*(?:BUYER|ПОКУПАТЕЛЬ|CUSTOMER|XARIDOR|买方|المشتري)(?:[\s"'«»“”’:：|I]*$)/iu.test(v)?'buyer':/^[\s"'«»“”’.]*(?:SUPPLIER|SELLER|ПОСТАВЩИК|ПРОДАВЕЦ|YETKAZIB BERUVCHI|卖方|البائع|المورد)(?:[\s"'«»“”’:：|I]*$)/iu.test(v)?'seller':null;
+     const headings=labels.filter(v=>roleOf(v.s)).map(v=>({...v,role:roleOf(v.s)}));
+     const paired=headings.filter(v=>v.role==='buyer'&&headings.some(z=>z.role==='seller'&&Math.abs(z.y-v.y)<viewport.height*.035&&Math.abs(z.x-v.x)>viewport.width*.12)&&v.y>viewport.height*.25);
+     if(paired.length){
+      const english=paired.filter(v=>/BUYER|CUSTOMER/i.test(v.s)),picks=english.length?english:paired;
+      const scale=Math.min(3.6,3000/Math.max(viewport.width,viewport.height)),vp=page.getViewport({scale}),c=canvasFor(vp.width,vp.height);
+      await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      for(const heading of picks){
+       const next=headings.filter(v=>v.x>heading.x+viewport.width*.12&&Math.abs(v.y-heading.y)<viewport.height*.035).sort((a,b)=>a.x-b.x)[0];
+       const sx=Math.max(0,Math.floor((heading.x/viewport.width-.012)*c.width)),ex=next?Math.floor((next.x/viewport.width-.012)*c.width):c.width;
+       const sy=Math.max(0,Math.floor((1-heading.y/viewport.height-.023)*c.height)),ey=Math.min(c.height,Math.floor(c.height*.87));
+       if(ex-sx<100||ey-sy<120)continue;
+       const part=canvasFor(ex-sx,ey-sy);part.getContext('2d').drawImage(c,sx,sy,ex-sx,ey-sy,0,0,ex-sx,ey-sy);
+       const r=await ocr(part,/BUYER|CUSTOMER/i.test(heading.s)?'eng':lang);
+       // OCR must independently recover the buyer heading; if not, do not infer fields from this crop.
+       if(r.text.split(/\r?\n/).slice(0,5).some(v=>roleOf(v.trim())==='buyer'))out.push({...r,method:'ocr',locator:String(p),side:'buyer',contractScan:true,section:'party-details',language:/BUYER|CUSTOMER/i.test(heading.s)?'en':null});
+      }
+     }
+     page.cleanup();continue;
+    }
     if(txt.replace(/[^\p{L}\p{N}]+/gu,'').length>=60){
      const sides=splitColumns(tc.items,viewport.width);if(/(?:КОНТРАКТ|ДОГОВОР)\s*№/iu.test(sides.left)&&/CONTRACT\s*(?:NO|NUMBER|#)/iu.test(sides.right))bilingualContract=true;
      if(bilingualContract){for(const v of Object.values(sides))if(v.length>35)out.push({text:limited(v),method:'text',locator:String(p)});}

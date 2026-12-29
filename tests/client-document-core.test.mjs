@@ -37,3 +37,11 @@ test('Chinese OCR whitespace and full-width punctuation normalized; corrupt nume
  const r=extractClientFields([doc('scan.png','营业 执照\n企业 名 称 ： 示例 贸易 有 限 公司\n注册 国家 : 中 国\n统一 社会 信用 代码 : 913100001234567890\n法 定 代表 人 : 张 三','ocr')]);assert.equal(r.fields.legalName.v,'示例贸易有限公司');assert.equal(r.fields.registrationCountry.v,'中国');assert.equal(r.fields.director.v,'张三');assert.equal(r.fields.registrationIdentifier.v,'913100001234567890');
  const bad=extractClientFields([doc('scan.png','الرقم الضريبي: 9/1/10477١','ocr')]);assert.equal(bad.fields.taxIdentifier,undefined);
 });
+test('scanned old contract selects only verified buyer column and preamble; no bank TIN or correspondent account',()=>{
+ const source={name:'contract.pdf',segments:[
+ {text:'CONTRACT No. 01/RT-02-2026\nRONA Trade LLC on the ane hand, and Limited Liability Company "EXAMPLE TRADE" (LLC "EXTR"), represented by Director Jane Example, acting on the basis of the Charter, hereinafter referred to as the "Buyer"',method:'ocr',locator:'1',contractScan:true,section:'preamble'},
+ {text:'SUPPLIER:\nRONA Trade LLC\nTIN: 111111111\nLegal address: Kyrgyz Republic, Bishkek\nBank: Seller Bank\nE-mail: office_kg@ronaoil.com',method:'ocr',locator:'18',contractScan:true,section:'party-details',side:'seller'},
+ {text:'"BUYER":\nEXAMPLE\nTRADE LLC\nTIN: 222222222\nLegal address:\nRepublic of Uzbekistan, Example City,\nExample Street\nBank details;\nBank: Example Bank, Example branch\nBank TIN: 999999999\nSWIFT: EXAMUZ22\nRF ruble account;\n12345678901234567890\nCorrespondent account:\n98765432109876543210\nBIC: 111111111\nTel; +998 90 123 45 67\nE-mail: example@example.invalid',method:'ocr',locator:'18',contractScan:true,section:'party-details',side:'buyer'}]};
+ const r=extractClientFields([source]);
+ assert.equal(r.fields.legalName.v,'EXAMPLE TRADE LLC');assert.equal(r.fields.taxIdentifier.v,'222222222');assert.equal(r.fields.director.v,'Jane Example');assert.equal(r.fields.registrationCountry.v,'Uzbekistan');assert.equal(r.fields.account.v,'12345678901234567890');assert.equal(r.fields.bik.v,'EXAMUZ22');assert.equal(r.fields.email.v,'example@example.invalid');assert.equal(r.fields.registrationIdentifier,undefined);assert.equal(r.contractNumber.v,'01/RT-02-2026');assert.deepEqual(r.conflicts,{});
+});

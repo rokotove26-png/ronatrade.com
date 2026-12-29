@@ -73,6 +73,20 @@ function requiredText(v, name, max = 240) {
 function companyIdentity(v) {
   return (String(v || "").toLocaleLowerCase("ru-RU").match(/[\p{L}\p{N}]+/gu) || []).join("");
 }
+// Exact legal stem equivalence only: standard language variants of LLC are
+// discarded, never fuzzy matching different names or changing historic identity.
+function legalStem(v) {
+ let n=String(v||"").normalize("NFKC").trim().replace(/^[\s"'«»“”]+|[\s"'«»“”]+$/g,"");
+ n=n.replace(/^(?:обществ[оа]\s+с\s+ограниченной\s+ответственностью|limited\s+liability\s+company|llc|ооо|осоо|mchj)(?=[\s"'«»“”.,-]|$)[\s"'«»“”.,-]*/iu,"").replace(/[\s"'«»“”.,-]+(?:llc|ооо|осоо|mchj|limited\s+liability\s+company)$/iu,"");
+ return companyIdentity(n);
+}
+function historicContractKey(v) {
+ return String(v||"").normalize("NFKC").trim().toUpperCase().replace(/\s+/g,"").replace(/^(\d+\/)(?:РТ|PT|RT)(?=-\d+-\d+$)/u,"$1RT");
+}
+function countryKey(v){
+ const k=companyIdentity(v);
+ return /^(?:узбекистан|республикаузбекистан|uzbekistan|republicofuzbekistan)$/u.test(k)?"uzbekistan":k;
+}
 function validatePassword(v) {
   const p = requiredText(v, "INITIAL_PASSWORD", 128);
   if (p.length < 10 || !/[a-zа-яё]/.test(p) || !/[A-ZА-ЯЁ]/.test(p) || !/[0-9]/.test(p) || !/[^A-Za-zА-Яа-яЁё0-9]/.test(p)) throw Object.assign(new Error("PASSWORD_POLICY_FAILED"), { status: 400 });
@@ -660,11 +674,24 @@ async function createDraftCompany(ctx,req) {
     // Serialize the short allocator and duplicate check against other client writes.
     await tx`lock table portal_private.clients in share row exclusive mode`;
     const rows=await tx`select id,client_id,legal_name,tax_identifier,registration_identifier,registration_country,registered_address,exists(select 1 from portal_private.client_card_profiles p where p.client_key=clients.id) visible from portal_private.clients where authority_state not in ('REJECTED','SUPERSEDED') and lifecycle_state not in ('ARCHIVED','SUPERSEDED')`;
-    const sameCountry=x=>!x.registration_country||String(x.registration_country).toLowerCase()===country.toLowerCase();
-    const duplicate=rows.find(x=>(tax&&String(x.tax_identifier||"").replace(/\s+/g,"").toLowerCase()===tax.toLowerCase())||companyIdentity(x.legal_name)===companyIdentity(legalName)||(sameCountry(x)&&reg&&String(x.registration_identifier||"").toLowerCase()===reg.toLowerCase()));
+    const sameCountry=x=>!x.registration_country||countryKey(x.registration_country)===countryKey(country);
+    let duplicate=rows.find(x=>(tax&&String(x.tax_identifier||"").replace(/\s+/g,"").toLowerCase()===tax.toLowerCase())||companyIdentity(x.legal_name)===companyIdentity(legalName)||(sameCountry(x)&&reg&&String(x.registration_identifier||"").toLowerCase()===reg.toLowerCase()));
+    let historicAliasConfirmed=false;
+    if(!duplicate){
+      const stem=legalStem(legalName), candidates=rows.filter(x=>stem&&sameCountry(x)&&legalStem(x.legal_name)===stem);
+      if(candidates.length){
+        // A historical name alias must also match the same verified signed
+        // contract number, explicitly confirmed by the administrator.
+        if(candidates.length!==1||!b.confirmedContractNumber||b.bilateralContractConfirmed!==true)throw Object.assign(new Error("REGISTERED_CLIENT_IDENTITY_CONFLICT"),{status:409});
+        const expected=historicContractKey(b.confirmedContractNumber);
+        const signed=await tx`select ct.current_external_contract_number from portal_private.contracts ct join portal_private.documents d on d.id=ct.current_signed_document_id join portal_private.document_versions dv on dv.id=d.current_version_id join portal_private.storage_objects so on so.document_version_key=dv.id and so.storage_state='VERIFIED' where ct.client_key=${candidates[0].id}::uuid and ct.contract_status='ACTIVE' and ct.lifecycle_state='ACTIVE' and ct.signed_contract_confirmed_at is not null and dv.is_current and dv.is_effective and d.authority_state='CONFIRMED' and dv.authority_state='CONFIRMED'`;
+        if(!expected||!signed.some(c=>historicContractKey(c.current_external_contract_number)===expected))throw Object.assign(new Error("REGISTERED_CLIENT_IDENTITY_CONFLICT"),{status:409});
+        duplicate=candidates[0];historicAliasConfirmed=true;
+      }
+    }
     if(duplicate){
       if(duplicate.visible)return {clientId:String(duplicate.client_id),duplicate:true};
-      if(companyIdentity(duplicate.legal_name)!==companyIdentity(legalName)||
+      if((!historicAliasConfirmed&&companyIdentity(duplicate.legal_name)!==companyIdentity(legalName))||
          (duplicate.tax_identifier&&tax&&String(duplicate.tax_identifier).replace(/\s+/g,"").toLowerCase()!==tax.toLowerCase())||
          (duplicate.registration_identifier&&reg&&String(duplicate.registration_identifier).toLowerCase()!==reg.toLowerCase()))
         throw Object.assign(new Error("REGISTERED_CLIENT_IDENTITY_CONFLICT"),{status:409});
