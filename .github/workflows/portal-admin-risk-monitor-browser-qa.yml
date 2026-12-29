@@ -7,6 +7,19 @@ on:
       - 'portal-src/ecosystem-v2/assets/admin-client-glass.css'
       - 'tests/admin-risk-monitor-ui.test.mjs'
       - 'tests/risk-monitor-private-v1.test.mjs'
+      - 'tests/admin-risk-live-refresh.test.mjs'
+      - 'scripts/qa-admin-risk-live-browser.mjs'
+      - 'scripts/qa-registry-visual-browser.mjs'
+      - 'scripts/qa-portal-top-navigation-browser.mjs'
+      - 'portal-src/ecosystem-v2/assets/risk-registry-events.js'
+      - 'portal-src/ecosystem-v2/assets/top-navigation.css'
+      - 'portal-src/ecosystem-v2/assets/ecosystem-stage.js'
+      - 'portal-src/ecosystem-v2/admin.html'
+      - 'portal-src/ecosystem-v2/client.html'
+      - 'portal-src/ecosystem-v2/agent.html'
+      - 'scripts/build-ecosystem-v2-stage.mjs'
+      - 'supabase/migrations/20261229183500_risk_monitor_express_screening_v3.sql'
+      - 'supabase/migrations/20261229184000_risk_monitor_registry_signal_v4.sql'
       - 'supabase/migrations/20261229175700_risk_monitor_private_v1.sql'
       - 'supabase/migrations/20261229181000_risk_monitor_observation_order_v2.sql'
       - 'supabase/functions/rona-admin-control-plane/index.ts'
@@ -28,8 +41,22 @@ jobs:
       - run: npm ci
       - run: npm install --no-save --ignore-scripts @electric-sql/pglite@0.3.14
       - run: node --test tests/risk-monitor-private-v1.test.mjs
-      - run: node --test tests/admin-risk-monitor-ui.test.mjs tests/admin-agent-register-mirror-layout.test.mjs tests/admin-agent-folder-motion.test.mjs tests/admin-registry-drawer-fold.test.mjs tests/admin-agent-company-picker-stability.test.mjs
+      - run: node --test tests/admin-risk-live-refresh.test.mjs tests/admin-risk-monitor-ui.test.mjs tests/admin-agent-register-mirror-layout.test.mjs tests/admin-agent-folder-motion.test.mjs tests/admin-registry-drawer-fold.test.mjs tests/admin-agent-company-picker-stability.test.mjs
       - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
       - run: npm install --no-save --ignore-scripts playwright@1.54.2
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-risk-monitor-browser.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-risk-identity-browser.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-risk-live-browser.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-registry-visual-browser.mjs
+  top-navigation-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
+      - run: npm install --no-save --ignore-scripts playwright@1.54.2
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-portal-top-navigation-browser.mjs

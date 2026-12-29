@@ -1,0 +1,80 @@
+/* One top section menu for the three protected Ecosystem v2 cabinets.
+   Layout only: existing #N buttons, routes, role checks and handlers stay unchanged. */
+body[data-role]{
+ --portal-head-row:clamp(64px,9vh,80px);
+ --portal-nav-row:70px;
+ --portal-content-top:calc(env(safe-area-inset-top,0px) + 10px + var(--portal-head-row) + 6px + var(--portal-nav-row) + 18px);
+ --portal-content-bottom:max(18px,env(safe-area-inset-bottom,0px));
+}
+body[data-role]>.top{
+ position:fixed;inset:0 0 auto;z-index:6;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+ grid-template-rows:var(--portal-head-row) var(--portal-nav-row);align-items:center;gap:6px 16px;
+ padding:calc(10px + env(safe-area-inset-top,0px)) var(--pad) 8px;
+ background:linear-gradient(180deg,rgba(13,13,20,.96),rgba(22,12,19,.88) 65%,rgba(15,13,20,.20));
+}
+body[data-role]>.top>.logo{grid-row:1;grid-column:1;width:min(164px,calc(var(--portal-head-row)*2.07));max-width:100%;margin-right:0}
+body[data-role]>.top>.who{grid-row:1;grid-column:3;min-width:0;justify-self:end}
+body[data-role]>.top>.tape{grid-row:1;grid-column:2;min-width:0}
+body[data-role]>.top>.dock{
+ position:relative;inset:auto;z-index:1;grid-column:1/-1;grid-row:2;align-self:stretch;
+ width:max-content;max-width:100%;min-width:0;height:var(--portal-nav-row);margin:0 auto;padding:5px 7px;gap:3px;
+ display:flex;align-items:stretch;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+ border:1px solid rgba(238,102,108,.38);border-radius:16px;
+ background:linear-gradient(180deg,rgba(85,33,42,.96),rgba(46,27,34,.97) 50%,rgba(28,27,33,.98));
+ box-shadow:inset 0 1px 0 rgba(255,179,174,.18),0 6px 20px rgba(0,0,0,.40);
+ backdrop-filter:blur(16px);scrollbar-width:thin;scrollbar-color:#b74750 transparent;
+}
+body[data-role]>.top>.dock button{
+ position:relative;flex:0 0 auto;display:grid;place-content:center;justify-items:center;align-content:center;gap:3px;
+ min-width:76px;padding:5px 12px;border-radius:11px;color:#f0dce1;
+ font:var(--w-name) 16px/1.12 var(--d);white-space:nowrap;letter-spacing:0;
+}
+body[data-role]>.top>.dock button span{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:nowrap}
+body[data-role]>.top>.dock button svg{width:23px;height:23px;flex:none;color:#f6d2d3;filter:none}
+body[data-role]>.top>.dock button:not([aria-current=page]):hover{background:rgba(242,101,109,.15);color:#fff}
+body[data-role]>.top>.dock button[aria-current=page]{
+ color:#fff;background:linear-gradient(180deg,#ef3c41,#bd131d 65%,#97121a);
+ box-shadow:inset 0 1px 0 #ffaaa7,inset 0 -2px 0 #80060e,0 2px 8px rgba(196,24,33,.46);font-weight:500;
+}
+body[data-role]>.top>.dock button[aria-current=page] svg{color:#fff;filter:drop-shadow(0 0 4px #ffb6b3)}
+body[data-role]>.top>.dock button:focus-visible{outline:2px solid #fff;outline-offset:-3px;border-radius:9px}
+/* The old dock reservation becomes usable content. The header has a deterministic
+   height, so every desktop lens, including held/news and registry drawers, clears it. */
+@media(min-width:901px){
+ body[data-role]>main{padding-top:var(--portal-content-top)!important;padding-bottom:var(--portal-content-bottom)!important}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] main>:is(.client-file-controls,.agent-file-controls){
+  height:var(--registry-rail-height,calc(100dvh - var(--portal-content-top) - var(--portal-content-bottom) - 12px))
+ }
+}
+@media(min-width:1181px){
+ body[data-role="admin"][data-lens="people"][data-sub="list"] main>:is(.client-file-controls,.agent-file-controls){top:var(--portal-content-top)}
+}
+@media(min-width:901px) and (max-width:1180px){
+ body[data-role="admin"][data-lens="people"][data-sub="list"] main>:is(.client-file-controls,.agent-file-controls){height:auto}
+}
+@media(min-width:1500px){
+ body[data-role]>.top>.dock button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:88px;font-size:17px;padding:0 14px}
+ body[data-role]>.top>.dock button svg{width:23px;height:23px}
+}
+@media(max-width:900px){
+ body[data-role]{--portal-head-row:54px;--portal-nav-row:64px;--portal-content-top:calc(env(safe-area-inset-top,0px) + 8px + var(--portal-head-row) + 5px + var(--portal-nav-row) + 16px)}
+ body[data-role]>.top{padding:calc(8px + env(safe-area-inset-top,0px)) 10px 7px;gap:5px 8px}
+ body[data-role]>.top>.logo{width:112px}
+ body[data-role="admin"][data-lens="home"]:has(.tape:not([hidden])){--portal-content-top:calc(env(safe-area-inset-top,0px) + 8px + var(--portal-head-row) + 5px + var(--portal-nav-row) + 5px + 48px + 16px)}
+ body[data-role="admin"][data-lens="home"]:has(.tape:not([hidden]))>.top{grid-template-rows:var(--portal-head-row) var(--portal-nav-row) 48px}
+ body[data-role="admin"][data-lens="home"]>.top>.tape:not([hidden]){grid-column:1/-1;grid-row:3}
+ body[data-role]>.top>.dock{width:100%;padding:4px 5px;gap:2px;border-radius:13px;scroll-snap-type:x proximity}
+ body[data-role]>.top>.dock button{min-width:77px;padding:5px 9px;font-size:14.5px;scroll-snap-align:start}
+ body[data-role]>.top>.dock button svg{width:21px;height:21px}
+ body[data-role]>main{padding-bottom:var(--portal-content-bottom)!important}
+ /* Preserve existing mobile map-stage spacing on home/prices/rail/stats; only
+    sections that already start close to the header need the new header inset. */
+ body[data-role].held>main,body[data-role]:is([data-lens="people"],[data-lens="firms"],[data-lens="deals"],[data-lens="payments"],[data-lens="news"])>main{padding-top:var(--portal-content-top)!important}
+ body[data-role].held[data-lens="home"]>main{padding-top:max(152px,var(--portal-content-top))!important}
+}
+body[data-role] .paper{padding-bottom:28px}
+/* Occasional messages remain visible without permanently occupying the old dock. */
+body[data-role]>.note{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:7}
+body[data-role] #stale{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:auto;right:var(--pad);translate:none;max-width:calc(100% - 24px);white-space:normal}
+body[data-role][data-state="stale"]>main{padding-bottom:calc(var(--portal-content-bottom) + 62px)!important}
+@media(max-width:900px){body[data-role] #stale{left:10px;right:10px}}
