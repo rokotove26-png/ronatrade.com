@@ -101,3 +101,11 @@ body[data-role="admin"][data-lens="people"] .top :is(#back,.tongue>.key) {
 body[data-role="admin"][data-lens="people"] .top :is(#back,.tongue>.key):hover {filter:brightness(1.20);box-shadow:inset 0 1px 0 rgba(218,252,255,.58),inset 0 0 0 1px rgba(120,226,240,.62),0 3px 0 #071722,0 0 17px rgba(48,180,219,.21)}
 body[data-role="admin"][data-lens="people"] .top :is(#back,.tongue>.key):active {translate:0 2px;box-shadow:inset 0 2px 6px rgba(0,10,20,.6)}
 @media(max-width:900px){body[data-role="admin"][data-lens="people"] .top :is(#back,.tongue>.key){min-height:36px;padding:0 10px;border-radius:18px}}
+
+body[data-role="admin"][data-lens="people"] .ring.ok {--c:var(--ok)}
+body[data-role="admin"][data-lens="people"] .ring.ok>b,
+body[data-role="admin"][data-lens="people"] .r9 .k.ok {color:var(--ok)}
+body[data-role="admin"][data-lens="people"] .r9 .k {display:flex;align-items:center;gap:7px;white-space:normal}
+body[data-role="admin"][data-lens="people"] .r9 .k .lamp {flex:none;width:7px;height:7px}
+body[data-role="admin"][data-lens="people"] .mini [aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--c)}
+body[data-role="admin"][data-lens="people"] #box .docs .ok em {color:var(--ok)}
