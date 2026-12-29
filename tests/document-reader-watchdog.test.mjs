@@ -53,14 +53,14 @@ test('AbortSignal breaks stuck OCR recognition and worker is released',async()=>
 test('successful local OCR still extracts its actual source and reports no false failure',async()=>{
  try{const run=await reader('agent',{createWorker(){return Promise.resolve({terminate(){},recognize(){return Promise.resolve({data:{text:'AGENT: Test Company\nTIN: 123456789',confidence:90}})}})}});const r=await run([png],{role:'agent'});assert.equal(r.readCount,1);assert.deepEqual(r.failures,[]);}finally{cleanup()}
 });
-test('agent UI clears busy after a timed-out run, rejects stale completion after new file, and can retry',async()=>{
+test('agent UI local fallback clears busy after a timed-out run, rejects stale completion after new file, and can retry',async()=>{
  const calls=[];let renders=0;globalThis.document={querySelector(){return null}};globalThis.window={RONA_AGENT_READ(files,opts){return new Promise((resolve,reject)=>calls.push({files,opts,resolve,reject}));}};
  const ui=makeAgentRegister({read:async()=>({data:{agents:[]}}),render(){renders++},companies:()=>[],open(){},back(){},esc:String,t:s=>s,pwText:s=>s});
  const click=d=>ui.event({type:'click',target:{closest(){return{dataset:d}}},preventDefault(){}});
  const file=(name)=>ui.event({type:'change',target:{closest(){return null},matches:q=>q==='[data-ar-file]',files:[{name,size:1,lastModified:1}]} });
- try{await ui.load();click({ar:'new'});click({arWay:'docs'});file('a.png');assert.equal(calls.length,1);file('b.png');assert.equal(calls.length,2);assert.equal(calls[0].opts.signal.aborted,true);
+ try{await ui.load();click({ar:'new'});click({arWay:'docs'});file('a.png');click({ar:'ocr-cancel'});click({ar:'ocr-local'});assert.equal(calls.length,1);file('b.png');click({ar:'ocr-cancel'});click({ar:'ocr-local'});assert.equal(calls.length,2);assert.equal(calls[0].opts.signal.aborted,true);
  calls[0].resolve({fields:{name:{v:'STALE NAME'}},failures:[]});calls[1].resolve({fields:{},failures:[{code:'READ_TIMEOUT_OCR_INIT'}]});await sleep(0);const h=ui.form();assert.doesNotMatch(h,/STALE NAME/);assert.match(h,/Модуль чтения не ответил вовремя/);assert.doesNotMatch(h,/data-ar="ocr" disabled/);assert.ok(renders>0);
- click({ar:'ocr'});assert.equal(calls.length,3);calls[2].reject(Error('READ_TIMEOUT_READER_MODULE'));await sleep(0);assert.doesNotMatch(ui.form(),/data-ar="ocr" disabled/);
+ click({ar:'ocr-local'});assert.equal(calls.length,3);calls[2].reject(Error('READ_TIMEOUT_READER_MODULE'));await sleep(0);assert.doesNotMatch(ui.form(),/data-ar="ocr" disabled/);
  }finally{cleanup()}
 });
 test('published stage includes new helper and both readers use guarded PDF/OCR operations',()=>{

@@ -201,7 +201,7 @@ async function normalizeBootstrapCompanyNames(response, cookies = []) {
   return json(payload, response.status, cookies);
 }
 function clientAuthorityTarget(path) {
-  return path === '/companies' || path === '/companies/register' || path === '/companies/draft' || path === '/companies/external-check' || /^\/companies\/external-check\/[0-9a-f-]+$/i.test(path) || /^\/companies\/[^/]+\/contracts\/registered$/.test(path) || /^\/companies\/[^/]+\/contracts\/[^/]+\/download$/.test(path) || /^\/companies\/[^/]+\/logo$/.test(path) || /^\/companies\/[^/]+\/profile$/.test(path) || /^\/contracts\/[^/]+\/signed-document\/attach$/.test(path);
+  return path === '/document-ai' || /^\/document-ai\/[0-9a-f-]+(?:\/(?:chunk|finalize|cancel))?$/i.test(path) || path === '/companies' || path === '/companies/register' || path === '/companies/draft' || path === '/companies/external-check' || /^\/companies\/external-check\/[0-9a-f-]+$/i.test(path) || /^\/companies\/[^/]+\/contracts\/registered$/.test(path) || /^\/companies\/[^/]+\/contracts\/[^/]+\/download$/.test(path) || /^\/companies\/[^/]+\/logo$/.test(path) || /^\/companies\/[^/]+\/profile$/.test(path) || /^\/contracts\/[^/]+\/signed-document\/attach$/.test(path);
 }
 
 export async function onRequest(context) {
@@ -292,7 +292,19 @@ export async function onRequest(context) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
-  const bodyBytes = !['GET','HEAD'].includes(request.method) ? await request.clone().arrayBuffer() : null;
+  const aiIntake=path==='/document-ai'||path.startsWith('/document-ai/');
+  let bodyBytes=null;
+  if(!['GET','HEAD'].includes(request.method)){
+    if(aiIntake){
+      if(Number(request.headers.get('content-length')||0)>370000)return json({ok:false,code:'AI_BODY_LIMIT'},413,session.setCookies);
+      const reader=request.body?.getReader();let size=0;const chunks=[];
+      if(!reader)return json({ok:false,code:'AI_INVALID_REQUEST'},400,session.setCookies);
+      try{
+        for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>370000){void reader.cancel().catch(()=>{});return json({ok:false,code:'AI_BODY_LIMIT'},413,session.setCookies);}chunks.push(value);}
+        const joined=new Uint8Array(size);let offset=0;for(const value of chunks){joined.set(value,offset);offset+=value.byteLength;}bodyBytes=joined.buffer;
+      }catch(_){return json({ok:false,code:'AI_INVALID_REQUEST'},400,session.setCookies);}finally{reader.releaseLock();}
+    }else bodyBytes=await request.clone().arrayBuffer();
+  }
   const init = { method: request.method, headers };
   if (bodyBytes) init.body = bodyBytes;
 
