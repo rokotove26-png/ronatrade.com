@@ -352,6 +352,11 @@ export function extractClientFields(sources,{existing={},role='client'}={}){
  if(found.has('authority')&&has('director'))kit.push('authority');
  // Passport/ownership/financial/contract authenticity requires human/document registry verification.
  if(Object.keys(conflicts).length)cautions.push('CONFLICTING_VALUES');
- const numberIdentity=v=>entity(String(v||'').replace(/^(\d+\/)(?:РТ|PT|RT)(?=-\d+-\d+$)/iu,'$1RT'));const numberSet=[...new Map(contractNumbers.map(x=>[numberIdentity(x.v),x])).values()];
+ const numberIdentity=v=>entity(String(v||'').replace(/^(\d+\/)(?:РТ|PT|RT)(?=-\d+-\d+$)/iu,'$1RT'));let numberSet=[...new Map(contractNumbers.map(x=>[numberIdentity(x.v),x])).values()];
+ // Own registered numbers have a rigid prefix and numeric segments. If both
+ // OCR columns of the SAME PDF agree on every numeric segment, prefer the
+ // structurally valid original Latin identifier over a malformed OCR prefix.
+ // Different numeric segments or different source PDFs remain conflicts.
+ if(numberSet.length>1){const canon=numberSet.filter(x=>/^RONA-C\d{3}-CTR-\d{4}-\d{3}$/i.test(x.v));const nums=x=>(x.v.match(/\d+/g)||[]).join('/');if(canon.length===1&&numberSet.every(x=>x.from===canon[0].from&&nums(x)===nums(canon[0])&&(/^[\p{L}]{4}-[\p{L}]\d{3}-[\p{L}]{3}-\d{4}-\d{3}$/u.test(x.v))))numberSet=canon;}
  return {fields,conflicts,kit,cautions,contractNumber:numberSet.length===1?numberSet[0]:null,contractNumberConflict:numberSet.length>1};
 }

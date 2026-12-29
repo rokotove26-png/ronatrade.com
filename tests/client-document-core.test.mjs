@@ -89,3 +89,8 @@ test('unclassified scanned contract prose must not be used as KYC',()=>{
  const r=extractClientFields([{name:'contract.pdf',segments:[{method:'ocr',text:'company name: a clause of the agreement\nBank name: seller bank'}]}]);
  assert.deepEqual(r.fields,{});
 });
+test('canonical own number tolerates malformed OCR prefix only with same numeric segments and PDF',()=>{
+ const make=(a,b)=>extractClientFields([{name:'sample-contract.pdf',segments:[{contractScan:true,section:'preamble',language:'en',method:'ocr',text:'CONTRACT No. '+a,locator:'1'},{contractScan:true,section:'preamble',language:'ru',method:'ocr',text:'КОНТРАКТ № '+b,locator:'1'}]}]);
+ assert.equal(make('RONA-C999-CTR-2026-001','ВОМА-С999-СТЕ-2026-001').contractNumber.v,'RONA-C999-CTR-2026-001');
+ assert.equal(make('RONA-C999-CTR-2026-001','ВОМА-С999-СТЕ-2026-002').contractNumberConflict,true);
+});
