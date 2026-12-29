@@ -11,7 +11,7 @@ for(const [file,expected] of Object.entries(manifest.source)){
  if(sha(from)!==(manifest.published_dictionary?.[file]||expected))throw new Error('Ecosystem approved asset hash mismatch '+file);
  if(!/^lang\/(en|zh)\.js$/.test(file))copy(from,dest+'/'+file);
 }
-const roles=['admin','client','agent'], runtime=['ecosystem-stage.js','admin-clients.js','admin-client-glass.css','client-document-core.js','client-document-reader.js','agent-register-ui.js','agent-document-reader.js','agent-document-core.js','document-read-watchdog.js','document-ai-reader.mjs','market-analytics-live.js','market-analytics-live.css','news-live.js','news-live.css','top-navigation.css','risk-registry-events.js',...roles.map(r=>r+'-sections.js')];
+const roles=['admin','client','agent'], runtime=['ecosystem-stage.js','admin-clients.js','admin-client-glass.css','client-document-core.js','client-document-reader.js','agent-register-ui.js','agent-document-reader.js','agent-document-core.js','document-read-watchdog.js','document-ai-reader.mjs','market-analytics-live.js','market-analytics-live.css','news-live.js','news-live.css','top-navigation.css','risk-registry-events.js','client-canonical-live.js','agent-canonical-live.js','canonical-top-navigation.js','rona-signals.js',...roles.map(r=>r+'-sections.js')];
 for(const lang of ['en','zh'])copy(root+'/assets/lang/'+lang+'.js',dest+'/lang/'+lang+'.js');
 for(const f of runtime)copy(root+'/assets/'+f,dest+'/'+f);
 
@@ -35,9 +35,9 @@ for(const lang of ['eng','rus','chi_sim','uzb','ara']){copy('node_modules/@tesse
 for(const dir of ['cmaps','standard_fonts','image_decoders'])fs.cpSync('node_modules/pdfjs-dist/'+dir,ocr+'/'+dir,{recursive:true});
 
 const emitted={};
-for(const role of roles){copy(root+'/'+role+'.html','dist/portal/'+role+'.html');emitted[role]={visual_canon:'ecosystem-v2',stage:'visual-only',html_sha256:sha('dist/portal/'+role+'.html'),runtime_sha256:sha(dest+'/ecosystem-stage.js')};}
+for(const role of roles){copy(root+'/'+role+'.html','dist/portal/'+role+'.html');const runtimeFile=role==='admin'?'ecosystem-stage.js':role+'-canonical-live.js';emitted[role]={visual_canon:'ecosystem-v2',stage:role==='admin'?'visual-only':'canonical-live-clean',html_sha256:sha('dist/portal/'+role+'.html'),runtime_sha256:sha(dest+'/'+runtimeFile)};}
 const integrity='dist/canonical-visual-integrity.json', existing=JSON.parse(fs.readFileSync(integrity,'utf8'));
-existing.ecosystem_v2={archive_sha256:manifest.archive_sha256,stage:'visual-only',roles:emitted,exact_visual_assets:Object.fromEntries(Object.keys(manifest.source).filter(f=>!/^lang\//.test(f)).map(f=>[f,sha(dest+'/'+f)]))};
+existing.ecosystem_v2={archive_sha256:manifest.archive_sha256,stage:'role-specific',roles:emitted,exact_visual_assets:Object.fromEntries(Object.keys(manifest.source).filter(f=>!/^lang\//.test(f)).map(f=>[f,sha(dest+'/'+f)]))};
 existing.effective_role_runtime={...existing.effective_role_runtime,...emitted};
 fs.writeFileSync(integrity,JSON.stringify(existing,null,2)+'\n');
-console.log('PASS ecosystem-v2: exact approved assets; 3 protected visual shells; no demo runtime or business data.');
+console.log('PASS ecosystem-v2: exact approved assets; 3 protected canonical role renderers; no demonstration records.');

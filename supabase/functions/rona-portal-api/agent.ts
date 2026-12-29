@@ -1,4 +1,5 @@
 import { sql, uuid, isAdminEntityAgent, type Ctx } from "./shared.ts";
+import { readCurrentAgentDirectory } from "./agent-card-directory-projection.mjs";
 
 export type AgentDocumentView = {
   documentId:string;
@@ -158,9 +159,7 @@ export async function agentPayment(c:Ctx,paymentId:string){
   };
 }
 
-async function agentPricePublication(c:Ctx){
-  const bound=c.impersonation?.effectiveRole==="AGENT"?c.impersonation.targetAgentPersonKey:null;
-  const adminEntity=isAdminEntityAgent(c);
+async function agentPricePublication(_c:Ctx){
   const rows=await sql`
     select distinct on (ops.source_publication_item_key)
       ops.source_publication_item_key as publication_item_id,
@@ -207,42 +206,8 @@ async function agentPricePublication(c:Ctx){
       and pi.audience in ('ALL_CLIENTS','SELECTED_CLIENTS','PUBLIC')
       and (pi.valid_from is null or pi.valid_from<=now())
       and (pi.valid_to is null or pi.valid_to>=now())
-      and (
-        (p.audience<>'SELECTED_CLIENTS' and pi.audience<>'SELECTED_CLIENTS')
-        or exists(
-          select 1
-          from portal_private.publication_client_targets pct
-          join portal_private.agent_client_assignments aca on aca.client_key=pct.client_key
-          left join portal_private.agent_user_bindings aub
-            on aub.agent_person_key=aca.agent_person_key
-           and (
-             aub.agent_legal_entity_key is null
-             or aca.agent_legal_entity_key is not distinct from aub.agent_legal_entity_key
-           )
-          where (
-              (${adminEntity}::boolean and aca.agent_person_key=${bound}::uuid)
-              or (
-                not ${adminEntity}::boolean
-                and aub.user_id=${c.user}::uuid
-                and (${bound}::uuid is null or aub.agent_person_key=${bound}::uuid)
-                and aub.status='ACTIVE'::portal_private.binding_status_enum
-                and aub.revoked_at is null
-                and aub.valid_from<=now()
-                and (aub.valid_to is null or aub.valid_to>now())
-              )
-            )
-            and aca.status='ACTIVE'::portal_private.binding_status_enum
-            and aca.authority_state='CONFIRMED'::portal_private.authority_state_enum
-            and aca.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum
-            and aca.valid_from<=now()
-            and (aca.valid_to is null or aca.valid_to>now())
-            and pct.publication_key=p.id
-            and (
-              pct.target_scope='PUBLICATION'
-              or (pct.target_scope='ITEM' and pct.publication_item_key=pi.id)
-            )
-        )
-      )
+      and p.audience<>'SELECTED_CLIENTS'
+      and pi.audience<>'SELECTED_CLIENTS'
     order by ops.source_publication_item_key,ops.updated_at desc
   `;
   const publicationIds=[...new Set(rows.map((row:any)=>String(row.publication_id)))];
@@ -440,208 +405,20 @@ export async function agentBootstrap(c:Ctx){
   if(bindings.length!==1)return null;
   const identity=bindings[0];
 
-  const assignedClients=await sql`
-    select distinct a.id,cl.client_id,cl.legal_name
-    from portal_private.agent_client_assignments a
-    join portal_private.clients cl on cl.id=a.client_key
-    where a.agent_person_key=${identity.agent_person_key}::uuid
-      and (
-        ${identity.agent_legal_entity_key}::uuid is null
-        or a.agent_legal_entity_key is not distinct from ${identity.agent_legal_entity_key}::uuid
-      )
-      and a.status='ACTIVE'::portal_private.binding_status_enum
-      and a.valid_from<=now()
-      and (a.valid_to is null or a.valid_to>now())
-      and a.authority_state='CONFIRMED'::portal_private.authority_state_enum
-      and a.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum
-    order by cl.client_id
-  `;
-
-  const viewDeals=isAdminEntityAgent(c)?await sql`
-    select
-      d.id as deal_key,
-      d.deal_id,
-      cl.client_id,
-      ct.contract_id,
-      d.business_status,
-      d.finance_status::text,
-      d.accounting_closure_status::text,
-      d.opened_at,
-      d.closed_at
-    from portal_private.deals d
-    join portal_private.clients cl on cl.id=d.client_key
-    join portal_private.contracts ct on ct.id=d.contract_key
-    where exists(
-      select 1
-      from portal_private.agent_deal_terms t
-      join portal_private.agent_client_assignments aa on aa.id=t.assignment_id
-      where t.deal_key=d.id
-        and aa.agent_person_key=${bound}::uuid
-        and aa.status='ACTIVE'::portal_private.binding_status_enum
-        and aa.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum
-        and t.status='ACTIVE'::portal_private.binding_status_enum
-        and t.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum
-    )
-    order by d.created_at desc
-  `:await sql`
-    select
-      d.id as deal_key,
-      d.deal_id,
-      cl.client_id,
-      ct.contract_id,
-      d.business_status,
-      d.finance_status::text,
-      d.accounting_closure_status::text,
-      d.opened_at,
-      d.closed_at
-    from portal_private.deals d
-    join portal_private.clients cl on cl.id=d.client_key
-    join portal_private.contracts ct on ct.id=d.contract_key
-    where portal_private.agent_user_has_deal_view_access(${c.user}::uuid,d.id,now())
-    order by d.created_at desc
-  `;
-
-  const applications=isAdminEntityAgent(c)?await sql`
-    select
-      a.application_id,
-      a.product,
-      a.quantity_tonnes,
-      a.status::text,
-      d.deal_id,
-      cl.client_id
-    from portal_private.client_applications a
-    join portal_private.deals d on d.id=a.linked_deal_key
-    join portal_private.clients cl on cl.id=a.client_key
-    where a.linked_deal_key is not null
-      and exists(
-        select 1
-        from portal_private.agent_deal_terms t
-        join portal_private.agent_client_assignments aa on aa.id=t.assignment_id
-        where t.deal_key=d.id
-          and aa.agent_person_key=${bound}::uuid
-          and aa.status='ACTIVE'::portal_private.binding_status_enum
-          and aa.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum
-          and t.status='ACTIVE'::portal_private.binding_status_enum
-          and t.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum
-      )
-    order by a.created_at desc
-  `:await sql`
-    select
-      a.application_id,
-      a.product,
-      a.quantity_tonnes,
-      a.status::text,
-      d.deal_id,
-      cl.client_id
-    from portal_private.client_applications a
-    join portal_private.deals d on d.id=a.linked_deal_key
-    join portal_private.clients cl on cl.id=a.client_key
-    where a.linked_deal_key is not null
-      and portal_private.agent_user_has_deal_view_access(${c.user}::uuid,a.linked_deal_key,now())
-    order by a.created_at desc
-  `;
-
-  const settlements=isAdminEntityAgent(c)?await sql`
-    select
-      s.settlement_id,
-      s.settlement_state::text,
-      s.amount,
-      s.currency,
-      s.calculation_basis,
-      d.deal_id,
-      cl.client_id,
-      s.payable_confirmed_at,
-      s.paid_at
-    from portal_private.agent_settlements s
-    join portal_private.deals d on d.id=s.deal_key
-    join portal_private.clients cl on cl.id=d.client_key
-    where exists(
-      select 1
-      from portal_private.agent_deal_terms t
-      join portal_private.agent_client_assignments aa on aa.id=t.assignment_id
-      where t.deal_key=d.id
-        and aa.agent_person_key=${bound}::uuid
-        and aa.status='ACTIVE'::portal_private.binding_status_enum
-        and aa.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum
-        and t.status='ACTIVE'::portal_private.binding_status_enum
-        and t.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum
-    )
-    order by s.created_at desc
-  `:await sql`
-    select
-      s.settlement_id,
-      s.settlement_state::text,
-      s.amount,
-      s.currency,
-      s.calculation_basis,
-      d.deal_id,
-      cl.client_id,
-      s.payable_confirmed_at,
-      s.paid_at
-    from portal_private.agent_settlements s
-    join portal_private.deals d on d.id=s.deal_key
-    join portal_private.clients cl on cl.id=d.client_key
-    where portal_private.agent_user_has_deal_access(${c.user}::uuid,s.deal_key,now())
-    order by s.created_at desc
-  `;
-
-  const documents=await agentDocuments(c);
-  const messages=await agentMessages(c);
+  // The new agent card directory is the only working link authority.
+  // Legacy assignments/terms remain as historical accounting evidence and are
+  // intentionally not fetched, reactivated or interpreted as new deal grants.
+  const directory=await readCurrentAgentDirectory(sql,identity,isAdminEntityAgent(c),new Map());
+  const messages=directory.status==='READY'?await agentMessages(c):[];
   if(messages===null)return null;
-  const pricePublication=await agentPricePublication(c);
-  const dealsByClient=new Map<string,string[]>();
-  for(const row of assignedClients)dealsByClient.set(String(row.client_id),[]);
-  for(const row of viewDeals)dealsByClient.get(String(row.client_id))?.push(String(row.deal_id));
-
-  return{
-    userId:c.user,
-    agentPersonId:String(identity.agent_person_id),
-    displayAlias:String(identity.display_alias),
-    legalEntity:identity.agent_legal_entity_id?{
-      id:String(identity.agent_legal_entity_id),
-      name:String(identity.legal_name||"")
-    }:null,
+  const pricePublication=directory.status==='READY'?await agentPricePublication(c):{publicationStatus:"NOT_PUBLISHED",items:[]};
+  const legalEntity=directory.legalEntity||(identity.agent_legal_entity_id?{
+      id:String(identity.agent_legal_entity_id),name:String(identity.legal_name||"")
+    }:null);
+  return {
+    userId:c.user,agentPersonId:String(identity.agent_person_id),displayAlias:String(identity.display_alias),legalEntity,
     dataUpdatedAt:new Date().toISOString(),
-    clients:assignedClients.map((row:any)=>({
-      clientId:String(row.client_id),
-      name:String(row.legal_name),
-      deals:dealsByClient.get(String(row.client_id))||[]
-    })),
-    deals:viewDeals.map((row:any)=>({
-      dealId:String(row.deal_id),
-      clientId:String(row.client_id),
-      contractId:String(row.contract_id),
-      status:String(row.business_status),
-      financeStatus:String(row.finance_status),
-      accountingClosureStatus:String(row.accounting_closure_status),
-      openedAt:row.opened_at,
-      closedAt:row.closed_at,
-      agentPersonId:String(identity.agent_person_id)
-    })),
-    applications:applications.map((row:any)=>({
-      applicationId:String(row.application_id),
-      dealId:String(row.deal_id),
-      clientId:String(row.client_id),
-      product:String(row.product),
-      qty:String(row.quantity_tonnes),
-      status:String(row.status),
-      agentPersonId:String(identity.agent_person_id)
-    })),
-    settlements:settlements.map((row:any)=>({
-      dealId:String(row.deal_id),
-      clientId:String(row.client_id),
-      stage:String(row.settlement_state),
-      amount:row.amount,
-      currency:row.currency,
-      publicModel:String(row.calculation_basis||""),
-      calculationVisible:row.amount!=null,
-      paymentObligationConfirmed:row.payable_confirmed_at!=null,
-      paymentFactConfirmed:row.paid_at!=null,
-      agentPersonId:String(identity.agent_person_id)
-    })),
-    economics:[],
-    documents,
-    messages,
-    pricePublication
+    directoryStatus:directory.status,directoryClients:directory.clients,directoryLegalEntity:directory.legalEntity,
+    clients:[],deals:[],applications:[],settlements:[],economics:[],documents:[],messages,pricePublication
   };
 }
