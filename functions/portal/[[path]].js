@@ -1,3 +1,4 @@
+import { clientLoginAddress } from "./client-login-address.js";
 import { redesignLoginView, redesignEntryView } from "./redesign-login-view.js";
 import { onRequest as serveProtectedAdminRuntime } from "./admin-canon-runtime.js";
 const SUPABASE_URL = 'https://sxawrwzeobaqwwmlkzws.supabase.co';
@@ -622,7 +623,11 @@ export async function onRequest(context) {
     if (!email || !password || email.length > 320 || password.length > 1024) {
       return jsonMode ? json({ok:false,code:'LOGIN_INVALID'},400) : html(loginPage('Не удалось выполнить вход.'), 400);
     }
-    const login = await authPassword(email, password);
+    let authEmail=email;
+    if(!email.includes('@')) {
+      try { authEmail=await clientLoginAddress(email); } catch { return jsonMode ? json({ok:false,code:'LOGIN_INVALID'},400) : html(loginPage('Не удалось выполнить вход.'),400); }
+    }
+    const login = await authPassword(authEmail, password);
     if (!login.ok || !login.data?.access_token || !login.data?.refresh_token) {
       return jsonMode ? json({ok:false,code:'LOGIN_DENIED'},401,clearCookies()) : html(loginPage('Неверные данные входа или доступ неактивен.'), 401, clearCookies());
     }
