@@ -26,7 +26,7 @@ const kycState=x=>kycPassed(x)?'PASSED':Object.keys(x?.profile?.evidence?.fields
 const kycLabel=x=>kycState(x)==='PASSED'?'KYC пройден':kycState(x)==='REVIEW'?'На проверке':'Нужны документы';
 const kycClass=x=>kycState(x)==='PASSED'?'ok':kycState(x)==='REVIEW'?'ice':'am';
 const contract=x=>x.contracts?.[0]?.number||x.contracts?.[0]?.id||'';
-const directoryAgents=x=>[...new Map([...(x.agents||[]),...(agentUI?.clientAgents(x.client_id)||[])].map(a=>[a.id,a])).values()];
+const directoryAgents=x=>agentUI?.clientAgents(x.client_id)||[];
 const agents=x=>directoryAgents(x).map(a=>a.name).join(', ');
 const cols=[['legal_name','Алфавит'],['registration_country','Страна'],['agents','Агент']];
 const val=(x,k)=>k==='legal_name'?displayName(x):k==='contract'?contract(x):k==='agents'?agents(x):k==='deals'?String(activeDeals(x).length):k==='state'?status(x):k==='kyc'?kycLabel(x):String(x[k]||'');

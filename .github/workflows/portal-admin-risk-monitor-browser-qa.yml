@@ -11,6 +11,15 @@ on:
       - 'scripts/qa-admin-risk-live-browser.mjs'
       - 'scripts/qa-registry-visual-browser.mjs'
       - 'scripts/qa-counterparty-retirement-browser.mjs'
+      - 'scripts/qa-client-canonical-functional.mjs'
+      - 'scripts/qa-agent-canonical-functional.mjs'
+      - 'portal-src/ecosystem-v2/assets/client-canonical-live.js'
+      - 'portal-src/ecosystem-v2/assets/agent-canonical-live.js'
+      - 'portal-src/ecosystem-v2/assets/canonical-top-navigation.js'
+      - 'portal-src/ecosystem-v2/assets/rona-signals.js'
+      - 'functions/portal/agent.js'
+      - 'functions/portal/api/[[path]].js'
+      - 'supabase/functions/rona-portal-api/**'
       - 'scripts/qa-risk-scanflow-browser.mjs'
       - 'scripts/qa-portal-top-navigation-browser.mjs'
       - 'portal-src/ecosystem-v2/assets/risk-registry-events.js'
@@ -43,6 +52,7 @@ jobs:
       - run: npm ci
       - run: npm install --no-save --ignore-scripts @electric-sql/pglite@0.3.14
       - run: node --test tests/risk-monitor-private-v1.test.mjs
+      - run: node --test tests/agent-current-directory-projection.test.mjs
       - run: node --test tests/admin-risk-live-refresh.test.mjs tests/admin-risk-monitor-ui.test.mjs tests/admin-agent-register-mirror-layout.test.mjs tests/admin-agent-folder-motion.test.mjs tests/admin-registry-drawer-fold.test.mjs tests/admin-agent-company-picker-stability.test.mjs
       - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
       - run: npm install --no-save --ignore-scripts playwright@1.54.2
@@ -63,4 +73,7 @@ jobs:
       - run: npm ci
       - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
       - run: npm install --no-save --ignore-scripts playwright@1.54.2
+      - run: node --test tests/ecosystem-v2-stage.test.mjs tests/agent-demo-role-adapter.test.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-portal-top-navigation-browser.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-client-canonical-functional.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-agent-canonical-functional.mjs

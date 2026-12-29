@@ -13,7 +13,7 @@ test('exact canonical visual assets and protected role shells',()=>{
  assert.match(h,/data-rona-visual-canon="ecosystem-v2"/);
  assert.match(h,new RegExp('data-role="'+role+'"'));
  assert.doesNotMatch(h,/demo\.js|class="demo"|portal-canon-v4|portal-runtime/);
- assert.match(h,/ecosystem-stage\.js/);
+ if(role==='admin')assert.match(h,/ecosystem-stage\.js/);else{assert.match(h,new RegExp(role+'-canonical-live\\.js'));assert.doesNotMatch(h,/ecosystem-stage\.js/);assert.match(h,/canonical-top-navigation\.js/);}
  }
 });
 test('stage cannot issue business mutations or simulated business state',()=>{
