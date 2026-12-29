@@ -1,3 +1,4 @@
+import {clientLoginAddress} from "./client-login-address.js";
 // @ts-nocheck
 import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
@@ -149,8 +150,11 @@ async function createClientUser(ctx, req) {
   const b = await jsonBody(req);
   const role = String(b.role || "Клиент").trim();
   if (!new Set(["Клиент","CLIENT"]).has(role)) throw Object.assign(new Error("CLIENT_ROLE_ONLY"), { status: 400 });
-  const name = requiredText(b.name, "NAME", 200), login = requiredText(b.login, "LOGIN", 160), email = requiredText(b.email, "EMAIL", 320).toLowerCase(), password = validatePassword(b.initialPassword);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Object.assign(new Error("INVALID_EMAIL"), { status: 400 });
+  const name = requiredText(b.name, "NAME", 200), login = requiredText(b.login, "LOGIN", 160), password = validatePassword(b.initialPassword);
+  const contactEmail = String(b.email || "").trim().toLowerCase() || null;
+  if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) throw Object.assign(new Error("INVALID_EMAIL"), { status: 400 });
+  let email;
+  try { email = contactEmail || await clientLoginAddress(login); } catch { throw Object.assign(new Error("INVALID_LOGIN"), {status:400}); }
   const phone = String(b.phone || "").trim() || null;
   const requestedRaw = Array.isArray(b.contractIds) ? [...new Set(b.contractIds.map(String).filter(Boolean))] : [];
   if (!requestedRaw.length) throw Object.assign(new Error("COMPANY_REQUIRED"), { status: 400 });
@@ -184,9 +188,9 @@ async function createClientUser(ctx, req) {
         if (seenClients.has(clientKey)) continue;
         seenClients.add(clientKey);
         await tx`insert into portal_private.client_user_pending_company_bindings(user_id,client_key,requested_contract_key,status,representation_role,contact_email,contact_phone,granted_by,reason,source_system,source_version,source_timestamp,authority_state,lifecycle_state)
-          values(${userId}::uuid,${clientKey}::uuid,${c.contract_key}::uuid,'PENDING'::portal_private.binding_status_enum,${String(b.bindingRole || "Уполномоченный представитель")},${email},${phone},${ctx.user}::uuid,'Admin Portal: account created before signed-contract confirmation; company data access remains fail-closed','ADMIN_PORTAL','ADMIN_EXCLUSIVE_CLIENT_V2',now(),'CONFIRMED'::portal_private.authority_state_enum,'ACTIVE'::portal_private.lifecycle_state_enum)`;
+          values(${userId}::uuid,${clientKey}::uuid,${c.contract_key}::uuid,'PENDING'::portal_private.binding_status_enum,${String(b.bindingRole || "Уполномоченный представитель")},${contactEmail},${phone},${ctx.user}::uuid,'Admin Portal: account created before signed-contract confirmation; company data access remains fail-closed','ADMIN_PORTAL','ADMIN_EXCLUSIVE_CLIENT_V2',now(),'CONFIRMED'::portal_private.authority_state_enum,'ACTIVE'::portal_private.lifecycle_state_enum)`;
       }
-      await audit(tx, ctx, "CLIENT_PORTAL_USER_CREATED_BY_ADMIN", "PORTAL_USER", userId, req, { login, email, requested_contract_ids: requested.map(x=>String(x.contract_id)), linked_contract_ids: eligible.map(x=>String(x.contract_id)), pending_contract_ids: pending.map(x=>String(x.contract_id)), password_admin_set: true, account_creation_independent_from_signed_pdf: true, pending_contract_access_fail_closed: true });
+      await audit(tx, ctx, "CLIENT_PORTAL_USER_CREATED_BY_ADMIN", "PORTAL_USER", userId, req, { login, email:contactEmail, auth_identity_kind:contactEmail?"EMAIL":"INTERNAL_LOGIN", requested_contract_ids: requested.map(x=>String(x.contract_id)), linked_contract_ids: eligible.map(x=>String(x.contract_id)), pending_contract_ids: pending.map(x=>String(x.contract_id)), password_admin_set: true, account_creation_independent_from_signed_pdf: true, pending_contract_access_fail_closed: true });
       return { userId, linkedContractIds: eligible.map(x=>String(x.contract_id)), pendingContractIds: pending.map(x=>String(x.contract_id)) };
     });
   } catch (e) { try { await service.auth.admin.deleteUser(authId); } catch {} throw e; }
