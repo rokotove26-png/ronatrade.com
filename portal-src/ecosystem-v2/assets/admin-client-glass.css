@@ -14,3 +14,32 @@ body[data-role="admin"][data-lens="people"] .dos :is(.fd input,.fd select,.zone9
 body[data-role="admin"][data-lens="people"] .find9 input {
   background-color: rgba(10, 17, 35, 0.86);
 }
+
+/* Owner-approved: one document scroll, no nested scroll in the create/edit card.
+   Flexible text fields preserve the canonical glass palette, wrapping instead of clipping. */
+body[data-role="admin"][data-lens="people"]:is([data-sub="new"],[data-sub="edit"]) {
+  overflow-y: auto;
+}
+body[data-role="admin"][data-lens="people"]:is([data-sub="new"],[data-sub="edit"]) main {
+  position: relative; inset: auto; min-height: 100vh; align-items: start;
+}
+body[data-role="admin"][data-lens="people"]:is([data-sub="new"],[data-sub="edit"]) main > .mid {
+  width: 100%; justify-content: flex-start; min-height: 0;
+}
+body[data-role="admin"][data-lens="people"] .dos.ed {
+  flex: 0 0 auto; align-self: center; width: 100%; overflow: visible;
+}
+body[data-role="admin"][data-lens="people"] .ed .fd textarea {
+  display:block; box-sizing:border-box; width:100%; min-height:40px;
+  padding:10px 12px; border:0; border-radius:var(--r-field);
+  background-color:rgba(10,17,35,.86); color:var(--tx); font:400 15px/1.35 var(--t);
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.42),inset 0 0 0 1px rgba(190,212,250,.18),0 1px 0 rgba(255,255,255,.08);
+  resize:none; overflow:hidden; overflow-wrap:anywhere; white-space:pre-wrap;
+}
+body[data-role="admin"][data-lens="people"] .ed .fd textarea:focus {
+  outline:0; box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sec) 70%,#fff),0 0 18px color-mix(in srgb,var(--sec) 24%,transparent);
+}
+body[data-role="admin"][data-lens="people"] .ed .fd textarea:disabled {opacity:.78;}
+body[data-role="admin"][data-lens="people"] .ed .fd span {overflow-wrap:anywhere;}
+body[data-role="admin"][data-lens="people"] .slots .ok em,
+body[data-role="admin"][data-lens="people"] .docs .ok em {color:var(--ok);}

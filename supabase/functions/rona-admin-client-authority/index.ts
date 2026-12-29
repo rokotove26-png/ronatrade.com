@@ -491,7 +491,7 @@ function validatedProfile(b) {
  return {shortName:o("shortName",320),bank:o("bank",320),account:o("account",120),bik:o("bik",120),director:o("director",320),phone:o("phone",120),email:o("email",320)};
 }
 
-function validatedEvidence(b) {
+function validatedEvidence(b,ctx) {
  const e=b.documentEvidence;if(e==null)return null;
  if(typeof e!=="object"||Array.isArray(e)||JSON.stringify(e).length>30000)throw Object.assign(new Error("INVALID_DOCUMENT_EVIDENCE"),{status:400});
  const allowed=["shortName","legalName","registrationCountry","registrationIdentifier","taxIdentifier","registeredAddress","bank","account","bik","director","phone","email"];
@@ -510,10 +510,12 @@ function validatedEvidence(b) {
  if(accepted.has("bank")&&filled("bank","account","bik"))kit.push("bank");
  if(accepted.has("form")&&filled("legalName","registrationCountry","registeredAddress","director")&&either("registrationIdentifier","taxIdentifier"))kit.push("form");
  if(accepted.has("authority")&&filled("director"))kit.push("authority");
- return {fields,kit,mode:"ADMIN_INFORMATIONAL_ONLY"};
+ const allSlots=["cert","law","bank","form","authority","pass","owners","fin","con"];
+ const waived=e.controlClosed===true?allSlots.filter(k=>!kit.includes(k)):[];
+ return {fields,kit,waived,controlClosed:e.controlClosed===true,controlClosedAt:e.controlClosed===true?new Date().toISOString():null,controlClosedBy:e.controlClosed===true?ctx.user:null,mode:"ADMIN_INFORMATIONAL_ONLY"};
 }
 async function saveCardProfile(tx,ctx,clientKey,b) {
- const p=validatedProfile(b),evidence=validatedEvidence(b);
+ const p=validatedProfile(b),evidence=validatedEvidence(b,ctx);
  await tx`insert into portal_private.client_card_profiles(client_key,short_name,bank_name,bank_account,bank_bic,director_name,contact_phone,contact_email,updated_by,extraction_evidence)
  values(${clientKey}::uuid,${p.shortName},${p.bank},${p.account},${p.bik},${p.director},${p.phone},${p.email},${ctx.user}::uuid,coalesce(${evidence?sql.json(evidence):null}::jsonb,'{}'::jsonb))
  on conflict (client_key) do update set short_name=excluded.short_name,bank_name=excluded.bank_name,bank_account=excluded.bank_account,bank_bic=excluded.bank_bic,director_name=excluded.director_name,contact_phone=excluded.contact_phone,contact_email=excluded.contact_email,updated_by=excluded.updated_by,extraction_evidence=case when ${evidence!==null} then excluded.extraction_evidence else portal_private.client_card_profiles.extraction_evidence end,updated_at=now()`;
