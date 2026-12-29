@@ -1,7 +1,7 @@
 /* Owner-directed density adjustment 29.12.2026.
    The original glass gradient depends on backdrop-filter; give it a stable matte base
    so the map/grid cannot dominate on displays with weak compositing. Scope: Admin Clients. */
-body[data-role="admin"][data-lens="people"] main > :is(.left,.client-file-controls),
+body[data-role="admin"][data-lens="people"] main > :is(.left,.right:not(:empty)),
 body[data-role="admin"][data-lens="people"] .dos {
   background-color: rgba(31, 39, 68, 0.94) !important;
   backdrop-filter: blur(28px) saturate(1.25) brightness(1.02);
@@ -59,7 +59,7 @@ body[data-role="admin"][data-lens="people"] {
   --ln:rgba(143,190,218,.19);
   --mu:#a9c1d0;
 }
-body[data-role="admin"][data-lens="people"] main > :is(.left,.client-file-controls),
+body[data-role="admin"][data-lens="people"] main > :is(.left,.right:not(:empty)),
 body[data-role="admin"][data-lens="people"] .dos {
   background:radial-gradient(ellipse at 90% 0%,rgba(45,133,164,.16),transparent 52%),radial-gradient(ellipse at 0% 100%,rgba(25,83,104,.14),transparent 60%),linear-gradient(151deg,rgba(29,48,66,.98),rgba(13,25,39,.98) 50%,rgba(22,39,54,.96)) !important;
   box-shadow:inset 0 1px 0 rgba(209,243,255,.34),inset 0 0 0 1px rgba(108,186,218,.27),0 8px 26px rgba(0,7,14,.32),0 23px 57px rgba(0,5,12,.30);
@@ -409,10 +409,10 @@ body[data-role="admin"][data-lens="people"][data-sub="list"]{overflow-y:auto}
 body[data-role="admin"][data-lens="people"][data-sub="list"] main{
  position:relative;inset:auto;min-height:100vh;display:grid;align-items:start;
  grid-template-columns:minmax(180px,.73fr) minmax(210px,1fr) minmax(365px,1.9fr) minmax(200px,.85fr);
- grid-template-areas:"agent-controls agent-files client-files client-controls";gap:clamp(10px,1.1vw,20px)
+ grid-template-areas:"client-controls client-files agent-controls agent-files";gap:clamp(10px,1.1vw,20px)
 }
-body[data-role="admin"][data-lens="people"][data-sub="list"] main>.left{grid-area:agent-controls;min-width:0;padding:16px 13px;overflow:visible}
-body[data-role="admin"][data-lens="people"][data-sub="list"] main>#R{display:flex;grid-area:client-controls;min-width:0;padding:16px 13px;overflow:visible}
+body[data-role="admin"][data-lens="people"][data-sub="list"] main>.left{grid-area:client-controls;min-width:0;padding:16px 13px;overflow:visible}
+body[data-role="admin"][data-lens="people"][data-sub="list"] main>#R{display:flex;grid-area:agent-controls;min-width:0;padding:16px 13px;overflow:visible}
 body[data-role="admin"][data-lens="people"][data-sub="list"] main>.mid{display:contents}
 body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-reg{grid-area:client-files;pointer-events:auto}
 body[data-role="admin"][data-lens="people"][data-sub="list"] .agent-filing{grid-area:agent-files}
@@ -439,18 +439,18 @@ body[data-role="admin"][data-lens="people"][data-sub="list"] .folder-arrow,body[
 body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-stack .file-entry{height:94px!important;margin-inline:0!important}
 body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-card{padding:9px 10px}
 body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-card::before,body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-card::after{clip-path:polygon(0 0,calc(100% - 46px) 0,calc(100% - 32px) 13px,100% 13px,100% 100%,0 100%)}
-body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .head h1,body[data-role="admin"][data-lens="people"][data-sub="list"] .left .head h1{font-size:24px}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .head h1,body[data-role="admin"][data-lens="people"][data-sub="list"] .right .head h1{font-size:24px}
 body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .fcs .mini{display:grid;grid-template-columns:1fr;gap:0}
 body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .fs9{flex-wrap:wrap}
 @media(min-width:901px) and (max-width:1180px){
- body[data-role="admin"][data-lens="people"][data-sub="list"] main{grid-template-columns:minmax(210px,.7fr) minmax(0,1.3fr);grid-template-areas:"agent-controls agent-files" "client-controls client-files";gap:20px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] main{grid-template-columns:minmax(210px,.7fr) minmax(0,1.3fr);grid-template-areas:"client-controls client-files" "agent-controls agent-files";gap:20px}
 }
 @media(max-width:900px){
- body[data-role="admin"][data-lens="people"][data-sub="list"] main{grid-template-columns:minmax(0,1fr);grid-template-areas:"agent-controls" "agent-files" "client-controls" "client-files";gap:18px}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] main{grid-template-columns:minmax(0,1fr);grid-template-areas:"client-controls" "client-files" "agent-controls" "agent-files";gap:18px}
  body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-stack .file-entry{height:104px!important}
 }
 @media(min-width:1181px){
- body[data-role="admin"][data-lens="people"][data-sub="list"] main{grid-template-columns:minmax(190px,.75fr) minmax(330px,1.55fr) minmax(330px,1.55fr) minmax(190px,.75fr)}
+ body[data-role="admin"][data-lens="people"][data-sub="list"] main{grid-template-columns:minmax(190px,.75fr) minmax(330px,1.55fr) minmax(190px,.75fr) minmax(330px,1.55fr)}
  body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .fcs .mini button{height:30px}
  body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .fcs .mini b{font-size:13px}
  body[data-role="admin"][data-lens="people"][data-sub="list"] .client-file-controls .head .sub{font-size:13px}
