@@ -482,8 +482,10 @@ async function createClientUser(ctx, req, b) {
   }
 }
 
-async function createAgentUser(ctx, req, b) {
-  const name = requiredText(b.name, "NAME", 200),
+async function createAgentUser(ctx, req, b, cardId = null) {
+  const exact = cardId ? await agentCards.accessTarget(cardId) : null;
+  if(exact)await agentCards.assertAccessAvailable(exact);
+  const name = requiredText(exact ? exact.person_name : b.name, "NAME", 200),
         login = requiredText(b.login, "LOGIN", 160),
         email = requiredText(b.email, "EMAIL", 320).toLowerCase(),
         password = validatePassword(b.initialPassword),
@@ -494,7 +496,9 @@ async function createAgentUser(ctx, req, b) {
   const authId = await createAuthUser(email, password, login, name);
   try {
     return await sql.begin(async (tx) => {
-      const identity = await resolveOrCreateAgentIdentity(tx, name, email, phone);
+      let exactNow=null;
+      if(cardId){await tx`select pg_advisory_xact_lock(hashtext('portal_private.agent_identity_match_v2'))`;exactNow=await agentCards.accessTarget(cardId,tx);await agentCards.assertAccessAvailable(exactNow,tx);if(exactNow.agent_person_key!==exact.agent_person_key||exactNow.agent_legal_entity_key!==exact.agent_legal_entity_key||exactNow.person_name!==exact.person_name)throw Object.assign(new Error('AGENT_CARD_CHANGED_RELOAD'),{status:409});}
+      const identity = exactNow ? {agentPersonKey:exactNow.agent_person_key,agentPersonId:exactNow.agent_person_id,created:false} : await resolveOrCreateAgentIdentity(tx, name, email, phone);
       await assertAgentPortalAccessAvailable(tx, identity.agentPersonKey);
 
       const userId = crypto.randomUUID();
@@ -529,7 +533,7 @@ async function createAgentUser(ctx, req, b) {
           source_system,source_version,source_timestamp,authority_state,lifecycle_state
         )
         values(
-          ${userId}::uuid,${identity.agentPersonKey}::uuid,null,
+          ${userId}::uuid,${identity.agentPersonKey}::uuid,${exactNow?.agent_legal_entity_key??null}::uuid,
           'ACTIVE'::portal_private.binding_status_enum,now(),${ctx.user}::uuid,now(),
           'Admin Portal: Agent Person identity access; company scope is assigned separately',
           'ADMIN_PORTAL','AGENT_PERSON_IDENTITY_V2',now(),
@@ -542,6 +546,7 @@ async function createAgentUser(ctx, req, b) {
         email,
         agent_person_id: identity.agentPersonId,
         agent_identity_created: identity.created === true,
+        ...(cardId?{agent_card_id:cardId,agent_legal_entity_id:exactNow?.agent_legal_entity_id??null}:{}),
         company_assignment_created: false,
         password_admin_set: true,
         password_hash_verified: true
@@ -576,6 +581,22 @@ async function setPassword(ctx, req, userId) {
     await audit(tx, ctx, "PORTAL_USER_PASSWORD_SET_BY_ADMIN", "PORTAL_USER", userId, req, { password_admin_set: true, password_hash_verified: true });
   });
   return { userId, passwordUpdated: true, passwordHashVerified: true };
+}
+
+async function updateCardAgentAccess(ctx,req,cardId,userId,action){
+  const b=await jsonBody(req);if(action==='password'){
+    const password=validatePassword(b.password);await agentCards.accessUser(cardId,userId,'password');
+    const user=await nonAdminUser(userId);const {error}=await service.auth.admin.updateUserById(String(user.auth_user_id),{password});
+    if(error)throw Object.assign(new Error('AUTH_PASSWORD_UPDATE_FAILED'),{status:502});await assertPasswordPersisted(String(user.auth_user_id),password);
+    await sql.begin(async tx=>{await agentCards.accessUser(cardId,userId,'password',tx);await tx`update portal_private.portal_users set must_change_password=false,password_change_required_at=null,password_changed_at=now(),updated_at=now() where id=${userId}::uuid`;await audit(tx,ctx,'PORTAL_USER_PASSWORD_SET_BY_ADMIN','PORTAL_USER',userId,req,{agent_card_id:cardId,password_admin_set:true,password_hash_verified:true});});return{userId,passwordUpdated:true,passwordHashVerified:true};
+  }
+  if(b.confirm!==true)throw Object.assign(new Error('AGENT_ACCESS_CONFIRMATION_REQUIRED'),{status:400});
+  const status=action==='block'?'SUSPENDED':'ACTIVE';return await sql.begin(async tx=>{
+    const user=await agentCards.accessUser(cardId,userId,action,tx);
+    await tx`update portal_private.agent_user_bindings set status=${status}::portal_private.binding_status_enum,reason=${action==='block'?'Admin Portal: agent access suspended':'Admin Portal: agent access restored'},updated_at=now() where id=${user.binding_id}::uuid and user_id=${userId}::uuid`;
+    await tx`update portal_private.portal_users set status=${status}::portal_private.portal_user_status_enum,lifecycle_state=${status}::portal_private.lifecycle_state_enum,suspended_at=case when ${action==='block'} then now() else null end,updated_at=now() where id=${userId}::uuid`;
+    await audit(tx,ctx,action==='block'?'PORTAL_USER_BLOCKED_BY_ADMIN':'PORTAL_USER_UNBLOCKED_BY_ADMIN','PORTAL_USER',userId,req,{agent_card_id:cardId});return{userId,status};
+  });
 }
 
 async function blockUser(ctx, req, userId) {
@@ -884,6 +905,12 @@ Deno.serve(async (req) => {
       try {
         if(path==="/agents/cards"&&req.method==="GET")return send(200,{ok:true,data:{agents:await agentCards.register()}});
         if(path==="/agents/cards"&&req.method==="POST")return send(201,{ok:true,data:await agentCards.create(ctx,req)});
+        const agentProfile=path.match(/^\/agents\/cards\/([0-9a-f-]+)\/profile$/i);
+        if(agentProfile&&req.method==="POST")return send(200,{ok:true,data:await agentCards.updateProfile(ctx,req,agentProfile[1])});
+        const agentAccessCreate=path.match(/^\/agents\/cards\/([0-9a-f-]+)\/access\/create$/i);
+        if(agentAccessCreate&&req.method==="POST"){const b=await jsonBody(req);if(b.confirm!==true)return send(400,{ok:false,code:'AGENT_ACCESS_CONFIRMATION_REQUIRED'});return send(201,{ok:true,data:await createAgentUser(ctx,req,b,agentAccessCreate[1])});}
+        const agentAccessAction=path.match(/^\/agents\/cards\/([0-9a-f-]+)\/access\/([0-9a-f-]+)\/(password|block|unblock)$/i);
+        if(agentAccessAction&&req.method==="POST")return send(200,{ok:true,data:await updateCardAgentAccess(ctx,req,agentAccessAction[1],agentAccessAction[2],agentAccessAction[3].toLowerCase())});
         const agentDownload=path.match(/^\/agents\/cards\/([0-9a-f-]+)\/contract$/i);
         if(agentDownload&&req.method==="GET")return await agentCards.download(ctx,req,agentDownload[1]);
         return send(404,{ok:false,code:"AGENT_CARD_ROUTE_NOT_FOUND"});

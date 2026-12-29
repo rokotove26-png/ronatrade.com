@@ -592,3 +592,26 @@ body[data-role="admin"][data-lens="people"]:not(.held):is([data-sub="new"],[data
  body[data-role="admin"][data-lens="people"]:not(.held):is([data-sub="new"],[data-sub="card"]) main>#R.agent-side{order:-1;padding:10px 14px;overflow:visible}
  body[data-role="admin"][data-lens="people"]:not(.held):is([data-sub="new"],[data-sub="card"]) main>#R.agent-side :is(.head,.find9,.r8s){display:none}
 }
+
+/* Saved Agent dossier: same canonical client dossier geometry, cobalt glass. */
+body[data-role="admin"][data-lens="people"] .dos.dossier-card.agent-dossier{background:transparent!important}
+body[data-role="admin"][data-lens="people"] .dossier-card.agent-dossier::before{background:linear-gradient(145deg,rgba(161,193,252,.67),rgba(66,102,171,.53) 26%,rgba(58,85,155,.34) 74%,rgba(81,112,177,.48))}
+body[data-role="admin"][data-lens="people"] .dossier-card.agent-dossier::after{
+ background:linear-gradient(90deg,rgba(92,128,218,.12),transparent 52%) 0 0/100% 110px no-repeat,
+ repeating-linear-gradient(90deg,transparent 0 16px,rgba(163,197,252,.13) 16px 17px) 24px 9px/calc(var(--dossier-tab) - 55px) 4px no-repeat,
+ radial-gradient(ellipse at 9% 0%,rgba(64,101,186,.25),transparent 42%),
+ radial-gradient(ellipse at 100% 40%,rgba(48,77,153,.16),transparent 55%),
+ linear-gradient(155deg,#243d70 0%,#1a2e52 38%,#14243e 80%,#1a2d50);
+ box-shadow:inset 0 1px 0 rgba(206,225,255,.15),inset 0 -12px 28px rgba(2,10,19,.25)
+}
+body[data-role="admin"][data-lens="people"] .dossier-card.agent-dossier>.dh .mono{background:linear-gradient(145deg,#527ec9,#203e79);box-shadow:inset 1px 1px 0 #c6dbffaa,inset 0 0 0 1px #85a7e0,0 6px 16px #0a163966}
+body[data-role="admin"][data-lens="people"] .dossier-card.agent-dossier>.dh p>span{color:#d4e4ff;background:#101b39aa;box-shadow:inset 0 0 0 1px #6586c455}
+body[data-role="admin"][data-lens="people"] .dossier-card.agent-dossier>.dh p>span:first-of-type{color:#b4d2ff}
+body[data-role="admin"][data-lens="people"] .dossier-card.agent-dossier>.figs>div{background:radial-gradient(ellipse at 10% 0%,#6289d926,transparent 60%),linear-gradient(145deg,#2c426ed9,#132442ec);box-shadow:inset 0 1px 0 #abcaff35,inset 0 0 0 1px #698dce45}
+body[data-role="admin"][data-lens="people"] .dossier-card.agent-dossier>.figs>div::before{background:linear-gradient(#8fb9ff,#4469ac26)}
+body[data-role="admin"][data-lens="people"] .dossier-card.agent-dossier .blk{background:linear-gradient(145deg,#273e6aef,#14243eea 62%)!important}
+body[data-role="admin"][data-lens="people"] .dossier-card.agent-dossier .blk>header{border-bottom-color:#90b3ec25}
+body[data-role="admin"][data-lens="people"] .dossier-card.agent-dossier .blk::after{background:repeating-linear-gradient(120deg,#99bafa70 0 2px,transparent 2px 6px)}
+body[data-role="admin"][data-lens="people"] .dossier-card.agent-dossier .agent-dossier-links :is(b,small){min-width:0;white-space:normal;overflow-wrap:anywhere}
+
+body[data-role="admin"][data-lens="people"] #box.agent-access-dialog{background:radial-gradient(ellipse at 10% 0%,rgba(83,126,207,.24),transparent 65%),linear-gradient(155deg,#243d70,#14243e 72%);box-shadow:inset 0 1px 0 #c6dbff55,0 30px 90px #000b}
