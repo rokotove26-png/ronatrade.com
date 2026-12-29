@@ -2,6 +2,7 @@
 import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
 import {validateCompanyLogo} from "./company-logo.js";
+import {validatedWebsite, contactProvenanceAfterManualEdit} from "./client-contact.js";
 
 const DB = Deno.env.get("SUPABASE_DB_URL");
 const SUPA_URL = Deno.env.get("SUPABASE_URL");
@@ -566,7 +567,7 @@ async function companyRegister() {
   return await sql`
     select cl.client_id, cl.legal_name, cl.tax_identifier, cl.registration_identifier,
            cl.registration_country, cl.registered_address, cl.authority_state::text, cl.lifecycle_state::text,
-           (select jsonb_build_object('shortName',p.short_name,'bank',p.bank_name,'account',p.bank_account,'bik',p.bank_bic,'director',p.director_name,'phone',p.contact_phone,'email',p.contact_email,'evidence',p.extraction_evidence,'logoAvailable',exists(select 1 from portal_private.client_card_logos l where l.client_key=p.client_key),'logoSourceReference',(select l.source_reference from portal_private.client_card_logos l where l.client_key=p.client_key)) from portal_private.client_card_profiles p where p.client_key=cl.id) profile,
+           (select jsonb_build_object('shortName',p.short_name,'bank',p.bank_name,'account',p.bank_account,'bik',p.bank_bic,'director',p.director_name,'phone',p.contact_phone,'email',p.contact_email,'website',p.website_url,'publicContactProvenance',p.public_contact_provenance,'evidence',p.extraction_evidence,'logoAvailable',exists(select 1 from portal_private.client_card_logos l where l.client_key=p.client_key),'logoSourceReference',(select l.source_reference from portal_private.client_card_logos l where l.client_key=p.client_key)) from portal_private.client_card_profiles p where p.client_key=cl.id) profile,
            coalesce((select jsonb_agg(jsonb_build_object('action',h.action,'at',h.created_at) order by h.created_at desc) from (select action,created_at from portal_private.audit_events where entity_type='CLIENT' and entity_id=cl.client_id order by created_at desc limit 15) h),'[]'::jsonb) history,
 
            coalesce((select jsonb_agg(jsonb_build_object('id',ct.contract_id,'number',ct.current_external_contract_number,'status',ct.contract_status,'signed',ct.signed_contract_confirmed_at is not null) order by ct.created_at desc)
@@ -588,13 +589,13 @@ async function companyRegister() {
 
 function validatedProfile(b) {
  const o=(k,m)=>b[k]==null||b[k]===""?null:requiredText(b[k],k.toUpperCase(),m);
- return {shortName:o("shortName",320),bank:o("bank",320),account:o("account",120),bik:o("bik",120),director:o("director",320),phone:o("phone",120),email:o("email",320)};
+ return {shortName:o("shortName",320),bank:o("bank",320),account:o("account",120),bik:o("bik",120),director:o("director",320),phone:o("phone",120),email:o("email",320),website:validatedWebsite(b.website)};
 }
 
 function validatedEvidence(b,ctx) {
  const e=b.documentEvidence;if(e==null)return null;
  if(typeof e!=="object"||Array.isArray(e)||JSON.stringify(e).length>30000)throw Object.assign(new Error("INVALID_DOCUMENT_EVIDENCE"),{status:400});
- const allowed=["shortName","legalName","registrationCountry","registrationIdentifier","taxIdentifier","registeredAddress","bank","account","bik","director","phone","email"];
+ const allowed=["shortName","legalName","registrationCountry","registrationIdentifier","taxIdentifier","registeredAddress","bank","account","bik","director","phone","email","website"];
  const fields={};
  for(const k of allowed){const o=e.fields?.[k];if(!o||typeof o!=="object")continue;
   const from=typeof o.from==="string"?o.from.split(/[\\/]/).pop().slice(0,320):"",locator=typeof o.locator==="string"?o.locator.slice(0,100):"";
@@ -616,9 +617,14 @@ function validatedEvidence(b,ctx) {
 }
 async function saveCardProfile(tx,ctx,clientKey,b) {
  const p=validatedProfile(b),evidence=validatedEvidence(b,ctx);
- await tx`insert into portal_private.client_card_profiles(client_key,short_name,bank_name,bank_account,bank_bic,director_name,contact_phone,contact_email,updated_by,extraction_evidence)
- values(${clientKey}::uuid,${p.shortName},${p.bank},${p.account},${p.bik},${p.director},${p.phone},${p.email},${ctx.user}::uuid,coalesce(${evidence?sql.json(evidence):null}::jsonb,'{}'::jsonb))
- on conflict (client_key) do update set short_name=excluded.short_name,bank_name=excluded.bank_name,bank_account=excluded.bank_account,bank_bic=excluded.bank_bic,director_name=excluded.director_name,contact_phone=excluded.contact_phone,contact_email=excluded.contact_email,updated_by=excluded.updated_by,extraction_evidence=case when ${evidence!==null} then excluded.extraction_evidence else portal_private.client_card_profiles.extraction_evidence end,updated_at=now()`;
+ const old=(await tx`select contact_phone phone,contact_email email,website_url website,public_contact_provenance provenance from portal_private.client_card_profiles where client_key=${clientKey}::uuid for update`)[0];
+ // Old API callers omit website; preserve it rather than erasing it.
+ if(old&&!Object.prototype.hasOwnProperty.call(b,"website"))p.website=old.website;
+ const provenance=contactProvenanceAfterManualEdit(old,p);
+
+ await tx`insert into portal_private.client_card_profiles(client_key,short_name,bank_name,bank_account,bank_bic,director_name,contact_phone,contact_email,website_url,public_contact_provenance,updated_by,extraction_evidence)
+ values(${clientKey}::uuid,${p.shortName},${p.bank},${p.account},${p.bik},${p.director},${p.phone},${p.email},${p.website},${sql.json(provenance)},${ctx.user}::uuid,coalesce(${evidence?sql.json(evidence):null}::jsonb,'{}'::jsonb))
+ on conflict (client_key) do update set short_name=excluded.short_name,bank_name=excluded.bank_name,bank_account=excluded.bank_account,bank_bic=excluded.bank_bic,director_name=excluded.director_name,contact_phone=excluded.contact_phone,contact_email=excluded.contact_email,website_url=excluded.website_url,public_contact_provenance=excluded.public_contact_provenance,updated_by=excluded.updated_by,extraction_evidence=case when ${evidence!==null} then excluded.extraction_evidence else portal_private.client_card_profiles.extraction_evidence end,updated_at=now()`;
 }
 async function editCardProfile(ctx,req,clientId) {
  const b=await jsonBody(req), legalName=requiredText(b.legalName,"LEGAL_NAME",320),country=requiredText(b.registrationCountry,"REGISTRATION_COUNTRY",80);
