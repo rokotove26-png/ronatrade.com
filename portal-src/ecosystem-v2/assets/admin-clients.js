@@ -183,7 +183,19 @@ function filingDrawers(){
 function filePagination(){const pages=filePageCount();return pages>1?'<button type="button" class="key" data-cr="file-prev" aria-label="Previous"'+(!filePage?' disabled':'')+'>‹</button><span>'+esc(String(filePage+1)+' / '+String(pages))+'</span><button type="button" class="key" data-cr="file-next" aria-label="Next"'+(filePage>=pages-1?' disabled':'')+'>›</button>':'';}
 function counts(){D.querySelectorAll('.cnt9').forEach(x=>x.textContent=t('Всего компаний: {0}',rows.length)+(q||state||agent||kycFilter?' · '+matches().length:''));}
 const hydratedCompanyLogos=new WeakSet();
-function hydrateCompanyLogos(root=C()){root?.querySelectorAll('img[data-company-logo]').forEach(n=>{if(hydratedCompanyLogos.has(n))return;hydratedCompanyLogos.add(n);n.addEventListener('error',()=>n.remove(),{once:true});n.addEventListener('load',()=>n.parentElement?.classList.add('logo-ready'),{once:true});if(n.complete){if(n.naturalWidth)n.parentElement?.classList.add('logo-ready');else n.remove();}});}
+function logoReady(n){
+ const badge=n.parentElement;if(!badge||!n.naturalWidth||!n.naturalHeight)return;
+ // Match the matte of opaque, neutral-white company marks instead of using a
+ // dark inset or cropping the image. Transparent and coloured marks are left
+ // untouched. Sample an already-loaded same-origin image; no extra requests.
+ if(!n.closest('.agent-dossier,.agent-filing'))try{
+  const c=D.createElement('canvas');c.width=c.height=1;const ctx=c.getContext('2d',{willReadFrequently:true});
+  if(ctx){const w=n.naturalWidth,h=n.naturalHeight,points=[[0,0],[w-1,0],[0,h-1],[w-1,h-1],[0,Math.floor(h/2)],[w-1,Math.floor(h/2)]],samples=points.map(([x,y])=>{ctx.clearRect(0,0,1,1);ctx.drawImage(n,x,y,1,1,0,0,1,1);return Array.from(ctx.getImageData(0,0,1,1).data);});
+   if(samples.every(([r,g,b,a])=>a>=250&&Math.min(r,g,b)>=230&&Math.max(r,g,b)-Math.min(r,g,b)<=18)){const channels=[0,1,2].map(i=>Math.round(samples.reduce((sum,p)=>sum+p[i],0)/samples.length));badge.style.setProperty('--company-logo-paper','rgb('+channels.join(',')+')');badge.classList.add('logo-paper');}
+  }
+ }catch{}badge.classList.add('logo-ready');
+}
+function hydrateCompanyLogos(root=C()){root?.querySelectorAll('img[data-company-logo]').forEach(n=>{if(hydratedCompanyLogos.has(n))return;hydratedCompanyLogos.add(n);n.addEventListener('error',()=>n.remove(),{once:true});n.addEventListener('load',()=>logoReady(n),{once:true});if(n.complete){if(n.naturalWidth)logoReady(n);else n.remove();}});}
 function refreshRows(){const n=C().querySelector('.filing-stage');if(n){n.innerHTML=filingDrawers();restoreDrawers(n);hydrateCompanyLogos(n);listMarkup.delete(n.closest('.filing-reg'));}const pg=C().querySelector('.file-pagination');if(pg)pg.innerHTML=filePagination();const reset=L().querySelector('.rs9');if(reset)reset.hidden=!(q||state||agent||kycFilter);counts();}
 function stopCardMotion(){
  ++motionSerial;if(activeFileTransition){try{activeFileTransition.skipTransition();}catch{}activeFileTransition=null;}
