@@ -1,0 +1,8 @@
+/* Only the new read-only RONA Post runtime. Existing approved app.css owns newspaper visuals. */
+body.news-live[data-lens=news] main > :is(.left,.right){display:none}
+body.news-live[data-lens=news] .mid{min-width:0}
+body.news-live .paper :is(h2,h3,p,a,em,span){overflow-wrap:anywhere}
+body.news-live .paper footer a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+body.news-live .paper footer button:disabled{opacity:.45;cursor:default}
+body.news-live .desk select{max-width:180px}
+@media(max-width:900px){body.news-live .press::before,body.news-live .press::after{right:0}body.news-live .desk select{max-width:min(100%,170px)}}

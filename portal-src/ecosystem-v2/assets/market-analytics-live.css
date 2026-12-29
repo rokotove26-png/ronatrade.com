@@ -1,0 +1,14 @@
+/* Ecosystem v2 approved Analytics glass-wall motif; exact shell and controls remain native. */
+body[data-lens="stats"] #C .market-live-plot{align-self:stretch;margin:auto 0;min-width:0;pointer-events:auto}
+.market-live-plot svg{display:block;width:100%;height:auto;overflow:visible;font:12px var(--d,sans-serif);fill:#b8cce8}
+.market-live-plot .market-glass-wall{animation:marketGlassIn .65s cubic-bezier(.16,1,.3,1) both;transform-origin:50% 80%;animation-delay:calc(var(--market-depth,0)*65ms)}
+.market-live-plot .market-forecast{animation-delay:.26s}
+.market-live-plot .market-glass-wall[style="--market-depth:0"] polyline{filter:drop-shadow(0 0 5px #ff6657)}
+.market-live-plot .sub{text-align:center;margin-top:8px}
+body[data-lens="stats"] #L .deal{width:100%;display:flex;align-items:center;gap:12px}
+body[data-lens="stats"] #L .deal span{min-width:0;flex:1}
+body[data-lens="stats"] #L .deal small{display:block;color:var(--mu);margin-top:5px;font-size:12px}
+body[data-lens="stats"] #L .deal b{white-space:nowrap;font-weight:400}
+@keyframes marketGlassIn{from{opacity:0;transform:translateY(12px) scaleY(.88)}to{opacity:1;transform:none}}
+@media(max-width:900px){body[data-lens="stats"]:not(.held) main{padding-top:112px}body[data-lens="stats"]:not(.held) #C{order:-1;min-height:0}body[data-lens="stats"] #C .market-live-plot{margin:0;max-width:100%;padding:0 6px}}
+@media(prefers-reduced-motion:reduce){.market-live-plot .market-glass-wall{animation:none}}
