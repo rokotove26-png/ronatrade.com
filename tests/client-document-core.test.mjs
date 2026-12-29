@@ -45,3 +45,14 @@ test('scanned old contract selects only verified buyer column and preamble; no b
  const r=extractClientFields([source]);
  assert.equal(r.fields.legalName.v,'EXAMPLE TRADE LLC');assert.equal(r.fields.taxIdentifier.v,'222222222');assert.equal(r.fields.director.v,'Jane Example');assert.equal(r.fields.registrationCountry.v,'Uzbekistan');assert.equal(r.fields.account.v,'12345678901234567890');assert.equal(r.fields.bik.v,'EXAMUZ22');assert.equal(r.fields.email.v,'example@example.invalid');assert.equal(r.fields.registrationIdentifier,undefined);assert.equal(r.contractNumber.v,'01/RT-02-2026');assert.deepEqual(r.conflicts,{});
 });
+test('genitive director names become nominative only in explicit contract preamble',async()=>{
+ const {nominativeDirector}=await import('../portal-src/ecosystem-v2/assets/client-document-core.js');
+ assert.equal(nominativeDirector('Иванова Акмалжона Жумакуловича'),'Иванов Акмалжон Жумакулович');
+ assert.equal(nominativeDirector('Ивановой Анны Петровны'),'Иванова Анна Петровна');
+ assert.equal(nominativeDirector('Петрова Павла Сергеевича'),'Петров Павел Сергеевич');
+ assert.equal(nominativeDirector('Сокольского Дмитрия Игоревича'),'Сокольский Дмитрий Игоревич');
+ assert.equal(nominativeDirector('Иванов Иван Иванович'),'Иванов Иван Иванович');
+ assert.equal(nominativeDirector('Akmaljon Jumakulovich Example'),'Akmaljon Jumakulovich Example');
+ assert.equal(nominativeDirector('Ким И.И.'),'Ким И.И.');
+ const r=extractClientFields([doc('kyc.pdf','ФИО директора | Иванова Анна Петровна')]);assert.equal(r.fields.director.v,'Иванова Анна Петровна');
+});

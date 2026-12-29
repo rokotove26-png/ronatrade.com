@@ -61,6 +61,17 @@ function contactValue(x,v,field){
  if(field==='website'&&typeof v==='string'){try{const u=new URL(v);if(['http:','https:'].includes(u.protocol)&&!u.username&&!u.password)return '<a href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer"'+attr+'>'+plain(v)+'</a>';}catch{}}
  return attr?'<span'+attr+'>'+plain(v)+'</span>':plain(v);
 }
+function historyLabel(action){
+ const labels={
+ ADMIN_COMPANY_DRAFT_CREATED:'Создана карточка компании',
+ ADMIN_COMPANY_RESTORED_IN_NEW_REGISTER:'Создана карточка компании',
+ ADMIN_COMPANY_CREATED:'Создана карточка компании',
+ ADMIN_COMPANY_PROFILE_UPDATED:'Изменены сведения о компании',
+ ADMIN_COMPANY_LOGO_CONFIRMED:'Обновлён логотип',
+ ADMIN_COMPANY_ACCESS_REVOKED:'Закрыт доступ пользователя'
+ };
+ return labels[action]||pwText('Обновлены данные компании','Company details updated','公司资料已更新');
+}
 function card(x){
  if(!x)return register();
  const name=displayName(x);
@@ -68,7 +79,7 @@ function card(x){
  const info=records(['Свидетельство о регистрации','Устав','Карточка реквизитов'],x.profile?.evidence);
  const approved=kycPassed(x),ring=`<div class="ring ${approved?'ok':'gr'}"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26"/><circle cx="30" cy="30" r="26" style="--l:163.4;--v:${approved?'0':'163.4'}"/></svg><b>${approved?'✓':'—'}</b><div><strong>${esc(t(approved?'KYC пройден':'Статус не подтверждён'))}</strong><span>${esc(t(approved?'Подтверждён администратором':'Формальная проверка не проведена'))}</span></div></div>`;
  const kyc=ring+records(['Анкета KYC','Подтверждение полномочий директора','Паспорт директора','Сведения о владельцах','Финансовый отчёт'],x.profile?.evidence);
- const users=`<ul class="us9">${(x.users||[]).map((u,i)=>`<li class="ok"><i class="lamp"></i><b>${plain(u.name)}</b><em>${plain(u.status)}</em><small>${plain(u.login)}</small><p>${link('pending:access','Закрыть доступ',false)}${link('password:'+i,'Сменить пароль')}</p></li>`).join('')||`<li class="gr"><i class="lamp"></i><b>${esc(t('Пользователей пока нет'))}</b></li>`}</ul>`;
+ const users=`<ul class="us9">${(x.users||[]).map((u,i)=>`<li class="ok"><i class="lamp"></i><b>${plain(u.name)}</b><em>${plain(u.status)}</em><small>${plain(u.login)}</small><p>${link('revoke-access:'+i,'Закрыть доступ')}${link('password:'+i,'Сменить пароль')}</p></li>`).join('')||`<li class="gr"><i class="lamp"></i><b>${esc(t('Пользователей пока нет'))}</b></li>`}</ul>`;
  const contracts=(x.contracts||[]).length?`<ul class="us9">${x.contracts.map((c,i)=>`<li class="${c.signed?'ok':'am'}"><i class="lamp"></i><b>${plain(c.number||c.id)}</b><em>${esc(t(c.signed?'Подписан':c.status))}</em><small>${esc(t('PDF с подписями:'))} ${esc(t(c.signed?'загружен':'нет файла'))}</small><p>${c.signed?link('download:'+i,'Скачать PDF'):link('attach:'+i,'Прикрепить PDF')}</p></li>`).join('')}</ul>`:`<p class="sub">${esc(t('Договоров пока нет.'))}</p>`;
  const ag=x.agents?.length?x.agents.map((a,i)=>`<div class="agx"><span class="mono s">${i+1}</span><b>${plain(a.name)}</b><button class="lk9" data-go="bonus">${esc(t('Вознаграждение'))}</button></div>`).join('')+`<p class="sub">${esc(t('Агент видит сделки этого клиента и получает вознаграждение.'))}</p>`:`<p class="sub">${esc(t('Агенты не назначены.'))}</p>`;
  const dealList=(x.applications||[]).length||(x.deals||[]).length?`<ul class="us9 ln">${(x.applications||[]).map(a=>`<li class="ice"><button data-go="apps"><i class="lamp"></i><b>${plain(a.id)}</b><em>${plain(a.status)}</em></button></li>`).join('')}${(x.deals||[]).map(d=>`<li class="${activeDeals(x).includes(d)?'ok':'gr'}"><button data-go="deals"><i class="lamp"></i><b>${plain(d.id)}</b><em>${plain(d.status)}</em></button></li>`).join('')}</ul>`:`<p class="sub">${esc(t('Заявок и сделок пока нет.'))}</p>`;
@@ -76,7 +87,7 @@ function card(x){
  return `<article class="dos dossier-card"><header class="dh">${logoBadge(x)}<div><h1>${plain(name)}</h1><p class="${stClass(x)}"><i class="lamp"></i><em>${esc(t(status(x)))}</em><span>${plain(x.client_id)}</span><span>${plain(x.registration_country)}</span></p></div><div class="keys">${key('logo','Логотип')}${key('edit','Изменить')}${key('enter','Кабинет клиента',true)}</div></header>${figs}<div class="blks">
  <div>${panel('b1','Сведения и реквизиты',facts+info)}</div>
  <div>${panel('b2','Проверка KYC',kyc,link('kyc-check','Проверка KYC'))}${panel('b6','Доступ в кабинет',users,'<div class="access-actions">'+link('new-user','Новый пользователь')+link('existing-user',pwText('Существующий пользователь','Existing user','现有用户'))+'</div>')}</div>
- <div>${panel('b3','Договоры',contracts,link('new-contract','Новый договор'))}${panel('b4','Агент',ag,link('pending:agent',x.agents?.length?'Сменить агента':'Прикрепить агента',false))}${panel('b5','Заявки и сделки',dealList)}${panel('b7','История',`<ul class="log9">${(x.history||[]).slice(0,4).map(h=>`<li><time>${esc(new Date(h.at).toLocaleDateString(RONA_LANG.lang==='zh'?'zh-CN':RONA_LANG.lang))}</time><span>${esc(t(h.action==='ADMIN_COMPANY_DRAFT_CREATED'?'Создана карточка компании':h.action==='ADMIN_COMPANY_PROFILE_UPDATED'?'Изменены сведения о компании':h.action))}</span></li>`).join('')||`<li><span>—</span><span>${esc(t('Нет записей'))}</span></li>`}</ul>`)}</div></div></article>`;
+ <div>${panel('b3','Договоры',contracts,link('new-contract','Новый договор'))}${panel('b4','Агент',ag,link('pending:agent',x.agents?.length?'Сменить агента':'Прикрепить агента',false))}${panel('b5','Заявки и сделки',dealList)}${panel('b7','История',`<ul class="log9">${(x.history||[]).slice(0,4).map(h=>`<li><time>${esc(new Date(h.at).toLocaleDateString(RONA_LANG.lang==='zh'?'zh-CN':RONA_LANG.lang))}</time><span>${esc(t(historyLabel(h.action)))}</span></li>`).join('')||`<li><span>—</span><span>${esc(t('Нет записей'))}</span></li>`}</ul>`)}</div></div></article>`;
 }
 
 
@@ -97,7 +108,7 @@ function kitPanel(){return `<div class="kit"><label class="zone9"><input type="f
 function resetReading(){externalRun++;externalState='';externalBusy=false;externalAutoKey='';readControl?.abort();readRun++;readControl=null;selectedFiles=[];readState='';docResult=null;fieldEvidence={};manualFields=new Set();kitAccepted=new Set();kitWaived=new Set();recognizedContract=null;contractConfirmed=false;}
 function noteFor(n){const o=fieldEvidence[n];if(!o||way!=='docs')return '';return o.conflict?esc(t('Несколько значений — проверьте')):!o.sure&&!o.manual?esc(t('Проверьте')):'';}
 function statusText(s){readState=s;const n=C().querySelector('[data-ocr-status]');if(n)n.textContent=s;}
-window.RONA_CLIENT_READ=async(files,opts)=>{const reader=await import('./client-document-reader.js?v=84cebe7e089f4cd9');return reader.readClientDocuments(files,opts);};
+window.RONA_CLIENT_READ=async(files,opts)=>{const reader=await import('./client-document-reader.js?v=8e9f2b523d794005');return reader.readClientDocuments(files,opts);};
 async function startDocumentRead(){
  if(!selectedFiles.length)return;
  readControl?.abort();const controller=new AbortController(),run=++readRun;readControl=controller;
@@ -248,6 +259,17 @@ function bindPasswordFields(dlg){
  };
  pw.addEventListener('input',sync);repeat.addEventListener('input',sync);sync();
 }
+function revokeAccessDialog(i){
+ const x=chosen(),u=x?.users[i];if(!x||!u?.id)return;
+ const tr=(ru,en,zh)=>pwText(ru,en,zh);
+ dialog(tr('Закрыть доступ','Revoke access','撤销访问权限'),'<p class="sub">'+esc(tr('Закрыть доступ пользователя к этой компании? Доступ к другим компаниям и сам аккаунт сохранятся.','Revoke this user’s access to this company? Other company access and the account remain unchanged.','撤销用户对本公司的权限？其他公司权限和账户不变。'))+'</p><p><strong>'+plain(u.name)+'</strong> · '+plain(u.login)+'</p><p class="sub">'+plain(x.legal_name)+'</p>',async()=>{
+  const ids=[...new Set((x.users||[]).filter(v=>v.id===u.id&&v.status==='ACTIVE'&&v.contractId&&(x.contracts||[]).some(c=>c.id===v.contractId)).map(v=>v.contractId))];
+  if(!ids.length)throw Error(tr('Нет действующей привязки к договору.','No active contract binding.','没有有效合同关联。'));
+  try{for(const id of ids)await post('/access/users/'+encodeURIComponent(u.id)+'/contracts/'+encodeURIComponent(id)+'/revoke',{});}
+  finally{await load(true);}
+  toast(tr('Доступ закрыт','Access revoked','访问权限已撤销'));
+ },tr('Закрыть доступ','Revoke access','撤销访问权限'));
+}
 function passwordDialog(i){const u=chosen()?.users[i];if(!u?.id)return;const dlg=dialog('Сменить пароль',passwordFields(),async f=>{if(f.get('pw')!==f.get('repeat'))throw Error(t('Пароли не совпадают'));await post('/access/users/'+encodeURIComponent(u.id)+'/password',{password:f.get('pw')});toast('Сохранено');});bindPasswordFields(dlg);}
 function userDialog(){const x=chosen();if(!x?.contracts?.length){return toast('Для открытия доступа сначала зарегистрируйте договор.');}const dlg=dialog('Новый пользователь','<label><span>'+esc(t('Ф.И.О. пользователя'))+'</span><input name="name" required></label><label><span>'+esc(t('Единый логин'))+'</span><input name="login" required></label>'+passwordFields()+'<label><span>'+esc(t('Договор'))+'</span><select name="contract">'+x.contracts.map(c=>'<option value="'+esc(c.id)+'">'+plain(c.number||c.id)+'</option>').join('')+'</select></label>',async f=>{if(f.get('pw')!==f.get('repeat'))throw Error(t('Пароли не совпадают'));await post('/access/users',{name:f.get('name'),login:f.get('login'),initialPassword:f.get('pw'),role:'Клиент',bindingRole:'Уполномоченный представитель',contractIds:[f.get('contract')]});await load(true);},'Создать доступ');bindPasswordFields(dlg);}
 
@@ -288,7 +310,7 @@ D.addEventListener('submit',e=>{if(active()&&e.target.id==='company-create'){e.p
 D.addEventListener('click',e=>{if(!active())return;const b=e.target.closest('[data-cr],[data-company],[data-cr-state],[data-cr-sort],[data-cr-way],[data-cr-kyc]');if(!b)return;e.preventDefault();const d=b.dataset;
  if(d.company){selected=d.company;mode='card';render();return;}if(d.crState!==undefined){state=d.crState;render();return;}if(d.crKyc){kycFilter=kycFilter===d.crKyc?'':d.crKyc;render();return;}if(d.crSort){asc=sort===d.crSort?!asc:true;sort=d.crSort;render();return;}if(d.crWay){way=d.crWay;render();return;}
  if(d.cr?.startsWith('pending:')){const n=D.querySelector('#T');n.textContent=t('Это действие требует подключения данных.');n.classList.add('on');setTimeout(()=>n.classList.remove('on'),4500);return;}
- if(d.cr==='new-contract'){newContractDialog();return;}if(d.cr==='kyc-check'){kycDialog();return;}if(d.cr==='enter'){void enterClient();return;}if(d.cr==='new-user'){userDialog();return;}if(d.cr==='existing-user'){void existingUserDialog();return;}if(d.cr?.startsWith('password:')){passwordDialog(Number(d.cr.split(':')[1]));return;}if(d.cr?.startsWith('download:')){const x=chosen(),c=x?.contracts[Number(d.cr.split(':')[1])];if(c){const a=D.createElement('a');a.href='/portal/admin-authority/companies/'+encodeURIComponent(x.client_id)+'/contracts/'+encodeURIComponent(c.id)+'/download';a.download='';D.body.append(a);a.click();a.remove();}return;}
+ if(d.cr==='new-contract'){newContractDialog();return;}if(d.cr==='kyc-check'){kycDialog();return;}if(d.cr==='enter'){void enterClient();return;}if(d.cr==='new-user'){userDialog();return;}if(d.cr==='existing-user'){void existingUserDialog();return;}if(d.cr?.startsWith('revoke-access:')){revokeAccessDialog(Number(d.cr.split(':')[1]));return;}if(d.cr?.startsWith('password:')){passwordDialog(Number(d.cr.split(':')[1]));return;}if(d.cr?.startsWith('download:')){const x=chosen(),c=x?.contracts[Number(d.cr.split(':')[1])];if(c){const a=D.createElement('a');a.href='/portal/admin-authority/companies/'+encodeURIComponent(x.client_id)+'/contracts/'+encodeURIComponent(c.id)+'/download';a.download='';D.body.append(a);a.click();a.remove();}return;}
  if(d.cr?.startsWith('attach:')){void attachDialog(Number(d.cr.split(':')[1]));return;}
  switch(d.cr){case'logo':logoDialog(chosen());return;case'edit':beginClientEdit(chosen());return;case'new':resetReading();mode='new';draft={};way='hand';error='';break;case'all':resetReading();mode='list';error='';break;case'reset':q=state=agent=kycFilter='';limit=40;break;case'more':limit+=40;break;case'retry':void load(true);return;case'ocr-retry':void startDocumentRead();return;case'external-check':void checkExternal();return;}render();
 });
