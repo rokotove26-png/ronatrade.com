@@ -116,7 +116,7 @@ body[data-role="admin"][data-lens="people"] .contract-check {
 body[data-role="admin"][data-lens="people"] .contract-check input {flex:none;accent-color:var(--ok);margin-top:3px}
 
 /* Approved badge geometry is preserved. Render verified logo inside, initials until load. */
-.company-logo{position:relative;overflow:hidden}.company-logo img{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);object-fit:contain;opacity:0}.company-logo.logo-ready img{opacity:1}.company-logo.logo-ready>span{visibility:hidden}.logo-preview{max-width:180px;max-height:120px;object-fit:contain;justify-self:center}.logo-candidate{width:100%;height:auto;border:1px solid var(--sec);touch-action:none;cursor:crosshair}
+.company-logo{position:relative;overflow:hidden}.company-logo img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain;opacity:0}.company-logo.logo-ready img{opacity:1}.company-logo.logo-ready>span{visibility:hidden}.logo-preview{max-width:180px;max-height:120px;object-fit:contain;justify-self:center}.logo-candidate{width:100%;height:auto;border:1px solid var(--sec);touch-action:none;cursor:crosshair}
 
 /* Contract selector: same dense glass, no oversized unstyled checkbox. */
 body[data-role="admin"][data-lens="people"] #box {
