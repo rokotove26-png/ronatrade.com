@@ -12,6 +12,7 @@ export const FIELD_RULES=[
  ['bik',/\bSWIFT(?:\s*code)?\b|\bBIC(?:\s*code)?\b|(?<!\p{L})БИК(?!\p{L})|银行识别码|SWIFT代码|MFO|رمز السويفت|رمز البنك|رمز التعريف المصرفي|БМФО|银行代码/iu],
  ['director',/генеральн\p{L}* директор|руководитель компании|фио (?:директора|руководителя)|director(?:'s)? (?:full )?name|general director|chief executive officer|direktor(?:ning)? ismi|法定代表人|董事姓名|^директор(?=\s*[:|])|اسم المدير(?: العام)?|المدير العام|اسم الممثل القانوني|الممثل القانوني|اسم المفوض بالتوقيع|директорнинг исми|负责人|^director\s*(?=[:|：])|^المدير\s*(?=[:|：])/iu],
  ['phone',/(?<!\p{L})(?:телефон|тел\.?)(?!\p{L})|\btelephone\b|\bphone\b|contact number|telefon|联系电话|手机号码|رقم الهاتف|الهاتف|رقم الجوال|هاتف|телефон рақами|联系方式/iu],
+ ['website',/^(?:официальный\s+)?(?:веб[- ]?сайт|сайт|website|web site|company website|官方网站|公司网站|网站|الموقع الإلكتروني|موقع الشركة|veb-sayt|sayt)(?:\s*[/／]\s*(?:website|web site|сайт|网站))?\s*(?=[:|：])/iu],
  ['email',/электронная почта|e-?mail|почта(?=\s*[:|])|elektron pochta|电子邮箱|电子邮件|البريد الإلكتروني|البريد الالكتروني|عنوان البريد الإلكتروني|электрон почта|电子邮件地址/iu]
 ];
 const norm=v=>String(v||'').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\u00a0/g,' ').replace(/\s+/g,' ').replace(/(?<=\p{Script=Han})\s+(?=\p{Script=Han})/gu,'').trim();
@@ -24,6 +25,11 @@ function values(field,v){
  v=clean(v);
  if(['registrationIdentifier','taxIdentifier','account','bik','phone'].includes(field))v=digits(v);
  if(generic(v)||v.length>700||own(v)&&['legalName','shortName'].includes(field))return '';
+ if(field==='website'){
+  const m=v.match(/^(?:https?:\/\/)?[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?::[0-9]{1,5})?(?:[^\s|]*)?/i);
+  if(!m||m[0].includes('@'))return '';
+  try{const u=new URL(/^https?:\/\//i.test(m[0])?m[0]:'https://'+m[0]);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&u.href.length<=500&&!/^(?:www\.)?ronaoil\.com$/i.test(u.hostname)?u.href:'';}catch{return '';}
+ }
  if(field==='email')return (v.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)||[])[0]||'';
  if(field==='phone'){const m=v.match(/\+?\d[\d ()-]{6,24}\d/g);return m?.[0]?.trim()||'';}
  if(field==='taxIdentifier'||field==='registrationIdentifier'){const m=v.match(/^(?:[\p{L}]{1,5}[- ]?)?\d[\d\p{L}-]{3,79}(?:[./-]\d+)?(?=\s|$|[;,،])/u);return m?.[0]?.replace(/\s+/g,'')||'';}
