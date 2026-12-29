@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
+import {validateCompanyLogo} from "./company-logo.js";
 
 const DB = Deno.env.get("SUPABASE_DB_URL");
 const SUPA_URL = Deno.env.get("SUPABASE_URL");
@@ -461,10 +462,36 @@ async function attachAndActivateContract(ctx, req, selectionId) {
 
 
 
+
+const buyerContractKind=t=>/(?:contract|agreement|договор|контракт)/iu.test(String(t))&&!/(?:agency|agent|агентск)/iu.test(String(t));
+const registryUnsigned=v=>/(?:BUYER[_ -]UNSIGNED|WITHOUT_BUYER_SIGNATURE|SELLER[_ -]FACSIMILE[_ -]ONLY|BUYER[_ -]PENDING)/i.test(String(v||""))&&!/BILATERAL_SIGNATURES_VISIBLE|BILATERAL_SIGNED|BOTH_PARTIES_SIGNED/i.test(String(v||""));
+function numberFromRegistry(r){return String(r.external_number||String(r.authoritative_filename||"").match(/RONA-C[0-9]+-CTR-[0-9]{4}-[0-9]{3,}/i)?.[0]||"").trim();}
+async function registeredClientContractList(clientId){
+ const clients=await sql`select legal_name,registration_identifier,tax_identifier from portal_private.clients where client_id=${clientId} and authority_state not in ('REJECTED','SUPERSEDED') and lifecycle_state not in ('ARCHIVED','SUPERSEDED')`;
+ if(clients.length!==1)throw Object.assign(new Error("CLIENT_NOT_FOUND"),{status:404});
+ const c=clients[0],name=companyIdentity(c.legal_name),reg=companyIdentity(c.registration_identifier),tax=companyIdentity(c.tax_identifier);
+ const rows=await sql`select r.registry_number,r.title,r.document_type,r.counterparty,r.counterparty_code,r.external_number,r.authoritative_filename,r.document_date,v.source_ref,
+  exists(select 1 from portal_private.registered_contract_pdf_cache_v1 cache where cache.registry_version_id=v.id and cache.ready and cache.sha256=r.sha256) as pdf_available
+  from portal_private.assistant_document_register_v1 r join lateral(select vv.id,vv.sha256,vv.source_ref from portal_private.assistant_document_versions_v1 vv where vv.document_registry_id=r.id order by vv.version_number desc limit 1) v on true
+  where r.status='REGISTERED' and r.linked_entity_id is null and r.sha256 is not null and lower(r.sha256)=lower(v.sha256)
+  and (lower(regexp_replace(coalesce(r.counterparty,''),'[^[:alnum:]]','','g'))=${name} or nullif(lower(regexp_replace(coalesce(r.counterparty_code,''),'[^[:alnum:]]','','g')),'') in (nullif(${reg},''),nullif(${tax},'')))
+  order by r.document_date desc nulls last,r.registry_number desc limit 100`;
+ return rows.filter(r=>buyerContractKind(r.document_type)&&/\.pdf$/i.test(r.authoritative_filename||"")).map(r=>({registryNumber:r.registry_number,number:numberFromRegistry(r),date:r.document_date,filename:r.authoritative_filename,pdfAvailable:r.pdf_available===true,unsigned:registryUnsigned(r.source_ref)}));
+}
+async function parsedRegisteredSelection(req,clientId){
+ if(!String(req.headers.get("content-type")||"").includes('application/json'))return parseSignedPdfForm(req);
+ const b=await jsonBody(req),registryNumber=requiredText(b.registryNumber,"REGISTRY_NUMBER",80),contractNumber=requiredText(b.contractNumber,"EXTERNAL_CONTRACT_NUMBER",160);
+ if(b.adminClaimsBilateralSigned!==true||b.adminAttestation?.confirmed!==true||b.adminAttestation?.type!=="BILATERAL_SIGNED_CONTRACT_ATTESTATION")throw Object.assign(new Error("BILATERAL_ATTESTATION_REQUIRED"),{status:400});
+ const rows=await sql`select r.authoritative_filename,r.sha256,encode(c.pdf,'base64') bytes64 from portal_private.assistant_document_register_v1 r join lateral(select vv.id,vv.sha256 from portal_private.assistant_document_versions_v1 vv where vv.document_registry_id=r.id order by vv.version_number desc limit 1) v on true join portal_private.registered_contract_pdf_cache_v1 c on c.registry_version_id=v.id and c.registry_id=r.id where r.registry_number=${registryNumber} and r.status='REGISTERED' and c.ready and c.sha256=r.sha256 and lower(v.sha256)=lower(r.sha256)`;
+ if(rows.length!==1)throw Object.assign(new Error("REGISTERED_PDF_NOT_READY"),{status:409});
+ const row=rows[0],bytes=Uint8Array.from(atob(row.bytes64),ch=>ch.charCodeAt(0)),hash=await sha256Hex(bytes);
+ if(hash!==row.sha256||bytes.length>PDF_MAX||new TextDecoder().decode(bytes.slice(0,5))!=="%PDF-")throw Object.assign(new Error("REGISTERED_PDF_CHECKSUM_MISMATCH"),{status:409});
+ return {file:new File([bytes],row.authoritative_filename,{type:'application/pdf'}),bytes:bytes.buffer,clientId,attestation:b.adminAttestation,contractNumber,registryNumber,sha256:hash};
+}
 // Owner-authorized import of an already registered current PDF into the selected client.
 // The registry's immutable file hash and counterparty are mandatory; mere OCR is not authority.
 async function registeredClientContract(ctx,req,clientId) {
- const parsed=await parseSignedPdfForm(req);
+ const parsed=await parsedRegisteredSelection(req,clientId);
  if(parsed.clientId!==clientId)throw Object.assign(new Error("CLIENT_SCOPE_MISMATCH"),{status:409});
  const number=requiredText(parsed.contractNumber,"EXTERNAL_CONTRACT_NUMBER",160);
  if(!/^[\p{L}\p{N}][\p{L}\p{N}\s._\/—–-]{1,159}$/u.test(number))throw Object.assign(new Error("INVALID_CONTRACT_NUMBER"),{status:400});
@@ -474,9 +501,9 @@ async function registeredClientContract(ctx,req,clientId) {
  where r.status='REGISTERED' and lower(r.sha256)=${parsed.sha256} and lower(v.sha256)=${parsed.sha256} and (${parsed.registryNumber}='' or r.registry_number=${parsed.registryNumber})`;
  if(source.length!==1)throw err(source.length?"REGISTERED_DOCUMENT_AMBIGUOUS":"CURRENT_REGISTERED_PDF_NOT_FOUND");
  const a=source[0],filename=String(a.authoritative_filename||"");
- if(!/\.(pdf)$/i.test(filename)||!/(?:contract|agreement|договор|контракт)/iu.test(a.document_type)||/(?:agency|agent|агентск)/iu.test(a.document_type))throw err("REGISTERED_SUPPLY_CONTRACT_REQUIRED");
+ if(!/\.(pdf)$/i.test(filename)||!buyerContractKind(a.document_type))throw err("REGISTERED_SUPPLY_CONTRACT_REQUIRED");
  // A current version with explicit buyer-unsigned evidence is not a bilateral contract.
- if(/(?:BUYER[_ -]UNSIGNED|WITHOUT_BUYER_SIGNATURE|SELLER[_ -]FACSIMILE[_ -]ONLY|BUYER[_ -]PENDING)/i.test(String(a.source_ref||""))&&!/BILATERAL_SIGNATURES_VISIBLE|BILATERAL_SIGNED|BOTH_PARTIES_SIGNED/i.test(String(a.source_ref||"")))throw err("CURRENT_REGISTERED_VERSION_UNSIGNED");
+ if(registryUnsigned(a.source_ref))throw err("CURRENT_REGISTERED_VERSION_UNSIGNED");
  if(a.external_number&&String(a.external_number).trim()!==number)throw err("REGISTERED_CONTRACT_NUMBER_MISMATCH");
  if(!a.external_number&&(!companyIdentity(number)||![filename,a.source_ref].some(v=>companyIdentity(v).includes(companyIdentity(number)))))throw err("REGISTERED_CONTRACT_NUMBER_UNVERIFIED");
  const c0=await sql`select cl.id,cl.client_id,cl.legal_name,cl.registration_identifier,cl.tax_identifier from portal_private.clients cl where cl.client_id=${clientId} and cl.authority_state not in ('REJECTED','SUPERSEDED') and cl.lifecycle_state not in ('ARCHIVED','SUPERSEDED')`;
@@ -527,6 +554,7 @@ async function registeredClientContract(ctx,req,clientId) {
    await audit(tx,ctx,"ADMIN_REGISTERED_CLIENT_CONTRACT_LINKED","CONTRACT",contractId,req,{client_id:clientId,source_registry_number:a.registry_number,source_version:a.version_number,external_number:number,sha256:parsed.sha256,access_changed:false});
    await audit(tx,ctx,"BILATERAL_CONTRACT_ATTACH_CONFIRMED","CONTRACT",contractId,req,{document_id:a.registry_number,sha256:parsed.sha256,storage_verified:true,source_first_activation:true,source_registry_number:a.registry_number,access_changed:false});
    await audit(tx,ctx,"SIGNED_CONTRACT_STORAGE_REGISTERED","DOCUMENT",a.registry_number,req,{contract_id:contractId,client_id:clientId,sha256:parsed.sha256,object_name:raw.objectName,attestation_type:parsed.attestation.type});
+   await tx`delete from portal_private.registered_contract_pdf_cache_v1 where registry_version_id=${a.version_key}::uuid and sha256=${parsed.sha256}`;
    // No user, binding, agent, or deal is created or activated as a side effect.
    return {clientId,contractId,externalContractNumber:number,documentId:a.registry_number,sha256:parsed.sha256,serverConfirmed:true,bilateralSignedConfirmed:true,clientDownloadAllowed:true,activatedPendingBindings:0};
   });
@@ -538,7 +566,7 @@ async function companyRegister() {
   return await sql`
     select cl.client_id, cl.legal_name, cl.tax_identifier, cl.registration_identifier,
            cl.registration_country, cl.registered_address, cl.authority_state::text, cl.lifecycle_state::text,
-           (select jsonb_build_object('shortName',p.short_name,'bank',p.bank_name,'account',p.bank_account,'bik',p.bank_bic,'director',p.director_name,'phone',p.contact_phone,'email',p.contact_email,'evidence',p.extraction_evidence) from portal_private.client_card_profiles p where p.client_key=cl.id) profile,
+           (select jsonb_build_object('shortName',p.short_name,'bank',p.bank_name,'account',p.bank_account,'bik',p.bank_bic,'director',p.director_name,'phone',p.contact_phone,'email',p.contact_email,'evidence',p.extraction_evidence,'logoAvailable',exists(select 1 from portal_private.client_card_logos l where l.client_key=p.client_key),'logoSourceReference',(select l.source_reference from portal_private.client_card_logos l where l.client_key=p.client_key)) from portal_private.client_card_profiles p where p.client_key=cl.id) profile,
            coalesce((select jsonb_agg(jsonb_build_object('action',h.action,'at',h.created_at) order by h.created_at desc) from (select action,created_at from portal_private.audit_events where entity_type='CLIENT' and entity_id=cl.client_id order by created_at desc limit 15) h),'[]'::jsonb) history,
 
            coalesce((select jsonb_agg(jsonb_build_object('id',ct.contract_id,'number',ct.current_external_contract_number,'status',ct.contract_status,'signed',ct.signed_contract_confirmed_at is not null) order by ct.created_at desc)
@@ -662,14 +690,37 @@ async function downloadCompanyContract(clientId,contractId) {
  return new Response(data,{status:200,headers:{"content-type":"application/pdf","content-disposition":'attachment; filename="'+fallback+'"; filename*=UTF-8\'\''+encodeURIComponent(name),"cache-control":"private,no-store","x-content-type-options":"nosniff"}});
 }
 
+async function companyLogo(ctx,req,clientId) {
+ if(req.method==="GET"){
+  const rows=await sql`select encode(l.png,'base64') image from portal_private.client_card_logos l join portal_private.clients c on c.id=l.client_key where c.client_id=${clientId} and c.authority_state not in ('REJECTED','SUPERSEDED') and c.lifecycle_state not in ('ARCHIVED','SUPERSEDED')`;
+  if(rows.length!==1)throw Object.assign(new Error("LOGO_NOT_FOUND"),{status:404});
+  return new Response(Uint8Array.from(atob(rows[0].image),c=>c.charCodeAt(0)),{headers:{"content-type":"image/png","cache-control":"private,no-store","x-content-type-options":"nosniff","cross-origin-resource-policy":"same-origin"}});
+ }
+ if(Number(req.headers.get("content-length")||0)>355000)throw Object.assign(new Error("LOGO_TOO_LARGE"),{status:413});const raw=await req.text();if(raw.length>355000)throw Object.assign(new Error("LOGO_TOO_LARGE"),{status:413});
+ let b;try{b=JSON.parse(raw)}catch{throw Object.assign(new Error("INVALID_LOGO_REQUEST"),{status:400})}
+ if(!b||b.confirmed!==true||!["COMPANY_DOCUMENT","OFFICIAL_WEBSITE","COMPANY_SUPPLIED"].includes(b.sourceKind))throw Object.assign(new Error("LOGO_CONFIRMATION_REQUIRED"),{status:400});
+ const reference=requiredText(b.sourceReference,"LOGO_SOURCE",500);
+ if(b.sourceKind==="OFFICIAL_WEBSITE"){let u;try{u=new URL(reference)}catch{throw Object.assign(new Error("INVALID_WEBSITE_REFERENCE"),{status:400})}if(u.protocol!=="https:"||u.username||u.password)throw Object.assign(new Error("INVALID_WEBSITE_REFERENCE"),{status:400});}
+ const image=await validateCompanyLogo(b.png),sha=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",image.bytes)),x=>x.toString(16).padStart(2,"0")).join("");
+ return sql.begin(async tx=>{
+  const r=await tx`select c.id from portal_private.clients c join portal_private.client_card_profiles p on p.client_key=c.id where c.client_id=${clientId} and c.authority_state not in ('REJECTED','SUPERSEDED') and c.lifecycle_state not in ('ARCHIVED','SUPERSEDED') for update of c`;
+  if(r.length!==1)throw Object.assign(new Error("CLIENT_NOT_FOUND"),{status:404});
+  await tx`insert into portal_private.client_card_logos(client_key,png,sha256,source_kind,source_reference,confirmed_by) values(${r[0].id}::uuid,decode(${b.png},'base64'),${sha},${b.sourceKind},${reference},${ctx.user}::uuid) on conflict(client_key) do update set png=excluded.png,sha256=excluded.sha256,source_kind=excluded.source_kind,source_reference=excluded.source_reference,confirmed_by=excluded.confirmed_by,confirmed_at=now()`;
+  await audit(tx,ctx,"ADMIN_COMPANY_LOGO_CONFIRMED","CLIENT",clientId,req,{sha256:sha,source_kind:b.sourceKind,access_changed:false,kyc_changed:false});
+  return send(200,{ok:true,data:{clientId,sha256:sha}});
+ });
+}
 Deno.serve(async req => {
   if (!["GET","POST"].includes(req.method)) return send(405, { ok: false, code: "METHOD_NOT_ALLOWED" });
   const ctx = await adminContext(req); if (!ctx) return send(403, { ok: false, code: "ADMIN_SESSION_REQUIRED" });
   const path = pathOf(req);
   try {
+    const logo=path.match(/^\/companies\/([^/]+)\/logo$/);if(logo)return await companyLogo(ctx,req,decodeURIComponent(logo[1]));
     if(req.method==="GET"&&path==="/companies/register")return send(200,{ok:true,data:{clients:await companyRegister()}});
     const download=path.match(/^\/companies\/([^/]+)\/contracts\/([^/]+)\/download$/);
     if(req.method==="GET"&&download)return await downloadCompanyContract(decodeURIComponent(download[1]),decodeURIComponent(download[2]));
+    const registryChoices=path.match(/^\/companies\/([^/]+)\/contracts\/registered$/);
+    if(req.method==="GET"&&registryChoices)return send(200,{ok:true,data:{contracts:await registeredClientContractList(decodeURIComponent(registryChoices[1]))}});
     if(req.method!=="POST")return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});
     if(path==="/companies/draft")return send(201,{ok:true,company:await createDraftCompany(ctx,req)});
     const registeredContract=path.match(/^\/companies\/([^/]+)\/contracts\/registered$/);
