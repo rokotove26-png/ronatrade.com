@@ -4,34 +4,36 @@ import {readFileSync} from 'node:fs';
 import {makeAgentRegister} from '../portal-src/ecosystem-v2/assets/agent-register-ui.js';
 const css=readFileSync(new URL('../portal-src/ecosystem-v2/assets/admin-client-glass.css',import.meta.url),'utf8');
 const click=(ui,dataset)=>ui.event({type:'click',target:{closest(){return {dataset}}},preventDefault(){}});
-const input=(ui,sel,attrs)=>ui.event({type:'input',target:{closest(){return null},matches(name){return sel===name},...attrs}});
-test('company picker opens, searches, adds, removes and closes in place without re-rendering agent form',()=>{
- let fullRenders=0, focusCalls=[];
- const toggle={expanded:'false',setAttribute(k,v){assert.equal(k,'aria-expanded');this.expanded=v},focus(o){focusCalls.push(['toggle',o])}};
- const popup={hidden:true},search={value:'',focus(o){focusCalls.push(['search',o])}},results={innerHTML:''},selected={innerHTML:''},label={textContent:''};
- const nodes={'.agent-picker-toggle':toggle,'.agent-picker-popup':popup,'[data-ar-picker-search]':search,'.agent-picker-results':results,'.agent-selected':selected,'[data-ar-picker-label]':label};
- const root={querySelector(q){return nodes[q]}};
- const doc={querySelector(q){return q==='#agent-card-create .agent-client-picker'?root:q==='.agent-picker-results'?results:null}};
- const companies=[{client_id:'c1',legal_name:'Первый',lifecycle_state:'ACTIVE'},{client_id:'c2',legal_name:'Второй',lifecycle_state:'ACTIVE'},{client_id:'c3',legal_name:'Черновик',lifecycle_state:'DRAFT'}];
- const ui=makeAgentRegister({read:async()=>({data:{agents:[]}}),render(){fullRenders++},companies:()=>companies,open(){},back(){},esc:String,t:s=>s,pwText:s=>s});
- globalThis.document=doc;
- try {
-  ui.reset();
-  assert.match(ui.form(),/id="agent-company-options" hidden/);
-  assert.match(ui.form(),/data-ar-pick="c1"/);assert.doesNotMatch(ui.form(),/data-ar-pick="c3"/);
-  click(ui,{ar:'picker-toggle'});assert.equal(popup.hidden,false);assert.equal(toggle.expanded,'true');
-  input(ui,'[data-ar-picker-search]',{value:'Первый'});assert.match(results.innerHTML,/data-ar-pick="c1"/);assert.doesNotMatch(results.innerHTML,/data-ar-pick="c2"/);
-  click(ui,{arPick:'c1'});assert.match(selected.innerHTML,/data-ar-percent="c1"/);assert.equal(label.textContent,'Выбрано: 1');assert.doesNotMatch(results.innerHTML,/data-ar-pick="c1"/);
-  input(ui,'[data-ar-percent]',{dataset:{arPercent:'c1'},value:'12.5'});click(ui,{arPick:'c2'});assert.match(selected.innerHTML,/data-ar-percent="c1" value="12\.5"/);assert.equal(label.textContent,'Выбрано: 2');
-  click(ui,{arPick:'c3'});assert.equal(label.textContent,'Выбрано: 2');
-  click(ui,{arRemove:'c2'});assert.equal(label.textContent,'Выбрано: 1');assert.match(results.innerHTML,/data-ar-pick="c2"/);
-  click(ui,{ar:'picker-toggle'});assert.equal(popup.hidden,true);assert.equal(toggle.expanded,'false');
-  assert.equal(fullRenders,0);assert.ok(focusCalls.every(([,o])=>o.preventScroll===true));
-  assert.match(ui.form(),/data-ar-percent="c1" value="12\.5"/);assert.match(ui.form(),/id="agent-company-options" hidden/);
- } finally {delete globalThis.document}
+function mockDom(){
+ let modal=null;const labels={textContent:''},toggle={expanded:'false',setAttribute(k,v){this.expanded=v},querySelector(){return labels},focus(){this.focused=true}},confirm={checked:true};
+ const make=()=>{const listeners={},formListeners={},search={value:'',matches:q=>q==='[data-ar-picker-search]',focus(){this.focused=true}},results={innerHTML:''},selected={innerHTML:''},count={textContent:''},error={textContent:''},form={addEventListener(k,f){formListeners[k]=f}},fields=new Map();
+  const dlg={open:false,removed:false,addEventListener(k,f){listeners[k]=f},setAttribute(){},showModal(){this.open=true},close(){this.open=false;listeners.close?.()},remove(){this.removed=true;modal=null},querySelector(q){return {'form':form,'[data-ar-picker-search]':search,'.agent-picker-results':results,'.agent-selected':selected,'[data-agent-picker-count]':count,'[data-agent-picker-error]':error}[q]},querySelectorAll(q){assert.equal(q,'[data-ar-percent]');return [...selected.innerHTML.matchAll(/data-ar-percent="([^"]+)" value="([^"]*)"/g)].map(m=>{const f=fields.get(m[1])||{dataset:{arPercent:m[1]},value:m[2],matches:q=>q==='[data-ar-percent]',checkValidity(){return this.value!==''&&Number(this.value)>=0&&Number(this.value)<=100},reportValidity(){this.invalid=true},focus(){}};f.value=fields.has(m[1])?f.value:m[2];fields.set(m[1],f);return f;})},fire(k,target){listeners[k]?.({target,key:k==='keydown'?'Escape':undefined,stopPropagation(){},preventDefault(){}})},click(dataset,cancel=false){this.fire('click',{closest(){return{dataset,hasAttribute:k=>cancel&&k==='data-agent-picker-cancel'}}})},typeSearch(v){search.value=v;this.fire('input',search)},typePercent(id,v){const f=this.querySelectorAll('[data-ar-percent]').find(x=>x.dataset.arPercent===id);assert.ok(f);f.value=v;this.fire('input',f)},submit(){formListeners.submit({preventDefault(){},stopPropagation(){}})},results,selected,count,error};return dlg;};
+ const doc={querySelector(q){return q==='#agent-card-create .agent-picker-toggle'?toggle:q==='#agent-card-create [name="confirmDirectory"]'?confirm:null},createElement(tag){assert.equal(tag,'dialog');return make()},body:{append(d){modal=d}}};return{doc,toggle,confirm,labels,get modal(){return modal}};
+}
+const companies=Array.from({length:8},(_,i)=>({client_id:'c'+(i+1),legal_name:'Компания '+(i+1),lifecycle_state:i===7?'DRAFT':'ACTIVE'}));
+function fixture(agents=[]){let fullRenders=0;const dom=mockDom();const ui=makeAgentRegister({read:async()=>({data:{agents}}),render(){fullRenders++},companies:()=>companies,open(){},back(){},esc:String,t:s=>s,pwText:s=>s});globalThis.document=dom.doc;return{ui,dom,get fullRenders(){return fullRenders}};}
+test('native dialog stages six companies and rates, compact field changes only on Done, cancel/Escape discard',()=>{
+ const {ui,dom}=fixture();try{ui.reset();assert.match(ui.form(),/Выбрано: 0/);assert.doesNotMatch(ui.form(),/data-ar-percent|data-ar-picker-search|agent-selected/);click(ui,{ar:'picker-toggle'});const d=dom.modal;assert.ok(d.open);assert.equal(dom.toggle.expanded,'true');assert.doesNotMatch(d.results.innerHTML,/data-ar-pick="c8"/);
+ d.typeSearch('Компания 1');assert.match(d.results.innerHTML,/data-ar-pick="c1"/);assert.doesNotMatch(d.results.innerHTML,/data-ar-pick="c2"/);
+ for(let i=1;i<=6;i++){d.click({arPick:'c'+i});d.typePercent('c'+i,String(i+0.125));}assert.equal(d.count.textContent,'Выбрано: 6');assert.equal(dom.labels.textContent,'Выбрано: 0');assert.match(ui.form(),/Выбрано: 0/);assert.equal(dom.modal,d);
+ d.click({arPick:'c8'});assert.equal(d.count.textContent,'Выбрано: 6');d.submit();assert.equal(dom.modal,null);assert.match(ui.form(),/Выбрано: 6/);assert.doesNotMatch(ui.form(),/data-ar-percent/);
+ click(ui,{ar:'picker-toggle'});const second=dom.modal;assert.match(second.selected.innerHTML,/data-ar-percent="c1" value="1,125"/);second.click({arRemove:'c1'});second.click({arPick:'c7'});second.typePercent('c7','99');second.click({},true);assert.match(ui.form(),/Выбрано: 6/);
+ click(ui,{ar:'picker-toggle'});const third=dom.modal;assert.match(third.selected.innerHTML,/data-ar-percent="c1" value="1,125"/);assert.doesNotMatch(third.selected.innerHTML,/data-ar-percent="c7"/);third.typePercent('c1','90');third.fire('keydown',{});assert.equal(dom.modal,null);click(ui,{ar:'picker-toggle'});assert.match(dom.modal.selected.innerHTML,/data-ar-percent="c1" value="1,125"/);dom.modal.fire('cancel',{});assert.equal(dom.modal,null);
+ }finally{delete globalThis.document}
 });
-test('picker is in flow with bounded independent scroll and no reflowing absolute popup',()=>{
- assert.match(css,/\.agent-picker-popup\{position:relative;[^}]*animation:none;transition:none\}/);
- assert.match(css,/\.agent-picker-popup\[hidden\]\{display:none!important\}/);
- assert.match(css,/\.agent-picker-results\{max-height:210px;overflow-y:auto;overscroll-behavior:contain;[^}]*scrollbar-gutter:stable/);
+test('invalid percent cannot commit; async rerender keeps modal and suspend/reset discard uncommitted rates',()=>{
+ const {ui,dom}=fixture();try{ui.reset();click(ui,{ar:'picker-toggle'});const d=dom.modal;d.click({arPick:'c1'});d.submit();assert.equal(dom.modal,d);assert.match(d.error.textContent,/Укажите ставку/);d.typePercent('c1','12.5');const before=ui.form();assert.match(before,/Выбрано: 0/);assert.equal(dom.modal,d);d.submit();assert.match(ui.form(),/Выбрано: 1/);
+ click(ui,{ar:'picker-toggle'});const second=dom.modal;second.typePercent('c1','99');ui.form();assert.equal(dom.modal,second);assert.match(ui.form(),/Выбрано: 1/);ui.suspendCreate();assert.equal(dom.modal,null);click(ui,{ar:'picker-toggle'});assert.match(dom.modal.selected.innerHTML,/value="12,5"/);ui.reset();assert.equal(dom.modal,null);assert.match(ui.form(),/Выбрано: 0/);
+ }finally{delete globalThis.document}
+});
+test('editing existing dossier preserves existing rates and clears old directory confirmation only after changed Done',async()=>{
+ const agent={id:'a1',agent_id:'A1',name:'Агент',kind:'INDIVIDUAL',country:'KG',signed:true,profile_revision:'rev',clients:[{id:'c1',name:'Компания 1',percent:15}]};const {ui,dom}=fixture([agent]);try{await ui.load();click(ui,{arCard:'a1'});click(ui,{ar:'edit'});assert.match(ui.form(),/Изменить агента/);click(ui,{ar:'picker-toggle'});assert.match(dom.modal.selected.innerHTML,/value="15"/);dom.modal.typePercent('c1','25');dom.modal.click({},true);assert.equal(dom.confirm.checked,true);click(ui,{ar:'picker-toggle'});assert.match(dom.modal.selected.innerHTML,/value="15"/);dom.modal.typePercent('c1','25');dom.modal.submit();assert.equal(dom.confirm.checked,false);assert.match(ui.form(),/Выбрано: 1/);click(ui,{ar:'picker-toggle'});assert.match(dom.modal.selected.innerHTML,/value="25"/);assert.equal(ui.cancelEdit(),true);assert.equal(dom.modal,null);
+ }finally{delete globalThis.document}
+});
+test('exact three-decimal rates accept comma and point without rounding; wheel cannot spin text fields',()=>{
+ const {ui,dom}=fixture();try{ui.reset();click(ui,{ar:'picker-toggle'});const d=dom.modal;d.click({arPick:'c1'});d.typePercent('c1','24,998');d.click({arPick:'c2'});d.typePercent('c2','12.345');assert.match(d.selected.innerHTML,/type="text" inputmode="decimal" autocomplete="off"/);assert.doesNotMatch(d.selected.innerHTML,/type="number"/);d.submit();assert.match(ui.form(),/Выбрано: 2/);click(ui,{ar:'picker-toggle'});const again=dom.modal;assert.match(again.selected.innerHTML,/data-ar-percent="c1" value="24,998"/);assert.match(again.selected.innerHTML,/data-ar-percent="c2" value="12,345"/);again.typePercent('c2','12.3456');again.submit();assert.equal(dom.modal,again);assert.match(again.error.textContent,/трёх знаков/);again.typePercent('c2','100.001');again.submit();assert.equal(dom.modal,again);again.fire('wheel',{});again.click({},true);click(ui,{ar:'picker-toggle'});assert.match(dom.modal.selected.innerHTML,/data-ar-percent="c2" value="12,345"/);dom.modal.fire('cancel',{});
+ }finally{delete globalThis.document}
+});
+test('native top-layer dialog has bounded scroll, responsive single column and always-visible footer',()=>{
+ assert.match(css,/dialog\.agent-company-dialog\{[\s\S]*?position:fixed;inset:0;[^}]*max-height:calc\(100dvh - 28px\)/);assert.match(css,/\.agent-company-dialog-form\{display:grid;grid-template-rows:auto minmax\(0,1fr\) auto/);assert.match(css,/\.agent-company-dialog-body\{min-height:0;overflow-y:auto;overscroll-behavior:contain/);assert.match(css,/@media\(max-width:620px\)[\s\S]*?\.agent-company-dialog-body\{grid-template-columns:minmax\(0,1fr\)/);
 });
