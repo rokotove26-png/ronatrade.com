@@ -56,3 +56,19 @@ test('genitive director names become nominative only in explicit contract preamb
  assert.equal(nominativeDirector('Ким И.И.'),'Ким И.И.');
  const r=extractClientFields([doc('kyc.pdf','ФИО директора | Иванова Анна Петровна')]);assert.equal(r.fields.director.v,'Иванова Анна Петровна');
 });
+
+test('scanned joint venture card retains original name, rejects prose and separates accounts',()=>{
+ const r=extractClientFields([
+ {name:'contract.pdf',segments:[
+  {text:'КОНТРАКТ № 01/РТ-08-1926\nс одной стороны, и Совместное предприятие Общество с ограниченной ответственностью «NORTH STAR» в лице директора Иванова Ивана Ивановича, действующего на основании Устава, именуемый в дальнейшем «Покупатель»',method:'ocr',contractScan:true,section:'preamble',language:'ru',locator:'1'},
+  {text:'«BUYER»:\nNORTH STAR LLC JV\nTIN: 123456789\nLegal address:\nRepublic of Uzbekistan, Example city\nBank details:\nACC: 1234 5678 9012 3456\n7890\n0987 6543 2109 8765 4321\nExample Bank\nSWIFT: EXAMUZ22XXX',method:'ocr',contractScan:true,section:'party-details',side:'buyer',language:'en',locator:'9'}
+ ]},
+ {name:'partner-card.pdf',segments:[{text:'КАРТА ПАРТНЕРА\nСП ООО "NORTH STARR"\nЮридический адрес | Узбекистан, Example city\nИНН 123456789\nE-mail | partner@example.com\nИванов Иван Иванович\nБанковские Example Bank, МФО: 00083\nДиректор 43 MARK 422 И.И.Иванов.',method:'ocr',partnerCard:true,locator:'1'}]}
+ ]);
+ assert.equal(r.fields.director.v,'Иванов Иван Иванович');
+ assert.equal(r.fields.taxIdentifier.v,'123456789');
+ assert.equal(r.fields.bik.v,'EXAMUZ22XXX');
+ assert.equal(r.fields.email.v,'partner@example.com');
+ assert.equal(r.conflicts.account.length,2);
+ assert.ok(r.conflicts.legalName.some(x=>x.v.includes('NORTH STARR')&&x.v.startsWith('Совместное предприятие')));
+});
