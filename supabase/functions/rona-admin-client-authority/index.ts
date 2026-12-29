@@ -618,7 +618,8 @@ function validatedEvidence(b,ctx) {
  for(const k of allowed){const o=e.fields?.[k];if(!o||typeof o!=="object")continue;
   const from=typeof o.from==="string"?o.from.split(/[\\/]/).pop().slice(0,320):"",locator=typeof o.locator==="string"?o.locator.slice(0,100):"";
   if(!from&&!o.manual)continue;
-  fields[k]={from,locator,sure:o.sure===true,manual:o.manual===true};
+  let externalSourceUrl=null;try{const u=new URL(String(o.externalSourceUrl||""));if(u.protocol==="https:"&&!u.username&&!u.password&&u.href.length<=500)externalSourceUrl=u.href;}catch{}
+  fields[k]={from,locator,sure:o.sure===true,manual:o.manual===true,...(externalSourceUrl?{externalSourceUrl}:{})};
  }
  const filled=(...ks)=>ks.every(k=>typeof b[k]==="string"&&!!b[k].trim());
  const either=(...ks)=>ks.some(k=>filled(k));
@@ -747,11 +748,36 @@ async function companyLogo(ctx,req,clientId) {
   return send(200,{ok:true,data:{clientId,sha256:sha}});
  });
 }
+async function externalCompanyCheck(ctx,req,requestId=null){
+ if(req.method==="POST"&&!requestId){
+  const b=await jsonBody(req),name=requiredText(b.legalName,"LEGAL_NAME",320),country=requiredText(b.registrationCountry,"REGISTRATION_COUNTRY",80);
+  const optional=(v,k,max)=>v==null||v===""?null:requiredText(v,k,max);
+  const tax=optional(b.taxIdentifier,"TAX_IDENTIFIER",80),reg=optional(b.registrationIdentifier,"REGISTRATION_IDENTIFIER",100);
+  if(name.length<2||!/[\p{L}]/u.test(name))throw Object.assign(new Error("INVALID_LEGAL_NAME"),{status:400});
+  return sql.begin(async tx=>{
+   await tx`select pg_advisory_xact_lock(hashtext(${'external-company-check:'+ctx.user}))`;
+   const old=await tx`select id,status,result from portal_private.client_external_check_requests_v1 where requested_by=${ctx.user}::uuid and legal_name=${name} and registration_country=${country} and tax_identifier is not distinct from ${tax} and registration_identifier is not distinct from ${reg} and expires_at>now() and status in ('PENDING','PROCESSING','COMPLETE','NO_MATCH') order by requested_at desc limit 1`;
+   if(old.length)return {requestId:String(old[0].id),status:old[0].status,result:old[0].result};
+   const pending=await tx`select count(*)::int n from portal_private.client_external_check_requests_v1 where requested_by=${ctx.user}::uuid and requested_at>now()-interval '10 minutes'`;
+   if(pending[0].n>=6)throw Object.assign(new Error("EXTERNAL_CHECK_LIMIT"),{status:429});
+   const rows=await tx`insert into portal_private.client_external_check_requests_v1(requested_by,legal_name,registration_country,tax_identifier,registration_identifier) values(${ctx.user}::uuid,${name},${country},${tax},${reg}) returning id,status`;
+   return {requestId:String(rows[0].id),status:rows[0].status};
+  });
+ }
+ if(req.method==="GET"&&requestId&&UUID_RE.test(requestId)){
+  const rows=await sql`select id,status,result,expires_at<=now() expired from portal_private.client_external_check_requests_v1 where id=${requestId}::uuid and requested_by=${ctx.user}::uuid`;
+  if(!rows.length)throw Object.assign(new Error("EXTERNAL_CHECK_NOT_FOUND"),{status:404});
+  const r=rows[0];return {requestId:String(r.id),status:r.expired?"EXPIRED":r.status,result:r.expired?{}:r.result};
+ }
+ throw Object.assign(new Error("INVALID_EXTERNAL_CHECK"),{status:400});
+}
 Deno.serve(async req => {
   if (!["GET","POST"].includes(req.method)) return send(405, { ok: false, code: "METHOD_NOT_ALLOWED" });
   const ctx = await adminContext(req); if (!ctx) return send(403, { ok: false, code: "ADMIN_SESSION_REQUIRED" });
   const path = pathOf(req);
   try {
+    if(path==="/companies/external-check"&&req.method==="POST")return send(202,{ok:true,data:await externalCompanyCheck(ctx,req)});
+    const external=path.match(/^\/companies\/external-check\/([0-9a-f-]+)$/i);if(external&&req.method==="GET")return send(200,{ok:true,data:await externalCompanyCheck(ctx,req,external[1])});
     const logo=path.match(/^\/companies\/([^/]+)\/logo$/);if(logo)return await companyLogo(ctx,req,decodeURIComponent(logo[1]));
     if(req.method==="GET"&&path==="/companies/register")return send(200,{ok:true,data:{clients:await companyRegister()}});
     const download=path.match(/^\/companies\/([^/]+)\/contracts\/([^/]+)\/download$/);
