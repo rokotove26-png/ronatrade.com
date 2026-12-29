@@ -346,3 +346,36 @@ body[data-role="admin"][data-lens="people"] .filing-stack .file-entry{position:r
   .filing-card{padding-top:7px;justify-content:flex-start;padding-bottom:7px}
   .folder-detail{margin-top:5px}
 }
+
+/* Owner-approved modular composition: the drawer itself is the surface,
+   not a giant centered backing plate. New drawers extend the same registry. */
+body[data-role="admin"][data-lens="people"][data-sub="list"] .mid:has(.filing-reg){justify-content:flex-start;align-items:flex-start;}
+body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-reg{
+  --drawer-width:860px;
+  flex:0 0 auto;align-self:flex-start;width:100%;min-height:0;
+  padding:0 0 15px!important;
+  background:none!important;box-shadow:none!important;border:0!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  overflow:visible;
+}
+body[data-role="admin"][data-lens="people"] .filing-reg::before,
+body[data-role="admin"][data-lens="people"] .filing-stage::before{display:none}
+body[data-role="admin"][data-lens="people"] .filing-head{width:min(100%,var(--drawer-width));margin:0 0 12px;padding:3px 4px;gap:12px}
+.filing-caption h2{font-size:clamp(18px,1.7vw,23px)}
+.filing-caption .cnt9{font-size:12px}
+.filing-emblem{width:38px;height:38px;border-radius:11px}
+.filing-emblem svg{width:22px;height:22px}
+body[data-role="admin"][data-lens="people"] .filing-stage{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:flex-start;gap:22px;flex:0 0 auto;place-items:start;padding:0;width:100%}
+body[data-role="admin"][data-lens="people"] .filing-drawer{width:min(100%,var(--drawer-width));flex:0 1 var(--drawer-width);margin:0;justify-content:flex-start;padding:12px clamp(15px,2.1vw,30px) 25px;min-height:0}
+body[data-role="admin"][data-lens="people"] .filing-reg .file-pagination{width:min(100%,var(--drawer-width));justify-content:center}
+body[data-role="admin"][data-lens="people"][data-sub="list"][data-filing-multi="true"]{overflow-y:auto}
+@media(min-width:901px){
+  body[data-role="admin"][data-lens="people"][data-sub="list"][data-filing-multi="true"] main{position:relative;inset:auto;min-height:100vh;align-items:start}
+  body[data-role="admin"][data-lens="people"][data-sub="list"][data-filing-multi="true"] main>.left{position:sticky;top:24px}
+}
+@media(max-width:900px){
+  body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-reg{padding:0 0 18px!important}
+  body[data-role="admin"][data-lens="people"] .filing-head{padding:8px 2px 3px}
+  body[data-role="admin"][data-lens="people"] .filing-drawer{padding:12px 12px 24px}
+  body[data-role="admin"][data-lens="people"] .filing-stage{gap:20px}
+}
