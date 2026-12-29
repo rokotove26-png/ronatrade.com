@@ -4,7 +4,8 @@
 body[data-role]{
  --portal-nav-top:calc(20px + clamp(170px,14vw,220px)*.4828125 + 6px);
  --portal-nav-height:70px;
- --portal-content-top:calc(var(--portal-nav-top) + var(--portal-nav-height) + 10px);
+ --portal-header-bottom:calc(var(--portal-nav-top) - 6px);
+ --portal-content-top:max(calc(var(--portal-header-bottom) + 10px),calc(var(--portal-nav-top) + var(--portal-nav-height) + 10px));
  --portal-content-bottom:max(18px,env(safe-area-inset-bottom,0px));
 }
 @media(max-height:800px){body[data-role]{--portal-nav-top:calc(20px + 160px*.4828125 + 6px)}}
