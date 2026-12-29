@@ -37,7 +37,7 @@ test('agent create and existing card use original right panel and return to unmo
  for (const field of ['kind','name','country','tax','address','bank','account','bic','phone','email','contractNumber']) assert.ok(C.innerHTML.includes('name="'+field+'"'),field);
  assert.match(C.innerHTML,/type="submit" form="agent-card-create"/);
  click(ui,{ar:'picker-toggle'}); assert.match(C.innerHTML,/data-ar-pick="c1"/);
- click(ui,{arPick:'c1'}); input(ui,'[data-ar-percent]',{dataset:{arPercent:'c1'},value:'12.5'}); click(ui,{arWay:'docs'}); assert.match(C.innerHTML,/data-ar-percent="c1" value="12\.5"/); assert.match(C.innerHTML,/data-ar-file/); assert.match(C.innerHTML,/data-ar-ocr-lang/); assert.ok(R.classList.contains('agent-side'));
+ click(ui,{arPick:'c1'}); input(ui,'[data-ar-percent]',{dataset:{arPercent:'c1'},value:'12.5'}); click(ui,{arWay:'docs'}); assert.match(C.innerHTML,/data-ar-percent="c1" value="12\.5"/); assert.match(C.innerHTML,/data-ar-file/); assert.doesNotMatch(C.innerHTML,/data-ar-ocr-lang|data-ar="ocr-local"/); assert.ok(R.classList.contains('agent-side'));
  click(ui,{ar:'back'}); assert.equal(body.dataset.sub,'list'); assert.ok(!R.classList.contains('agent-side')); assert.ok(R.classList.contains('agent-file-controls')); assert.ok(L.classList.contains('client-file-controls'));
  click(ui,{arCard:'a1'}); assert.equal(body.dataset.sub,'card'); assert.ok(R.classList.contains('agent-side')); assert.match(C.innerHTML,/agent-dossier/); assert.equal(L.innerHTML,'');
  click(ui,{ar:'back'}); sandbox.mode='new';sandbox.render();assert.equal(R.innerHTML,''); assert.ok(!R.classList.contains('agent-side'));assert.match(L.innerHTML,/Клиенты/);assert.match(C.innerHTML,/Клиент/);

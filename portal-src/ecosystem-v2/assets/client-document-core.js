@@ -76,7 +76,7 @@ const marker={
  con:/контракт|договор поставки|sale contract|supply agreement|sales agreement|\bcontract\b|合同|عقد البيع|عقد التوريد|销售合同/iu
 };
 // Contracts are not questionnaires: legal prose contains labels without any field values.
-const contractHead=/(?<!\p{L})(?:КОНТРАКТ|ДОГОВОР|CONTRACT|AGREEMENT)\s*(?:№|NO\.?|NUMBER|#)\s*[:.]?\s*([\p{L}\p{N}][\p{L}\p{N}\-_.\/]{2,100})|(?:رقم العقد|合同编号)\s*[:：]?\s*([\p{L}\p{N}][\p{L}\p{N}\-_.\/]{2,100})/iu;
+const contractHead=/(?<!\p{L})(?:КОНТРАКТ|ДОГОВОР|CONTRACT|AGREEMENT)\s*(?:№|NO\.?|NUMBER|#)\s*[:.|]?\s*([\p{L}\p{N}][\p{L}\p{N}\-_.\/]{2,100})|(?:رقم العقد|合同编号)\s*[:：]?\s*([\p{L}\p{N}][\p{L}\p{N}\-_.\/]{2,100})/iu;
 const buyerHeader=/^\s*(?:\d+(?:\.\d+)*\.?\s*)?[«"“]?(?:ПОКУПАТЕЛЬ|BUYER|CUSTOMER|المشتري|买方|XARIDOR)[»"”]?\s*(?:\/|[:：]|[—–])\s*(.*)$/iu;
 const sellerHeader=/^\s*(?:\d+(?:\.\d+)*\.?\s*)?[«"“]?(?:ПОСТАВЩИК|ПРОДАВЕЦ|SUPPLIER|SELLER|البائع|المورد|卖方|YETKAZIB BERUVCHI)[»"”]?\s*(?:\/|[:：]|[—–])/iu;
 const footer=/^[_\s«»"'—–-]{3,}$|^(?:[«"“]?поставщик[»"”]?\s*[«"“]?покупатель|[«"“]?supplier[»"”]?\s*[«"“]?buyer)|^(?:зарегистрировано|registered\s*\|\s*rona|rona-doc-)/iu;
@@ -262,14 +262,14 @@ function partnerCardData(doc){
 function contractData(doc){
  if(doc.segments?.some(s=>s.contractScan))return scannedContractData(doc);
  const segs=doc.segments||[],all=segs.map(x=>x.text).join('\n');
- const title=segs.slice(0,4).map(x=>norm(x.text)).join(' ');
- const head=contractHead.exec(title);
+ const titleSources=segs.slice(0,4).map(seg=>({seg,m:contractHead.exec(norm(seg.text))})).filter(x=>x.m);
+ const head=titleSources[0]?.m;
  if(!head&&!/юридические адреса и реквизиты сторон|legal addresses and details of the parties|legal details of the parties/iu.test(all)){if(/(?:contract|договор|контракт)/iu.test(doc.name||'')&&!segs.some(x=>x.side==='buyer'))return {output:[],numbers:[]};return null;}
  const output=[],numbers=[];
  const add=(field,value,seg,score=15)=>{
   const v=values(field,value);if(v)output.push([field,{v,from:doc.name,locator:seg.locator||'',sure:seg.method!=='ocr',score,method:seg.method}]);
  };
- if(head){const number=head[1]||head[2];if(number)numbers.push({v:number,from:doc.name,locator:segs[0]?.locator||'1'});}
+ for(const {seg,m} of titleSources){const number=m[1]||m[2];if(number)numbers.push({v:number,from:doc.name,locator:seg.locator||'1',sure:seg.method!=='ocr',method:seg.method||'text'});}
  // The preamble defines the buyer and its full representative name. Never infer them from supplier or terms.
  for(const seg of segs.slice(0,4)){
   const txt=norm(seg.text);
@@ -352,7 +352,7 @@ export function extractClientFields(sources,{existing={},role='client'}={}){
  if(found.has('authority')&&has('director'))kit.push('authority');
  // Passport/ownership/financial/contract authenticity requires human/document registry verification.
  if(Object.keys(conflicts).length)cautions.push('CONFLICTING_VALUES');
- const numberIdentity=v=>entity(String(v||'').replace(/^(\d+\/)(?:РТ|PT|RT)(?=-\d+-\d+$)/iu,'$1RT'));let numberSet=[...new Map(contractNumbers.map(x=>[numberIdentity(x.v),x])).values()];
+ const numberIdentity=v=>entity(String(v||'').replace(/^(\d+\/)(?:РТ|PT|RT)(?=-\d+-\d+$)/iu,'$1RT'));const uniqueNumbers=new Map();for(const candidate of contractNumbers){const k=numberIdentity(candidate.v),old=uniqueNumbers.get(k);if(!old||/\.pdf$/i.test(candidate.from)&&!/\.pdf$/i.test(old.from))uniqueNumbers.set(k,candidate);}let numberSet=[...uniqueNumbers.values()];
  // Own registered numbers have a rigid prefix and numeric segments. If both
  // OCR columns of the SAME PDF agree on every numeric segment, prefer the
  // structurally valid original Latin identifier over a malformed OCR prefix.

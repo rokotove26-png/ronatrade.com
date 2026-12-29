@@ -1,0 +1,44 @@
+name: Private document AI wake QA
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/*document_ai_wake*'
+      - 'supabase/functions/rona-admin-client-authority/document-ai-wake-dispatch.mjs'
+      - 'portal-src/ecosystem-v2/assets/document-ai-reader.mjs'
+      - 'tests/document-ai-wake*'
+      - 'tests/document-ai-ux.test.mjs'
+      - '.github/workflows/portal-document-ai-wake-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  private-document-ai-wake-synthetic:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-ci-no-real-data
+          POSTGRES_DB: qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      AI_TEST_DB: postgresql://postgres:local-ci-no-real-data@127.0.0.1:5432/qa
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install exact synthetic QA dependency in temporary directory
+        run: |
+          npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/ai-wake-qa" postgres@3.4.7
+          mkdir -p node_modules
+          ln -s "$RUNNER_TEMP/ai-wake-qa/node_modules/postgres" node_modules/postgres
+      - name: QA only with synthetic requests; no mail network or real data
+        run: node --test tests/document-ai-wake.test.mjs tests/document-ai-wake-postgres.test.mjs tests/document-ai-ux.test.mjs tests/document-reader-watchdog.test.mjs

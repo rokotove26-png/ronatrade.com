@@ -1,6 +1,6 @@
 /* Lazy, browser-local document reading. The selected files never leave this browser.
    Self-hosted pinned PDF/OCR/ZIP assets; no external model or fetch of private bytes. */
-import {extractClientFields} from './client-document-core.js?v=dc096f23354ee207';
+import {extractClientFields} from './client-document-core.js?v=a9f44cf5fb87123f';
 import {boundedOperation,boundedCleanup,READ_TIMEOUTS} from './document-read-watchdog.js?v=0e86dc62f751b994';
 const BASE=new URL('./ocr/',import.meta.url).href;
 const MAX_FILE=40*1024*1024,MAX_FILES=20,MAX_XML=6*1024*1024,MAX_PDF_PAGES=30;
@@ -17,9 +17,20 @@ async function readDocx(file,wait){
  const zip=await zipRead(file,wait),out=[];
  for(const [name,bytes] of Object.entries(zip)){
   if(!name.startsWith('word/'))continue;const d=parseXML(bytes);
-  const rows=ns(d,'tr').map(r=>ns(r,'tc').map(c=>ns(c,'p').map(p=>ns(p,'t').map(textNode).join('')).join(' ')).join(' | '));
-  const paras=ns(d,'p').filter(p=>{let q=p.parentElement;while(q&&q.localName!=='body'){if(q.localName==='tc')return false;q=q.parentElement}return true}).map(p=>ns(p,'t').map(textNode).join(''));
-  out.push({text:limited([...rows,...paras].join('\n')),method:'structured',locator:name==='word/document.xml'?'DOCX':'DOCX '+name.split('/').pop()});
+  // Preserve actual paragraph/table order: party heading before its details.
+  // Never move all tables ahead of headings (which loses counterparty scope).
+  const blocks=[],paragraph=p=>ns(p,'t').map(textNode).join('');
+  const visit=n=>{
+   if(n.localName==='p'){blocks.push(paragraph(n));return;}
+   if(n.localName==='tbl'){
+    for(const row of n.children||[]){if(row.localName!=='tr')continue;
+     blocks.push([...row.children].filter(x=>x.localName==='tc').map(cell=>ns(cell,'p').map(paragraph).join(' ')).join(' | '));
+    }return;
+   }
+   for(const child of n.children||[])visit(child);
+  };
+  visit(d);
+  out.push({text:limited(blocks.join('\n')),method:'structured',locator:name==='word/document.xml'?'DOCX':'DOCX '+name.split('/').pop()});
  }return out;
 }
 
@@ -62,7 +73,7 @@ function splitColumns(items,width){
  const left=items.filter(i=>(i.transform?.[4]||0)<width*.5),right=items.filter(i=>(i.transform?.[4]||0)>=width*.5);
  return {left:pageRows(left),right:pageRows(right)};
 }
-export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+uzb+ara+chi_sim',signal,role='client'}={}){
+export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+uzb+ara+chi_sim',signal,role='client',fastTextOnly=false}={}){
  const chosen=Array.from(files||[]).slice(0,MAX_FILES),sources=[],failures=[];
  if(files?.length>MAX_FILES)failures.push({name:'',code:'FILE_LIMIT'});
  let worker=null,workerInit=null,workerLang=null,currentName='',workerEpoch=0,closed=false;
@@ -113,6 +124,14 @@ export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+u
    for(const p of pages){
     if(stop())throw Error('CANCELLED');progress({name:file.name,phase:'pdf-page',percent:Math.round((p-1)/doc.numPages*100)});
     const page=await wait(()=>doc.getPage(p),'PDF_PAGE'),viewport=page.getViewport({scale:1}),tc=await wait(()=>page.getTextContent(),'PDF_TEXT'),txt=pageRows(tc.items);
+     if(fastTextOnly){
+      // A scan may contain a broken invisible text layer. Never preview it
+      // before the protected AI worker reads the actual source pixels.
+      if(txt.replace(/[^\p{L}\p{N}]+/gu,'').length<60){page.cleanup();continue;}
+      const ops=await wait(()=>page.getOperatorList(),'PDF_OPERATORS');
+      const imageLayer=ops.fnArray.some((op,i)=>op===pdfMod.OPS.paintImageXObject&&(ops.argsArray[i]?.[1]||0)>=750&&(ops.argsArray[i]?.[2]||0)>=750);
+      if(imageLayer){page.cleanup();continue;}
+     }
     if(role==='agent'){
      const cols=splitColumns(tc.items,viewport.width);
      const letters=x=>String(x||'').replace(/[^\p{L}\p{N}]+/gu,'').length;
@@ -268,7 +287,7 @@ export async function readClientDocuments(files,{progress=()=>{},lang='eng+rus+u
     sources.push({name:file.name,segments});progress({name:file.name,phase:'file-done',percent:100});
    }catch(e){if(stop())throw e;failures.push({name:file.name,code:String(e?.message||'READ_FAILED').slice(0,80)});}
   }
-  const result=role==='agent'?(await wait(()=>import('./agent-document-core.js?v=45d6055436636f34'),'EXTRACTOR_MODULE',READ_TIMEOUTS.module)).extractAgentFields(sources):extractClientFields(sources);
+  const result=role==='agent'?(await wait(()=>import('./agent-document-core.js?v=18746b6d8ef46ebb'),'EXTRACTOR_MODULE',READ_TIMEOUTS.module)).extractAgentFields(sources):extractClientFields(sources);
   return {...result,failures,readCount:sources.length,selectedCount:chosen.length};
  }finally{closed=true;await disposeWorker();if(stop())progress({phase:'cancelled'});}
 }
