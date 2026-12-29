@@ -653,3 +653,32 @@ body[data-role="admin"] .agent-company-dialog-foot .keys .key{min-width:104px;mi
  body[data-role="admin"] .agent-company-dialog-foot{padding:8px 12px 12px}
  body[data-role="admin"] .agent-company-dialog-foot .keys .key{flex:1;min-width:0}
 }
+
+/* The existing filing drawer folds as one physical cabinet, independently in
+   each registry. The front stays exposed and usable while the folders retract. */
+body[data-role="admin"][data-lens="people"][data-sub="list"] .filing-drawer[data-registry-drawer]{padding-top:0;transition:filter .25s ease}
+.drawer-fold{display:grid;grid-template-rows:minmax(0,1fr);transition:grid-template-rows 440ms cubic-bezier(.22,.72,.20,1),opacity 260ms ease;opacity:1;min-width:0}
+.drawer-fold-clip{min-height:0;min-width:0;overflow:hidden;padding-inline:4px;margin-inline:-4px}
+body[data-role="admin"][data-lens="people"] .drawer-fold .filing-stack{padding-top:12px;transform-origin:50% 100%;transition:transform 440ms cubic-bezier(.22,.72,.20,1)}
+.drawer-collapsed .drawer-fold{grid-template-rows:minmax(0,0fr);opacity:0}
+body[data-role="admin"][data-lens="people"] .drawer-collapsed .drawer-fold .filing-stack{transform:translateY(12px) rotateX(-8deg) scale(.98)}
+.drawer-instant .drawer-fold,.drawer-instant .drawer-fold .filing-stack{transition:none!important}
+body[data-role="admin"][data-lens="people"][data-sub="list"] button.drawer-front{display:grid;grid-template-columns:30px minmax(0,1fr) max-content auto;gap:8px;align-items:center;text-align:left;cursor:pointer;min-height:38px;flex-shrink:0;min-width:0;padding:0 10px;color:inherit;font:inherit;transition:box-shadow .2s,border-color .2s;}
+button.drawer-front:hover{border-top-color:#c5f4ff;box-shadow:0 5px 0 #07121d,0 13px 16px #0108118c,inset 0 1px 0 #cee9f42b,inset 0 0 16px #a5e5ef35}
+button.drawer-front:focus-visible{outline:2px solid #aff1ff;outline-offset:3px}
+button.drawer-front .drawer-serial{justify-content:center;align-items:center;min-height:32px;min-width:26px;border-radius:6px;transition:background .22s}
+button.drawer-front:hover .drawer-serial,button.drawer-front:focus-visible .drawer-serial{background:#b4edfc24}
+button.drawer-front .drawer-serial i{transition:transform .35s ease,background .2s}
+button.drawer-front[aria-expanded="false"] .drawer-serial i{transform:rotate(90deg) skewX(-18deg);background:#c9ecf0ba}
+body[data-role="admin"][data-lens="people"][data-sub="list"] button.drawer-front .drawer-handle{position:relative;left:auto;transform:none;width:min(92px,100%);height:13px;justify-self:center;min-width:0}
+button.drawer-front .drawer-indicator{font-size:clamp(8px,.68vw,10px);white-space:nowrap;letter-spacing:.045em;justify-self:end}
+.drawer-range{display:grid;place-items:center;justify-self:end;min-width:32px;min-height:23px;padding:2px 6px;border:1px solid #8cc9d38c;border-radius:5px;color:#dcf7ff;background:linear-gradient(150deg,#477080,#1a394b 58%);box-shadow:inset 0 1px 0 #d9faff3b,0 2px 3px #020d18aa;font:600 11px/1 var(--d);letter-spacing:.03em;white-space:nowrap}
+.agent-drawer .drawer-range{border-color:#a1bdeb80;background:linear-gradient(150deg,#5474a5,#203860 60%);color:#e1ebff}
+@media(min-width:1181px){
+ body[data-role="admin"][data-lens="people"][data-sub="list"] main>:is(.client-file-controls,.agent-file-controls){position:sticky;top:24px;align-self:start;min-height:0;height:var(--registry-rail-height,calc(100dvh - clamp(126px,17vh,168px) - 82px));max-height:none;overflow:auto;scrollbar-width:thin}
+ /* Preserve existing control positions; only extend the empty plate below. */
+ body[data-role="admin"][data-lens="people"][data-sub="list"] main>:is(.client-file-controls,.agent-file-controls) .keys{margin-top:10px;padding-top:0}
+}
+@media(max-width:1180px){body[data-role="admin"][data-lens="people"][data-sub="list"] main>:is(.client-file-controls,.agent-file-controls){position:relative;top:auto;height:auto;min-height:0;max-height:none}}
+@container (max-width:330px){body[data-role="admin"][data-lens="people"][data-sub="list"] button.drawer-front{grid-template-columns:25px minmax(0,1fr) max-content auto;gap:5px;padding-inline:7px}.drawer-range{min-width:29px;font-size:10px;padding-inline:4px}}
+@media(prefers-reduced-motion:reduce){.drawer-fold,.drawer-fold .filing-stack,button.drawer-front,button.drawer-front .drawer-serial i{transition:none!important}}

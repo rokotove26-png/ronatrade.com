@@ -9,6 +9,8 @@ on:
       - 'tests/admin-agent-external-check-status.test.mjs'
       - 'tests/agent-legacy-fresh-card.test.mjs'
       - 'scripts/qa-agent-company-modal-browser.mjs'
+      - 'scripts/qa-registry-drawers-browser.mjs'
+      - 'tests/admin-registry-drawer-fold.test.mjs'
       - '.github/workflows/portal-agent-company-modal-browser-qa.yml'
   workflow_dispatch:
 permissions:
@@ -23,7 +25,8 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci
-      - run: node --test tests/agent-legacy-fresh-card.test.mjs tests/agent-card-profile-edit.test.mjs tests/admin-agent-external-check-status.test.mjs tests/admin-agent-company-picker-stability.test.mjs tests/document-ai-formats.test.mjs tests/document-ai-ux.test.mjs
+      - run: node --test tests/agent-legacy-fresh-card.test.mjs tests/agent-card-profile-edit.test.mjs tests/admin-agent-external-check-status.test.mjs tests/admin-agent-company-picker-stability.test.mjs tests/document-ai-formats.test.mjs tests/document-ai-ux.test.mjs tests/admin-registry-drawer-fold.test.mjs tests/admin-agent-folder-motion.test.mjs
       - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
       - run: npm install --no-save --ignore-scripts playwright@1.54.2
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-agent-company-modal-browser.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-registry-drawers-browser.mjs
