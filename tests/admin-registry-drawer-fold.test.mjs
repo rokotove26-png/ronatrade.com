@@ -6,7 +6,7 @@ import {makeAgentRegister} from '../portal-src/ecosystem-v2/assets/agent-registe
 const src=readFileSync(new URL('../portal-src/ecosystem-v2/assets/admin-clients.js',import.meta.url),'utf8');
 const foldSource=src.slice(src.indexOf('const collapsedDrawers='),src.indexOf('function sizeRegistryRails()'));
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const box=()=>{const ctx={esc,pwText:ru=>ru,requestAnimationFrame:f=>f(),C:()=>null};vm.createContext(ctx);vm.runInContext(foldSource,ctx);return ctx;};
+const box=()=>{const ctx={esc,pwText:ru=>ru,riskPriority:()=>0,requestAnimationFrame:f=>f(),C:()=>null};vm.createContext(ctx);vm.runInContext(foldSource,ctx);return ctx;};
 test('numbered drawers expose actual first/last initial only in alphabetic sort, and unique semantic controls',()=>{
  const ctx=box(),group=['А','Б','Э'],keys=['first','second','third'],letter=x=>x;
  const c=ctx.drawerMarkup('client',2,group,keys,letter,true,'<li>folder</li>'),a=ctx.drawerMarkup('agent',2,group,keys,letter,true,'<li>folder</li>');
