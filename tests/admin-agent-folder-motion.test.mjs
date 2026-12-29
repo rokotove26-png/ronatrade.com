@@ -23,9 +23,9 @@ test('agent folder opens and top back collapses into exact source folder with sh
  assert.equal(f.ui.selectedId(),'a1');assert.equal(f.opened[0][1],origin);assert.equal(f.transitions.length,1);assert.equal(origin.style.viewTransitionName,'client-file-motion');
  f.transitions[0].complete();const detail=f.dossier;assert.equal(f.sandbox.mode,'agent-card');assert.equal(detail.style.viewTransitionName,'client-file-motion');await settle();assert.equal(origin.style.viewTransitionName,'');assert.equal(detail.style.viewTransitionName,'');
  // Actual top-back callback's exact sequence (including selected identity).
- const id=f.ui.selectedId();assert.equal(f.ui.cancelEdit(),false);f.ui.reset();f.sandbox.closeAgentCard(id);
+ const id=f.ui.selectedId();assert.equal(f.ui.cancelEdit(),false);assert.equal(f.ui.suspendCreate(),false);f.ui.reset();f.sandbox.closeAgentCard(id);
  assert.equal(f.transitions.length,2);assert.equal(detail.style.viewTransitionName,'client-file-motion');f.transitions[1].complete();const target=f.folders.find(x=>x.dataset.arCard===id);assert.equal(f.sandbox.mode,'list');assert.equal(target.style.viewTransitionName,'client-file-motion');assert.deepEqual(f.scroll,[[0,372]]);assert.equal(target.scrolled.block,'center');assert.ok(target.focusCalls);await settle();assert.equal(target.style.viewTransitionName,'');assert.equal(detail.style.viewTransitionName,'');
- assert.match(src,/const id=agentUI\?\.selectedId\?\.\(\);agentUI\?\.reset\(\);closeAgentCard\(id\)/);assert.match(css,/::view-transition-group\(client-file-motion\)/);
+ assert.match(src,/const id=agentUI\?\.selectedId\?\.\(\);if\(!agentUI\?\.suspendCreate\?\.\(\)\)agentUI\?\.reset\(\);closeAgentCard\(id\)/);assert.match(css,/::view-transition-group\(client-file-motion\)/);
 });
 test('sidebar selection replaces detail, filtered list restores selected folder, and edit back only cancels edit',async()=>{
  const f=fixture();await f.ui.load();click(f.ui,{dataset:{arState:'ACTIVE'}});assert.deepEqual(f.folders.map(x=>x.dataset.arCard),['a1']);click(f.ui,f.folders[0]);f.transitions[0].complete();await settle();

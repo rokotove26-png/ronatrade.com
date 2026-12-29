@@ -19,7 +19,7 @@ test('document mode has two independent form stacks and manual fields/actions un
  const middle=body.split('<div class="agent-form-column agent-form-work">')[0],right=body.split('<div class="agent-form-column agent-form-work">')[1];
  assert.match(middle,/^<div class="agent-form-column agent-form-profile">/);assert.deepEqual(legends(middle),['Агент','Компании агента']);assert.deepEqual(legends(right),['Банк','Контакты','Работа с RONA']);
  assert.match(middle,/data-ar-percent="c1" value="12\.5"/);assert.match(middle,/data-ar-picker-search/);assert.doesNotMatch(middle,/name="contractNumber"/);assert.match(right,/name="contractNumber"/);assert.doesNotMatch(right,/data-ar-percent|agent-client-picker/);
- assert.deepEqual(fieldNames(body),fieldNames(manualBody));assert.match(docs,/data-ar-file/);assert.match(docs,/data-ar-ocr-lang/);assert.match(docs,/form="agent-card-create"/);
+ assert.deepEqual(fieldNames(body),fieldNames(manualBody));assert.match(docs,/data-ar-file/);assert.doesNotMatch(docs,/data-ar-ocr-lang|data-ar="ocr-local"/);assert.match(docs,/form="agent-card-create"/);
  click(ui,{arWay:'hand'});assert.deepEqual(legends(formBody(ui.form())),legends(manualBody));assert.match(ui.form(),/data-ar-percent="c1" value="12\.5"/);
  } finally {delete globalThis.document}
 });

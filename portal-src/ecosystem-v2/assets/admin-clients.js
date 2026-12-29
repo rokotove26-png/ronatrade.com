@@ -8,7 +8,7 @@ const t=(s,...a)=>{const v=clientUIStrings[s];return v&&RONA_LANG.lang!=='ru'?v[
 const block=(klass,title,body)=>'<section class="blk '+klass+'"><header><h2>'+esc(t(title))+'</h2></header>'+body+'</section>';
 const plain=x=>x==null||x===''?'—':esc(x), list=(xs,fn,empty)=>xs.length?'<ul class="us9">'+xs.map(fn).join('')+'</ul>':'<p class="sub">'+esc(t(empty))+'</p>';
 const read=async(path,body)=>{const r=await fetch('/portal/admin-authority'+path,{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json',...(body===undefined?{}:{'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});const j=await r.json().catch(()=>null);if(!r.ok||!j?.ok)throw Error(j?.code||'HTTP_'+r.status);return j};
-let rows=[],q='',state='',agent='',kycFilter='',sort='legal_name',asc=true,limit=40,selected='',mode='list',pending=null,loaded=false,error='',draft={},way='hand',busy=false,selectedFiles=[],readControl=null,readRun=0,readState='',readUiState='idle',readJob=null,suspendedClient=null,docResult=null,fieldEvidence={},manualFields=new Set(),kitAccepted=new Set(),kitWaived=new Set(),recognizedContract=null,contractConfirmed=false,externalRun=0,externalState='',externalBusy=false,externalAutoKey='',ocrLang='eng+rus+uzb+ara+chi_sim';
+let rows=[],q='',state='',agent='',kycFilter='',sort='legal_name',asc=true,limit=40,selected='',mode='list',pending=null,loaded=false,error='',draft={},way='hand',busy=false,selectedFiles=[],readControl=null,readRun=0,readState='',readUiState='idle',readJob=null,suspendedClient=null,docResult=null,fieldEvidence={},manualFields=new Set(),kitAccepted=new Set(),kitWaived=new Set(),recognizedContract=null,recognizedContractMetadata=null,recognizedContractChoices=[],contractConfirmed=false,externalRun=0,externalState='',externalBusy=false,externalComplete=false,externalAutoKey='',ocrLang='eng+rus+uzb+ara+chi_sim';
 // Presentation only: never rewrite the canonical legal name or contract record.
 function compactCompanyName(value){
  const raw=String(value||'').trim();if(!raw)return '';
@@ -112,8 +112,8 @@ let agentUI=null,agentUIOpening=null;
 async function ensureAgentUI(){
  if(agentUI)return agentUI;if(agentUIOpening)return agentUIOpening;
  agentUIOpening=(async()=>{
-  const mod=await import('./agent-register-ui.js?v=9b2dfcfe83806d6b');
-  window.RONA_AGENT_READ=async(files,opts)=>{const reader=await loadLocalDocumentReader(()=>import('./agent-document-reader.js?v=2d0f5debd28d9d8d'),opts);return reader.readClientDocuments(files,{...opts,role:'agent'});};
+  const mod=await import('./agent-register-ui.js?v=43020aacd4a23dc9');
+  window.RONA_AGENT_READ=async(files,opts)=>{const reader=await loadLocalDocumentReader(()=>import('./agent-document-reader.js?v=1591128d61866963'),opts);return reader.readClientDocuments(files,{...opts,role:'agent'});};
   agentUI=mod.makeAgentRegister({read,render,companies:()=>rows,open:openAgentCard,back:closeAgentCard,esc,t,pwText,sharedPasswordFields:passwordFields,sharedBindPasswordFields:bindPasswordFields,sharedDialog:dialog,sharedPost:post,sharedLogoDialog:(card,isCurrent,refresh)=>logoDialog(card,{path:'/agents/cards/'+encodeURIComponent(card.id)+'/logo',isCurrent:()=>active()&&mode==='agent-card'&&isCurrent(),refresh})});
   await agentUI.load();return agentUI;
  })().catch(()=>{agentUIOpening=null;return null;});
@@ -204,21 +204,28 @@ window.addEventListener('resize',()=>{if(active()&&(mode==='new'||mode==='edit')
 
 const kitNames=[['cert','Свидетельство о регистрации'],['law','Устав'],['bank','Карточка реквизитов'],['form','Анкета KYC'],['authority','Подтверждение полномочий директора'],['pass','Паспорт директора'],['owners','Сведения о владельцах'],['fin','Финансовый отчёт'],['con','Подписанный договор']];
 const kitStatus=()=>kitNames.map(([id,n])=>`<li class="${kitAccepted.has(id)||kitWaived.has(id)?'ok':'gr'}"><i class="lamp"></i><b>${esc(t(n))}</b><em>${esc(t(kitAccepted.has(id)?'Не ждём':kitWaived.has(id)?'Снят':'Ждём'))}</em></li>`).join('');
-function kitPanel(){return `<div class="kit"><label class="zone9"><input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" data-kit><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.500 9.500 12 5l4.500 4.500M4 15v4.500h16V15"/></svg><b>${esc(t('Перетащите файлы сюда'))}</b><i>${esc(selectedFiles.length?t('Выбрано файлов: {0}',selectedFiles.length):t('или нажмите, чтобы выбрать'))}</i></label><ul class="slots">${kitStatus()}</ul>${readUiState==='failed'?`<div class="form"><label><span>${esc(t('Язык распознавания'))}</span><select data-ocr-lang>${[['eng+rus+uzb+ara+chi_sim','Все 5 языков / All 5 languages'],['rus+eng','Русский / English'],['uzb+rus+eng','O‘zbek / Русский / English'],['ara+eng','العربية / English'],['chi_sim+eng','中文 / English']].map(([v,n])=>`<option value="${v}"${v===ocrLang?' selected':''}>${esc(n)}</option>`).join('')}</select></label></div>`:''}<p class="sub" data-ocr-status role="status">${esc(readState||t('Выберите документ: распознавание начнётся автоматически.'))}</p>${selectedFiles.length?'<div class="keys">'+(readControl?key('ocr-cancel','Отменить распознавание'):(readUiState==='failed'?key('ocr-retry','Повторить распознавание')+key('ocr-local','Распознать на компьютере'):'')+key('external-check',pwText('Сверить с внешними источниками','Check external sources','核对外部来源')))+'</div><p class="sub" data-external-state role="status">'+esc(externalState)+'</p>':''}</div>`;}
-function resetReading(){externalRun++;externalState='';externalBusy=false;externalAutoKey='';readControl?.abort();readRun++;readControl=null;readJob=null;selectedFiles=[];readState='';readUiState='idle';docResult=null;fieldEvidence={};manualFields=new Set();kitAccepted=new Set();kitWaived=new Set();recognizedContract=null;contractConfirmed=false;}
-function noteFor(n){const o=fieldEvidence[n];if(!o||way!=='docs')return '';return o.conflict?esc(t('Несколько значений — проверьте')):!o.sure&&!o.manual?esc(t('Проверьте')):'';}
+function kitPanel(){return `<div class="kit"><label class="zone9"><input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" data-kit><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.500 9.500 12 5l4.500 4.500M4 15v4.500h16V15"/></svg><b>${esc(t('Перетащите файлы сюда'))}</b><i>${esc(selectedFiles.length?t('Выбрано файлов: {0}',selectedFiles.length):t('или нажмите, чтобы выбрать'))}</i></label><ul class="slots">${kitStatus()}</ul>${readUiState==='failed'?`<div class="form"><label><span>${esc(t('Язык распознавания'))}</span><select data-ocr-lang>${[['eng+rus+uzb+ara+chi_sim','Все 5 языков / All 5 languages'],['rus+eng','Русский / English'],['uzb+rus+eng','O‘zbek / Русский / English'],['ara+eng','العربية / English'],['chi_sim+eng','中文 / English']].map(([v,n])=>`<option value="${v}"${v===ocrLang?' selected':''}>${esc(n)}</option>`).join('')}</select></label></div>`:''}<p class="sub" data-ocr-status role="status">${esc(readState||t('Выберите документ: распознавание начнётся автоматически.'))}</p>${selectedFiles.length?'<div class="keys">'+(readControl?key('ocr-cancel','Отменить распознавание'):(readUiState==='failed'?key('ocr-retry','Повторить распознавание')+key('ocr-local','Распознать на компьютере'):'')+(externalBusy||externalComplete?key('external-check',pwText('Сверить с внешними источниками','Check external sources','核对外部来源')).replace('<button','<button hidden'+(externalBusy?' disabled':'')):key('external-check',pwText('Сверить с внешними источниками','Check external sources','核对外部来源'))))+'</div><p class="sub" data-external-state role="status">'+esc(externalState)+'</p>':''}</div>`;}
+function resetReading(){externalRun++;externalState='';externalBusy=false;externalComplete=false;externalAutoKey='';readControl?.abort();readRun++;readControl=null;readJob=null;selectedFiles=[];readState='';readUiState='idle';docResult=null;fieldEvidence={};manualFields=new Set();kitAccepted=new Set();kitWaived=new Set();recognizedContract=null;recognizedContractMetadata=null;recognizedContractChoices=[];contractConfirmed=false;}
+function noteFor(n){const o=fieldEvidence[n];if(!o||way!=='docs')return '';return o.conflict?esc(t('Несколько значений — проверьте')):o.method==='external'&&(o.externalLabel||o.sourceUrl)?esc('Источник: '+(o.externalLabel||o.sourceUrl)):!o.sure&&!o.manual?esc(t('Проверьте')):'';}
 function statusText(s){readState=s;const n=C().querySelector('[data-ocr-status]');if(n)n.textContent=s;}
-window.RONA_CLIENT_READ=async(files,opts)=>{const reader=await loadLocalDocumentReader(()=>import('./client-document-reader.js?v=69570de51f5e81b6'),opts);return reader.readClientDocuments(files,opts);};
+window.RONA_CLIENT_READ=async(files,opts)=>{const reader=await loadLocalDocumentReader(()=>import('./client-document-reader.js?v=3c2c05c565f463a4'),opts);return reader.readClientDocuments(files,opts);};
 function cancelDocumentRead(){if(readControl){readControl.abort();readControl=null;readJob=null;readRun++;readUiState='cancelled';statusText('Распознавание отменено. Можно заполнить сведения вручную.');render();}}
 function applyClientReadResult(r,currentFiles,ai){
   docResult=r;let filled=0;
-  if(r.contractNumberConflict){if(!contractConfirmed)recognizedContract=null;}else if(r.contractNumber?.v&&(r.source!=='ai'||r.contractNumber.sure)){
-   const file=currentFiles.find(x=>x.name===r.contractNumber.from&&/\.pdf$/i.test(x.name));
-   if(file&&!contractConfirmed&&(!recognizedContract||recognizedContract.file===file&&recognizedContract.number===r.contractNumber.v)){if(!recognizedContract)filled++;recognizedContract={file,number:r.contractNumber.v};}
+  if(r.contractNumberConflict){if(!contractConfirmed){recognizedContract=null;recognizedContractMetadata=null;recognizedContractChoices=[];}}
+  else if(r.contractNumber?.v&&(r.source!=='ai'||r.contractNumber.sure)&&!contractConfirmed){
+   const next=r.contractNumber,prior=recognizedContractMetadata;
+   if(prior&&!ai.sameValue(prior.v,next.v)){
+    recognizedContractChoices=[prior,next];recognizedContract=null;
+   }else{
+    recognizedContractChoices=[];if(!prior||/\.pdf$/i.test(next.from)||!/\.pdf$/i.test(prior.from))recognizedContractMetadata=next;
+    const file=currentFiles.find(x=>x.name===recognizedContractMetadata.from&&/\.pdf$/i.test(x.name));
+    if(file){if(!recognizedContract)filled++;recognizedContract={file,number:recognizedContractMetadata.v};}
+   }
   }
   for(const [field,o] of Object.entries(r.fields||{})){
    if(manualFields.has(field)){if(r.source!=='ai')fieldEvidence[field]={...o,manual:true};continue;}
-   if(r.source==='ai'){const m=ai.mergeAiField(draft[field],[o],{manual:manualFields.has(field)});if(m.value){draft[field]=m.value.v;filled++;fieldEvidence[field]=m.value;}else if(m.choices)fieldEvidence[field]={conflict:true,candidates:m.choices,method:'ai',from:m.choices.map(x=>x.from).filter(Boolean).join(', ')};}else{draft[field]=o.v;filled++;fieldEvidence[field]=o;}
+   if(r.source==='ai'){if(!manualFields.has(field)&&draft[field]&&fieldEvidence[field]?.method==='local-preview'&&ai.sameValue(draft[field],o.v)){fieldEvidence[field]=o;continue;}const m=ai.mergeAiField(draft[field],[o],{manual:manualFields.has(field)});if(m.value){draft[field]=m.value.v;filled++;fieldEvidence[field]=m.value;}else if(m.choices)fieldEvidence[field]={conflict:true,candidates:m.choices,method:'ai',from:m.choices.map(x=>x.from).filter(Boolean).join(', ')};}else{draft[field]=o.v;filled++;fieldEvidence[field]=o;}
   }
   for(const [field,items] of Object.entries(r.conflicts||{})){
    if(manualFields.has(field))continue;
@@ -226,18 +233,34 @@ function applyClientReadResult(r,currentFiles,ai){
   }
   for(const id of r.kit||[]){kitAccepted.add(id);kitWaived.delete(id);}
   if(!draft.shortName&&!manualFields.has('shortName')&&draft.legalName&&!r.conflicts?.legalName&&!r.conflicts?.shortName){draft.shortName=compactCompanyName(draft.legalName);fieldEvidence.shortName={...(fieldEvidence.legalName||{}),derived:true};}
-  const c=Object.keys(r.fields||{}).length+(r.contractNumber?1:0),conf=Object.keys(r.conflicts||{}).length+(r.contractNumberConflict?1:0);
+  const c=Object.keys(r.fields||{}).length+(r.contractNumber?1:0),conf=Object.keys(r.conflicts||{}).length+(r.contractNumberConflict||recognizedContractChoices.length?1:0);
   readUiState=c||conf?'done':'failed';if(r.failures?.length)readUiState='failed';
   const timed=r.failures?.some(f=>/^(READ_TIMEOUT_|OCR_ENGINE_)/.test(f.code||''));
   statusText((c||conf?'Распознавание завершено. ':'Не удалось извлечь реквизиты. ')+t('Извлечено полей: {0}',c)+' · Заполнено автоматически: '+filled+(conf?' · '+t('Требуют проверки: {0}',conf):'')+(r.failures?.length?' · '+t('Не прочитано полностью: {0}',r.failures.length):'')+'. '+(timed?'Модуль чтения не ответил вовремя. Повторите распознавание или заполните непрочитанные поля вручную. ':'' )+t('Проверьте перед сохранением.'));
   render();
+}
+function applyClientPreview(job){
+ if(readJob!==job||readControl!==job.controller||job.done||job.previewApplied||job.controller.signal.aborted||!job.preview)return;
+ job.previewApplied=true;const r=job.preview;
+ if(!r.fields?.legalName?.sure||r.conflicts?.legalName)return;
+ let filled=0;
+ for(const [k,v] of Object.entries(r.fields||{})){
+  if(v.sure!==true||r.conflicts?.[k]||draft[k]||manualFields.has(k))continue;
+  draft[k]=v.v;fieldEvidence[k]={...v,method:'local-preview'};filled++;
+ }
+ if(!contractConfirmed&&!recognizedContractMetadata&&r.contractNumber?.sure&&!r.contractNumberConflict){
+  recognizedContractMetadata={...r.contractNumber,method:'local-preview'};filled++;
+  const file=job.files.find(x=>x.name===r.contractNumber.from&&/\.pdf$/i.test(x.name));
+  if(file&&!recognizedContract)recognizedContract={file,number:r.contractNumber.v};
+ }
+ if(filled){job.previewCount=filled;statusText(job.notice+' · Предварительно заполнено: '+filled);render();}
 }
 function settleClientRead(job){
  if(readJob!==job||readControl!==job.controller||!job.done||job.controller.signal.aborted)return;
  try{if(job.error)throw job.error;applyClientReadResult(job.result,job.files,job.ai);}
  catch(e){readUiState='failed';statusText(!job.localOnly&&e?.message==='AI_FILES_LIMIT'?'Лео принимает до 8 файлов общим объёмом до 25 МБ. Используйте резервное распознавание или меньший комплект.':!job.localOnly?'Фоновое распознавание не завершилось. Повторите запрос или заполните вручную.':/^READ_TIMEOUT_|OCR_ENGINE_/.test(e?.message||'')?'Модуль чтения не ответил вовремя. Повторите или заполните вручную.':t('Не удалось прочитать документы. Повторите или введите сведения вручную.'));}
  readControl=null;readJob=null;render();
- const r=docResult;if(r?.fields?.legalName&&r?.fields?.registrationCountry&&(draft.taxIdentifier||draft.registrationIdentifier)&&!['legalName','registrationCountry','taxIdentifier','registrationIdentifier'].some(k=>r.conflicts?.[k])){const autoKey=JSON.stringify([draft.legalName,draft.registrationCountry,draft.taxIdentifier||'',draft.registrationIdentifier||'']);if(autoKey!==externalAutoKey){externalAutoKey=autoKey;void checkExternal();}}
+ const r=docResult,identityConfirmed=k=>!!draft[k]&&(manualFields.has(k)||fieldEvidence[k]?.sure===true&&fieldEvidence[k]?.method!=='local-preview');if(r&&identityConfirmed('legalName')&&identityConfirmed('registrationCountry')&&(identityConfirmed('taxIdentifier')||identityConfirmed('registrationIdentifier'))&&!['legalName','registrationCountry','taxIdentifier','registrationIdentifier'].some(k=>r.conflicts?.[k]||fieldEvidence[k]?.conflict)){const autoKey=JSON.stringify([draft.legalName,draft.registrationCountry,draft.taxIdentifier||'',draft.registrationIdentifier||'']);if(autoKey!==externalAutoKey){externalAutoKey=autoKey;void checkExternal();}}
 }
 async function startDocumentRead(localOnly=false){
  if(!selectedFiles.length)return;
@@ -246,9 +269,11 @@ async function startDocumentRead(localOnly=false){
  const job={controller,files:[...selectedFiles],localOnly,done:false,result:null,error:null,ai:null,notice:localOnly?t('Читаем документы…'):'Готовим защищённую передачу Лео…'};
  readJob=job;docResult=null;readUiState='pending';statusText(job.notice);render();
  const current=()=>readJob===job&&readControl===controller&&!controller.signal.aborted;
- const progress=p=>{if(controller.signal.aborted)return;job.notice=typeof p==='string'?p:t(p.phase==='loading-ocr'?'Загрузка распознавания…':'Читаем документы…')+(Number.isFinite(p.percent)?' '+p.percent+'%':'');if(current())statusText(job.notice);};
+ const progress=p=>{if(controller.signal.aborted)return;job.notice=typeof p==='string'?p:t(p.phase==='loading-ocr'?'Загрузка распознавания…':'Читаем документы…')+(Number.isFinite(p.percent)?' '+p.percent+'%':'');if(current())statusText(job.notice+(job.previewCount?' · Предварительно заполнено: '+job.previewCount:''));};
  try{
-  job.ai=await loadLocalDocumentReader(()=>import('./document-ai-reader.mjs?v=9d69a20b2e8e90ba'),{signal:controller.signal});
+  job.ai=await loadLocalDocumentReader(()=>import('./document-ai-reader.mjs?v=62f2937f61a60ef9'),{signal:controller.signal});
+  if(!localOnly){const eligible=job.ai.eligibleTextPreviewFiles(job.files);if(eligible.length)void Promise.resolve().then(()=>window.RONA_CLIENT_READ(eligible,{signal:controller.signal,lang:ocrLang,fastTextOnly:true})).then(r=>{if(!controller.signal.aborted){job.preview=r;if(current())applyClientPreview(job);}}).catch(()=>{});}
+
   job.result=!localOnly?await job.ai.readAiDocuments(job.files,{kind:'client',signal:controller.signal,progress}):await window.RONA_CLIENT_READ(job.files,{lang:ocrLang,signal:controller.signal,progress});
  }catch(e){job.error=e;}
  finally{job.done=true;if(current())settleClientRead(job);}
@@ -257,17 +282,18 @@ function suspendClientDraft(){
  if(!['new','edit'].includes(mode)||!selectedFiles.length||busy||suspendedClient)return false;
  // In-memory original draft, including its already selected File references.
  // Never write a document/request identifier/PII to local or session storage.
- suspendedClient={mode,selected,draft,way,selectedFiles,readControl,readJob,readState,readUiState,docResult,fieldEvidence,manualFields,kitAccepted,kitWaived,recognizedContract,contractConfirmed,externalState,externalAutoKey,ocrLang,error};
+ suspendedClient={mode,selected,draft,way,selectedFiles,readControl,readJob,readState,readUiState,docResult,fieldEvidence,manualFields,kitAccepted,kitWaived,recognizedContract,recognizedContractMetadata,recognizedContractChoices,contractConfirmed,externalState,externalComplete,externalAutoKey,ocrLang,error};
  readControl=null;readJob=null;resetReading();draft={};return true;
 }
 function resumeClientDraft(){
  const held=suspendedClient;suspendedClient=null;resetReading();
- if(held){({mode,selected,draft,way,selectedFiles,readControl,readJob,readState,readUiState,docResult,fieldEvidence,manualFields,kitAccepted,kitWaived,recognizedContract,contractConfirmed,externalState,externalAutoKey,ocrLang,error}=held);if(readJob?.notice)readState=readJob.notice;}
+ if(held){({mode,selected,draft,way,selectedFiles,readControl,readJob,readState,readUiState,docResult,fieldEvidence,manualFields,kitAccepted,kitWaived,recognizedContract,recognizedContractMetadata,recognizedContractChoices,contractConfirmed,externalState,externalComplete,externalAutoKey,ocrLang,error}=held);if(readJob?.notice)readState=readJob.notice;}
  else{selected='';mode='new';draft={};way='hand';error='';}
- render();if(readJob?.done)settleClientRead(readJob);
+ render();if(readJob?.done)settleClientRead(readJob);else if(readJob?.preview)applyClientPreview(readJob);
 }
 
-function externalStatus(v){externalState=v;const n=C().querySelector('[data-external-state]');if(n)n.textContent=v;}
+function syncClientExternalButton(){if(mode==='new'||mode==='edit'){const button=C().querySelector('[data-cr="external-check"]');if(button){button.hidden=externalBusy||externalComplete;button.disabled=externalBusy;}}}
+function externalStatus(v){externalState=v;const n=C().querySelector('[data-external-state]');if(n)n.textContent=v;syncClientExternalButton();}
 const externalFieldNames=new Set(['registrationIdentifier','taxIdentifier','registrationCountry','legalName','registeredAddress','website','phone','email']);
 const compareExternal=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
 function mergeExternalResult(result){
@@ -279,10 +305,11 @@ function mergeExternalResult(result){
   if(!distinct.length)continue;
   const previous=draft[field]||'', prior=fieldEvidence[field]?.candidates||[];
   if(previous&&distinct.every(o=>compareExternal(o.v)===compareExternal(previous)))continue;
-  if(!previous&&!prior.length&&distinct.length===1&&distinct[0].sure){draft[field]=distinct[0].v;fieldEvidence[field]=distinct[0];filled++;continue;}
+  if(manualFields.has(field)&&!previous)continue;
+  if(!manualFields.has(field)&&!previous&&!prior.length&&distinct.length===1&&distinct[0].sure){draft[field]=distinct[0].v;fieldEvidence[field]=distinct[0];filled++;continue;}
   const options=[...(previous?[{v:previous,from:fieldEvidence[field]?.from||'',locator:fieldEvidence[field]?.locator||'',sure:!!fieldEvidence[field]?.sure,externalLabel:pwText('Текущее значение','Current value','当前值')}]:[]),...prior,...distinct];
   const unique=[...new Map(options.map(o=>[compareExternal(o.v),o])).values()];
-  fieldEvidence[field]={conflict:true,candidates:unique.slice(0,8),from:'',manual:false};manualFields.delete(field);conflicts++;
+  fieldEvidence[field]={conflict:true,candidates:unique.slice(0,8),from:'',manual:false};conflicts++;
  }
  render();
  externalStatus(pwText('Сверка завершена. Заполнено: ','Check completed. Filled: ','核对完成，补全：')+filled+pwText(' · На выбор: ',' · Choose: ',' · 待选择：')+conflicts+(result.logo?.sourceUrl?pwText(' · Найден официальный логотип.',' · Official logo found.',' · 已找到官方标识。'):'')+(result.note?' · '+String(result.note).slice(0,200):''));
@@ -291,13 +318,13 @@ async function checkExternal(){
  if(externalBusy)return;
  if(readControl){externalStatus(pwText('Дождитесь окончания распознавания.','Wait for document reading to finish.','请等待文档识别完成。'));return;}
  if(!String(draft.legalName||'').trim()||!String(draft.registrationCountry||'').trim()){externalStatus(pwText('Сначала укажите название компании и страну.','Enter company name and country first.','请先输入公司名称及国家。'));return;}
- const run=++externalRun,identity=JSON.stringify([draft.legalName,draft.registrationCountry,draft.taxIdentifier||'',draft.registrationIdentifier||'']);
- const current=()=>run===externalRun&&(mode==='new'||mode==='edit')&&way==='docs'&&identity===JSON.stringify([draft.legalName,draft.registrationCountry,draft.taxIdentifier||'',draft.registrationIdentifier||'']);
- externalBusy=true;externalStatus(pwText('Запрашиваем сверку публичных источников…','Requesting public source check…','正在请求公共来源核对…'));
+ const run=++externalRun,identity=JSON.stringify([draft.legalName,draft.registrationCountry,draft.taxIdentifier||'',draft.registrationIdentifier||'']);externalAutoKey=identity;
+ const current=()=>run===externalRun&&(mode==='new'||mode==='edit')&&identity===JSON.stringify([draft.legalName,draft.registrationCountry,draft.taxIdentifier||'',draft.registrationIdentifier||'']);
+ externalBusy=true;externalComplete=false;externalStatus(pwText('Запрашиваем сверку публичных источников…','Requesting public source check…','正在请求公共来源核对…'));
  try{
   let r=(await read('/companies/external-check',{legalName:draft.legalName,registrationCountry:draft.registrationCountry,taxIdentifier:draft.taxIdentifier||'',registrationIdentifier:draft.registrationIdentifier||''})).data;
   for(let i=0;i<180&&current();i++){
-   if(r.status==='COMPLETE'||r.status==='NO_MATCH'){mergeExternalResult(r.result||{});return;}
+   if(r.status==='COMPLETE'||r.status==='NO_MATCH'){externalComplete=r.status==='COMPLETE';mergeExternalResult(r.result||{});return;}
    if(r.status==='FAILED'||r.status==='EXPIRED'){externalStatus(pwText('Сверку не удалось завершить. Повторите запрос.','Check could not finish. Retry.','核对未完成，请重试。'));return;}
    externalStatus(pwText('Сверка ожидает обработки. Можно продолжать заполнение.','Check queued. You may continue editing.','核对排队中，您可以继续填写。'));
    await new Promise(resolve=>setTimeout(resolve,5000));
@@ -306,9 +333,9 @@ async function checkExternal(){
   }
   if(current())externalStatus(pwText('Сверка ещё не завершена. Нажмите кнопку повторно, чтобы получить результат.','Check still pending. Press again to retrieve.','核对尚未完成，再次点击获取结果。'));
  }catch(e){if(current())externalStatus(pwText('Не удалось запустить сверку. ','Could not start check. ','无法启动核对：')+String(e.message||e));}
- finally{if(run===externalRun)externalBusy=false;}
+ finally{if(run===externalRun){externalBusy=false;syncClientExternalButton();}}
 }
-function workFields(){const x=mode==='edit'?chosen():null,old=x?.contracts?.[0]?.number,number=recognizedContract?.number||old||'';return `<label class="fd"><span>${esc(t('Номер договора'))}</span><textarea rows="1" disabled>${esc(number)}</textarea>${x&&!number?'<button type="button" class="key" data-cr="new-contract">'+esc(t('Выбрать договор'))+'</button>':''}</label>${recognizedContract&&!x?.contracts?.some(c=>c.number===recognizedContract.number&&c.signed)?'<label class="attest-switch contract-check"><input type="checkbox" name="confirmContract" data-contract-confirm '+(contractConfirmed?'checked':'')+' required><i aria-hidden="true"></i><span>'+esc(t('Подтверждаю двустороннее подписание договора'))+'</span></label>':''}<label class="fd"><span>${esc(t('Агент'))}</span><select disabled><option>${esc(agents(x||{})||t('Без агента'))}</option></select></label>`; }
+function workFields(){const x=mode==='edit'?chosen():null,old=x?.contracts?.[0]?.number,number=recognizedContractChoices.length?'':recognizedContract?.number||recognizedContractMetadata?.v||old||'';return `<label class="fd"><span>${esc(t('Номер договора'))}</span><textarea rows="1" disabled>${esc(number)}</textarea>${recognizedContractChoices.length?'<select data-contract-number-choice><option value="">Выберите номер договора</option>'+recognizedContractChoices.map((o,i)=>'<option value="'+i+'">'+esc(o.v+' · '+o.from+' · '+(o.locator||''))+'</option>').join('')+'</select>':''}${recognizedContractMetadata&&!recognizedContract&&!recognizedContractChoices.length?'<p class="sub">Номер найден в '+esc(recognizedContractMetadata.from||'документе')+'. Для оформления договора нужен подписанный PDF.</p>':''}${x&&!old?'<button type="button" class="key" data-cr="new-contract">'+esc(t('Выбрать договор'))+'</button>':''}</label>${recognizedContract&&!x?.contracts?.some(c=>c.number===recognizedContract.number&&c.signed)?'<label class="attest-switch contract-check"><input type="checkbox" name="confirmContract" data-contract-confirm '+(contractConfirmed?'checked':'')+' required><i aria-hidden="true"></i><span>'+esc(t('Подтверждаю двустороннее подписание договора'))+'</span></label>':''}<label class="fd"><span>${esc(t('Агент'))}</span><select disabled><option>${esc(agents(x||{})||t('Без агента'))}</option></select></label>`; }
 function form(){return `<article class="dos ed ${way==='docs'?'from':'hand'}"><header class="dh"><div><h1>${esc(t(mode==='edit'?(displayName(chosen())||'Изменить'):'Новая компания'))}</h1><p><span>${esc(t(mode==='edit'?'Изменение сведений':'Заполните любым из двух способов'))}</span></p></div><div class="keys">${key('discard-draft','Отмена')}<button type="submit" form="company-create" class="key r"${busy?' disabled':''}>${esc(t('Сохранить'))}</button></div></header>
 <div class="ways9" role="group">${[['hand','Вручную','Ввести сведения самому','<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>'],['docs','Из документов','Загрузить комплект и проверить','<path d="M7 3h7l4 4v14H7zM14 3v4h4M12.5 18v-6.5M10 14l2.5-2.5L15 14"/>']].map(([a,n,d,icon])=>`<button class="way9" data-cr-way="${a}" aria-pressed="${way===a}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><b>${esc(t(n))}</b><span>${esc(t(d))}</span></button>`).join('')}</div>
 <p class="err" role="alert">${esc(error)}</p><div class="fill">${way==='docs'?kitPanel():readControl?'<div class="kit"><p class="sub" data-ocr-status role="status">'+esc(readState)+'</p>'+key('ocr-cancel','Отменить распознавание')+'</div>':''}<form id="company-create" class="fset">${fields.map(([n,fs])=>`<fieldset><legend>${esc(t(n))}</legend>${fs.length?fs.map(fieldHTML).join(''):workFields()}</fieldset>`).join('')}</form></div></article>`}
@@ -451,8 +478,8 @@ async function load(force=false,alreadyPainted=false){if(pending)return pending;
 
 const historicContractKey=v=>String(v||'').normalize('NFKC').trim().toUpperCase().replace(/\s+/g,'').replace(/^(\d+\/)(?:РТ|PT|RT)(?=-\d+-\d+$)/u,'$1RT');
 async function save(){if(busy)return;busy=true;error='';render();try{const candidate=recognizedContract&&contractConfirmed?recognizedContract:null;const r=await read(mode==='edit'?'/companies/'+encodeURIComponent(selected)+'/profile':'/companies/draft',mode==='new'&&candidate?{...draft,confirmedContractNumber:candidate.number,bilateralContractConfirmed:true}:draft);if(!r.company?.clientId)throw Error('INVALID_SAVE');selected=r.company.clientId;mode='card';await load(true);if(candidate&&chosen()?.contracts?.some(c=>c.signed&&historicContractKey(c.number||c.id)===historicContractKey(candidate.number))){toast('Договор уже связан с компанией');}else if(candidate){try{await registerContractFor(selected,candidate.file,candidate.number);await load(true);toast('Компания и договор сохранены');}catch(e){toast('Компания сохранена. Договор: '+contractError(e));}}else if(r.company.duplicate){toast('Компания уже существует');}}catch(e){error=t('Не сохранилось. Проверьте данные и повторите.')+' ('+t(e.message==='REGISTERED_CLIENT_IDENTITY_CONFLICT'?'Найдена историческая компания. Проверьте её название и подтвердите номер подписанного договора.':e.message)+')';}finally{busy=false;render();}}
-D.addEventListener('input',e=>{if(!active())return;if(agentUI?.event(e))return;if(e.target.matches('[data-cr-search]')){q=e.target.value;filePage=0;limit=40;refreshRows();}else if(e.target.matches('[data-contract-confirm]')){contractConfirmed=e.target.checked;}else if(e.target.closest('#company-create')&&e.target.name){draft[e.target.name]=e.target.value;if(e.target.matches('textarea'))fitFields();manualFields.add(e.target.name);if(fieldEvidence[e.target.name])fieldEvidence[e.target.name]=fieldEvidence[e.target.name].method==='ai'?{manual:true,from:'',locator:'',sure:false}:{...fieldEvidence[e.target.name],manual:true};}});
-D.addEventListener('change',e=>{if(!active())return;if(agentUI?.event(e))return;if(e.target.matches('[data-cr-sort-select]')){sort=e.target.value;asc=true;filePage=0;render();}else if(e.target.matches('[data-cr-agent]')){agent=e.target.value;filePage=0;render();}else if(e.target.matches('[data-kit]')){selectedFiles=[...new Map([...selectedFiles,...e.target.files].map(f=>[JSON.stringify([f.name,f.size,f.lastModified]),f])).values()].slice(0,20);render();void startDocumentRead();}else if(e.target.matches('[data-ocr-lang]')){ocrLang=e.target.value;}else if(e.target.matches('[data-candidate-field]')&&e.target.value!==''){const n=e.target.dataset.candidateField,o=fieldEvidence[n]?.candidates[Number(e.target.value)];if(o){draft[n]=o.v;fieldEvidence[n]={...o,manual:true};manualFields.add(n);if(n==='legalName'&&!manualFields.has('shortName')&&(!draft.shortName||fieldEvidence.shortName?.derived)){draft.shortName=compactCompanyName(o.v);fieldEvidence.shortName={...o,derived:true};}render();}}});
+D.addEventListener('input',e=>{if(!active())return;if(agentUI?.event(e))return;if(e.target.matches('[data-cr-search]')){q=e.target.value;filePage=0;limit=40;refreshRows();}else if(e.target.matches('[data-contract-confirm]')){contractConfirmed=e.target.checked;}else if(e.target.closest('#company-create')&&e.target.name){draft[e.target.name]=e.target.value;if(['legalName','registrationCountry','taxIdentifier','registrationIdentifier'].includes(e.target.name)&&externalAutoKey&&externalAutoKey!==JSON.stringify([draft.legalName,draft.registrationCountry,draft.taxIdentifier||'',draft.registrationIdentifier||''])){externalAutoKey='';externalRun++;externalBusy=false;externalComplete=false;externalStatus('Реквизиты изменились. Выполните сверку заново.');}if(e.target.matches('textarea'))fitFields();manualFields.add(e.target.name);if(fieldEvidence[e.target.name])fieldEvidence[e.target.name]=['ai','local-preview','external'].includes(fieldEvidence[e.target.name].method)?{manual:true,from:'',locator:'',sure:false}:{...fieldEvidence[e.target.name],manual:true};}});
+D.addEventListener('change',e=>{if(!active())return;if(agentUI?.event(e))return;if(e.target.matches('[data-cr-sort-select]')){sort=e.target.value;asc=true;filePage=0;render();}else if(e.target.matches('[data-cr-agent]')){agent=e.target.value;filePage=0;render();}else if(e.target.matches('[data-kit]')){selectedFiles=[...new Map([...selectedFiles,...e.target.files].map(f=>[JSON.stringify([f.name,f.size,f.lastModified]),f])).values()].slice(0,20);render();void startDocumentRead();}else if(e.target.matches('[data-ocr-lang]')){ocrLang=e.target.value;}else if(e.target.matches('[data-contract-number-choice]')&&e.target.value!==''){const o=recognizedContractChoices[Number(e.target.value)];if(o){recognizedContractMetadata=o;recognizedContractChoices=[];const f=selectedFiles.find(x=>x.name===o.from&&/\.pdf$/i.test(x.name));recognizedContract=f?{file:f,number:o.v}:null;contractConfirmed=false;render();}}else if(e.target.matches('[data-candidate-field]')&&e.target.value!==''){const n=e.target.dataset.candidateField,o=fieldEvidence[n]?.candidates[Number(e.target.value)];if(o){draft[n]=o.v;fieldEvidence[n]={...o,manual:true};manualFields.add(n);if(n==='legalName'&&!manualFields.has('shortName')&&(!draft.shortName||fieldEvidence.shortName?.derived)){draft.shortName=compactCompanyName(o.v);fieldEvidence.shortName={...o,derived:true};}render();}}});
 D.addEventListener('submit',e=>{if(active()&&agentUI?.event(e))return;if(active()&&e.target.id==='company-create'){e.preventDefault();const f=new FormData(e.target);draft=Object.fromEntries(f);delete draft.confirmContract;if(!draft.shortName&&draft.legalName)draft.shortName=compactCompanyName(draft.legalName);if(way==='docs'||Object.keys(fieldEvidence).length||kitAccepted.size||kitWaived.size)draft.documentEvidence={fields:Object.fromEntries(Object.entries(fieldEvidence).filter(([,o])=>!o.conflict||o.manual).map(([k,o])=>[k,{from:o.from||'',locator:o.locator||'',sure:!!o.sure,manual:!!o.manual,externalSourceUrl:o.method==='external'?o.sourceUrl||'':undefined}])),kit:[...kitAccepted],controlClosed:way==='docs'||kitWaived.size>0};if(readControl){statusText(t('Дождитесь окончания распознавания.'));return;}if(Object.entries(fieldEvidence).some(([k,o])=>o.method==='ai'&&o.conflict&&!manualFields.has(k))){statusText('Подтвердите значения с расхождениями перед сохранением.');return;}void save();}});
 D.addEventListener('click',e=>{if(!active())return;if(agentUI?.event(e))return;const b=e.target.closest('[data-cr],[data-company],[data-cr-state],[data-cr-sort],[data-cr-way],[data-cr-kyc]');if(!b)return;e.preventDefault();const d=b.dataset;
  if(d.company){openClientCard(d.company,b);return;}if(d.crState!==undefined){state=d.crState;filePage=0;render();return;}if(d.crKyc){kycFilter=kycFilter===d.crKyc?'':d.crKyc;filePage=0;render();return;}if(d.crSort){asc=sort===d.crSort?!asc:true;sort=d.crSort;filePage=0;render();return;}if(d.crWay){way=d.crWay;render();return;}

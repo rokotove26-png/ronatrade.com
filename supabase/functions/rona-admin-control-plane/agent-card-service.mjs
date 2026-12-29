@@ -94,7 +94,7 @@ export function createAgentCardService({sql,service,audit,nextAgentPersonId}){
        values(${'AGENCY-'+agentId+'-'+crypto.randomUUID().slice(0,8).toUpperCase()},${legalKey}::uuid,${storageKey}::uuid,'AGENCY_CONTRACT',${p.contractNumber},${filename},${sha},${file.size},${ctx.user}::uuid)`;
     }
     const kycApproval={source:'ADMIN_CREATE_ATTESTATION',mode:'ADMIN_INFORMATIONAL_ONLY',approvedAt:new Date().toISOString(),approvedBy:ctx.user,documentsVerified:false};
-    const profile={phone:p.phone,email:p.email,bank:p.bank,account:p.account,bic:p.bic,contractFilename:filename,kycApproval};
+    const profile={phone:p.phone,email:p.email,website:p.website,bank:p.bank,account:p.account,bic:p.bic,contractFilename:filename,kycApproval};
     const cards=await tx`insert into portal_private.agent_card_profiles_v1(agent_person_key,agent_legal_entity_key,agent_kind,country,registered_address,profile,kyc_state,contract_reference,contract_storage_key,bilateral_signed_at,bilateral_signed_by,created_by)
      values(${person[0].id}::uuid,${legalKey}::uuid,${p.kind},${p.country},${p.address},${sql.json(profile)},'PASSED',${p.contractNumber},${storageKey}::uuid,${hasFile?new Date().toISOString():null}::timestamptz,${hasFile?ctx.user:null}::uuid,${ctx.user}::uuid) returning id`;
     for(const c of ids)await tx`insert into portal_private.agent_card_client_links_v1(agent_card_key,client_key,commission_percent,linked_by) values(${cards[0].id}::uuid,${c.id}::uuid,${p.clients.find(x=>x.id===c.client_id).percent},${ctx.user}::uuid)`;
@@ -121,7 +121,7 @@ export function createAgentCardService({sql,service,audit,nextAgentPersonId}){
     and (le.id is null or (le.lifecycle_state not in ('ARCHIVED','SUPERSEDED') and le.authority_state not in ('REJECTED','SUPERSEDED'))) for update of ac,ap`;
    if(rows.length!==1)throw error('AGENT_CARD_NOT_FOUND',404);
    const x=rows[0];if(x.revision!==expectedRevision)throw error('AGENT_PROFILE_CHANGED_RELOAD',409);
-   const legal=x.kind==='LEGAL_ENTITY',current={name:legal?x.legal_name:x.person_name,country:x.country,tax:legal?x.entity_tax:x.person_tax,registration:legal?x.registration:null,representative:legal?x.person_name:null,address:x.address,contractNumber:x.contractNumber,email:x.profile?.email??(!legal?x.contact_email:null),phone:x.profile?.phone??(!legal?x.contact_phone:null),bank:x.profile?.bank??null,account:x.profile?.account??null,bic:x.profile?.bic??null};
+   const legal=x.kind==='LEGAL_ENTITY',current={name:legal?x.legal_name:x.person_name,country:x.country,tax:legal?x.entity_tax:x.person_tax,registration:legal?x.registration:null,representative:legal?x.person_name:null,address:x.address,contractNumber:x.contractNumber,email:x.profile?.email??(!legal?x.contact_email:null),phone:x.profile?.phone??(!legal?x.contact_phone:null),website:x.profile?.website??null,bank:x.profile?.bank??null,account:x.profile?.account??null,bic:x.profile?.bic??null};
    const patch=Object.fromEntries(Object.entries(fields).filter(([k,v])=>(current[k]??null)!==v));
    const edited=Object.keys(patch);if(!edited.length&&!directoryChanges.length)return{id:x.id,profile_revision:x.revision,changed:false};
    if(!legal&&edited.some(k=>k==='registration'||k==='representative'))throw error('INDIVIDUAL_IDENTITY_FIELD_UNEXPECTED');
@@ -160,7 +160,7 @@ export function createAgentCardService({sql,service,audit,nextAgentPersonId}){
     }
    }
    if(!edited.length&&!changedLinks.length)return{id:x.id,profile_revision:x.revision,changed:false};
-   const profilePatch=Object.fromEntries(edited.filter(k=>['email','phone','bank','account','bic'].includes(k)).map(k=>[k,patch[k]]));
+   const profilePatch=Object.fromEntries(edited.filter(k=>['email','phone','website','bank','account','bic'].includes(k)).map(k=>[k,patch[k]]));
    const saved=edited.some(k=>k==='country'||k==='contractNumber')
     ?await tx`update portal_private.agent_card_profiles_v1 set country=${merged.country},registered_address=${merged.address},contract_reference=${merged.contractNumber},profile=profile||${sql.json(profilePatch)}::jsonb,updated_at=now() where id=${id}::uuid returning updated_at::text as revision`
     :await tx`update portal_private.agent_card_profiles_v1 set registered_address=${merged.address},profile=profile||${sql.json(profilePatch)}::jsonb,updated_at=now() where id=${id}::uuid returning updated_at::text as revision`;

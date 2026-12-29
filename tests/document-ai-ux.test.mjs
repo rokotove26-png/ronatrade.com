@@ -12,7 +12,7 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(pred){for(let i=0;i<100;i++){if(pred())return;await delay(2)}throw Error('timed out waiting for fixture state')}
 function fixture(){
  const status={textContent:''};globalThis.document={querySelector(q){return q==='[data-ar-notice]'?status:null}};
- const events=[];let local=0;globalThis.window={RONA_ECOSYSTEM_SECTIONS:{I:{people:''}},RONA_AGENT_READ(){local++;return Promise.resolve({fields:{name:{v:'Local Person'}},conflicts:{},failures:[]})}};
+ const events=[];let local=0;globalThis.window={RONA_ECOSYSTEM_SECTIONS:{I:{people:''}},RONA_AGENT_READ(_files,opts){if(opts.fastTextOnly)return Promise.resolve({fields:{},conflicts:{},failures:[]});local++;return Promise.resolve({fields:{name:{v:'Local Person'}},conflicts:{},failures:[]})}};
  const ui=makeAgentRegister({read:async()=>({data:{agents:[]}}),render(){},companies:()=>[],open(){},back(){},esc:String,t:s=>s,pwText:s=>s});
  const click=d=>ui.event({type:'click',target:{closest(){return{dataset:d}}},preventDefault(){}});
  const select=f=>ui.event({type:'change',target:{closest(){return null},matches:q=>q==='[data-ar-file]',files:[f]}});
@@ -67,6 +67,18 @@ test('ordinary navigation retains exact agent draft and ongoing job, never appli
   assert.equal(calls.filter(x=>x.method==='POST'&&x.path.endsWith('/document-ai')).length,1);assert.equal(calls.some(x=>x.path.endsWith('/cancel')),false);
  }finally{release();await delay(5);globalThis.fetch=oldFetch;globalThis.setTimeout=oldTimeout;Object.defineProperty(globalThis,'crypto',{value:oldCrypto,configurable:true});delete globalThis.window;delete globalThis.document}
 });
+test('explicit cancellation deletes only the current pending queue and never fills the discarded result',async()=>{
+ const oldFetch=globalThis.fetch,oldCrypto=globalThis.crypto,oldTimeout=globalThis.setTimeout;Object.defineProperty(globalThis,'crypto',{value:webcrypto,configurable:true});
+ globalThis.setTimeout=(fn,ms,...a)=>oldTimeout(fn,ms===5000?1:ms,...a);
+ const f=fixture();let calls=[],poll=0;
+ globalThis.fetch=async(path,opts)=>{calls.push({path,method:opts.method});if(path.endsWith('/chunk'))return r('UPLOADING');if(path.endsWith('/finalize'))return r('PENDING');if(path.endsWith('/cancel'))return r('CANCELLED');if(opts.method==='GET'){poll++;return r('PROCESSING')}return r('UPLOADING')};
+ try{
+  await f.ui.load();f.click({ar:'new'});f.click({arWay:'docs'});f.select(file);
+  await until(()=>poll>0);f.manual('phone','manual-phone');f.click({ar:'ocr-cancel'});
+  await until(()=>calls.some(x=>x.path.endsWith('/'+ID+'/cancel')));
+  const html=f.ui.form();assert.match(html,/manual-phone/);assert.doesNotMatch(html,/Synthetic Person|data-ar="ocr-cancel"/);assert.equal(calls.filter(x=>x.path.endsWith('/'+ID+'/cancel')).length,1);
+ }finally{globalThis.fetch=oldFetch;globalThis.setTimeout=oldTimeout;Object.defineProperty(globalThis,'crypto',{value:oldCrypto,configurable:true});delete globalThis.window;delete globalThis.document}
+});
 test('client uses the same conditional state, language selection no longer starts the local reader',()=>{
  const s=readFileSync(new URL('../portal-src/ecosystem-v2/assets/admin-clients.js',import.meta.url),'utf8');
  assert.match(s,/readUiState==='failed'\?key\('ocr-retry'/);
@@ -74,5 +86,5 @@ test('client uses the same conditional state, language selection no longer start
  assert.match(s,/readUiState='pending'/);
  assert.match(s,/suspendedClient=\{mode,selected,draft,way,selectedFiles,readControl,readJob/);assert.match(s,/readJob!==job\|\|readControl!==job.controller/);assert.match(s,/if\(discard\|\|!suspendClientDraft\(\)\)resetReading\(\)/);assert.doesNotMatch(s,/sessionStorage\.setItem|localStorage\.setItem/);
  assert.match(s,/if\(readUiState==='failed'\)void startDocumentRead\(true\)/);
- assert.match(s,/ocrLang=e\.target\.value;\}else if\(e\.target\.matches\('\[data-candidate-field\]'/);
+ assert.match(s,/ocrLang=e\.target\.value;\}else if\(e\.target\.matches\('\[data-contract-number-choice\]'/);
 });

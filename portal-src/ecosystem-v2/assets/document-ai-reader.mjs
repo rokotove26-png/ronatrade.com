@@ -19,6 +19,11 @@ async function call(path,body,signal){
 }
 export function normalizeIdentity(v){return String(v||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')}
 export const sameValue=(a,b)=>normalizeIdentity(a)===normalizeIdentity(b);
+// Bounded automatic preview: small textual office/PDF files only; background
+// AI still receives the complete original request and remains authoritative.
+export function eligibleTextPreviewFiles(files){
+ const picked=[];let total=0;for(const f of files||[]){if(!/\.(?:docx|xlsx|pdf)$/i.test(f.name)||!f.size||f.size>8*1024*1024||picked.length>=3||total+f.size>10*1024*1024)continue;picked.push(f);total+=f.size;}return picked;
+}
 export function mergeAiField(current,candidates,{manual=false}={}){
  const unique=[...new Map((candidates||[]).filter(o=>o?.v?.trim()).map(o=>[normalizeIdentity(o.v),o])).values()];
  if(manual||!unique.length)return {};
@@ -27,7 +32,7 @@ export function mergeAiField(current,candidates,{manual=false}={}){
  return {choices:[...(current?[{v:current,from:'',locator:'',sure:false,externalLabel:'Текущее значение'}]:[]),...unique.filter(o=>!current||!sameValue(o.v,current)).map(o=>({...o,externalLabel:o.from+' · '+o.locator}))]};
 }
 export function validateAiResult(r,files,kind){
- const keys=new Set(kind==='agent'?['name','country','registration','tax','address','representative','phone','email','bank','account','bic']:['legalName','shortName','registrationCountry','registrationIdentifier','taxIdentifier','registeredAddress','director','phone','email','bank','account','bik','website']);
+ const keys=new Set(kind==='agent'?['name','country','registration','tax','address','representative','phone','email','bank','account','bic','website']:['legalName','shortName','registrationCountry','registrationIdentifier','taxIdentifier','registeredAddress','director','phone','email','bank','account','bik','website']);
  const candidate=(o,key,pdf=false)=>{
   const max=['country','registrationCountry','tax','taxIdentifier'].includes(key)?80:key==='registrationIdentifier'?100:['registration'].includes(key)?120:['address','registeredAddress','website'].includes(key)?500:['account','phone','bic','bik'].includes(key)?120:key==='contractNumber'?180:320;
   if(!o||typeof o.v!=='string'||!o.v.trim()||o.v.length>max||typeof o.locator!=='string'||!o.locator.trim()||o.locator.length>160||typeof o.sure!=='boolean'||!files.some(f=>f.name===o.from&&(!pdf||/\.pdf$/i.test(f.name))))throw Error('AI_INVALID_RESULT');
@@ -38,7 +43,7 @@ export function validateAiResult(r,files,kind){
  for(const [k,o] of Object.entries(r.fields)){if(!keys.has(k)||Object.hasOwn(r.conflicts,k))throw Error('AI_INVALID_RESULT');fields[k]=candidate(o,k)}
  for(const [k,items] of Object.entries(r.conflicts)){if(!keys.has(k)||!Array.isArray(items)||items.length<2||items.length>5)throw Error('AI_INVALID_RESULT');conflicts[k]=items.map(o=>candidate(o,k))}
  if(r.contractNumber&&r.contractNumberConflict)throw Error('AI_INVALID_RESULT');
- const contractNumber=r.contractNumber===null?null:candidate(r.contractNumber,'contractNumber',true);
+ const contractNumber=r.contractNumber===null?null:candidate(r.contractNumber,'contractNumber');
  // AI completion can NEVER attest authentic signatures, complete KYC, assign companies or rates.
  return {fields,conflicts,contractNumber,contractNumberConflict:r.contractNumberConflict,kit:[],failures:[],partyKind:kind==='agent'&&['LEGAL_ENTITY','INDIVIDUAL'].includes(r.partyKind)?r.partyKind:undefined,source:'ai'};
 }
