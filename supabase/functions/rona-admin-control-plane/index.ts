@@ -901,6 +901,28 @@ Deno.serve(async (req) => {
   if (!ctx) return send(403, { ok: false, code: "ADMIN_SESSION_REQUIRED" });
   const path = pathOf(req);
   try {
+    if(path.startsWith("/prices/quality-passport/")){
+      if(req.method!=="GET")return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});
+      if(ctx.email!=="office_kg@ronaoil.com"||ctx.portalIdentity!=="OWNER_ADMIN")return send(403,{ok:false,code:"OWNER_REQUIRED"});
+      const draftId=path.slice("/prices/quality-passport/".length);
+      if(!UUID_RE.test(draftId)||new URL(req.url).search)return send(400,{ok:false,code:"INVALID_QUALITY_PASSPORT_SCOPE"});
+      try{
+        const rows=await sql`select portal_private.formula_price_passport_read_v1(${draftId}::uuid,${ctx.user}::uuid,${ctx.auth}::uuid,${ctx.sid}::uuid) as data`;
+        const d=rows.length===1?rows[0].data:null;
+        if(!d||typeof d.bytes64!=="string"||!Number.isInteger(d.expectedBytes)||d.expectedBytes<5||d.expectedBytes>16777216||!/^[a-f0-9]{64}$/.test(d.sha256))return send(503,{ok:false,code:"QUALITY_PASSPORT_UNAVAILABLE"});
+        const bytes=Uint8Array.from(atob(d.bytes64.replace(/\s/g,"")),ch=>ch.charCodeAt(0));
+        const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
+        if(bytes.length!==d.expectedBytes||digest!==d.sha256||new TextDecoder().decode(bytes.slice(0,5))!=="%PDF-")return send(409,{ok:false,code:"QUALITY_PASSPORT_CHECKSUM_MISMATCH"});
+        const name=String(d.filename||"quality-passport.pdf").replace(/[\r\n\u0000-\u001f\u007f/\\]/g,"_").slice(0,220);
+        const fallback=name.replace(/[^A-Za-z0-9._-]/g,"_")||"quality-passport.pdf";
+        return new Response(bytes,{status:200,headers:{"content-type":"application/pdf","content-disposition":'inline; filename="'+fallback+'"; filename*=UTF-8\'\''+encodeURIComponent(name),"cache-control":"private,no-store","x-content-type-options":"nosniff","x-rona-pdf-sha256":digest}});
+      }catch(e){
+        const code=String(e instanceof Error?e.message:e);
+        if(code.includes("OWNER_REQUIRED"))return send(403,{ok:false,code:"OWNER_REQUIRED"});
+        if(code.includes("QUALITY_PASSPORT_NOT_CURRENT")||code.includes("QUALITY_PASSPORT_NOT_READY"))return send(409,{ok:false,code:"QUALITY_PASSPORT_NOT_CURRENT"});
+        return send(503,{ok:false,code:"QUALITY_PASSPORT_UNAVAILABLE"});
+      }
+    }
     if(path==="/prices/formula-monitor"){
       if(req.method!=="GET")return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});
       if(ctx.email!=="office_kg@ronaoil.com"||ctx.portalIdentity!=="OWNER_ADMIN")return send(403,{ok:false,code:"OWNER_REQUIRED"});
