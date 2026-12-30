@@ -46,6 +46,8 @@ jobs:
           tests/risk-monitor-acceptance-v5.test.mjs tests/risk-monitor/new-business-error.test.mjs
       - name: Owner manual resume and active-only group scope SQL regression
         run: node --test --test-concurrency=1 tests/risk-monitor-owner-resume-v6.test.mjs
+      - name: Owner manual suspension independent of risk or KYC (isolated SQL and gateway)
+        run: node --test --test-concurrency=1 tests/risk-monitor-manual-suspension-v8.test.mjs
       - name: Exact current partner cooperation status and direct interactive guard
         run: node --test --test-concurrency=1 tests/risk-monitor-partner-cooperation-v7.test.mjs
       - name: Execute actual SQL gate and existing intake/registration functions in isolated fixture

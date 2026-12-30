@@ -15,6 +15,8 @@ const ACCEPTED_RISK_HEAD='b2ac9181bccac964747c36da9284db7c35a81609';
 const ROLE_COOPERATION_APPROVAL_FILE='governance/owner-approved-role-cooperation-lock-release-20261230.json';
 const ACCEPTED_ROLE_COOPERATION_HEAD='cd491b933eab89e8fb3fdf1bfae4e6ec77e4f54c';
 const ADMIN_CALL_CENTER_APPROVAL_FILE='governance/owner-approved-admin-call-center-label-release-20261230.json';
+const ACCEPTED_CALL_CENTER_HEAD='8cd83bda3208f063a4898ca501527c99b28d61a2';
+const MANUAL_SUSPENSION_APPROVAL_FILE='governance/owner-approved-manual-suspension-v8-release-20261230.json';
 // Each release has its own exact manifest. An accepted historical release is
 // evaluated at its immutable committed endpoint, never against later website
 // edits. The new release is verified independently against its exact base.
@@ -35,7 +37,7 @@ function verifyExact(base,head,approvalFile){
  return {base,head,files:actual.length,approval:approvalFile};
 }
 export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD')){
- assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,ACCEPTED_CONTACT_HEAD,ACCEPTED_RISK_HEAD,ACCEPTED_ROLE_COOPERATION_HEAD].includes(base),'unknown release base outside exact approved chain');
+ assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,ACCEPTED_CONTACT_HEAD,ACCEPTED_RISK_HEAD,ACCEPTED_ROLE_COOPERATION_HEAD,ACCEPTED_CALL_CENTER_HEAD].includes(base),'unknown release base outside exact approved chain');
  const historic=verifyExact(ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,APPROVAL_FILE);
  // The old release's original proof stays independently reproducible.
  if(head===ACCEPTED_CANONICAL_HEAD){assert.equal(base,ACCEPTED_CANONICAL_BASE);return historic;}
@@ -49,7 +51,10 @@ export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD'
  const cooperation=verifyExact(ACCEPTED_RISK_HEAD,ACCEPTED_ROLE_COOPERATION_HEAD,ROLE_COOPERATION_APPROVAL_FILE);
  if(head===ACCEPTED_ROLE_COOPERATION_HEAD){assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,ACCEPTED_CONTACT_HEAD,ACCEPTED_RISK_HEAD].includes(base));return {...cooperation,requestedBase:base,historical:historic,contact,risk};}
  assert.equal(digest(blob(head,ROLE_COOPERATION_APPROVAL_FILE)),digest(blob(ACCEPTED_ROLE_COOPERATION_HEAD,ROLE_COOPERATION_APPROVAL_FILE)),'accepted cooperation approval manifest must remain byte-identical');
- const current=verifyExact(ACCEPTED_ROLE_COOPERATION_HEAD,head,ADMIN_CALL_CENTER_APPROVAL_FILE);
- return {...current,requestedBase:base,historical:historic,contact,risk,cooperation};
+ const callCenter=verifyExact(ACCEPTED_ROLE_COOPERATION_HEAD,ACCEPTED_CALL_CENTER_HEAD,ADMIN_CALL_CENTER_APPROVAL_FILE);
+ if(head===ACCEPTED_CALL_CENTER_HEAD)return {...callCenter,requestedBase:base,historical:historic,contact,risk,cooperation};
+ assert.equal(digest(blob(head,ADMIN_CALL_CENTER_APPROVAL_FILE)),digest(blob(ACCEPTED_CALL_CENTER_HEAD,ADMIN_CALL_CENTER_APPROVAL_FILE)),'accepted call center approval manifest must remain byte-identical');
+ const current=verifyExact(ACCEPTED_CALL_CENTER_HEAD,head,MANUAL_SUSPENSION_APPROVAL_FILE);
+ return {...current,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter};
 }
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){const proof=verifyOwnerApprovedReleaseScope(process.argv[2],process.argv[3]||undefined);console.log('OWNER_APPROVED_EXACT_RELEASE_DELTA=PASS',JSON.stringify(proof));}
