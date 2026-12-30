@@ -49,3 +49,9 @@ body[data-role]>.note{top:auto;bottom:calc(var(--portal-content-bottom) + 6px);z
 body[data-role] #stale{top:auto;bottom:var(--portal-content-bottom);left:auto;right:var(--pad);translate:none;max-width:calc(100% - 24px);white-space:normal}
 body[data-role][data-state="stale"]>main{padding-bottom:calc(var(--portal-content-bottom) + 62px)!important}
 @media(max-width:900px){body[data-role] #stale{left:10px;right:10px}}
+/* Native Demo price chart precedes the terminal on mobile; reserve room below the existing measured top nav. */
+body[data-role="admin"][data-lens="prices"][data-state="setup"] .offers .price-unbound{padding:18px 6px;text-align:center;margin:0;white-space:normal}
+@media(max-width:900px){
+ body[data-role="admin"][data-lens="prices"][data-state="setup"]>main{padding-top:calc(var(--portal-content-top) + 260px)!important}
+ body[data-role="admin"][data-lens="prices"][data-state="setup"]>#fx{height:calc(var(--portal-content-top) + 260px)}
+}
