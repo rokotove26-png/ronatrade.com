@@ -3,6 +3,11 @@ from pathlib import Path
 import threading,json,urllib.parse,time,os
 from playwright.sync_api import sync_playwright
 base=Path('portal-src/ecosystem-v2')
+# The reservoir rendering/geometry instructions are byte-identical to the owner-approved release.
+from hashlib import sha256
+source=(base/'assets/agent-canonical-live.js').read_text()
+start=source.index('draw(t, age, dt) { if(!CO[k])return;');end=source.index('/* ── rewards',start)
+assert sha256(source[start:end].encode()).hexdigest()=='f8235b2fa88c84319813e38581c0440c2f2e50ee1fbdf64c1b16719a5eeb5a61'
 fallback=Path('dist/assets/portal-ecosystem-v2')
 state={'num':6,'imp':False}
 class H(BaseHTTPRequestHandler):
@@ -40,7 +45,21 @@ with sync_playwright() as p:
   if n:
    assert data['firm']['b']<=h and data['firm']['t']>h-100
    if w==1440: assert data['nav']['b']<=data['top']['b']
-   if imp: assert page.locator('#ronaReturnAdmin').get_attribute('title')=='Return to administration'
+   if imp:
+    assert page.locator('#ronaReturnAdmin').get_attribute('title')=='Return to administration'
+    assert page.locator('#ronaReturnAdmin').get_attribute('aria-label')=='Return to administration'
+    assert page.locator('#ronaReturnAdmin').inner_text()=='В админку'
+    assert page.locator('#ronaReturnAdmin').evaluate("n=>getComputedStyle(n,'::before').content") not in ['"↩"','↩']
+   else: assert page.locator('#ronaReturnAdmin').count()==0
+   assert page.locator('.agent-total-visible b').inner_text()=='0'
+   assert 'Размеры условные' not in page.locator('main').inner_text()
+   assert 'объёмы не подтверждены' in page.locator('.agent-total-visible').get_attribute('title')
+   assert page.locator('.agent-total-layout').count()==2
+   assert not any(x.is_visible() for x in page.locator('.agent-total-layout').all())
+   digits=page.locator('.agent-total-visible b').evaluate("n=>({weight:getComputedStyle(n).fontWeight,nums:getComputedStyle(n).fontVariantNumeric})")
+   assert digits['weight']=='300' and 'tabular-nums' in digits['nums']
+   assert 'rgba(29, 48, 66, 0.98)' in page.locator('#L').evaluate('n=>getComputedStyle(n).backgroundImage')
+   if w>900: assert page.locator('#L').evaluate('n=>getComputedStyle(n).marginTop')=='16px'
    assert all(x['y']>data['nav']['b'] and x['x']-x['w']/2>=0 and x['x']+x['w']/2<=w for x in data['text']),data
    assert page.locator('#L .deal').count()==n
    assert 'Synthetic Company Long Name 0' in page.locator('#R').text_content()

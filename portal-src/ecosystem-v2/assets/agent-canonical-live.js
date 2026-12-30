@@ -553,7 +553,7 @@ const hull9 = P => { const p = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1])
 
   X.people = { name: _t("Мои клиенты"), sub: _t("Компании, которые RONA закрепила за вами"),
     left:()=>`<ul class="deals">${CO.map((q,i)=>item('ice','open:'+i,safe(sceneName(q)),_t('Закреплён'),safe([q.id,q.land].filter(Boolean).join(' · ')),i===k)).join('')}</ul>`,
-    mid:()=>`<div class="sum"><div>${safe(volumeUnknown())}</div><div><b>${mine(CO[k]).filter(d=>!d.closed).length}</b>${_t('сделок в работе')}</div></div>`,
+    mid:()=>{const n=mine(CO[k]).filter(d=>!d.closed).length,count='<b>'+n+'</b>'+_t('сделок в работе'),note=safe(volumeUnknown());return `<div class="sum agent-people-total"><div class="agent-total-layout" aria-hidden="true">${note}</div><div class="agent-total-layout agent-total-count-layout" aria-hidden="true">${count}</div><div class="agent-total-visible" title="${note}">${count}</div></div>`; },
     right:()=>{const q=CO[k];return `<h1 title="${safe(q.n)}">${safe(sceneName(q))}</h1><div class="seg">${TABS.map(x=>`<button class="key" data-x="tab:${x[0]}" aria-pressed="${tab===x[0]}">${x[1]}</button>`).join('')}</div>`+body(q);},
     act(a,v){if(a==='open'&&CO[+v]){k=+v;born=performance.now();}else if(a==='tab'&&TABS.some(x=>x[0]===v))tab=v;else return 'none';},reset(){k=0;tab='info';at=[];shown=[];},key(d){if(CO.length){k=(k+d+CO.length)%CO.length;render(false);}},
 
@@ -764,7 +764,7 @@ async function startBootstrap(){
   });if(active)ready();}catch(e){cooperation.reset('error',e.denied?null:startBootstrap);CO.length=DIRECTORY_DEALS.length=DIRECTORY_APPS.length=0;ME.n=ME.id=ME.who='';for(const k of sec)STATE[k]=e.denied?'denied':'error';showState();}finally{bootstrapFlight=null;}})();return bootstrapFlight;
 }
 window.RONA_RETRY=startBootstrap;
-D.addEventListener('DOMContentLoaded',()=>{const r=$('#ronaReturnAdmin');if(r)r.title=r.getAttribute('aria-label')||r.textContent;},{once:true});
+D.addEventListener('DOMContentLoaded',()=>{const r=$('#ronaReturnAdmin');if(r){const label=r.getAttribute('aria-label')||r.textContent||_t('Вернуться в раздел администратора');r.setAttribute('aria-label',label);r.title=label;r.textContent=translate('В админку','Admin','返回管理');}},{once:true});
 window.RONA_LOGOUT=async()=>{const imp=impTab&&$('#ronaReturnAdmin');const r=await fetch(imp?'/portal/admin-authority/impersonation/end':'/portal/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store',headers:headers()});if(!r.ok)throw Error('LOGOUT_FAILED');if(imp)$('#exit').dataset.to='/portal/admin?accessView=agents';};
 for(const k of sec)STATE[k]='load';STATE.stats=STATE.news='load';
 

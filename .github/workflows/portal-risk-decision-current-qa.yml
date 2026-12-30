@@ -68,6 +68,7 @@ jobs:
           ln -s "$RUNNER_TEMP/risk-browser/node_modules/playwright-core" node_modules/playwright-core
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-risk-review-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-cooperation-lock-browser.mjs
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-client-companies-visual.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

@@ -34,7 +34,36 @@ body[data-role="agent"].off>.firm{opacity:0;pointer-events:none;transition:opaci
  body[data-role="agent"]>.top>.who{gap:8px}
  body[data-role="agent"] #ronaReturnAdmin{max-width:18vw;padding-inline:6px}
 }
-/* A return-to-administration control is still the exact server-bound button;
-   the compact arrow leaves space for the common upper dock in preview mode. */
-body[data-role="agent"]>.top>.who>#ronaReturnAdmin{flex:none;display:grid;place-items:center;min-width:42px;width:42px;height:40px;padding:0;font-size:0}
-body[data-role="agent"]>.top>.who>#ronaReturnAdmin::before{content:"↩";font:500 24px/1 Geologica,Arial,sans-serif}
+/* Exact server-bound preview action, compact accessible text. */
+body[data-role="agent"]>.top>.who>#ronaReturnAdmin{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:0;width:82px;max-width:22vw;height:40px;padding:0 6px;font-size:12px;line-height:1.15;white-space:normal;text-align:center;overflow:hidden;text-overflow:clip}
+@media(min-width:901px) and (max-width:1500px){body[data-role="agent"]>.top>.who>#ronaReturnAdmin{width:64px;font-size:11px;padding-inline:4px}}
+@media(max-width:480px){body[data-role="agent"]>.top>.who>#ronaReturnAdmin{width:62px;max-width:19vw;padding-inline:4px;font-size:11px}}
+/* Original summary anchor dimensions retained, only genuine count displayed. */
+body[data-role="agent"][data-lens="people"] .agent-people-total{position:relative;background:none!important;box-shadow:none!important;backdrop-filter:none!important}
+body[data-role="agent"][data-lens="people"] .agent-total-layout{visibility:hidden;pointer-events:none}
+body[data-role="agent"][data-lens="people"] .sum>.agent-total-count-layout{min-width:100px}
+body[data-role="agent"][data-lens="people"] .sum>.agent-total-visible{position:absolute;left:50%;top:0;transform:translateX(-50%);height:100%;display:flex;flex-direction:column;justify-content:center;min-width:100px;padding:0 20px;box-sizing:border-box;border-radius:20px;white-space:nowrap;background:var(--glass);backdrop-filter:blur(16px) saturate(1.4);box-shadow:var(--rim),0 18px 40px rgba(0,0,0,.35);font-size:13px;font-weight:400;color:#a9bdcd}
+body[data-role="agent"][data-lens="people"] .agent-total-visible b{font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:#e8f0f7}
+/* Premium slate side rails only; canvas/nav/logo/profile untouched. */
+body[data-role="agent"][data-lens="people"]>main>:is(.left,.right:not(:empty)){
+ background:radial-gradient(ellipse at 90% 0%,rgba(66,109,158,.12),transparent 52%),linear-gradient(151deg,rgba(29,48,66,.98),rgba(13,25,39,.98) 50%,rgba(22,39,54,.96))!important;
+ box-shadow:inset 0 1px 0 rgba(206,231,247,.22),inset 0 0 0 1px rgba(125,155,185,.24),0 8px 26px rgba(0,7,14,.32),0 23px 57px rgba(0,5,12,.26);
+ backdrop-filter:blur(20px) saturate(1.05);
+}
+@media(min-width:901px){body[data-role="agent"][data-lens="people"]>main>:is(.left,.right:not(:empty)){margin-top:16px;max-height:calc(100% - 16px)}}
+body[data-role="agent"][data-lens="people"] :is(.left .head h1,.right h1){font-size:clamp(20px,1.65vw,27px);font-weight:300;line-height:1.2;letter-spacing:-.02em;color:#e8f0f7;overflow-wrap:anywhere}
+body[data-role="agent"][data-lens="people"] :is(.left,.right) .sub{font-size:13px;font-weight:400;line-height:1.4;color:#a9bdcd}
+body[data-role="agent"][data-lens="people"] .left .badge{background:linear-gradient(150deg,#355269,#1b3146);box-shadow:inset 0 1px 0 rgba(216,237,251,.24),inset 0 0 0 1px rgba(125,155,185,.25),0 5px 14px rgba(7,15,27,.28)}
+body[data-role="agent"][data-lens="people"] .left .deal{height:auto;min-height:67px;padding:10px 12px;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px}
+body[data-role="agent"][data-lens="people"] .left .deal b{font:400 15px/1.26 var(--d);white-space:normal;overflow-wrap:anywhere;color:#e1eaf2}
+body[data-role="agent"][data-lens="people"] .left .deal small{white-space:normal;overflow-wrap:anywhere;color:#a9bdcd;font-size:12px}
+body[data-role="agent"][data-lens="people"] .left .deal em{font-size:11.5px;font-weight:400;color:#86aac8}
+body[data-role="agent"][data-lens="people"] .left .deal:hover{background:rgba(116,155,190,.10)}
+body[data-role="agent"][data-lens="people"] .left .deal[aria-current=true]{background:linear-gradient(90deg,rgba(78,115,151,.22),rgba(29,48,66,.30));box-shadow:inset 0 0 0 1px rgba(135,168,198,.22)}
+body[data-role="agent"][data-lens="people"] .left .deal::before{background:#86aac8}
+body[data-role="agent"][data-lens="people"] .right .seg .key{background:linear-gradient(145deg,#334b60,#1b2b3c 57%,#152434);box-shadow:inset 0 1px 0 rgba(214,236,250,.15),inset 0 0 0 1px rgba(125,155,185,.20);font-size:12px;font-weight:400;color:#b9c9d8}
+body[data-role="agent"][data-lens="people"] .right .seg .key[aria-pressed=true]{background:linear-gradient(145deg,#34546d,#223d54);box-shadow:inset 0 1px 0 rgba(214,236,250,.27),inset 0 0 0 1px rgba(135,168,198,.45);color:#e8f0f7}
+body[data-role="agent"][data-lens="people"] .right :is(.facts dt,.facts dd){font-size:13px;font-weight:400;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+body[data-role="agent"][data-lens="people"] .right .facts dt{color:#a9bdcd}
+body[data-role="agent"][data-lens="people"] .right .facts dd{color:#e1eaf2}
+body[data-role="agent"][data-lens="people"] .right h2{color:#b4cadd;font-size:16px;font-weight:400}
