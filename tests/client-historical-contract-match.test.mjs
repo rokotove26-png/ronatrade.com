@@ -1,7 +1,7 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {stripTypeScriptTypes} from 'node:module';
 const src=readFileSync('supabase/functions/rona-admin-client-authority/index.ts','utf8');
 const core=src.slice(src.indexOf('function companyIdentity('),src.indexOf('function validatePassword('));
-const {legalStem,historicContractKey,countryKey}=new Function(core+'; return {legalStem,historicContractKey,countryKey};')();
+const {legalStem,historicContractKey,countryKey}=new Function(stripTypeScriptTypes(core,{mode:'transform'})+'; return {legalStem,historicContractKey,countryKey};')();
 test('same exact legal stem across standard LLC forms, not similar companies',()=>{
  assert.equal(legalStem('Общество с ограниченной ответственностью «EXAMPLE TRADE»'),legalStem('EXAMPLE TRADE LLC'));
  assert.notEqual(legalStem('EXAMPLE TRADING LLC'),legalStem('EXAMPLE TRADE LLC'));

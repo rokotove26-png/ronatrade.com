@@ -1,0 +1,40 @@
+/* Agent tank-farm details only. Shared canonical top-centered navigation is unchanged. */
+body[data-role="agent"][data-lens="people"] .right h1{overflow-wrap:anywhere}
+body[data-role="agent"][data-lens="people"] .sum{max-width:100%;gap:16px}
+body[data-role="agent"][data-lens="people"] .sum>div{white-space:normal;min-width:0}
+@media(max-width:900px){
+ body[data-role="agent"][data-lens="people"]:not(.held)>main{padding-top:max(450px,calc(var(--portal-content-top) + 360px))!important}
+ body[data-role="agent"][data-lens="people"]:not(.held) :is(#fx,#map,#gl,.veil,#pins){height:max(430px,calc(var(--portal-content-top) + 340px))}
+}
+body[data-role="agent"][data-lens="people"] .sum{align-items:center;padding:11px 20px;gap:14px;font-size:13px}
+body[data-role="agent"][data-lens="people"] .sum>div:first-child{max-width:245px}
+body[data-role="agent"][data-lens="people"] .sum>div:last-child{min-width:100px}
+body[data-role="agent"][data-lens="people"] .sum b{font-size:30px}
+
+/* Same compact context control as the Client cabinet. The same original
+   profile navigation button has moved out of the measured header row. */
+body[data-role="agent"]{--portal-content-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+body[data-role="agent"]>.top>.logo{flex:none}
+body[data-role="agent"]>.top>.who{min-width:0}
+body[data-role="agent"]>.top>.who>:is(#back,.tongue,.power){flex:none}
+body[data-role="agent"] #ronaReturnAdmin{min-width:0;max-width:22vw;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-role="agent"]>.firm{position:fixed;z-index:6;right:var(--pad);bottom:calc(18px + env(safe-area-inset-bottom,0px));display:inline-flex!important;align-items:center;width:auto;min-width:0;max-width:min(220px,calc(100% - 32px));min-height:36px;padding:0 12px!important;font-size:13px}
+body[data-role="agent"]>.firm::before{content:"";position:static;translate:none;flex:none;width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok)}
+body[data-role="agent"]>.firm::after{display:none}
+body[data-role="agent"]>.firm:has(#firm:empty){display:none!important}
+body[data-role="agent"]>.firm #firm{position:static;inset:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:inherit}
+body[data-role="agent"].off>.firm{opacity:0;pointer-events:none;transition:opacity .8s ease-in}
+.in body[data-role="agent"]>.firm{animation:lit .75s ease both}
+@media(max-width:900px){
+ body[data-role="agent"]>.firm{right:16px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+ body[data-role="agent"]>.top>.who{gap:10px}
+ body[data-role="agent"] #ronaReturnAdmin{max-width:20vw;padding-inline:10px}
+}
+@media(max-width:480px){
+ body[data-role="agent"]>.top>.who{gap:8px}
+ body[data-role="agent"] #ronaReturnAdmin{max-width:18vw;padding-inline:6px}
+}
+/* A return-to-administration control is still the exact server-bound button;
+   the compact arrow leaves space for the common upper dock in preview mode. */
+body[data-role="agent"]>.top>.who>#ronaReturnAdmin{flex:none;display:grid;place-items:center;min-width:42px;width:42px;height:40px;padding:0;font-size:0}
+body[data-role="agent"]>.top>.who>#ronaReturnAdmin::before{content:"↩";font:500 24px/1 Geologica,Arial,sans-serif}

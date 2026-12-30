@@ -7,6 +7,9 @@ import postgres from "postgres";
 import {validateCompanyLogo} from "./company-logo.js";
 import {validatedWebsite, contactProvenanceAfterManualEdit} from "./client-contact.js";
 
+type AdminContext = { auth: string; user: string; name: string; sid: string };
+declare global { var EdgeRuntime: { waitUntil: (work: Promise<unknown>) => void } | undefined; }
+
 const DB = Deno.env.get("SUPABASE_DB_URL");
 const SUPA_URL = Deno.env.get("SUPABASE_URL");
 if (!DB || !SUPA_URL) throw new Error("runtime vars missing");
@@ -16,7 +19,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 const PDF_MAX = 50 * 1024 * 1024;
 const CIS_COUNTRIES = new Set(["Россия","Беларусь","Казахстан","Армения","Азербайджан","Кыргызстан","Таджикистан","Узбекистан","Туркменистан","Молдова"]);
 
-function runtimeKey(kind) {
+function runtimeKey(kind: "pub" | "secret") {
   const legacy = kind === "pub" ? Deno.env.get("SUPABASE_ANON_KEY") : Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (legacy) return legacy;
   const raw = Deno.env.get(kind === "pub" ? "SUPABASE_PUBLISHABLE_KEYS" : "SUPABASE_SECRET_KEYS");
@@ -25,22 +28,22 @@ function runtimeKey(kind) {
 }
 const service = createClient(SUPA_URL, runtimeKey("secret"), { auth: { persistSession: false, autoRefreshToken: false } });
 
-function send(status, body) {
+function send(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 }
-function pathOf(req) {
+function pathOf(req: Request) {
   const p = new URL(req.url).pathname, marker = "/rona-admin-client-authority", i = p.indexOf(marker);
   return i >= 0 ? (p.slice(i + marker.length) || "/") : p;
 }
-function claims(token) {
+function claims(token: string) {
   try { const p = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(atob(p + "=".repeat((4 - p.length % 4) % 4))); }
   catch { return {}; }
 }
-async function adminContext(req) {
+async function adminContext(req: Request) {
   const authorization = req.headers.get("authorization");
   if (!authorization?.startsWith("Bearer ")) return null;
   const token = authorization.slice(7);
-  const client = createClient(SUPA_URL, runtimeKey("pub"), { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: authorization } } });
+  const client = createClient(SUPA_URL!, runtimeKey("pub"), { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: authorization } } });
   const { data, error } = await client.auth.getUser(token);
   if (error || !data.user) return null;
   const sid = claims(token).session_id;
@@ -54,30 +57,30 @@ async function adminContext(req) {
   if (rows.length !== 1 || !(rows[0].roles || []).map(String).includes("ADMIN")) return null;
   return { auth: data.user.id, user: String(rows[0].portal_user_id), name: String(rows[0].display_name || ""), sid };
 }
-function requestIds(req) {
+function requestIds(req: Request) {
   const rh = req.headers.get("x-request-id"), ch = req.headers.get("x-correlation-id");
   return { requestId: rh && UUID_RE.test(rh) ? rh : crypto.randomUUID(), correlationId: ch && UUID_RE.test(ch) ? ch : null };
 }
-async function audit(tx, ctx, action, entityType, entityId, req, metadata = {}) {
+async function audit(tx: any, ctx: AdminContext, action: string, entityType: string, entityId: string, req: Request, metadata = {}) {
   const { requestId, correlationId } = requestIds(req);
   await tx`insert into portal_private.audit_events(actor_user_id,actor_role,action,entity_type,entity_id,request_id,correlation_id,metadata)
     values(${ctx.user}::uuid,'ADMIN',${action},${entityType},${entityId},${requestId}::uuid,${correlationId}::uuid,${sql.json(metadata)})`;
   return requestId;
 }
-async function jsonBody(req) {
+async function jsonBody(req: Request) {
   try { const v = await req.json(); if (!v || Array.isArray(v) || typeof v !== "object") throw new Error(); return v; }
   catch { throw Object.assign(new Error("INVALID_JSON"), { status: 400 }); }
 }
-function requiredText(v, name, max = 240) {
+function requiredText(v: unknown, name: string, max = 240) {
   if (typeof v !== "string" || !v.trim() || v.length > max) throw Object.assign(new Error(`INVALID_${name}`), { status: 400 });
   return v.trim();
 }
-function companyIdentity(v) {
+function companyIdentity(v: unknown) {
   return (String(v || "").toLocaleLowerCase("ru-RU").match(/[\p{L}\p{N}]+/gu) || []).join("");
 }
 // Exact legal stem equivalence only: standard language variants of LLC are
 // discarded, never fuzzy matching different names or changing historic identity.
-function legalStem(v) {
+function legalStem(v: unknown) {
  let n=String(v||"").normalize("NFKC").trim().replace(/^[\s"'«»“”]+|[\s"'«»“”]+$/g,"");
  n=n.replace(/^(?:обществ[оа]\s+с\s+ограниченной\s+ответственностью|limited\s+liability\s+company|llc|ооо|осоо|mchj)(?=[\s"'«»“”.,-]|$)[\s"'«»“”.,-]*/iu,"").replace(/[\s"'«»“”.,-]+(?:llc|ооо|осоо|mchj|limited\s+liability\s+company)$/iu,"");
  n=n.replace(/^[\s"'«»“”]+|[\s"'«»“”]+$/g,"");
@@ -86,29 +89,29 @@ function legalStem(v) {
  if(/\p{Script=Cyrillic}/u.test(n))n=n.replace(/\s*\([A-Za-z][A-Za-z0-9 .’'-]{1,60}\)\s*$/u,"");
  return companyIdentity(n);
 }
-function historicContractKey(v) {
+function historicContractKey(v: unknown) {
  return String(v||"").normalize("NFKC").trim().toUpperCase().replace(/\s+/g,"").replace(/^(\d+\/)(?:РТ|PT|RT)(?=-\d+-\d+$)/u,"$1RT");
 }
-function countryKey(v){
+function countryKey(v: unknown){
  const k=companyIdentity(v);
  if(/^(?:кыргызскаяреспублика|киргизскаяреспублика|кыргызстан|kyrgyzrepublic|kyrgyzstan)$/u.test(k))return "kyrgyzstan";
  return /^(?:узбекистан|республикаузбекистан|uzbekistan|republicofuzbekistan)$/u.test(k)?"uzbekistan":k;
 }
-function validatePassword(v) {
+function validatePassword(v: unknown) {
   const p = requiredText(v, "INITIAL_PASSWORD", 128);
   if (p.length < 10 || !/[a-zа-яё]/.test(p) || !/[A-ZА-ЯЁ]/.test(p) || !/[0-9]/.test(p) || !/[^A-Za-zА-Яа-яЁё0-9]/.test(p)) throw Object.assign(new Error("PASSWORD_POLICY_FAILED"), { status: 400 });
   return p;
 }
-function safeFilename(name) {
+function safeFilename(name: unknown) {
   const base = String(name || "signed-contract.pdf").split(/[\\/]/).pop() || "signed-contract.pdf";
   const cleaned = base.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 120);
   return cleaned.toLowerCase().endsWith(".pdf") ? cleaned : `${cleaned || "signed-contract"}.pdf`;
 }
-async function sha256Hex(bytes) {
+async function sha256Hex(bytes: BufferSource) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
-async function assertSignedPdfSourceNotRevoked(contractId, sha256, query = sql) {
+async function assertSignedPdfSourceNotRevoked(contractId: string, sha256: string, query = sql) {
   const rows = await query`
     select 1
     from portal_private.audit_events ae
@@ -121,7 +124,7 @@ async function assertSignedPdfSourceNotRevoked(contractId, sha256, query = sql) 
   if (rows.length) throw Object.assign(new Error("SIGNED_PDF_SOURCE_REVOKED"), { status: 409 });
 }
 
-async function resolveSourceCandidate(selectionId, clientIdHint = "") {
+async function resolveSourceCandidate(selectionId: unknown, clientIdHint = "") {
   const id = requiredText(selectionId, "CONTRACT_ID", 160), client = String(clientIdHint || "").trim();
   const rows = await sql`
     select ct.id contract_key,ct.contract_id,ct.contract_status,ct.current_external_contract_number,
@@ -143,7 +146,7 @@ async function resolveSourceCandidate(selectionId, clientIdHint = "") {
   if (rows.length > 1 && String(rows[0].contract_id) !== id) throw Object.assign(new Error("SOURCE_CONTRACT_AMBIGUOUS"), { status: 409 });
   return rows[0];
 }
-async function bindingEligible(contractId) {
+async function bindingEligible(contractId: string) {
   const rows = await sql`
     select ct.id contract_key,ct.client_key,cl.client_id,cl.legal_name,ct.contract_id
     from portal_private.contracts ct join portal_private.clients cl on cl.id=ct.client_key
@@ -164,10 +167,10 @@ async function bindingEligible(contractId) {
   `;
   return rows[0] || null;
 }
-async function assertLoginAvailable(login) {
+async function assertLoginAvailable(login: string) {
   if ((await sql`select 1 from portal_private.portal_users where lower(login_name)=lower(${login}) limit 1`).length) throw Object.assign(new Error("LOGIN_ALREADY_EXISTS"), { status: 409 });
 }
-async function createClientUser(ctx, req) {
+async function createClientUser(ctx: AdminContext, req: Request) {
   const b = await jsonBody(req);
   const role = String(b.role || "Клиент").trim();
   if (!new Set(["Клиент","CLIENT"]).has(role)) throw Object.assign(new Error("CLIENT_ROLE_ONLY"), { status: 400 });
@@ -179,7 +182,7 @@ async function createClientUser(ctx, req) {
   const phone = String(b.phone || "").trim() || null;
   const requestedRaw = Array.isArray(b.contractIds) ? [...new Set(b.contractIds.map(String).filter(Boolean))] : [];
   if (!requestedRaw.length) throw Object.assign(new Error("COMPANY_REQUIRED"), { status: 400 });
-  const requested = [], eligible = [], pending = [];
+  const requested: any[] = [], eligible: any[] = [], pending: any[] = [];
   for (const raw of requestedRaw) {
     const c = await resolveSourceCandidate(raw);
     if (!requested.some(x => String(x.contract_id) === String(c.contract_id))) requested.push(c);
@@ -217,7 +220,7 @@ async function createClientUser(ctx, req) {
   } catch (e) { try { await service.auth.admin.deleteUser(authId); } catch {} throw e; }
 }
 
-async function createCompany(ctx, req) {
+async function createCompany(ctx: AdminContext, req: Request) {
   const b = await jsonBody(req);
   const legalName = requiredText(b.legalName, "LEGAL_NAME", 320);
   const taxIdentifier = requiredText(b.taxIdentifier, "TAX_IDENTIFIER", 80).replace(/\s+/g, "");
@@ -357,7 +360,7 @@ async function createCompany(ctx, req) {
   });
 }
 
-async function parseSignedPdfForm(req) {
+async function parseSignedPdfForm(req: Request) {
   let form; try { form = await req.formData(); } catch { throw Object.assign(new Error("INVALID_MULTIPART"), { status: 400 }); }
   const file = form.get("file");
   if (!(file instanceof File)) throw Object.assign(new Error("PDF_REQUIRED"), { status: 400 });
@@ -367,15 +370,15 @@ async function parseSignedPdfForm(req) {
   if (new TextDecoder().decode(bytes.slice(0,5)) !== "%PDF-") throw Object.assign(new Error("PDF_SIGNATURE_INVALID"), { status: 400 });
   const clientId = requiredText(form.get("clientId"), "CLIENT_ID", 80);
   const claimsSigned = String(form.get("adminClaimsBilateralSigned") || "").toLowerCase() === "true";
-  let attestation = {}; try { attestation = JSON.parse(String(form.get("adminAttestation") || "{}")); } catch { throw Object.assign(new Error("ATTESTATION_INVALID"), { status: 400 }); }
+  let attestation: { confirmed?: boolean; type?: string } = {}; try { attestation = JSON.parse(String(form.get("adminAttestation") || "{}")); } catch { throw Object.assign(new Error("ATTESTATION_INVALID"), { status: 400 }); }
   if (!claimsSigned || attestation?.confirmed !== true || String(attestation?.type || "") !== "BILATERAL_SIGNED_CONTRACT_ATTESTATION") throw Object.assign(new Error("BILATERAL_ATTESTATION_REQUIRED"), { status: 400 });
   return { file, bytes, clientId, attestation, contractNumber:String(form.get('contractNumber')||'').trim(), registryNumber:String(form.get('registryNumber')||'').trim(), sha256: await sha256Hex(bytes) };
 }
-async function rawStorageObjectId(objectName) {
+async function rawStorageObjectId(objectName: string) {
   const rows = await sql`select id from storage.objects where bucket_id=${BUCKET} and name=${objectName} limit 1`;
   return rows[0]?.id ? String(rows[0].id) : null;
 }
-async function uploadRawPdf(contract, parsed) {
+async function uploadRawPdf(contract: any, parsed: any) {
   const objectName = `contracts/${contract.client_id}/${contract.contract_id}/${crypto.randomUUID()}-${safeFilename(parsed.file.name)}`;
   const { error } = await service.storage.from(BUCKET).upload(objectName, new Uint8Array(parsed.bytes), { contentType: "application/pdf", upsert: false, cacheControl: "3600" });
   if (error) throw Object.assign(new Error("STORAGE_UPLOAD_FAILED"), { status: 502 });
@@ -383,13 +386,13 @@ async function uploadRawPdf(contract, parsed) {
   if (!rawId) { try { await service.storage.from(BUCKET).remove([objectName]); } catch {} throw Object.assign(new Error("STORAGE_OBJECT_ID_MISSING"), { status: 502 }); }
   return { objectName, rawId };
 }
-async function cleanupRaw(objectName) { try { await service.storage.from(BUCKET).remove([objectName]); } catch {} }
-async function alreadyConfirmed(contract) {
+async function cleanupRaw(objectName: string) { try { await service.storage.from(BUCKET).remove([objectName]); } catch {} }
+async function alreadyConfirmed(contract: any) {
   if (!contract.current_signed_document_id || !contract.signed_contract_confirmed_at || !contract.signed_contract_confirmed_by) return false;
   const rows = await sql`select 1 from portal_private.documents d join portal_private.document_versions dv on dv.id=d.current_version_id join portal_private.storage_objects so on so.document_version_key=dv.id and so.storage_state='VERIFIED' where d.id=${contract.current_signed_document_id}::uuid and dv.is_current and dv.is_effective limit 1`;
   return rows.length === 1;
 }
-async function activatePendingBindings(tx, ctx, req, contract) {
+async function activatePendingBindings(tx: any, ctx: AdminContext, req: Request, contract: any) {
   let activated = 0;
 
   const direct = await tx`
@@ -446,7 +449,7 @@ async function activatePendingBindings(tx, ctx, req, contract) {
   if (activated) await audit(tx, ctx, "PENDING_CLIENT_ACCESS_ACTIVATED_AFTER_CONTRACT", "CONTRACT", String(contract.contract_id), req, { activated_bindings: activated, direct_pending_bindings_supported: true });
   return activated;
 }
-async function attachAndActivateContract(ctx, req, selectionId) {
+async function attachAndActivateContract(ctx: AdminContext, req: Request, selectionId: string) {
   const parsed = await parseSignedPdfForm(req);
   const contract = await resolveSourceCandidate(selectionId, parsed.clientId);
   await assertSignedPdfSourceNotRevoked(String(contract.contract_id), parsed.sha256);
@@ -489,10 +492,10 @@ async function attachAndActivateContract(ctx, req, selectionId) {
 
 
 
-const buyerContractKind=t=>/(?:contract|agreement|договор|контракт)/iu.test(String(t))&&!/(?:agency|agent|агентск)/iu.test(String(t));
-const registryUnsigned=v=>/(?:BUYER[_ -]UNSIGNED|WITHOUT_BUYER_SIGNATURE|SELLER[_ -]FACSIMILE[_ -]ONLY|BUYER[_ -]PENDING)/i.test(String(v||""))&&!/BILATERAL_SIGNATURES_VISIBLE|BILATERAL_SIGNED|BOTH_PARTIES_SIGNED/i.test(String(v||""));
-function numberFromRegistry(r){return String(r.external_number||String(r.authoritative_filename||"").match(/RONA-C[0-9]+-CTR-[0-9]{4}-[0-9]{3,}/i)?.[0]||"").trim();}
-async function registeredClientContractList(clientId){
+const buyerContractKind=(t: unknown)=>/(?:contract|agreement|договор|контракт)/iu.test(String(t))&&!/(?:agency|agent|агентск)/iu.test(String(t));
+const registryUnsigned=(v: unknown)=>/(?:BUYER[_ -]UNSIGNED|WITHOUT_BUYER_SIGNATURE|SELLER[_ -]FACSIMILE[_ -]ONLY|BUYER[_ -]PENDING)/i.test(String(v||""))&&!/BILATERAL_SIGNATURES_VISIBLE|BILATERAL_SIGNED|BOTH_PARTIES_SIGNED/i.test(String(v||""));
+function numberFromRegistry(r: any){return String(r.external_number||String(r.authoritative_filename||"").match(/RONA-C[0-9]+-CTR-[0-9]{4}-[0-9]{3,}/i)?.[0]||"").trim();}
+async function registeredClientContractList(clientId: string){
  const clients=await sql`select legal_name,registration_identifier,tax_identifier from portal_private.clients where client_id=${clientId} and authority_state not in ('REJECTED','SUPERSEDED') and lifecycle_state not in ('ARCHIVED','SUPERSEDED')`;
  if(clients.length!==1)throw Object.assign(new Error("CLIENT_NOT_FOUND"),{status:404});
  const c=clients[0],name=companyIdentity(c.legal_name),reg=companyIdentity(c.registration_identifier),tax=companyIdentity(c.tax_identifier);
@@ -504,7 +507,7 @@ async function registeredClientContractList(clientId){
   order by r.document_date desc nulls last,r.registry_number desc limit 100`;
  return rows.filter(r=>buyerContractKind(r.document_type)&&/\.pdf$/i.test(r.authoritative_filename||"")).map(r=>({registryNumber:r.registry_number,number:numberFromRegistry(r),date:r.document_date,filename:r.authoritative_filename,pdfAvailable:r.pdf_available===true,unsigned:registryUnsigned(r.source_ref)}));
 }
-async function parsedRegisteredSelection(req,clientId){
+async function parsedRegisteredSelection(req: Request,clientId: string){
  if(!String(req.headers.get("content-type")||"").includes('application/json'))return parseSignedPdfForm(req);
  const b=await jsonBody(req),registryNumber=requiredText(b.registryNumber,"REGISTRY_NUMBER",80),contractNumber=requiredText(b.contractNumber,"EXTERNAL_CONTRACT_NUMBER",160);
  if(b.adminClaimsBilateralSigned!==true||b.adminAttestation?.confirmed!==true||b.adminAttestation?.type!=="BILATERAL_SIGNED_CONTRACT_ATTESTATION")throw Object.assign(new Error("BILATERAL_ATTESTATION_REQUIRED"),{status:400});
@@ -516,12 +519,12 @@ async function parsedRegisteredSelection(req,clientId){
 }
 // Owner-authorized import of an already registered current PDF into the selected client.
 // The registry's immutable file hash and counterparty are mandatory; mere OCR is not authority.
-async function registeredClientContract(ctx,req,clientId) {
+async function registeredClientContract(ctx: AdminContext,req: Request,clientId: string) {
  const parsed=await parsedRegisteredSelection(req,clientId);
  if(parsed.clientId!==clientId)throw Object.assign(new Error("CLIENT_SCOPE_MISMATCH"),{status:409});
  const number=requiredText(parsed.contractNumber,"EXTERNAL_CONTRACT_NUMBER",160);
  if(!/^[\p{L}\p{N}][\p{L}\p{N}\s._\/—–-]{1,159}$/u.test(number))throw Object.assign(new Error("INVALID_CONTRACT_NUMBER"),{status:400});
- const err=(message,status=409)=>Object.assign(new Error(message),{status});
+ const err=(message: string,status=409)=>Object.assign(new Error(message),{status});
  const source=await sql`select r.id registry_key,r.registry_number,r.document_type,r.counterparty,r.counterparty_code,r.external_number,r.authoritative_filename,r.linked_entity_type,r.linked_entity_id,r.document_date,v.id version_key,v.version_number,v.source_ref
  from portal_private.assistant_document_register_v1 r join lateral(select * from portal_private.assistant_document_versions_v1 vv where vv.document_registry_id=r.id order by vv.version_number desc limit 1) v on true
  where r.status='REGISTERED' and lower(r.sha256)=${parsed.sha256} and lower(v.sha256)=${parsed.sha256} and (${parsed.registryNumber}='' or r.registry_number=${parsed.registryNumber})`;
@@ -535,7 +538,7 @@ async function registeredClientContract(ctx,req,clientId) {
  const c0=await sql`select cl.id,cl.client_id,cl.legal_name,cl.registration_identifier,cl.tax_identifier from portal_private.clients cl where cl.client_id=${clientId} and cl.authority_state not in ('REJECTED','SUPERSEDED') and cl.lifecycle_state not in ('ARCHIVED','SUPERSEDED')`;
  if(c0.length!==1)throw err("CLIENT_NOT_FOUND",404);
  // The actual counterparty name or an identical registration ID is required independently of OCR.
- const partyMatches=cl=>!!a.counterparty&&companyIdentity(a.counterparty)===companyIdentity(cl.legal_name)||!!a.counterparty_code&&[cl.registration_identifier,cl.tax_identifier].filter(Boolean).some(x=>companyIdentity(x)===companyIdentity(a.counterparty_code));
+ const partyMatches=(cl: any)=>!!a.counterparty&&companyIdentity(a.counterparty)===companyIdentity(cl.legal_name)||!!a.counterparty_code&&[cl.registration_identifier,cl.tax_identifier].filter(Boolean).some(x=>companyIdentity(x)===companyIdentity(a.counterparty_code));
  if(!partyMatches(c0[0]))throw err("REGISTERED_CONTRACT_PARTY_MISMATCH");
  const before=await sql`select ct.contract_id,ct.client_key,dv.sha256 from portal_private.contracts ct left join portal_private.documents d on d.id=ct.current_signed_document_id left join portal_private.document_versions dv on dv.id=d.current_version_id where ct.current_external_contract_number=${number}`;
  if(before.length){if(before.length===1&&String(before[0].client_key)===String(c0[0].id)&&before[0].sha256===parsed.sha256)return {clientId,contractId:before[0].contract_id,externalContractNumber:number,documentId:a.registry_number,duplicate:true};throw err("CONTRACT_NUMBER_ALREADY_REGISTERED");}
@@ -612,26 +615,26 @@ async function companyRegister() {
     order by cl.legal_name,cl.client_id`;
 }
 
-function validatedProfile(b) {
- const o=(k,m)=>b[k]==null||b[k]===""?null:requiredText(b[k],k.toUpperCase(),m);
+function validatedProfile(b: Record<string, any>) {
+ const o=(k: string,m: number)=>b[k]==null||b[k]===""?null:requiredText(b[k],k.toUpperCase(),m);
  return {shortName:o("shortName",320),bank:o("bank",320),account:o("account",120),bik:o("bik",120),director:o("director",320),phone:o("phone",120),email:o("email",320),website:validatedWebsite(b.website)};
 }
 
-function validatedEvidence(b,ctx) {
+function validatedEvidence(b: Record<string, any>,ctx: AdminContext) {
  const e=b.documentEvidence;if(e==null)return null;
  if(typeof e!=="object"||Array.isArray(e)||JSON.stringify(e).length>30000)throw Object.assign(new Error("INVALID_DOCUMENT_EVIDENCE"),{status:400});
  const allowed=["shortName","legalName","registrationCountry","registrationIdentifier","taxIdentifier","registeredAddress","bank","account","bik","director","phone","email","website"];
- const fields={};
+ const fields: Record<string, any>={};
  for(const k of allowed){const o=e.fields?.[k];if(!o||typeof o!=="object")continue;
   const from=typeof o.from==="string"?o.from.split(/[\\/]/).pop().slice(0,320):"",locator=typeof o.locator==="string"?o.locator.slice(0,100):"";
   if(!from&&!o.manual)continue;
   let externalSourceUrl=null;try{const u=new URL(String(o.externalSourceUrl||""));if(u.protocol==="https:"&&!u.username&&!u.password&&u.href.length<=500)externalSourceUrl=u.href;}catch{}
   fields[k]={from,locator,sure:o.sure===true,manual:o.manual===true,...(externalSourceUrl?{externalSourceUrl}:{})};
  }
- const filled=(...ks)=>ks.every(k=>typeof b[k]==="string"&&!!b[k].trim());
- const either=(...ks)=>ks.some(k=>filled(k));
+ const filled=(...ks: string[])=>ks.every(k=>typeof b[k]==="string"&&!!b[k].trim());
+ const either=(...ks: string[])=>ks.some(k=>filled(k));
  const accepted=new Set(Array.isArray(e.kit)?e.kit:[]);
- const kit=[];
+ const kit: string[]=[];
  if(accepted.has("cert")&&filled("legalName","registrationCountry")&&either("registrationIdentifier","taxIdentifier"))kit.push("cert");
  if(accepted.has("law")&&filled("legalName")&&either("registeredAddress","registrationIdentifier"))kit.push("law");
  if(accepted.has("bank")&&filled("bank","account","bik"))kit.push("bank");
@@ -641,7 +644,7 @@ function validatedEvidence(b,ctx) {
  const waived=e.controlClosed===true?allSlots.filter(k=>!kit.includes(k)):[];
  return {fields,kit,waived,controlClosed:e.controlClosed===true,controlClosedAt:e.controlClosed===true?new Date().toISOString():null,controlClosedBy:e.controlClosed===true?ctx.user:null,mode:"ADMIN_INFORMATIONAL_ONLY"};
 }
-async function saveCardProfile(tx,ctx,clientKey,b) {
+async function saveCardProfile(tx: any,ctx: AdminContext,clientKey: string,b: Record<string, any>) {
  const p=validatedProfile(b),evidence=validatedEvidence(b,ctx);
  const old=(await tx`select contact_phone phone,contact_email email,website_url website,public_contact_provenance provenance from portal_private.client_card_profiles where client_key=${clientKey}::uuid for update`)[0];
  // Old API callers omit website; preserve it rather than erasing it.
@@ -649,12 +652,12 @@ async function saveCardProfile(tx,ctx,clientKey,b) {
  const provenance=contactProvenanceAfterManualEdit(old,p);
 
  await tx`insert into portal_private.client_card_profiles(client_key,short_name,bank_name,bank_account,bank_bic,director_name,contact_phone,contact_email,website_url,public_contact_provenance,updated_by,extraction_evidence)
- values(${clientKey}::uuid,${p.shortName},${p.bank},${p.account},${p.bik},${p.director},${p.phone},${p.email},${p.website},${sql.json(provenance)},${ctx.user}::uuid,coalesce(${evidence?sql.json(evidence):null}::jsonb,'{}'::jsonb))
+ values(${clientKey}::uuid,${p.shortName},${p.bank},${p.account},${p.bik},${p.director},${p.phone},${p.email},${p.website},${sql.json(provenance as Parameters<typeof sql.json>[0])},${ctx.user}::uuid,coalesce(${evidence?sql.json(evidence):null}::jsonb,'{}'::jsonb))
  on conflict (client_key) do update set short_name=excluded.short_name,bank_name=excluded.bank_name,bank_account=excluded.bank_account,bank_bic=excluded.bank_bic,director_name=excluded.director_name,contact_phone=excluded.contact_phone,contact_email=excluded.contact_email,website_url=excluded.website_url,public_contact_provenance=excluded.public_contact_provenance,updated_by=excluded.updated_by,extraction_evidence=case when ${evidence!==null} then excluded.extraction_evidence else portal_private.client_card_profiles.extraction_evidence end,updated_at=now()`;
 }
-async function editCardProfile(ctx,req,clientId) {
+async function editCardProfile(ctx: AdminContext,req: Request,clientId: string) {
  const b=await jsonBody(req), legalName=requiredText(b.legalName,"LEGAL_NAME",320),country=requiredText(b.registrationCountry,"REGISTRATION_COUNTRY",80);
- const opt=(x,n,m)=>x==null||x===""?null:requiredText(x,n,m);
+ const opt=(x: any,n: string,m: number)=>x==null||x===""?null:requiredText(x,n,m);
  const tax=opt(b.taxIdentifier,"TAX_IDENTIFIER",80)?.replace(/\s+/g,"")||null,reg=opt(b.registrationIdentifier,"REGISTRATION_IDENTIFIER",100),addr=opt(b.registeredAddress,"REGISTERED_ADDRESS",500);
  return sql.begin(async tx=>{
   await tx`lock table portal_private.clients in share row exclusive mode`;
@@ -670,10 +673,10 @@ async function editCardProfile(ctx,req,clientId) {
   return {clientId,duplicate:false};
  });
 }
-async function createDraftCompany(ctx,req) {
+async function createDraftCompany(ctx: AdminContext,req: Request) {
   const b=await jsonBody(req), legalName=requiredText(b.legalName,"LEGAL_NAME",320),
     country=requiredText(b.registrationCountry,"REGISTRATION_COUNTRY",80);
-  const optional=(x,n,m)=>x==null||x===""?null:requiredText(x,n,m);
+  const optional=(x: any,n: string,m: number)=>x==null||x===""?null:requiredText(x,n,m);
   const tax=optional(b.taxIdentifier,"TAX_IDENTIFIER",80)?.replace(/\s+/g,"")||null;
   const reg=optional(b.registrationIdentifier,"REGISTRATION_IDENTIFIER",100);
   const addr=optional(b.registeredAddress,"REGISTERED_ADDRESS",500);
@@ -682,7 +685,7 @@ async function createDraftCompany(ctx,req) {
     // Serialize the short allocator and duplicate check against other client writes.
     await tx`lock table portal_private.clients in share row exclusive mode`;
     const rows=await tx`select id,client_id,legal_name,tax_identifier,registration_identifier,registration_country,registered_address,exists(select 1 from portal_private.client_card_profiles p where p.client_key=clients.id) visible from portal_private.clients where authority_state not in ('REJECTED','SUPERSEDED') and lifecycle_state not in ('ARCHIVED','SUPERSEDED')`;
-    const sameCountry=x=>!x.registration_country||countryKey(x.registration_country)===countryKey(country);
+    const sameCountry=(x: any)=>!x.registration_country||countryKey(x.registration_country)===countryKey(country);
     let duplicate=rows.find(x=>(tax&&String(x.tax_identifier||"").replace(/\s+/g,"").toLowerCase()===tax.toLowerCase())||companyIdentity(x.legal_name)===companyIdentity(legalName)||(sameCountry(x)&&reg&&String(x.registration_identifier||"").toLowerCase()===reg.toLowerCase()));
     let historicAliasConfirmed=false;
     if(!duplicate){
@@ -720,7 +723,7 @@ async function createDraftCompany(ctx,req) {
 }
 
 
-async function downloadCompanyContract(clientId,contractId) {
+async function downloadCompanyContract(clientId: string,contractId: string) {
  const rows=await sql`select d.authoritative_filename,v.authoritative_filename version_filename,v.storage_path
  from portal_private.contracts c join portal_private.clients cl on cl.id=c.client_key
  join portal_private.documents d on d.id=c.current_signed_document_id and d.contract_key=c.id and d.client_key=cl.id
@@ -735,7 +738,7 @@ async function downloadCompanyContract(clientId,contractId) {
  return new Response(data,{status:200,headers:{"content-type":"application/pdf","content-disposition":'attachment; filename="'+fallback+'"; filename*=UTF-8\'\''+encodeURIComponent(name),"cache-control":"private,no-store","x-content-type-options":"nosniff"}});
 }
 
-async function companyLogo(ctx,req,clientId) {
+async function companyLogo(ctx: AdminContext,req: Request,clientId: string) {
  if(req.method==="GET"){
   const rows=await sql`select encode(l.png,'base64') image from portal_private.client_card_logos l join portal_private.clients c on c.id=l.client_key where c.client_id=${clientId} and c.authority_state not in ('REJECTED','SUPERSEDED') and c.lifecycle_state not in ('ARCHIVED','SUPERSEDED')`;
   if(rows.length!==1)throw Object.assign(new Error("LOGO_NOT_FOUND"),{status:404});
@@ -755,10 +758,10 @@ async function companyLogo(ctx,req,clientId) {
   return send(200,{ok:true,data:{clientId,sha256:sha}});
  });
 }
-async function externalCompanyCheck(ctx,req,requestId=null){
+async function externalCompanyCheck(ctx: AdminContext,req: Request,requestId: string | null=null){
  if(req.method==="POST"&&!requestId){
   const b=await jsonBody(req),name=requiredText(b.legalName,"LEGAL_NAME",320),country=requiredText(b.registrationCountry,"REGISTRATION_COUNTRY",80);
-  const optional=(v,k,max)=>v==null||v===""?null:requiredText(v,k,max);
+  const optional=(v: unknown,k: string,max: number)=>v==null||v===""?null:requiredText(v,k,max);
   const tax=optional(b.taxIdentifier,"TAX_IDENTIFIER",80),reg=optional(b.registrationIdentifier,"REGISTRATION_IDENTIFIER",100);
   if(name.length<2||!/[\p{L}]/u.test(name))throw Object.assign(new Error("INVALID_LEGAL_NAME"),{status:400});
   return sql.begin(async tx=>{
@@ -787,10 +790,10 @@ Deno.serve(async req => {
       try{
       const data=await documentAiIntake(sql,ctx,req,path);
       const waitUntil=typeof globalThis.EdgeRuntime?.waitUntil==="function"?globalThis.EdgeRuntime.waitUntil.bind(globalThis.EdgeRuntime):undefined;
-      scheduleDocumentAiWake({sql,projectUrl:SUPA_URL,path,method:req.method,data,waitUntil});
+      scheduleDocumentAiWake({sql,projectUrl:SUPA_URL,path,method:req.method,data,waitUntil} as Parameters<typeof scheduleDocumentAiWake>[0]);
       return send(req.method==="POST"?202:200,{ok:true,data});
       }
-      catch(e){const status=Number(e?.status||500),code=String(e?.message||"");return send(status>=400&&status<600?status:500,{ok:false,code:/^AI_[A-Z_]{1,60}$|^(?:ADMIN_SESSION_REQUIRED|METHOD_NOT_ALLOWED)$/.test(code)?code:"AI_INTAKE_FAILED"});}
+      catch(e: any){const status=Number(e?.status||500),code=String(e?.message||"");return send(status>=400&&status<600?status:500,{ok:false,code:/^AI_[A-Z_]{1,60}$|^(?:ADMIN_SESSION_REQUIRED|METHOD_NOT_ALLOWED)$/.test(code)?code:"AI_INTAKE_FAILED"});}
     }
     if(path==="/companies/external-check"&&req.method==="POST")return send(202,{ok:true,data:await externalCompanyCheck(ctx,req)});
     const external=path.match(/^\/companies\/external-check\/([0-9a-f-]+)$/i);if(external&&req.method==="GET")return send(200,{ok:true,data:await externalCompanyCheck(ctx,req,external[1])});
@@ -811,7 +814,7 @@ Deno.serve(async req => {
     const attach = path.match(/^\/contracts\/([^/]+)\/signed-document\/attach$/);
     if (attach) return send(200, { ok: true, document: await attachAndActivateContract(ctx, req, decodeURIComponent(attach[1])) });
     return send(404, { ok: false, code: "ROUTE_NOT_FOUND" });
-  } catch (e) {
+  } catch (e: any) {
     console.error("rona-admin-client-authority error", e);
     const status = Number(e?.status || 500);
     return send(status >= 400 && status < 600 ? status : 500, { ok: false, code: String(e?.message || "SERVER_ERROR") });

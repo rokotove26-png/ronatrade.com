@@ -15,7 +15,7 @@ permissions:
   contents: read
 jobs:
   visual-only-regression:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -34,12 +34,18 @@ jobs:
           BASE="origin/$BASE_REF"
           echo "base=$BASE"
           echo "head=$(git rev-parse HEAD)"
-          test "$(git hash-object functions/portal/prices-current-ui.js)" = "5bf18d32a8b129727e686ba0d7790f90e943b424"
-          git diff --exit-code "$BASE"...HEAD -- functions/portal/prices-current-ui.js
-          git diff --exit-code "$BASE"...HEAD -- functions/portal/price-updates-api.js
-          git diff --exit-code "$BASE"...HEAD -- functions/portal/owner-api.js
-          git diff --exit-code "$BASE"...HEAD -- supabase
-          changed="$(git diff --name-only "$BASE"...HEAD)"
+          HISTORICAL_BASE=04c4b0af76647648fc2eaee2d7ec24c784fff08c
+          HISTORICAL_HEAD=53d85cc3df5772657ce00ca68ec8136026a920aa
+          git merge-base --is-ancestor "$HISTORICAL_HEAD" "$BASE"
+          test "$(git rev-parse "$HISTORICAL_HEAD:functions/portal/prices-current-ui.js")" = "5bf18d32a8b129727e686ba0d7790f90e943b424"
+          git diff --exit-code "$HISTORICAL_BASE" "$HISTORICAL_HEAD" -- functions/portal/prices-current-ui.js functions/portal/price-updates-api.js functions/portal/owner-api.js supabase
+          # The prior visual-only release's exact delta is checked below. For
+          # this release, prices remain byte-identical to current production;
+          # only the separately owner-approved exact risk/canonical changes
+          # (including its narrowly scoped SQL gate) can be present at all.
+          node scripts/qa-owner-approved-release-scope.mjs "$(git rev-parse "$BASE")"
+          git diff --exit-code "$BASE"...HEAD -- functions/portal/prices-current-ui.js functions/portal/price-updates-api.js functions/portal/owner-api.js
+          changed="$(git diff --name-only "$HISTORICAL_BASE" "$HISTORICAL_HEAD")"
           printf '%s\n' "$changed"
           forbidden="$(printf '%s\n' "$changed" | grep -Ev '^(assets/portal-market-news-no-gray-bands-v1\.css|tests/admin-prices-premium-visual-only\.test\.mjs|\.github/workflows/admin-prices-premium-visual-only-qa\.yml)$' || true)"
           test -z "$forbidden"
@@ -47,6 +53,31 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.55.0
           npx playwright install --with-deps chromium
+      - name: Preserve exact accepted historical premium Prices browser proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          accepted=53d85cc3df5772657ce00ca68ec8136026a920aa
+          git merge-base --is-ancestor "$accepted" HEAD
+          historical="$RUNNER_TEMP/rona-historical-prices"
+          mkdir -p "$historical"
+          git archive "$accepted" | tar -x -C "$historical"
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$historical/node_modules"
+          cd "$historical"
+          # Same isolated notification stub as the existing browser harness.
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const path='tests/admin-prices-premium-visual-only.test.mjs';
+          let source=fs.readFileSync(path,'utf8');
+          const from='<script src="/portal/prices-current-ui"></script>';
+          const to='<script>window.RONA_ADMIN_DIALOGS={message:()=>Promise.resolve(true)}</script>'+from;
+          if(!source.includes(from)) throw new Error('QA_HTML_SCRIPT_MARKER_MISSING');
+          fs.writeFileSync(path,source.replace(from,to));
+          NODE
+          node tests/admin-prices-premium-visual-only.test.mjs | tee "$RUNNER_TEMP/historical-prices.log"
+          grep -Fq 'ADMIN_PRICES_PREMIUM_VISUAL_ONLY_QA_PASS' "$RUNNER_TEMP/historical-prices.log"
+          mkdir -p "$GITHUB_WORKSPACE/prices-premium-visual-proof/historical"
+          cp -a prices-premium-visual-proof/. "$GITHUB_WORKSPACE/prices-premium-visual-proof/historical/"
       - name: Prepare isolated notification harness
         shell: bash
         run: |

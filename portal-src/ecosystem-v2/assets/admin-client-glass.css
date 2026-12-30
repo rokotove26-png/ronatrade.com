@@ -806,3 +806,49 @@ body[data-role="admin"][data-lens="people"] .counterparty-delete:disabled{opacit
 body[data-role="admin"][data-lens="people"] .company-logo.logo-ready.logo-paper{background:var(--company-logo-paper,#fdfdfd)!important;box-shadow:0 4px 9px #07162266!important}
 body[data-role="admin"][data-lens="people"] .dossier-card:not(.agent-dossier)>.dh .company-logo.logo-ready.logo-paper{width:60px;height:60px}
 body[data-role="admin"][data-lens="people"] .company-logo.logo-ready.logo-paper img{inset:0;width:100%;height:100%;object-fit:contain}
+/* Risk review decisions: separate visual state, never alter KYC or source facts. */
+.filing-card.risk-incomplete::before,.filing-card.risk-incomplete:is(:hover,:focus-visible)::before{background:linear-gradient(110deg,#fbd88b,#a96b2d 40%,#ffc36b 75%,#634321)}
+.filing-card.risk-incomplete .folder-rim{background:#e8bc69;box-shadow:0 0 7px #f4b24f88}
+.folder-status .risk-card-badge.risk-incomplete-badge{color:#ffdc91}
+.filing-card.risk-accepted::before,.filing-card.risk-accepted:is(:hover,:focus-visible)::before{background:linear-gradient(110deg,#75eeb5,#247654 45%,#88ffcf 75%,#27574b)}
+.filing-card.risk-accepted .folder-rim{background:#77e9aa;box-shadow:0 0 7px #54dca088}
+.folder-status .risk-card-badge.risk-accepted-badge{color:#a6f7c5}
+.filing-card.risk-suspended::before,.filing-card.risk-suspended:is(:hover,:focus-visible)::before{background:linear-gradient(110deg,#ff9399,#a51d35 45%,#ff7b82 75%,#5f1728)}
+.filing-card.risk-suspended .folder-rim{background:#ff626d;box-shadow:0 0 10px #f43c55a0}
+.folder-status .risk-card-badge.risk-suspended-badge{color:#ff9ba5}
+.risk-detail-dialog[open]{height:fit-content;max-height:calc(100dvh - 24px);width:min(720px,calc(100vw - 24px));gap:10px}
+.risk-detail-dialog .risk-detail-results{min-height:0;flex:0 1 auto;overflow:auto}
+.risk-detail-dialog footer{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.risk-check-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.risk-check-line{display:grid;gap:4px;padding:8px;border:1px solid #8ccfdb38;border-radius:8px;background:#10273d75;min-width:0;overflow-wrap:anywhere}
+.risk-check-line b{font-size:12px;color:#e2eef7}.risk-check-line span{font-size:12px;color:#d0dfeb}.risk-check-line small{font-size:10px;color:#9eb6c5}.risk-check-line a,.risk-confirmed-list a{color:#94dbff;text-decoration:underline}
+.risk-detail-status{font-weight:600;color:#d9edf7}.risk-raw-red{color:#ffabb2}.risk-raw-amber{color:#f7d38a}
+.risk-review-accepted,.risk-suspended-notice{display:grid;gap:3px;margin:7px 0;padding:7px 9px;border-radius:7px;border:1px solid #59c58a66;color:#a6f7c5;background:#153e3588}
+.risk-review-accepted small,.risk-suspended-notice small{font-size:11px;color:#b5c9d5}
+.risk-suspended-notice{color:#ffacb4;border-color:#f1768177;background:#61263977}
+.risk-accept-button,.risk-resume-button{color:#b4ffcf!important;border-color:#68bc91!important;background:#275f4777!important}
+.risk-suspend-button{color:#ffd2d4!important;border-color:#ef8791!important;background:#8b223a9c!important}
+.risk-dossier-block{margin:8px 0;padding:12px;min-width:0}.risk-decision-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.dossier-card:has(.risk-excommunicado-stamp){position:relative}
+.risk-excommunicado-stamp{position:absolute;inset:30% auto auto 50%;transform:translate(-50%,-50%) rotate(-24deg);z-index:6;pointer-events:none;white-space:nowrap;max-width:95%;font-weight:800;font-size:clamp(20px,5vw,72px);line-height:1.2;letter-spacing:.04em;color:#e749598c;border:5px solid #e749598c;padding:.15em .3em;text-shadow:0 0 1px #fff3;opacity:.82}
+@media(max-width:600px){.risk-check-grid{grid-template-columns:1fr}.risk-detail-dialog{padding:10px}.risk-excommunicado-stamp{font-size:clamp(16px,5vw,40px);border-width:3px}}
+.risk-card-open-button{color:#eaf5ff;border:0;background:none;font:inherit;text-align:left;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+/* Risk decisions are parallel to, not replacements for, lifecycle and KYC. */
+.r8.risk-suspended,.r8.risk-alert{border-color:#ed6b79!important;background:linear-gradient(120deg,#682b3b90,#38243b55)!important}
+.r8.risk-incomplete{border-color:#e5b15d!important;background:#57432870!important}
+.r8.risk-accepted{border-color:#79d8a4!important;background:#245b4770!important}
+.r8.risk-suspended>.lamp,.r8.risk-alert>.lamp{background:#ff626d!important;box-shadow:0 0 9px #f85161a0!important}
+.r8.risk-incomplete>.lamp{background:#f4c273!important;box-shadow:0 0 7px #f4b24f88!important}
+.r8.risk-accepted>.lamp{background:#77e9aa!important;box-shadow:0 0 7px #54dca088!important}
+.r8 .risk-side-state{display:block;font:500 10px/1.2 var(--d);margin-top:3px;white-space:normal;overflow-wrap:anywhere;letter-spacing:0}
+.risk-side-suspended,.risk-side-risk{color:#ffabb2}.risk-side-incomplete{color:#f7d38a}.risk-side-accepted{color:#a6f7c5}
+body[data-role="admin"][data-lens="people"] .dossier-card:is(.risk-suspended,.risk-alert,.risk-incomplete,.risk-accepted)>.dh p>em{color:#aebdca!important}
+body[data-role="admin"][data-lens="people"] .dossier-card:is(.risk-suspended,.risk-alert,.risk-incomplete,.risk-accepted)>.dh p>.lamp{background:#92a7b3;box-shadow:none}
+body[data-role="admin"][data-lens="people"] .dossier-card>.dh p>.risk-header-state{display:inline-flex;align-items:center;gap:6px;white-space:normal;line-height:1.2;font-size:12px;padding:4px 8px;max-width:100%;border-radius:8px;box-shadow:none}
+body[data-role="admin"][data-lens="people"] .dossier-card>.dh p>.risk-header-suspended,
+body[data-role="admin"][data-lens="people"] .dossier-card>.dh p>.risk-header-risk{color:#ffc7cc;background:#722b42ab;border:1px solid #e66c7c}
+body[data-role="admin"][data-lens="people"] .dossier-card>.dh p>.risk-header-incomplete{color:#ffe0a2;background:#76572c99;border:1px solid #dcb467}
+body[data-role="admin"][data-lens="people"] .dossier-card>.dh p>.risk-header-accepted{color:#b4ffcf;background:#275f478c;border:1px solid #68bc91}
+body[data-role="admin"][data-lens="people"] .dossier-card>.dh p>.risk-header-state>.lamp{background:currentColor;box-shadow:0 0 6px currentColor;width:7px;height:7px;margin:0}
+.risk-excommunicado-stamp{inset:clamp(160px,35vh,280px) auto auto 50%;font-size:clamp(20px,4.5vw,66px)}
+@media(max-width:600px){.risk-excommunicado-stamp{font-size:clamp(16px,5vw,40px)}}

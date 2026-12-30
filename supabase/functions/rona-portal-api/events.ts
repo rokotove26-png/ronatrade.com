@@ -33,7 +33,9 @@ export async function reverseEvent(c:Ctx,req:Request){
     const row=rows[0];
     return[row.reused?200:201,{ok:true,created:!row.reused,reused:Boolean(row.reused),event:{event_id:String(row.event_id),processing_state:String(row.processing_state),acknowledgement_state:String(row.acknowledgement_state),created_at:row.created_at},request_id:requestId}] as const;
   }catch(error){
-    const message=String((error as any)?.message||error||""),denied=/denied|not found|required|unsupported|idempotency/i.test(message);
+    const message=String((error as any)?.message||error||"");
+    if(message.includes("COOPERATION_SUSPENDED"))return[409,{ok:false,code:"COOPERATION_SUSPENDED",message:"Сотрудничество приостановлено",request_id:requestId}] as const;
+    const denied=/denied|not found|required|unsupported|idempotency/i.test(message);
     return[denied?403:500,{ok:false,code:denied?"EVENT_SCOPE_DENIED":"EVENT_SERVER_ERROR",request_id:requestId}] as const;
   }
 }

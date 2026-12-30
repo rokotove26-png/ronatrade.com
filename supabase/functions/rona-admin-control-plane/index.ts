@@ -901,11 +901,41 @@ Deno.serve(async (req) => {
   if (!ctx) return send(403, { ok: false, code: "ADMIN_SESSION_REQUIRED" });
   const path = pathOf(req);
   try {
+    if(path==="/companies/risk-monitor/suspend"||path==="/companies/risk-monitor/resume"){
+      if(req.method!=="POST")return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});
+      if(ctx.email!=="office_kg@ronaoil.com"||ctx.portalIdentity!=="OWNER_ADMIN")return send(403,{ok:false,code:"OWNER_REQUIRED"});
+      const b=await jsonBody(req),decision=path.endsWith("/suspend")?"SUSPENDED":"RESUMED";
+      if(b.confirm!==true||!["client","agent"].includes(b.kind)||typeof b.id!=="string"||!b.id.trim()||b.id.length>200||
+         typeof b.issueFingerprint!=="string"||!/^[a-f0-9]{64}$/.test(b.issueFingerprint)||Object.keys(b).length!==4)
+        return send(400,{ok:false,code:"INVALID_RISK_ACCEPTANCE"});
+      try{const rows=await sql`select portal_private.risk_monitor_suspend_v5(${b.kind},${b.id},${b.issueFingerprint},${decision},${ctx.user}::uuid,${ctx.auth}::uuid,${ctx.sid}::uuid) as data`;
+        if(rows.length!==1||!rows[0].data?.ok)return send(503,{ok:false,code:"RISK_ACCEPTANCE_UNAVAILABLE"});
+        return send(200,{ok:true,data:rows[0].data});
+      }catch(e){const code=String(e instanceof Error?e.message:e);
+        if(code.includes("OWNER_REQUIRED"))return send(403,{ok:false,code:"OWNER_REQUIRED"});
+        if(code.includes("RISK_ACCEPTANCE_CHANGED"))return send(409,{ok:false,code:"RISK_ACCEPTANCE_CHANGED"});
+        return send(503,{ok:false,code:"RISK_ACCEPTANCE_UNAVAILABLE"});}
+    }
+    if(path==="/companies/risk-monitor/accept"){
+      if(req.method!=="POST")return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});
+      if(ctx.email!=="office_kg@ronaoil.com"||ctx.portalIdentity!=="OWNER_ADMIN")return send(403,{ok:false,code:"OWNER_REQUIRED"});
+      const b=await jsonBody(req);
+      if(b.confirm!==true||!["client","agent"].includes(b.kind)||typeof b.id!=="string"||!b.id.trim()||b.id.length>200||
+         typeof b.issueFingerprint!=="string"||!/^[a-f0-9]{64}$/.test(b.issueFingerprint)||Object.keys(b).length!==4)
+        return send(400,{ok:false,code:"INVALID_RISK_ACCEPTANCE"});
+      try{const rows=await sql`select portal_private.risk_monitor_accept_v5(${b.kind},${b.id},${b.issueFingerprint},${ctx.user}::uuid,${ctx.auth}::uuid,${ctx.sid}::uuid) as data`;
+        if(rows.length!==1||!rows[0].data?.ok)return send(503,{ok:false,code:"RISK_ACCEPTANCE_UNAVAILABLE"});
+        return send(200,{ok:true,data:rows[0].data});
+      }catch(e){const code=String(e instanceof Error?e.message:e);
+        if(code.includes("OWNER_REQUIRED"))return send(403,{ok:false,code:"OWNER_REQUIRED"});
+        if(code.includes("RISK_ACCEPTANCE_CHANGED"))return send(409,{ok:false,code:"RISK_ACCEPTANCE_CHANGED"});
+        return send(503,{ok:false,code:"RISK_ACCEPTANCE_UNAVAILABLE"});}
+    }
     if(path==="/companies/risk-monitor"){
       if(req.method!=="GET")return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});
       // Same verified owner identity as the pinned owner-auth fallback; role alone is insufficient.
       if(ctx.email!=="office_kg@ronaoil.com"||ctx.portalIdentity!=="OWNER_ADMIN")return send(403,{ok:false,code:"OWNER_REQUIRED"});
-      try{const rows=await sql`select portal_private.risk_monitor_projection_v1() as data`;
+      try{const rows=await sql`select portal_private.risk_monitor_projection_v5() as data`;
         if(rows.length!==1||!rows[0].data)return send(503,{ok:false,code:"RISK_MONITOR_UNAVAILABLE"});
         return send(200,{ok:true,data:rows[0].data});
       }catch{return send(503,{ok:false,code:"RISK_MONITOR_UNAVAILABLE"});}

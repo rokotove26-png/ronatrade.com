@@ -52,10 +52,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git fetch origin release/public-go-live-v1.1 --depth=1
+          git fetch --no-tags origin release/public-go-live-v1.1
           base="$(git merge-base origin/release/public-go-live-v1.1 HEAD)"
           echo "ISSUE670_BASE_SHA=$base"
-          git diff --name-only "$base"...HEAD | sort -u > /tmp/issue670-changed.txt
+          historical_base=53a3266f64bdf4e44d5daf09507a6fd46c0678ad
+          historical_head=f0acd34886ae85a1f142e5888c3d3da73e3dcfcc
+          git merge-base --is-ancestor "$historical_head" "$base"
+          git diff --name-only "$historical_base" "$historical_head" | sort -u > /tmp/issue670-changed.txt
+          # Preserve the original narrow rail release scope below; for the
+          # current unrelated release, additionally verify every approved byte.
+          node scripts/qa-owner-approved-release-scope.mjs "$base"
+          git diff --exit-code "$base" HEAD -- functions/portal/client-rail-current-ui.js assets/portal-runtime/client-rail-canonical-hero-v1.js scripts/attach-client-rail-production-v1.mjs supabase/functions/rona-portal-api/client-rail-admin-parity-v1.ts supabase/functions/rona-portal-api/client-rail-canonical-projection-v1.mjs supabase/migrations/20260919182000_client_rail_internal_read_model_core_v1.sql
           {
             echo '.github/workflows/client-rail-admin-canonical-qa.yml'
             echo '.github/workflows/issue670-client-online-rail-parity.yml'

@@ -288,6 +288,7 @@ async function updateApplication(ctx, req, applicationId, action) {
   });
   if (error) {
     const message = String(error.message || error.code || 'OWNER_APPLICATION_ACTION_FAILED');
+    if(message.includes('COOPERATION_SUSPENDED'))throw Object.assign(new Error('COOPERATION_SUSPENDED'),{status:409});
     const denied = /OWNER_ADMIN_REQUIRED|OWNER_ADMIN_ACTION_REQUIRED|42501|permission denied/i.test(message);
     throw Object.assign(new Error(message), { status: denied ? 403 : 409 });
   }

@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   postgres17-lifecycle:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
       postgres:
@@ -52,6 +52,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install locked runtime dependencies
+        run: npm ci
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x

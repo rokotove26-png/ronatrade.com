@@ -6,44 +6,60 @@ on:
       - release/public-go-live-v1.1
     types: [opened, synchronize, reopened]
 
+# PR-controlled code must not mint a live QA session, request an OIDC token,
+# obtain a production secret, or send a request to a production data service.
 permissions:
   contents: read
-  checks: read
-  pull-requests: read
-  id-token: write
 
 jobs:
   owner-authorized-browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: issue430_qa
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d issue430_qa"
+          --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       ISSUE430_BASE_SHA: 77588541119bb1a96375beed3e853e067ab1422f
+      RONA_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+      ISSUE430_TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/issue430_qa
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-
+      - name: Install locked runtime dependencies
+        run: npm ci
       - name: Bind exact corrective head and current release base
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git fetch --no-tags origin "${GITHUB_BASE_REF}"
-          test "$(git merge-base "origin/${GITHUB_BASE_REF}" HEAD)" = "$ISSUE430_BASE_SHA"
-          echo "ISSUE430_EXACT_BASE=$ISSUE430_BASE_SHA"
+          git cat-file -e "$RONA_PR_BASE_SHA^{commit}"
+          git merge-base --is-ancestor "$ISSUE430_BASE_SHA" "$RONA_PR_BASE_SHA"
+          test "$(git rev-parse "origin/${GITHUB_BASE_REF}")" = "$RONA_PR_BASE_SHA"
+          test "$(git merge-base "$RONA_PR_BASE_SHA" HEAD)" = "$RONA_PR_BASE_SHA"
+          echo "ISSUE430_HISTORICAL_BASE=$ISSUE430_BASE_SHA"
+          echo "ISSUE430_EXACT_BASE=$RONA_PR_BASE_SHA"
           echo "ISSUE430_EXACT_HEAD=$EXPECTED_HEAD"
-
-      - name: Build and verify narrow corrective source contract
+      - name: Build exact current release and verify corrective source contract
         shell: bash
         run: |
           set -euo pipefail
-          npm run build | tee issue430-owner-build.log
+          CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build | tee issue430-owner-build.log
           grep -Fq 'ISSUE430_COMPANY_METRIC_PLACEHOLDER_REPAIR=PASS' issue430-owner-build.log
           node --check functions/portal/api/v1/client/deal-documents/state.js
           node --check scripts/repair-issue430-company-metrics-v2.mjs
@@ -59,78 +75,45 @@ jobs:
           fi
           echo 'ISSUE430_FUNCTIONAL_HARDCODE=ABSENT'
           echo 'ISSUE430_NARROW_SOURCE_CONTRACT=PASS'
-
-      - name: Install Playwright Chromium
+      - name: Install isolated pinned database and browser test dependencies
         shell: bash
         run: |
           set -euo pipefail
-          npm install --no-save --ignore-scripts playwright@1.54.2
-          npx playwright install --with-deps chromium
-
-      - name: Resolve immutable exact-head Cloudflare preview
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RONA_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          node --input-type=module <<'NODE'
-          import {appendFile} from 'node:fs/promises';
-          const token=process.env.GH_TOKEN,head=process.env.EXPECTED_HEAD,repo=process.env.RONA_REPO;
-          const headers={accept:'application/vnd.github+json',authorization:`Bearer ${token}`,'x-github-api-version':'2022-11-28'};
-          const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-          let check=null;
-          for(let i=0;i<120;i++){
-            const r=await fetch(`https://api.github.com/repos/${repo}/commits/${head}/check-runs?per_page=100`,{headers});
-            if(!r.ok)throw new Error(`CHECK_RUNS_HTTP_${r.status}`);
-            const body=await r.json(),runs=Array.isArray(body?.check_runs)?body.check_runs:[];
-            check=runs.find(x=>x?.name==='Cloudflare Pages'&&x?.head_sha===head&&x?.status==='completed'&&x?.conclusion==='success'&&x?.app?.slug==='cloudflare-workers-and-pages')||null;
-            if(check)break;
-            const failed=runs.find(x=>x?.name==='Cloudflare Pages'&&x?.head_sha===head&&x?.status==='completed'&&x?.conclusion&&x.conclusion!=='success');
-            if(failed)throw new Error(`CLOUDFLARE_PREVIEW_${failed.conclusion}`);
-            await sleep(5000);
-          }
-          if(!check)throw new Error('CLOUDFLARE_PREVIEW_TIMEOUT');
-          const urls=[...new Set([...String(check?.output?.summary||'').matchAll(/https:\/\/[0-9a-f]{8}\.rona-trade-public\.pages\.dev/ig)].map(m=>m[0].toLowerCase()))];
-          let origin=urls.length===1?urls[0]:'';
-          const external=String(check?.external_id||'').trim().toLowerCase();
-          if(!origin&&/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(external))origin=`https://${external.slice(0,8)}.rona-trade-public.pages.dev`;
-          if(!/^https:\/\/[0-9a-f]{8}\.rona-trade-public\.pages\.dev$/i.test(origin))throw new Error(`IMMUTABLE_ORIGIN_INVALID_${origin}`);
-          const probe=await fetch(`${origin}/portal/api/v1/client/deal-documents/state?clientId=x&contractId=y&_qa=${Date.now()}`,{redirect:'manual',cache:'no-store'});
-          if(probe.status!==401)throw new Error(`EXACT_ROUTE_FAIL_CLOSED_${probe.status}`);
-          await appendFile(process.env.GITHUB_ENV,`TARGET_ORIGIN=${origin}\n`);
-          await appendFile(process.env.GITHUB_ENV,`CLOUDFLARE_CHECK_RUN_ID=${check.id}\n`);
-          console.log(`ISSUE430_IMMUTABLE_PREVIEW=${origin}`);
-          console.log(`ISSUE430_CLOUDFLARE_CHECK_RUN_ID=${check.id}`);
-          console.log('ISSUE430_EXACT_ROUTE_FAIL_CLOSED=PASS');
-          NODE
-
-      - name: Owner-authorized exact-head real browser proof
+          npm install --prefix "$RUNNER_TEMP/issue430-qa" --no-save --ignore-scripts --no-audit --no-fund postgres@3.4.7 @supabase/supabase-js@2.109.0 playwright@1.54.2
+          for p in postgres @supabase playwright playwright-core; do ln -s "$RUNNER_TEMP/issue430-qa/node_modules/$p" "node_modules/$p"; done
+          node "$RUNNER_TEMP/issue430-qa/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Historical resource authority and company geometry proof (local synthetic)
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/qa-issue430-company-live-diagnostic.mjs 2>&1 | tee issue430-company-live-diagnostic.log
-          node scripts/qa-issue430-owner-authorized-browser-v4.mjs 2>&1 | tee issue430-owner-browser.log
-          grep -Fq 'ISSUE430_CANONICAL_COMPANIES_NAV_TARGET=PASS' issue430-owner-browser.log
-          grep -Fq 'ISSUE430_CANONICAL_COMPANIES_NAV_ACTIVATION=PASS' issue430-owner-browser.log
-          grep -Fq 'ISSUE430_AUTHORIZED_BROWSER_PROOF=PASS' issue430-owner-browser.log
-          grep -Fq 'RESOURCE_PASSPORT_TIMELINE=PASS' issue430-owner-browser.log
-          grep -Fq 'COMPANY_KPI_1_1_3=PASS' issue430-owner-browser.log
-          grep -Fq 'COMPANY_CARD_GEOMETRY_STABLE=PASS' issue430-owner-browser.log
-          grep -Fq 'COLD_LOAD=PASS' issue430-owner-browser.log
-          grep -Fq 'HARD_REFRESH=PASS' issue430-owner-browser.log
-          grep -Fq 'DELAYED_RECOVERY=PASS' issue430-owner-browser.log
-          grep -Fq 'A_B_A_CONTEXT_ISOLATION=PASS' issue430-owner-browser.log
-          grep -Fq 'QA_SESSION_CLEANUP=PASS' issue430-owner-browser.log
-
+          node scripts/qa-issue430-resource-company-browser-v1.mjs | tee issue430-resource-browser.log
+          grep -Fq 'ISSUE430_REAL_BROWSER_QA=PASS' issue430-resource-browser.log
+          grep -Fq 'RESOURCE_AUTHORITY_CONFIRMED_PENDING_DENIED=PASS' issue430-resource-browser.log
+          grep -Fq 'RESOURCE_STALE_A_B_A=PASS' issue430-resource-browser.log
+          grep -Fq 'MY_COMPANIES_COLD_LOAD=PASS' issue430-resource-browser.log
+          grep -Fq 'MY_COMPANIES_HARD_REFRESH=PASS' issue430-resource-browser.log
+          grep -Fq 'MY_COMPANIES_DELAYED_RECOVERY=PASS' issue430-resource-browser.log
+          grep -Fq 'MY_COMPANIES_A_B_A=PASS' issue430-resource-browser.log
+          grep -Fq 'RONA_C005_KPI=1/1/3' issue430-resource-browser.log
+          grep -Fq 'COMPANY_CARD_GEOMETRY_STABLE=PASS' issue430-resource-browser.log
+      - name: Actual PostgreSQL 17 authorization, current browser and financial isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tests/issue430-isolated/browser.mjs | tee issue430-isolated-browser.log
+          grep -Fq 'ISSUE430_AUTHENTICATED_POSTGRES_A_B_A_AUTHORITY_FINANCIAL_ISOLATION=PASS' issue430-isolated-browser.log
+          grep -Fq 'ISSUE430_HARD_REFRESH=PASS' issue430-isolated-browser.log
+          grep -Fq 'ISSUE430_DELAYED_RECOVERY=PASS' issue430-isolated-browser.log
+          grep -Fq 'ISSUE430_LOCAL_SESSION_CLEANUP=PASS' issue430-isolated-browser.log
+          grep -Fq 'ISSUE430_ISOLATED_POSTGRES_BROWSER=PASS' issue430-isolated-browser.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: issue430-owner-authorized-browser-${{ github.run_id }}
+          name: issue430-owner-authorized-browser-isolated-${{ github.run_id }}
           path: |
             issue430-owner-build.log
-            issue430-company-live-diagnostic.log
-            issue430-owner-browser.log
-            issue430-owner-authorized-browser-proof.json
+            issue430-resource-browser.log
+            issue430-isolated-browser.log
+            issue430-resource-company-browser-proof.json
           if-no-files-found: warn
           retention-days: 7

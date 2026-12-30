@@ -5,21 +5,26 @@ import path from 'node:path';
 import {chromium} from 'playwright';
 const main=process.cwd();
 const src=path.join(main,'portal-src/ecosystem-v2');
+const emitted=await fs.readFile(path.join(main,'dist/portal/client.html'),'utf8');
+assert.match(emitted,/client-canonical-live\.js/,'test requires current emitted canonical Client shell');
 const fallback=path.resolve('dist/assets/portal-ecosystem-v2');
 const seen=[];
 let mode='single';
 const a={client_id:'TEST-A',contract_id:'CON-A',legal_name:'SYNTHETIC <img src=x onerror=alert(1)>',current_external_contract_number:'RN-123',contract_status:'ACTIVE'};
 const b={...a,client_id:'TEST-B',contract_id:'CON-B',legal_name:'SYNTHETIC B'};
-const directory=c=>({...c,source:'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB',documents_predicate:'CURRENT_EFFECTIVE_CONTRACTUAL_ONLY',deals_total:0,documents_total:1,applications_total:0,current_signed_contract:{document_id:'DOC-A',storage_object_id:'OBJECT-A',authoritative_filename:'Contract.pdf'}});
+const directory=c=>({...c,source:'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB',documents_predicate:'CURRENT_EFFECTIVE_CONTRACTUAL_ONLY',deals_total:c.client_id==='TEST-A'?2:7,documents_total:c.client_id==='TEST-A'?5:9,applications_total:c.client_id==='TEST-A'?3:4,current_signed_contract:{document_id:'DOC-'+c.client_id.slice(-1),storage_object_id:'OBJECT-'+c.client_id.slice(-1),authoritative_filename:'Contract-'+c.client_id.slice(-1)+'.pdf'}});
 const send=(res,json,status=200)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify(json));};
 const server=createServer(async(req,res)=>{
   const u=new URL(req.url,'http://127.0.0.1');
-  if(u.pathname==='/portal/client'){res.setHeader('content-type','text/html');return res.end(await fs.readFile(src+'/client.html'));}
+  if(u.pathname==='/portal/client'){res.setHeader('content-type','text/html');return res.end(emitted);}
   if(u.pathname.startsWith('/portal/api/')){
     seen.push({path:u.pathname,params:Object.fromEntries(u.searchParams),imp:req.headers['x-rona-impersonation-tab']});
     if(u.pathname.endsWith('/bootstrap')){
       const contexts=mode==='single'?[a]:[a,b];
-      return send(res,{ok:true,data:{contexts,company_directory:contexts.map(directory),company_directory_source:'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB',company_directory_documents_predicate:'CURRENT_EFFECTIVE_CONTRACTUAL_ONLY',admin_entity_preview:mode==='single'}});
+      const data={contexts,company_directory:contexts.map(directory),company_directory_source:'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB',company_directory_documents_predicate:'CURRENT_EFFECTIVE_CONTRACTUAL_ONLY',admin_entity_preview:mode==='single'};
+      if(mode==='partial') data.company_directory=[directory(a)];
+      if(mode==='no-metrics'){delete data.company_directory;delete data.company_directory_source;delete data.company_directory_documents_predicate;}
+      return send(res,{ok:true,data});
     }
     if(u.pathname.endsWith('/context')){
       const c=[a,b].find(c=>c.client_id===u.searchParams.get('clientId')&&c.contract_id===u.searchParams.get('contractId'));
@@ -31,7 +36,7 @@ const server=createServer(async(req,res)=>{
   if(u.pathname.startsWith('/assets/portal-ecosystem-v2/')){
     const name=u.pathname.split('/assets/portal-ecosystem-v2/')[1];
     let payload;
-    for(const location of [src+'/assets',fallback])try{payload=await fs.readFile(location+'/'+name);break}catch{}
+    for(const location of [fallback])try{payload=await fs.readFile(location+'/'+name);break}catch{}
     if(!payload){res.statusCode=404;return res.end();}
     const ext=path.extname(name),types={'.js':'text/javascript','.css':'text/css','.webp':'image/webp','.woff2':'font/woff2'};
     res.setHeader('content-type',types[ext]||'application/octet-stream');return res.end(payload);
@@ -50,6 +55,8 @@ try {
  assert.match(await p.locator('.pass').textContent(),/SYNTHETIC <img/);
  assert.equal(await p.locator('.pass img').count(),1);
  assert.match(await p.locator('#R').textContent(),/RN-123/);
+ assert.equal(await p.locator('#R dt').filter({hasText:'Сделок'}).locator('xpath=following-sibling::dd[1]').textContent(),'2');
+ assert.equal(await p.locator('#R dt').filter({hasText:'Документов'}).locator('xpath=following-sibling::dd[1]').textContent(),'5');
  assert.match(await p.locator('#R').textContent(),/Вы работаете от этой компании/);
  assert.equal(seen.find(r=>r.path.endsWith('/context')).imp,'synthetic-tab');
  assert.deepEqual(seen.find(r=>r.path.endsWith('/context')).params,{clientId:'TEST-A',contractId:'CON-A'});
@@ -70,15 +77,34 @@ try {
  assert.equal(await q.locator('.pass').count(),2);
  assert.equal(seen.filter(r=>r.path.endsWith('/context')).length,0);
  await q.locator('#L [data-x="open:1"]').click();
+ assert.equal(await q.locator('#R dt').filter({hasText:'Сделок'}).locator('xpath=following-sibling::dd[1]').textContent(),'7');
+ assert.equal(await q.locator('#R dt').filter({hasText:'Документов'}).locator('xpath=following-sibling::dd[1]').textContent(),'9');
+ assert.doesNotMatch(await q.locator('#R').textContent(),/TEST-A/);
+ assert.equal(seen.filter(r=>r.path.endsWith('/context')).length,0);
  await q.locator('#R [data-x="use"]').click();
  await q.waitForFunction(()=>window.RONA_CLIENT_CONTEXT?.getCurrentContext()?.client_id==='TEST-B');
  await assert.rejects(async()=>q.evaluate(()=>window.RONA_CLIENT_CONTEXT.select('NO','NO')));
+ await q.locator('#L [data-x="open:0"]').click();
+ await q.locator('#R [data-x=download]').click();
+ await q.waitForFunction(()=>document.querySelector('#T').textContent.includes('Не удалось скачать'));
+ assert.equal(await q.evaluate(()=>window.RONA_CLIENT_CONTEXT.getCurrentContext().client_id),'TEST-B','download must not change active company');
+ await q.locator('#R [data-x="use"]').click();
+ await q.waitForFunction(()=>window.RONA_CLIENT_CONTEXT?.getCurrentContext()?.client_id==='TEST-A');
+ assert.deepEqual(seen.filter(r=>r.path.endsWith('/context')).map(r=>r.params),[{clientId:'TEST-B',contractId:'CON-B'},{clientId:'TEST-A',contractId:'CON-A'}]);
  await q.close();
  const bad=await browser.newPage({reducedMotion:'reduce'});
  await bad.goto(base+'/portal/client?impSession=synthetic-tab&page=firms');
  await bad.waitForFunction(()=>document.body.dataset.state==='error');
  assert.equal(await bad.locator('.pass').count(),0);
  await bad.close();
+ mode='partial';const partial=await browser.newPage({reducedMotion:'reduce'});await partial.goto(base+'/portal/client?page=firms');
+ await partial.waitForFunction(()=>document.body.dataset.state==='error');assert.equal(await partial.locator('.pass').count(),0);await partial.close();
+ mode='no-metrics';const neutral=await browser.newPage({reducedMotion:'reduce'});await neutral.goto(base+'/portal/client?page=firms');
+ await neutral.waitForSelector('.passes .pass');
+ assert.equal(await neutral.locator('#R dt').filter({hasText:'Сделок'}).locator('xpath=following-sibling::dd[1]').textContent(),'—');
+ assert.equal(await neutral.locator('#R dt').filter({hasText:'Документов'}).locator('xpath=following-sibling::dd[1]').textContent(),'—');
+ assert.equal(await neutral.locator('#R [data-x=download]').count(),0);
+ await neutral.close();
  assert.equal(errors.length,0,errors.join('\n'));
- console.log('PASS client canonical runtime: exact authorized firms, escaped name, scoped request, explicit selection, malformed impersonation fails closed, navigation without demo');
+ console.log('PASS client canonical runtime: exact authorized firms, escaped name, scoped request, explicit selection, malformed impersonation and partial directory fail closed, exact independent metrics and neutral missing metrics, download preserves company, A-B-A isolation, navigation without demo');
 } finally {await browser.close();await new Promise(r=>server.close(r));}

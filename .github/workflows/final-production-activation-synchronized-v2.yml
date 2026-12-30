@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Install locked runtime dependencies
+        run: npm ci
 
       - name: Verify current-only Admin and Client production source contract
         shell: bash

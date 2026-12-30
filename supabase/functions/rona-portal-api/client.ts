@@ -23,6 +23,24 @@ export async function clientBootstrap(c:Ctx){
     `
     :await sql`select distinct cl.client_id,cl.legal_name,cl.registration_country,cl.registered_address,bp.contact_phone,ct.contract_id,ct.current_external_contract_number,ct.contract_status,ct.effective_from,ct.effective_to,ct.signed_contract_confirmed_at,ct.updated_at from portal_private.client_user_bindings b join portal_private.clients cl on cl.id=b.client_key join portal_private.contracts ct on ct.id=b.contract_key left join portal_private.client_user_binding_profiles bp on bp.binding_id=b.id where b.user_id=${c.user}::uuid and (${bound}::uuid is null or b.client_key=${bound}::uuid) and portal_private.client_user_has_contract_access(${c.user}::uuid,ct.id,now()) order by cl.legal_name,ct.contract_id`;
 
+  // Directory-only sibling metadata for a real user's preview. The current
+  // bearer deliberately remains bound to its original target. A sibling needs
+  // a fresh Admin handoff, which checks the same effective user's live grant.
+  const portalUserPreview=c.impersonation?.effectiveRole==="CLIENT"&&c.impersonation.subjectMode==="PORTAL_USER"&&Boolean(bound);
+  const previewSwitch=portalUserPreview&&contexts.length
+    ?{effective_portal_user_id:c.user,target_client_id:String(contexts[0].client_id),
+      siblings:await sql`select distinct cl.client_id,cl.legal_name,cl.registration_country,ct.contract_id,ct.current_external_contract_number,ct.contract_status,ct.effective_from,ct.effective_to
+        from portal_private.client_user_bindings b
+        join portal_private.clients cl on cl.id=b.client_key
+        join portal_private.contracts ct on ct.id=b.contract_key
+        where b.user_id=${c.user}::uuid and b.client_key<>${bound}::uuid
+          and b.status='ACTIVE' and b.revoked_at is null and b.valid_from<=now() and (b.valid_to is null or b.valid_to>now())
+          and b.lifecycle_state='ACTIVE' and b.authority_state in ('CONFIRMED','VERIFIED')
+          and cl.lifecycle_state='ACTIVE' and cl.authority_state in ('CONFIRMED','VERIFIED')
+          and portal_private.client_user_has_contract_access(${c.user}::uuid,ct.id,now())
+        order by cl.legal_name,ct.contract_id`}
+    :null;
+
   const priceAuthority=adminEntity
     ?await sql`
       select distinct on (ops.source_publication_item_key)
@@ -104,7 +122,7 @@ export async function clientBootstrap(c:Ctx){
     contexts,price_authority:priceAuthority,selected_context:null,
     applications:[] as unknown[],deals:[] as unknown[],documents:[] as unknown[],payments:[] as unknown[],
     shipments:[] as unknown[],rail_documents:[] as unknown[],market:[] as unknown[],notifications:[] as unknown[],
-    admin_entity_preview:adminEntity
+    admin_entity_preview:adminEntity,client_preview_switch:previewSwitch
   };
 }
 

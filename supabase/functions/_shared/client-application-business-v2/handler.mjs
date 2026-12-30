@@ -11,6 +11,7 @@ function response(body,status=200,base){
 }
 function failure(error,base){
  const message=String(error?.message||error||'');
+ if(message.includes('COOPERATION_SUSPENDED'))return response({ok:false,code:'COOPERATION_SUSPENDED',message:'Сотрудничество приостановлено'},409,base);
  const code=message.includes('POLICY_NOT_ACTIVE')?'APPLICATION_BUSINESS_POLICY_NOT_ACTIVE':
  message.includes('AUTHORITY_UNAVAILABLE')?'APPLICATION_OPERATIONS_AUTHORITY_UNAVAILABLE':
  message.includes('SESSION_DENIED')?'APPLICATION_SESSION_DENIED':

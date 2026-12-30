@@ -11,10 +11,11 @@ permissions:
 
 jobs:
   parity-430:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       ISSUE430_CURRENT_PRODUCTION_SHA: 77588541119bb1a96375beed3e853e067ab1422f
+      RONA_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
     steps:
       - name: Checkout exact history
         uses: actions/checkout@v4
@@ -26,6 +27,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Install locked runtime dependencies
+        run: npm ci
+
       - name: Bind issue 430 gate to exact current production
         shell: bash
         run: |
@@ -33,9 +37,13 @@ jobs:
           git cat-file -e "$ISSUE430_CURRENT_PRODUCTION_SHA^{commit}"
           if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
             merge_base="$(git merge-base "origin/${GITHUB_BASE_REF}" HEAD)"
-            test "$merge_base" = "$ISSUE430_CURRENT_PRODUCTION_SHA"
+            git cat-file -e "$RONA_PR_BASE_SHA^{commit}"
+            git merge-base --is-ancestor "$ISSUE430_CURRENT_PRODUCTION_SHA" "$RONA_PR_BASE_SHA"
+            test "$(git rev-parse "origin/${GITHUB_BASE_REF}")" = "$RONA_PR_BASE_SHA"
+            test "$merge_base" = "$RONA_PR_BASE_SHA"
           fi
-          echo "ISSUE430_CURRENT_PRODUCTION_BASE=$ISSUE430_CURRENT_PRODUCTION_SHA"
+          echo "ISSUE430_HISTORICAL_BASE=$ISSUE430_CURRENT_PRODUCTION_SHA"
+          echo "ISSUE430_CURRENT_PRODUCTION_BASE=${RONA_PR_BASE_SHA:-$ISSUE430_CURRENT_PRODUCTION_SHA}"
 
       - name: Syntax and issue 430 regression contract
         shell: bash

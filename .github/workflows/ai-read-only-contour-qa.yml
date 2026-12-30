@@ -99,12 +99,26 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             BASE_REF="${{ github.base_ref }}"
             git diff --exit-code "origin/$BASE_REF"...HEAD -- \
-              functions/portal/_middleware.js \
-              functions/portal/_middleware-core.js \
               functions/portal/agent/_middleware.js \
               portal-src/current/admin.html \
               portal-src/current/client \
               portal-src/canonical/RONA_Trade_Agent_Portal_v0_4_3_EDITOR_SECURITY_STATUS_TYPOGRAPHY_FINAL_CANDIDATE_20260812.html
+            # The owner-approved Demo shell must not inherit the retired legacy visual overlays.
+            # Only the exact presentation marker expansion is admissible; all other middleware bytes
+            # (including tenant/session checks, router endpoints and cache controls) remain identical.
+            BASE_REF="$BASE_REF" node --input-type=module <<'NODE'
+          import {execFileSync} from 'node:child_process';
+          import {readFileSync} from 'node:fs';
+          const old="if(response.headers.get('x-rona-visual-canon')==='claude-v4')";
+          const next="if(['claude-v4','ecosystem-v2'].includes(response.headers.get('x-rona-visual-canon')))";
+          for(const file of ['functions/portal/_middleware.js','functions/portal/_middleware-core.js']){
+            const base=execFileSync('git',['show',`origin/${process.env.BASE_REF}:${file}`],{encoding:'utf8'});
+            const actual=readFileSync(file,'utf8');
+            if(actual===base)continue;
+            if(base.split(old).length!==2||actual!==base.replace(old,next))throw new Error('UNAUTHORIZED_PORTAL_MIDDLEWARE_DELTA '+file);
+          }
+          console.log('PORTAL_MIDDLEWARE_EXACT_VISUAL_MARKER_DELTA=PASS');
+          NODE
             # The login presentation is owner-approved. All router/auth/API code remains byte-identical.
             BASE_REF="$BASE_REF" node --input-type=module <<'NODE'
           import {execFileSync} from 'node:child_process';
@@ -149,6 +163,9 @@ jobs:
           echo 'ADMIN_AUTHORITY_ROUTER=PASS'
           echo 'ADMIN_ACCESS_CURRENT_ONLY=PASS'
           echo 'CLIENT_CURRENT_ONLY_SOURCE=PASS'
+
+      - name: Install locked runtime dependencies
+        run: npm ci
 
       - name: Production build regression
         run: npm run build
