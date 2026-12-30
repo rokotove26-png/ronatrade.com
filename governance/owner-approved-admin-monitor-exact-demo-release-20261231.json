@@ -1,0 +1,11 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "0086a85580b5b540d8455b6cdf460822bfed9d20",
+  "purpose": "Owner-requested admin current Prices monitor visual correction to match original Demo. Preserve confirmed benchmark/price data, event and access authority, backend and all other sections, no business record mutation. Synthetic browser proof and immutable historical approvals.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "46a3522b57f9c47099809d5ac00a27f4da37d5f96bd302c94820da6c56539f18",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "ddaff3a964ca36d13f7690acf8582c5167326304cae1242c9ba01b9ace958dd9",
+    "scripts/qa-admin-formula-monitor-browser.mjs": "e719dd2675d46c7536728441282f7fa393e6311bd923577e40c6e8e8f6fc96d5",
+    "scripts/qa-owner-approved-release-scope.mjs": "6258ebc71f010f56c60decc54e62204bd639ce201c445f02e05dea019e58bc9c"
+  }
+}
