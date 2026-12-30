@@ -555,6 +555,7 @@ const SCOPE_SECTIONS=['home','deals','payments','prices','apps','rail','msgs'];
 const impTab=new URLSearchParams(location.search).get('impSession')||'';
 let bootstrapFlight=null, contextFlight=null, contextGeneration=0, ctxReady=false, previewSwitch=null, previewSwitchBusy=false;
 const norm=v=>String(v??'').trim();
+const cooperation=window.RONA_COOPERATION;
 const pairKey=c=>JSON.stringify([norm(c?.client_id),norm(c?.contract_id)]);
 const metric=v=>Number.isInteger(v)&&v>=0?v:null;
 function requestHeaders(){return {accept:'application/json',...(impTab?{'x-rona-impersonation-tab':impTab}:{})};}
@@ -613,7 +614,7 @@ function authorizedFirms(data){
   return rows;
 }
 function showState(){if(L.firstElementChild&&!['stats','news'].includes(lens))render(true);}
-function currentContext(){return FIRMS[firm]?.context||null;}
+function currentContext(){return cooperation.active()?FIRMS[firm]?.context||null:null;}
 window.RONA_CLIENT_CONTEXT=Object.freeze({
   getCurrentContext:currentContext,
   getAuthorizedContexts:()=>FIRMS.filter(q=>!q.previewSibling).map(q=>q.context),
@@ -641,12 +642,33 @@ async function switchPreview(q){
   }catch(e){say('Не удалось открыть кабинет компании. Проверьте доступ и повторите попытку.');}
   finally{previewSwitchBusy=false;}
 }
+function cooperationOptions(){
+ cooperation.setOptions(FIRMS.map((q,i)=>({key:String(i),label:companyLabel(q),i})).filter(q=>q.i!==firm),q=>chooseFirm(q.i));
+}
+function lockFirm(q,next){
+ contextFlight?.abort();++contextGeneration;setFirm(firm);
+ for(const section of SCOPE_SECTIONS)STATE[section]=next==='suspended'?'denied':'error';
+ $('#box')?.close?.();inside=false;trail.length=0;go('home',undefined,false,true);notifyContext();
+}
 async function chooseFirm(i){
   if(!FIRMS[i])return;
   if(FIRMS[i].previewSibling)return switchPreview(FIRMS[i]);
-  const q=FIRMS[i],generation=++contextGeneration;
+  const q=FIRMS[i];cooperation.reset();contextFlight?.abort();++contextGeneration;
+  setFirm(i);X.firms.reset(i);cooperationOptions();
+  for(const section of SCOPE_SECTIONS)STATE[section]='load';
+  showState();notifyContext();
+  const active=await cooperation.enter({url:'/portal/api/v1/client/cooperation-status?'+new URLSearchParams({clientId:q.context.client_id,contractId:q.context.contract_id}),headers:requestHeaders(),
+    matches:d=>d.client_id===q.context.client_id&&d.contract_id===q.context.contract_id},(next,event)=>{
+      if(q!==FIRMS[firm])return;
+      if(next!=='active')lockFirm(q,next);
+      else if(!event.initial)loadFirm(q);
+    });
+  if(active&&q===FIRMS[firm])return loadFirm(q);
+}
+async function loadFirm(q){
+  if(!cooperation.active()||q!==FIRMS[firm])return;
+  const generation=++contextGeneration;
   contextFlight?.abort();contextFlight=new AbortController();
-  setFirm(i);X.firms.reset(i);
   for(const section of SCOPE_SECTIONS)STATE[section]='load';
   showState();notifyContext();
   try{
@@ -667,6 +689,7 @@ async function startBootstrap(){
   if(bootstrapFlight)return;
   contextFlight?.abort();++contextGeneration;
   bootstrapFlight=new AbortController();const flight=bootstrapFlight;
+  cooperation.reset();cooperation.setOptions([],null);
   FIRMS.length=0;setFirm(-1);ctxReady=false;previewSwitch=null;X.firms.reset();
   for(const section of [...SCOPE_SECTIONS,'firms'])STATE[section]='load';
   showState();
@@ -681,9 +704,10 @@ async function startBootstrap(){
     const authorized=rows.filter(q=>!q.previewSibling);
     const idx=authorized.length===1?rows.indexOf(authorized[0]):preferred?rows.findIndex(q=>!q.previewSibling&&pairKey(q.context)===pairKey(preferred)):-1;
     if(idx>=0)await chooseFirm(idx);
-    else {$('#firm').textContent=rows.length?'Выберите компанию':'';showState();notifyContext();}
+    else {$('#firm').textContent=rows.length?'Выберите компанию':'';cooperationOptions();cooperation.reset(rows.length?'selection':'error');showState();notifyContext();}
   }catch(e){
     if(e?.name==='AbortError')return;
+    cooperation.reset('error',e.denied?null:startBootstrap);cooperation.setOptions([],null);
     FIRMS.length=0;setFirm(-1);ctxReady=false;previewSwitch=null;X.firms.reset();
     for(const section of [...SCOPE_SECTIONS,'firms'])STATE[section]=e.denied?'denied':'error';showState();
   }finally{if(flight===bootstrapFlight)bootstrapFlight=null;}

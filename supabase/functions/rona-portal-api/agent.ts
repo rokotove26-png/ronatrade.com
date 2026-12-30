@@ -362,6 +362,8 @@ export async function submitAgentMessage(c:Ctx,req:Request){
     return[row.reused?200:201,{ok:true,created:!Boolean(row.reused),reused:Boolean(row.reused),message:{event_id:String(row.event_id),created_at:row.created_at},request_id:requestId}] as const;
   }catch(error){
     const raw=String((error as any)?.message||error||"");
+    if(raw.includes("COOPERATION_SUSPENDED"))return[409,{ok:false,code:"COOPERATION_SUSPENDED",request_id:requestId}] as const;
+    if(raw.includes("COOPERATION_SCOPE_UNAVAILABLE"))return[503,{ok:false,code:"COOPERATION_SCOPE_UNAVAILABLE",request_id:requestId}] as const;
     const denied=/agent role|binding|scope|related|idempotency|required|not current/i.test(raw);
     return[denied?403:500,{ok:false,code:denied?"AGENT_MESSAGE_SCOPE_DENIED":"AGENT_MESSAGE_SERVER_ERROR",request_id:requestId}] as const;
   }

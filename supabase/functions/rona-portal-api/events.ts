@@ -35,6 +35,7 @@ export async function reverseEvent(c:Ctx,req:Request){
   }catch(error){
     const message=String((error as any)?.message||error||"");
     if(message.includes("COOPERATION_SUSPENDED"))return[409,{ok:false,code:"COOPERATION_SUSPENDED",message:"Сотрудничество приостановлено",request_id:requestId}] as const;
+    if(message.includes("COOPERATION_SCOPE_UNAVAILABLE"))return[503,{ok:false,code:"COOPERATION_SCOPE_UNAVAILABLE",request_id:requestId}] as const;
     const denied=/denied|not found|required|unsupported|idempotency/i.test(message);
     return[denied?403:500,{ok:false,code:denied?"EVENT_SCOPE_DENIED":"EVENT_SERVER_ERROR",request_id:requestId}] as const;
   }

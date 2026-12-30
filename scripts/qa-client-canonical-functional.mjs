@@ -26,6 +26,11 @@ const server=createServer(async(req,res)=>{
       if(mode==='no-metrics'){delete data.company_directory;delete data.company_directory_source;delete data.company_directory_documents_predicate;}
       return send(res,{ok:true,data});
     }
+    if(u.pathname.endsWith('/cooperation-status')){
+      const c=[a,b].find(c=>c.client_id===u.searchParams.get('clientId')&&c.contract_id===u.searchParams.get('contractId'));
+      if(!c)return send(res,{ok:false},403);
+      return send(res,{ok:true,data:{client_id:c.client_id,contract_id:c.contract_id,suspended:false}});
+    }
     if(u.pathname.endsWith('/context')){
       const c=[a,b].find(c=>c.client_id===u.searchParams.get('clientId')&&c.contract_id===u.searchParams.get('contractId'));
       if(!c)return send(res,{ok:false},403);
@@ -51,6 +56,7 @@ try {
  const p=await browser.newPage({reducedMotion:'reduce'}); p.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
  await p.goto(base+'/portal/client?impSession=synthetic-tab&page=firms');
  await p.waitForSelector('.passes .pass');
+ await p.waitForFunction(()=>document.body.dataset.cooperation==='active');
  assert.equal(await p.locator('.pass').count(),1);
  assert.match(await p.locator('.pass').textContent(),/SYNTHETIC <img/);
  assert.equal(await p.locator('.pass img').count(),1);
