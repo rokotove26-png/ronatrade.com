@@ -21,6 +21,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
       - name: Verify static public auth boundary
         run: |
           set -euo pipefail
@@ -29,7 +31,7 @@ jobs:
           node tests/public-home-auth-boundary.test.mjs
       - name: Install Chromium
         run: |
-          npm install --no-save --ignore-scripts playwright@1.54.2
+          npm install --prefer-offline --no-save --ignore-scripts playwright@1.54.2
           npx playwright install --with-deps chromium
       - name: Prove public page cannot auto-enter protected portal
         env:
