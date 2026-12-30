@@ -1,0 +1,18 @@
+/* Only the Agent's native tank-farm screen. Keep original glass and nav,
+   restore the Demo bottom anchor without modifying other routes/roles. */
+body[data-role="agent"][data-lens="people"]{
+ --portal-content-top:calc(var(--portal-header-bottom) + 10px);
+ --portal-content-bottom:calc(var(--portal-nav-height) + 30px + env(safe-area-inset-bottom,0px));
+}
+body[data-role="agent"][data-lens="people"]>.dock{inset:auto 12px max(12px,env(safe-area-inset-bottom,0px))}
+body[data-role="agent"][data-lens="people"] .right h1{overflow-wrap:anywhere}
+body[data-role="agent"][data-lens="people"] .sum{max-width:100%;gap:16px}
+body[data-role="agent"][data-lens="people"] .sum>div{white-space:normal;min-width:0}
+@media(max-width:900px){
+ body[data-role="agent"][data-lens="people"]:not(.held)>main{padding-top:450px!important}
+ body[data-role="agent"][data-lens="people"]:not(.held) :is(#fx,#map,#gl,.veil,#pins){height:430px}
+}
+body[data-role="agent"][data-lens="people"] .sum{align-items:center;padding:11px 20px;gap:14px;font-size:13px}
+body[data-role="agent"][data-lens="people"] .sum>div:first-child{max-width:245px}
+body[data-role="agent"][data-lens="people"] .sum>div:last-child{min-width:100px}
+body[data-role="agent"][data-lens="people"] .sum b{font-size:30px}
