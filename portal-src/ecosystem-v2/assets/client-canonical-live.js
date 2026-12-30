@@ -74,13 +74,13 @@ function pinup() { const box = $('#pins'); box.replaceChildren(); pins = []; con
   if (lens === 'prices') { pins9(add); tip = D.createElement('div'); tip.className = 'tipc'; box.append(tip); }
   if (lens === 'home') DEALS.forEach((d, i) => { if (d.line) add('pin ' + d.c, `<b>${d.id}</b><span>${byRoad(d) ? _t("{0} маш., {1}", d.wag, d.spot || d.st.toLowerCase()) : `${d.wag} ${_t("ваг.,")} ${d.spot || d.st.toLowerCase()}`}</span>`, { w: d.at2, off: d.tag || [16, -58], i }); });
   if (lens === 'rail' && DEALS[sel].wag) add('pin wn', `<b>${wnum(wag)}</b><span>${DEALS[sel].at[0]}</span>`, { w: DEALS[sel].at2, off: [18, -64] }); }
-function render(all = true, still) { const x = X[lens], [t, s] = TITLE[lens], d = DEALS[sel]; D.body.dataset.lens = lens; D.body.style.setProperty('--sec', SEC[lens]); D.body.classList.toggle('inside', inside); backKey(); const held = isHeld(); D.body.dataset.state = held || STATE[lens] || ''; D.body.classList.toggle('held', !!held); stale(); if(lens==='prices'&&held==='empty'&&STATE.prices==='empty'&&cooperation.active()&&D.body.dataset.cooperation==='active')return clientPriceEmpty(); if (held) return hold(held);
+function render(all = true, still) { const x = X[lens], [t, s] = TITLE[lens], d = DEALS[sel]; D.body.dataset.lens = lens; D.body.style.setProperty('--sec', SEC[lens]); D.body.classList.toggle('inside', inside); backKey(); const held = isHeld(); D.body.dataset.state = held || STATE[lens] || ''; D.body.classList.toggle('held', !!held); stale(); if(lens==='prices'&&clientPriceVisible()){const data=clientPriceStore.current();if(data&&(STATE.prices==='published'||STATE.prices==='empty'))return STATE.prices==='empty'&&!data.publishedAt?clientPriceEmpty():showClientPublished(data);} if (held) return hold(held);
   if (x) { const h = headline(t, s) + x.left(), set = (n, v, soft) => { const y = n.scrollTop; n.classList.toggle('quiet', !!soft); if (soft) { n.classList.remove('in'); n.innerHTML = v; n.scrollTop = y; } else put(n, v); }; set(L, h, !all); set(C, x.mid(), still); set(R, x.right(), still); pinup(); aim(); return; } L.classList.remove('quiet'); C.classList.remove('quiet'); R.classList.remove('quiet');
   if (all) put(L, headline(t, s, lens === 'prices' ? viaKeys('data-q', via, prod === 4) : '') + (lens === 'prices' ? `<div class="market">${market()}</div>${TERMS}` : list()));
   else { L.querySelectorAll('.deal').forEach((n, i) => n.setAttribute('aria-current', lens !== 'home' && i === sel)); L.querySelectorAll('[data-prod]').forEach((n, i) => n.setAttribute('aria-selected', i === prod)); }
   if (all || lens !== 'payments' && lens !== 'prices') { const [c, r] = ZONE[lens](d); put(C, c); put(R, r); } if (lens === 'deals') { place(); shuffle(); } pinup(); lanes(); aim(); if (lens === 'prices') quoteHead(); if (lens === 'rail') world(); }
 function lanes() { if (isHeld()) return; const b = C.getBoundingClientRect(); C.querySelectorAll('.lane').forEach((n, i) => { n.style.top = L.querySelectorAll('.deal')[i].getBoundingClientRect().top - b.top + 'px'; }); }
-function go(l, d, open, back) { if(l===lens && ['stats','news'].includes(l) && L.firstElementChild && !back)return; const was = { lens, sel, inside }, first = !L.firstElementChild; if (l === 'deals') inside = open ?? (l !== lens ? d !== undefined : inside); if (!first && !back && (l !== lens || l === 'deals' && inside && !was.inside)) { trail.push(was); if (trail.length > 30) trail.shift(); } if (l === 'deals' && !inside && was.inside && !back) while (trail.length && trail[trail.length - 1].lens === 'deals') trail.pop(); const other = d !== undefined && d !== sel; if (other) { wag = 0; sel = d; } const all = l !== lens || !L.firstElementChild; if (other || all) { born = performance.now(); ride = other || lens !== 'rail' ? 1 : ride; if (DEALS[sel]) step = here(DEALS[sel]); } lens = l; hover = -1; render(all); D.querySelectorAll('#N button').forEach(n => n.dataset.go === l ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current')); if (all) { scrollTo(0, 0); const n = $('#N [aria-current]'); if (n && innerWidth <= 900) $('#N').scrollTo({ left: n.offsetLeft - innerWidth / 2 + 50, behavior: 'smooth' }); } }
+function go(l, d, open, back) { if(l===lens && ['stats','news'].includes(l) && L.firstElementChild && !back)return; const was = { lens, sel, inside }, first = !L.firstElementChild; if (l === 'deals') inside = open ?? (l !== lens ? d !== undefined : inside); if (!first && !back && (l !== lens || l === 'deals' && inside && !was.inside)) { trail.push(was); if (trail.length > 30) trail.shift(); } if (l === 'deals' && !inside && was.inside && !back) while (trail.length && trail[trail.length - 1].lens === 'deals') trail.pop(); const other = d !== undefined && d !== sel; if (other) { wag = 0; sel = d; } const all = l !== lens || !L.firstElementChild; if (other || all) { born = performance.now(); ride = other || lens !== 'rail' ? 1 : ride; if (DEALS[sel]) step = here(DEALS[sel]); } if(was.lens==='prices'&&l!=='prices')stopClientPrices();lens = l; hover = -1; render(all);if(l==='prices'&&(was.lens!=='prices'||first))syncClientPrices(); D.querySelectorAll('#N button').forEach(n => n.dataset.go === l ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current')); if (all) { scrollTo(0, 0); const n = $('#N [aria-current]'); if (n && innerWidth <= 900) $('#N').scrollTo({ left: n.offsetLeft - innerWidth / 2 + 50, behavior: 'smooth' }); } }
 let nt; const say = t => { const n = $('#T'); n.textContent = t; n.classList.add('on'); clearTimeout(nt); nt = setTimeout(() => n.classList.remove('on'), 2600); };
 const pick = i => { const n = DEALS[sel]?.wag; if (!n) return; wag = clamp(i, 0, n - 1); if (pins[0]) pins[0].n.querySelector('b').textContent = wnum(wag); R.innerHTML = railSide(DEALS[sel]); };
 /* ── the way of a train or of trucks (v: 'road'). Real data go here: RONA_ROUTE('<deal-id>', { plan: [[longitude, latitude], ...], fact: [[longitude, latitude], ...], at: ['station', 'operation', 'time'], wag: 12 }) ── */
@@ -114,7 +114,7 @@ const flat = p => [cam.ox + (p[0] - cam.x) * cam.k, cam.oy + (p[1] - cam.y) * ca
 /* ── the living layer ── */
 let last = 0; const ease = t => 1 - Math.pow(1 - clamp(t), 3);
 function frame(now) { if (!calm) requestAnimationFrame(frame); if (D.hidden || !zone) return; const dt = clamp((now - last) / 1000, 0, .1); last = now; const t = calm ? 0 : now / 1000, age = calm ? 9 : max(0, now - born) / 1000; f.setTransform(dp, 0, 0, dp, 0, 0); f.clearRect(0, 0, W, H); f.lineCap = f.lineJoin = 'round'; if (lens !== 'rail' && lens !== 'news' && lens !== 'prices' && !(lens === 'home' && !D.body.classList.contains('ways'))) live(t);
-  if(lens==='prices'&&D.body.dataset.state==='price-empty'&&cooperation.active()){drawClientPriceEmpty();return;} if (isHeld()) { if (lens === 'rail' || lens === 'news' || lens === 'prices' || lens === 'home') live(t); glyph(t); return; }
+  if(lens==='prices'&&D.body.dataset.state==='price-published'&&clientPriceVisible()){live(t);return;} if(lens==='prices'&&D.body.dataset.state==='price-empty'&&cooperation.active()){drawClientPriceEmpty();return;} if (isHeld()) { if (lens === 'rail' || lens === 'news' || lens === 'prices' || lens === 'home') live(t); glyph(t); return; }
   if (['stats','news'].includes(lens)) return; if (X[lens]) { X[lens].draw(t, age, dt); return; }
   if (lens === 'home' && cam) { towns(flat, cam.k); radar(t); DEALS.forEach((d, i) => d.line && route(d, i, t, flat)); }
   if (lens === 'rail') rail(t, dt, age); if (lens === 'payments') { streams(t); flow(t); } if (lens === 'deals' && inside) guilloche(t, age); if (lens === 'prices') quotes(t, age, dt);
@@ -190,7 +190,7 @@ const market = () => { settle(); const rows = offersOf(via)[prod].map((q, o) => 
 const pins9 = add => lines9().forEach((q, i) => add('pin price p' + q.col, `<b>${cell9(q.o, q.b)}</b><span>${phone() && q.name.includes(', ') ? offersOf(via)[prod][q.o][1] : q.name}</span>`, { line: i }));
 function quoteHead() { const n = C.querySelector('.thead'); if (!n) return; const q = offersOf(via)[prod][src], s = past(prod, src, bas).slice(-span9), a = s[0], b = cell9(src, bas), p = (b / a - 1) * 100, up = p >= 0; n.innerHTML = `<div class="tick"><h2>${PRICES[prod][0]}</h2><span>${q[0]}, ${q[1]}</span></div><div class="last"><b>${N(b)}</b><em class="${up ? 'ok' : 'er'}">${up ? '▲' : '▼'} ${_f(Math.abs(p).toFixed(1))}${RONA_LANG.lang === 'ru' ? ' ' : ''}%</em></div><dl><dt>${_t("Ниже всего")}</dt><dd>${round(min(...s))}</dd><dt>${_t("Выше всего")}</dt><dd>${round(max(...s))}</dd></dl>` + keys9('span', [[31, _t("1 мес")], [92, _t("3 мес")], [183, _t("6 мес")]], span9);
   C.querySelector('.cmp').innerHTML = keys9('by', [['land', `${_t("Страны на CPT")} ` + basesOf(via)[bas][0]], ['base', `${_t("Все базисы:")} ` + place9(src)]], by) + `<span class="avg">${_t("Среднее за 20 дней")}</span>` + keys9('kind', [['bars', _t("Свечи")], ['line', _t("Линия")]], kind9); const on = lines9().findIndex(x => x.o === src && x.b === bas); pins.forEach(x => x.n.classList.toggle('sel', x.line === on)); }
-D.addEventListener('click', e => { const n = e.target.closest('[data-q]'); if (!n) return; const q = n.dataset.q, [a, v, z] = q.split(':'); if (a === 'via') { via = v; bas = src = 0; land = ''; hi = 0; } else if (a === 'span') span9 = +v; else if (a === 'kind') kind9 = v; else if (a === 'by') by = v; else if (a === 'land') land = v; else if (a === 'prod') { prod = +v; hi = 0; } else if (a === 'cell') { src = +v; bas = +z; } settle(); if (a !== 'span' && a !== 'kind') { const m = L.querySelector('.market'); if (m) m.innerHTML = market(); pinup(); } if (a === 'via' || a === 'prod') { const m = L.querySelector('.head .via'); if (m) m.outerHTML = viaKeys('data-q', via, prod === 4); } if (a !== 'cell') born = performance.now() - 400; quoteHead(); [...D.querySelectorAll('[data-q]')].find(x => x.dataset.q === q)?.focus({ preventScroll: true }); });
+D.addEventListener('click', e => { const n = e.target.closest('[data-q]'); if (!n||lens!=='prices'||isHeld()) return; const q = n.dataset.q, [a, v, z] = q.split(':'); if (a === 'via') { via = v; bas = src = 0; land = ''; hi = 0; } else if (a === 'span') span9 = +v; else if (a === 'kind') kind9 = v; else if (a === 'by') by = v; else if (a === 'land') land = v; else if (a === 'prod') { prod = +v; hi = 0; } else if (a === 'cell') { src = +v; bas = +z; } settle(); if (a !== 'span' && a !== 'kind') { const m = L.querySelector('.market'); if (m) m.innerHTML = market(); pinup(); } if (a === 'via' || a === 'prod') { const m = L.querySelector('.head .via'); if (m) m.outerHTML = viaKeys('data-q', via, prod === 4); } if (a !== 'cell') born = performance.now() - 400; quoteHead(); [...D.querySelectorAll('[data-q]')].find(x => x.dataset.q === q)?.focus({ preventScroll: true }); });
 function quotes(t, age, dt) { const pl = C.querySelector('.plot'); if (!pl) return; const ser = lines9(), on = max(0, ser.findIndex(x => x.o === src && x.b === bas)), col = ser.map(x => LINE[x.col]); if (!ser.length) return; const ph = phone(), k = calm ? 1 : 1 - Math.exp(-dt * 7), bx = pl.getBoundingClientRect(), fr = fx.getBoundingClientRect(), box9 = ph ? { x: 6, y: 78, w: W - 12, h: H - 122 } : { x: bx.left - fr.left, y: bx.top - fr.top, w: bx.width, h: bx.height }; win += (span9 - win) * k;
   const x0 = box9.x + (ph ? 32 : 42), x1 = box9.x + box9.w - (ph ? 94 : 148), navH = ph ? 0 : 44, chH = ph ? 0 : 52, yB = box9.y + box9.h - (ph ? 26 : 8) - navH - (navH ? 30 : 0), y1 = yB - chH - (chH ? 14 : 0), y0 = box9.y + 14, S = ser.map(x => past(prod, x.o, x.b)), live9 = ser.map((_, i) => i), first = DAYS - win, X = i => x0 + (x1 - x0) * (i - first + .5) / win, i0 = max(0, Math.floor(first)); let a = 1e9, b = 0; for (const l of live9) for (let i = max(0, DAYS - span9); i < DAYS; i++) { a = min(a, S[l][i]); b = max(b, S[l][i]); } { const m = (b - a) * .09; a -= m; b += m; } if (!hi) { lo = a; hi = b; } lo += (a - lo) * k; hi += (b - hi) * k; const Y = v => y1 - (v - lo) / (hi - lo) * (y1 - y0), show = ease(age / 1.3), xs = mix(x0, x1 + 4, show);
   const lab = (s, x, y, al, c = 'rgba(176,194,220,.92)', w = 500) => { f.font = `${w} 13px "Golos Text",Arial,sans-serif`; f.textAlign = al; f.textBaseline = 'middle'; f.fillStyle = c; f.fillText(s, x, y); }, ln = (p, c, w) => { f.beginPath(); p.forEach(q => f.lineTo(q[0], q[1])); f.strokeStyle = c; f.lineWidth = w; f.stroke(); };
@@ -641,6 +641,23 @@ function authorizedFirms(data){
 }
 function showState(){if(L.firstElementChild&&!['stats','news'].includes(lens))render(true);}
 function currentContext(){return cooperation.active()?FIRMS[firm]?.context||null:null;}
+/* Published sales projection only, scoped to the current authorized client. */
+let priceContextReady=null;
+const clientPriceScope=()=>{const c=currentContext();return c&&priceContextReady===pairKey(c)&&D.body.dataset.cooperation==='active'?pairKey(c):null;};
+const clientPriceVisible=()=>lens==='prices'&&D.visibilityState==='visible'&&!!clientPriceScope();
+const clientPublishedView=window.RONA_PUBLISHED_PRICES.view({lang:RONA_LANG.lang,role:'client',headline:viaHtml=>headline(TITLE.prices[0],TITLE.prices[1],viaHtml),transportIcon:v=>ico(haulOf(v==='RAIL'?'rail':'road',false))});
+const clientPriceStore=window.RONA_PUBLISHED_PRICES.store({scope:clientPriceScope,visible:clientPriceVisible,read:async signal=>{const c=currentContext();if(!c||!clientPriceScope())throw Error('PRICE_SCOPE_MISSING');const r=await fetch('/portal/api/v1/client/published-prices?'+new URLSearchParams({clientId:c.client_id,contractId:c.contract_id}),{credentials:'same-origin',cache:'no-store',headers:requestHeaders(),signal});if(!r.ok){const e=Error('PUBLISHED_PRICE_READ_FAILED');e.denied=[401,403,404,409].includes(r.status);throw e;}const j=await r.json();if(j?.ok!==true)throw Error('PUBLISHED_PRICE_RESPONSE_INVALID');return j.data;},notify:state=>{STATE.prices=state;showState();}});
+const clientPriceEvents=window.RONA_PUBLISHED_PRICES.publicationEvents({socketFactory:url=>new WebSocket(url),isVisible:clientPriceVisible,joined:()=>clientPriceStore.refresh(),changed:()=>clientPriceStore.refresh(true)});
+function stopClientPrices(){clientPriceEvents.stop();clientPriceStore.reset();clientPublishedView.reset();STATE.prices='load';}
+function syncClientPrices(){if(!clientPriceVisible())return;void clientPriceStore.refresh();clientPriceEvents.connect();}
+function showClientPublished(data){
+ clientPublishedView.set(data);const h=clientPublishedView.render();D.body.dataset.state='price-published';D.body.classList.remove('held');L.classList.remove('quiet');C.classList.remove('quiet');R.classList.remove('quiet');put(L,h.left);put(C,h.mid);R.replaceChildren();$('#pins').replaceChildren();pins=[];tip=null;aim();if(calm)frame(performance.now());
+}
+D.addEventListener('click',e=>{const n=e.target.closest('[data-published-price]');if(!n||n.disabled||!clientPriceVisible())return;const data=clientPriceStore.current();if(!data||!clientPublishedView.click(n.dataset.publishedPrice))return;showClientPublished(data);[...D.querySelectorAll('[data-published-price]')].find(x=>x.dataset.publishedPrice===n.dataset.publishedPrice)?.focus({preventScroll:true});});
+D.addEventListener('visibilitychange',()=>{if(D.visibilityState==='visible'){syncClientPrices();}else if(lens==='prices'){stopClientPrices();showState();}});
+window.addEventListener('focus',()=>{syncClientPrices();});
+window.addEventListener('pagehide',()=>{stopClientPrices();});
+
 window.RONA_CLIENT_CONTEXT=Object.freeze({
   getCurrentContext:currentContext,
   getAuthorizedContexts:()=>FIRMS.filter(q=>!q.previewSibling).map(q=>q.context),
@@ -651,7 +668,7 @@ window.getCurrentClientContext=currentContext;
 function notifyContext(){const c=currentContext();window.dispatchEvent(new CustomEvent('rona:client-context-changed',{detail:c||{}}));}
 function validateScoped(data,q){
   if(data?.projection_contract!=='ADMIN_CLIENT_SERVER_V1'||!data.contract||pairKey(data.contract)!==pairKey(q.context))throw Error('CLIENT_CONTEXT_SCOPE_MISMATCH');
-  if(['applications','deals','documents','payments','prices'].some(k=>!Array.isArray(data[k])))throw Error('CLIENT_CONTEXT_PROJECTION_INCOMPLETE');
+  if(['applications','deals','documents','payments'].some(k=>!Array.isArray(data[k])))throw Error('CLIENT_CONTEXT_PROJECTION_INCOMPLETE');
 }
 async function switchPreview(q){
   if(!previewSwitch||!impTab||previewSwitchBusy||!FIRMS.includes(q)||!q.previewSibling)return;
@@ -672,14 +689,14 @@ function cooperationOptions(){
  cooperation.setOptions(FIRMS.map((q,i)=>({key:String(i),label:companyLabel(q),i})).filter(q=>q.i!==firm),q=>chooseFirm(q.i));
 }
 function lockFirm(q,next){
- contextFlight?.abort();++contextGeneration;setFirm(firm);
+ priceContextReady=null;stopClientPrices();contextFlight?.abort();++contextGeneration;setFirm(firm);
  for(const section of SCOPE_SECTIONS)STATE[section]=next==='suspended'?'denied':'error';
  $('#box')?.close?.();inside=false;trail.length=0;go('home',undefined,false,true);notifyContext();
 }
 async function chooseFirm(i){
   if(!FIRMS[i])return;
   if(FIRMS[i].previewSibling)return switchPreview(FIRMS[i]);
-  const q=FIRMS[i];cooperation.reset();contextFlight?.abort();++contextGeneration;
+  const q=FIRMS[i];priceContextReady=null;stopClientPrices();cooperation.reset();contextFlight?.abort();++contextGeneration;
   setFirm(i);X.firms.reset(i);cooperationOptions();
   for(const section of SCOPE_SECTIONS)STATE[section]='load';
   showState();notifyContext();
@@ -694,7 +711,7 @@ async function chooseFirm(i){
 async function loadFirm(q){
   if(!cooperation.active()||q!==FIRMS[firm])return;
   const generation=++contextGeneration;
-  contextFlight?.abort();contextFlight=new AbortController();
+  priceContextReady=null;stopClientPrices();contextFlight?.abort();contextFlight=new AbortController();
   for(const section of SCOPE_SECTIONS)STATE[section]='load';
   showState();notifyContext();
   try{
@@ -704,16 +721,16 @@ async function loadFirm(q){
     // Only the explicit verified projection can authorize an empty state.
     // Remaining adapters need exact contracts; never coerce a missing amount,
     // route, price, shipment or message into invented demo records.
-    for(const [section,key] of Object.entries({home:'deals',deals:'deals',payments:'payments',prices:'prices',apps:'applications'}))STATE[section]=j.data[key].length?'unwired':'empty';
-    STATE.rail='unwired';STATE.msgs='unwired';
+    for(const [section,key] of Object.entries({home:'deals',deals:'deals',payments:'payments',apps:'applications'}))STATE[section]=j.data[key].length?'unwired':'empty';
+    STATE.rail='unwired';STATE.msgs='unwired';priceContextReady=pairKey(q.context);STATE.prices='load';
     // A company card's counts are the independent authoritative directory.
     // Where that enrichment is absent, do not claim a broader documents count.
-    showState();
+    showState();syncClientPrices();
   }catch(e){if(generation!==contextGeneration||e?.name==='AbortError')return;for(const section of SCOPE_SECTIONS)STATE[section]=e.denied?'denied':'error';showState();}
 }
 async function startBootstrap(){
   if(bootstrapFlight)return;
-  contextFlight?.abort();++contextGeneration;
+  priceContextReady=null;stopClientPrices();contextFlight?.abort();++contextGeneration;
   bootstrapFlight=new AbortController();const flight=bootstrapFlight;
   cooperation.reset();cooperation.setOptions([],null);
   FIRMS.length=0;setFirm(-1);ctxReady=false;previewSwitch=null;X.firms.reset();

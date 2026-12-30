@@ -23,6 +23,7 @@ const srv=createServer(async(req,res)=>{
    const c=[A,B].find(c=>c.client_id===u.searchParams.get('clientId')&&c.contract_id===u.searchParams.get('contractId'));
    return send(res,{ok:true,data:{projection_contract:'ADMIN_CLIENT_SERVER_V1',contract:c,applications:[],deals:[],documents:[],payments:[],prices:[]}});
   }
+  if(u.pathname.endsWith('/published-prices'))return send(res,{ok:true,data:{source:'FORMULA_PRICE_PUBLICATION_V1',asOf:'2030-01-01',publishedAt:null,items:[]}});
   if(u.pathname.endsWith('/agent/bootstrap'))return send(res,{ok:true,data:{agentPersonId:'AGENT-QA',displayAlias:'Synthetic agent',directoryStatus:'READY',directoryClients:[]}});
   if(u.pathname.endsWith('/agent/cooperation-status'))return send(res,{ok:true,data:{agent_person_id:invalid?'FOREIGN':'AGENT-QA',suspended:status.agent}});
   return send(res,{ok:false},404);
@@ -50,7 +51,7 @@ async function locked(p){
  assert.equal(await p.locator('body').getAttribute('data-lens'),'home');
 }
 try{
- const a=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});a.on('pageerror',e=>errors.push(String(e)));
+ const a=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});await a.routeWebSocket('**/*',ws=>ws.close());a.on('pageerror',e=>errors.push(String(e)));
  await a.goto(base+'/portal/client?page=payments');await locked(a);
  assert.equal(seen.filter(x=>x.path.endsWith('/client/context')).length,0);
  status['QA-A']=false;await refresh(a);await state(a,'active');
@@ -62,7 +63,7 @@ try{
  assert.equal(await a.locator('#cooperation-lock .risk-excommunicado-stamp').isVisible(),false);
  invalid=false;status['QA-A']=false;await a.locator('#cooperation-retry').click();await state(a,'active');await a.close();
  multi=true;status['QA-A']=true;
- const m=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'reduce'});m.on('pageerror',e=>errors.push(String(e)));
+ const m=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'reduce'});await m.routeWebSocket('**/*',ws=>ws.close());m.on('pageerror',e=>errors.push(String(e)));
  await m.goto(base+'/portal/client?page=firms');await state(m,'selection');
  await m.locator('#R [data-x=use]').click();await locked(m);
  assert.equal(await m.locator('#cooperation-company option').count(),1);
@@ -74,7 +75,7 @@ try{
  await state(m,'pending');await m.locator('#cooperation-switch button').click();await state(m,'active');
  await m.waitForTimeout(850);assert.equal(await m.locator('body').getAttribute('data-cooperation'),'active');
  assert.equal(await m.evaluate(()=>window.RONA_CLIENT_CONTEXT.getCurrentContext().client_id),'QA-B');delayA=false;await m.close();
- const p=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});p.on('pageerror',e=>errors.push(String(e)));
+ const p=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});await p.routeWebSocket('**/*',ws=>ws.close());p.on('pageerror',e=>errors.push(String(e)));
  await p.goto(base+'/portal/agent?page=clients');await locked(p);
  assert.equal(await p.locator('#cooperation-switch').isVisible(),false);
  status.agent=false;await state(p,'active'); // actual visible scheduled poll, no refresh/relogin

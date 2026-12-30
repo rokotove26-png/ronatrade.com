@@ -14,6 +14,8 @@ on:
       - 'scripts/qa-client-canonical-functional.mjs'
       - 'scripts/qa-agent-canonical-functional.mjs'
       - 'scripts/qa-agent-prices-shell-browser.mjs'
+      - 'scripts/qa-role-published-prices-browser.mjs'
+      - 'portal-src/ecosystem-v2/assets/published-price-view.js'
       - 'portal-src/ecosystem-v2/assets/agent-people-visual.css'
       - 'portal-src/ecosystem-v2/assets/client-live-fit.css'
       - 'scripts/qa-role-cooperation-lock-browser.mjs'
@@ -84,4 +86,5 @@ jobs:
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-client-canonical-functional.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-agent-canonical-functional.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-agent-prices-shell-browser.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-published-prices-browser.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-cooperation-lock-browser.mjs

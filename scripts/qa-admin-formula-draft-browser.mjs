@@ -50,7 +50,7 @@ try {
   responseMode='empty';await page.locator('#N [data-go="prices"]').click();await page.locator('.price-unbound').filter({hasText:/Черновиков пока нет|No drafts yet|暂无草稿/}).waitFor();assert.equal(await page.locator('[data-price-publish]').isDisabled(),true);
   await page.locator('#N [data-go="apps"]').click();responseMode='error';await page.locator('#N [data-go="prices"]').click();await page.locator('.price-unbound').filter({hasText:/Не удалось обновить|Unable to refresh|无法刷新/}).waitFor();
   await page.locator('#N [data-go="apps"]').click();responseMode='delay';await page.locator('#N [data-go="prices"]').click();await page.locator('#N [data-go="apps"]').click();await page.waitForTimeout(420);assert.equal(await page.locator('.offers').count(),0);assert.equal(await page.locator('.hold').count(),1);
-  assert.ok(calls.slice(before).every(x=>x.path==='/portal/admin-authority/prices/formula-monitor'&&x.method==='GET'),JSON.stringify(calls.slice(before)));assert.deepEqual(errors,[]);
+  assert.ok(calls.slice(before).every(x=>['/portal/admin-authority/prices/formula-monitor','/portal/admin-authority/prices/publication-preview'].includes(x.path)&&x.method==='GET'),JSON.stringify(calls.slice(before)));assert.deepEqual(errors,[]);
   await page.close();console.log('ADMIN_PRIVATE_FORMULA_DRAFT_BROWSER_PASS',width,height,lang);
  }
 }finally{await browser.close();await new Promise(r=>server.close(r));}

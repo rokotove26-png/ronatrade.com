@@ -53,5 +53,5 @@ try {
   assert.equal(await page.evaluate(()=>window.__qaPriceSocket.closed),true);await page.evaluate(()=>window.__qaPriceSignal('PRICES',3));await page.waitForTimeout(300);assert.equal(calls,stable);
   assert.deepEqual(errors,[]);await page.close();console.log('ADMIN_PRIVATE_FORMULA_MONITOR_BROWSER_PASS',width,height,lang);
  }
- assert.ok(all.every(x=>x.path==='/portal/admin-authority/prices/formula-monitor'&&x.method==='GET'),JSON.stringify(all));
+ assert.ok(all.every(x=>['/portal/admin-authority/prices/formula-monitor','/portal/admin-authority/prices/publication-preview'].includes(x.path)&&x.method==='GET'),JSON.stringify(all));
 }finally{await browser.close();await new Promise(r=>server.close(r));}

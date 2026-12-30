@@ -22,6 +22,10 @@ on:
       - 'tests/admin-formula-price-drafts-v1.test.mjs'
       - 'tests/admin-formula-price-monitor-v1.test.mjs'
       - 'tests/admin-formula-price-passport-v1.test.mjs'
+      - 'tests/admin-formula-price-publication-v1.test.mjs'
+      - 'tests/published-price-view.test.mjs'
+      - 'supabase/migrations/*admin_formula_price_publication*'
+      - 'scripts/qa-admin-formula-publication-browser.mjs'
       - 'supabase/migrations/*admin_formula_price_passport*'
       - 'scripts/qa-admin-formula-passport-browser.mjs'
       - 'supabase/migrations/*admin_formula_price_monitor*'
@@ -70,7 +74,7 @@ jobs:
           node --test --test-concurrency=1 tests/fresh-price-interim-gate-v1.test.mjs
           node scripts/qa-current-price-retirement-v1.mjs
       - name: Owner-only new price drafts (isolated SQL and exact gateway)
-        run: node --test --test-concurrency=1 tests/admin-formula-price-drafts-v1.test.mjs tests/admin-formula-price-monitor-v1.test.mjs tests/admin-formula-price-passport-v1.test.mjs
+        run: node --test --test-concurrency=1 tests/admin-formula-price-drafts-v1.test.mjs tests/admin-formula-price-monitor-v1.test.mjs tests/admin-formula-price-passport-v1.test.mjs tests/admin-formula-price-publication-v1.test.mjs tests/published-price-view.test.mjs
       - name: Owner manual resume and active-only group scope SQL regression
         run: node --test --test-concurrency=1 tests/risk-monitor-owner-resume-v6.test.mjs
       - name: Owner manual suspension independent of risk or KYC (isolated SQL and gateway)
@@ -99,6 +103,7 @@ jobs:
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-draft-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-monitor-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-passport-browser.mjs
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-publication-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-prices-canonical-visual.mjs
       - uses: actions/setup-python@v5
         with:
