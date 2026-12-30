@@ -7,7 +7,7 @@ on:
       - staging/public-go-live-v1.1
 
 concurrency:
-  group: rona-production-live-qa-${{ github.ref }}
+  group: rona-production-live-qa-g82-browser-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -22,9 +22,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: npm
+          cache-dependency-path: package-lock.json
       - name: Install Playwright Chromium
         run: |
-          npm install --no-save --ignore-scripts playwright@1.54.2
+          npm install --prefer-offline --no-save --ignore-scripts playwright@1.54.2
           npx playwright install --with-deps chromium
       - name: Real rendered browser verification
         env:

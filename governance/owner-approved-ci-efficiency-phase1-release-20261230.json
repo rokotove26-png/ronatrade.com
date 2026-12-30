@@ -1,0 +1,18 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "045368680411c497511e2ce63dc8e115ef8f38ce",
+  "purpose": "CI efficiency phase one; preserve all assertions, isolate queue groups, lockfile package cache, remove verified redundant build, trusted-base read-only shadow without routing",
+  "files": {
+    ".github/workflows/admin-entity-control-stage2-qa.yml": "9039949d84e391bf7b9139161f252a97a8e7d6fc514c75887cccbaae66a41113",
+    ".github/workflows/ci-change-scope-shadow.yml": "52ce1e010d1867592120549ccf4060756dcc98d357439383ec4637e873392005",
+    ".github/workflows/client-owner-targeted-remediation-qa.yml": "7f1ab7f7489b4e18bd92bbe7eefff9328cf93b267c03e6ae0f644eccfcc2b307",
+    ".github/workflows/final-production-activation-synchronized-v2.yml": "b0954ee136d7d7b3acfbb846efcd5c40ab4207d0d776a3ec72f8a58a85dbfecf",
+    ".github/workflows/g82-real-browser-qa.yml": "11e5536fb545765ce834f631ccf2fef0fadce3ef15dd99fb9915def92e2a2540",
+    ".github/workflows/owner-acceptance-live-production-qa.yml": "790c4bb88369d6c0b458ac4e6c971ed4e2c3bc8456dba1acf16e7d5bd5cde12a",
+    ".github/workflows/portal-risk-decision-current-qa.yml": "4d7b187d993976e90e446b8dc1bc45dbc7d33599e94e0e61f5d8e26ee7d3381c",
+    ".github/workflows/public-home-auth-boundary-qa.yml": "6314d0edc7c7421ae8eb4dbc5ac1f960f2d3b22c8ed3481cefec7602e1d335f5",
+    "scripts/qa-ci-change-scope-shadow.mjs": "c08ac3ee9724a5bb557894a67cbe6d8c1e7354d8860b8904ab2404761d358f1b",
+    "scripts/qa-owner-approved-release-scope.mjs": "745413904786909ec9ff409a91f0d621a1aab711da97c8f2d1f899011005f894",
+    "tests/ci-change-scope-shadow.test.mjs": "c955977b408a3c5001c277d385c3c7c58ff9a8c9dfea8c8a9ca25d45d2451e0b"
+  }
+}

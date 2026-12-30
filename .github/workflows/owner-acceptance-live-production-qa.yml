@@ -6,7 +6,7 @@ on:
     branches: [release/public-go-live-v1.1]
 
 concurrency:
-  group: rona-production-live-qa-${{ github.ref }}
+  group: rona-production-live-qa-owner-acceptance-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:

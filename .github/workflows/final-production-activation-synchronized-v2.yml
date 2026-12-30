@@ -6,7 +6,7 @@ on:
     branches: [release/public-go-live-v1.1]
 
 concurrency:
-  group: rona-production-live-qa-${{ github.ref }}
+  group: rona-production-live-qa-final-activation-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -24,8 +24,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
       - name: Install locked runtime dependencies
-        run: npm ci
+        run: npm ci --prefer-offline
 
       - name: Verify current-only Admin and Client production source contract
         shell: bash

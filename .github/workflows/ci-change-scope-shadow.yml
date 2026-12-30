@@ -1,0 +1,41 @@
+name: CI change scope shadow (no routing)
+on:
+  pull_request_target:
+    branches: [release/public-go-live-v1.1]
+    types: [opened, reopened, synchronize]
+permissions:
+  contents: read
+concurrency:
+  group: rona-ci-scope-shadow-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  classify-shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Trusted base only; never check out, execute, source or install from
+      # candidate code. Candidate objects are read as inert bytes. No secrets,
+      # write permissions, id-token or status publication.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 32
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify trusted classifier negative and positive fixtures
+        run: node --test tests/ci-change-scope-shadow.test.mjs
+      - name: Classify exact base and PR tree in shadow only
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[a-f0-9]{40}$ && "$HEAD_SHA" =~ ^[a-f0-9]{40}$ && "$PR_NUMBER" =~ ^[0-9]+$ ]]
+          test "$(git rev-parse HEAD)" = "$BASE_SHA"
+          git fetch --no-tags --depth=32 origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          node scripts/qa-ci-change-scope-shadow.mjs "$BASE_SHA" "$HEAD_SHA"
