@@ -59,7 +59,11 @@ jobs:
       - name: Install browser QA dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.55.0
-          npx playwright install --with-deps chromium
+          npx playwright install --only-shell chromium
+          executable="$(node --input-type=module -e 'import {chromium} from "playwright"; console.log(chromium.executablePath().replace(/chromium-([0-9]+)\/chrome-linux\/chrome$/, "chromium_headless_shell-$1/chrome-linux/headless_shell"))')"
+          # Preserve the tested runtime; fetch system dependencies only when actually missing.
+          if ! test -x "$executable" || ldd "$executable" | grep -q "not found"; then npx playwright install-deps chromium; fi
+          node --input-type=module -e 'import {chromium} from "playwright"; const b=await chromium.launch(); await b.close();'
       - name: Preserve exact accepted historical premium Prices browser proof
         shell: bash
         run: |

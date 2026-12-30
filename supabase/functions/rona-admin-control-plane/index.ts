@@ -901,6 +901,19 @@ Deno.serve(async (req) => {
   if (!ctx) return send(403, { ok: false, code: "ADMIN_SESSION_REQUIRED" });
   const path = pathOf(req);
   try {
+    if(path==="/prices/formula-drafts"){
+      if(req.method!=="GET")return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});
+      if(ctx.email!=="office_kg@ronaoil.com"||ctx.portalIdentity!=="OWNER_ADMIN")return send(403,{ok:false,code:"OWNER_REQUIRED"});
+      try{
+        const rows=await sql`select portal_private.formula_price_draft_list_v1(${ctx.user}::uuid,${ctx.auth}::uuid,${ctx.sid}::uuid) as data`;
+        if(rows.length!==1||rows[0].data?.source!=="FORMULA_DRAFT_V1"||!Array.isArray(rows[0].data.items))
+          return send(503,{ok:false,code:"FORMULA_PRICE_DRAFTS_UNAVAILABLE"});
+        return send(200,{ok:true,data:rows[0].data});
+      }catch(e){
+        if(String(e instanceof Error?e.message:e).includes("OWNER_REQUIRED"))return send(403,{ok:false,code:"OWNER_REQUIRED"});
+        return send(503,{ok:false,code:"FORMULA_PRICE_DRAFTS_UNAVAILABLE"});
+      }
+    }
     if(path==="/companies/risk-monitor/manual-suspend"){
       if(req.method!=="POST")return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});
       if(ctx.email!=="office_kg@ronaoil.com"||ctx.portalIdentity!=="OWNER_ADMIN")return send(403,{ok:false,code:"OWNER_REQUIRED"});

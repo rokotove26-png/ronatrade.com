@@ -35,6 +35,8 @@ const ACCEPTED_ADMIN_PRICES_VISUAL_HEAD='eb7a5b13362f566182ab009e2c8b8558c0f9783
 const CI_DURABLE_PHASE2_APPROVAL_FILE='governance/owner-approved-ci-efficiency-phase2-release-20261230.json';
 const ACCEPTED_CI_DURABLE_PHASE2_HEAD='21d348568c2ac25d64f29990d594ed700c834a02';
 const LEGACY_PRICE_RETIREMENT_APPROVAL_FILE='governance/owner-approved-legacy-price-retirement-release-20261230.json';
+const ACCEPTED_LEGACY_PRICE_RETIREMENT_HEAD='37f57dbf34fbde95ad9073144f8306ffcb31a8bd';
+const ADMIN_PRICE_DRAFTS_APPROVAL_FILE='governance/owner-approved-admin-price-drafts-release-20261231.json';
 // Each release has its own exact manifest. An accepted historical release is
 // evaluated at its immutable committed endpoint, never against later website
 // edits. The new release is verified independently against its exact base.
@@ -55,7 +57,7 @@ function verifyExact(base,head,approvalFile){
  return {base,head,files:actual.length,approval:approvalFile};
 }
 export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD')){
- assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,ACCEPTED_CONTACT_HEAD,ACCEPTED_RISK_HEAD,ACCEPTED_ROLE_COOPERATION_HEAD,ACCEPTED_CALL_CENTER_HEAD,ACCEPTED_MANUAL_SUSPENSION_HEAD,ACCEPTED_ROLE_CALL_CENTER_HEAD,ACCEPTED_SANCTION_DIALOG_HEAD,ACCEPTED_ROLE_COMPANY_VISUAL_HEAD,ACCEPTED_ROLE_COMPANY_POLISH_HEAD,ACCEPTED_CI_EFFICIENCY_HEAD,ACCEPTED_AGENT_CONTRACT_HEAD,ACCEPTED_ADMIN_PRICES_VISUAL_HEAD,ACCEPTED_CI_DURABLE_PHASE2_HEAD].includes(base),'unknown release base outside exact approved chain');
+ assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,ACCEPTED_CONTACT_HEAD,ACCEPTED_RISK_HEAD,ACCEPTED_ROLE_COOPERATION_HEAD,ACCEPTED_CALL_CENTER_HEAD,ACCEPTED_MANUAL_SUSPENSION_HEAD,ACCEPTED_ROLE_CALL_CENTER_HEAD,ACCEPTED_SANCTION_DIALOG_HEAD,ACCEPTED_ROLE_COMPANY_VISUAL_HEAD,ACCEPTED_ROLE_COMPANY_POLISH_HEAD,ACCEPTED_CI_EFFICIENCY_HEAD,ACCEPTED_AGENT_CONTRACT_HEAD,ACCEPTED_ADMIN_PRICES_VISUAL_HEAD,ACCEPTED_CI_DURABLE_PHASE2_HEAD,ACCEPTED_LEGACY_PRICE_RETIREMENT_HEAD].includes(base),'unknown release base outside exact approved chain');
  const historic=verifyExact(ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,APPROVAL_FILE);
  // The old release's original proof stays independently reproducible.
  if(head===ACCEPTED_CANONICAL_HEAD){assert.equal(base,ACCEPTED_CANONICAL_BASE);return historic;}
@@ -99,7 +101,10 @@ export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD'
  const ciDurable=verifyExact(ACCEPTED_ADMIN_PRICES_VISUAL_HEAD,ACCEPTED_CI_DURABLE_PHASE2_HEAD,CI_DURABLE_PHASE2_APPROVAL_FILE);
  if(head===ACCEPTED_CI_DURABLE_PHASE2_HEAD)return {...ciDurable,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish,ciEfficiency,agentContract,pricesVisual};
  assert.equal(digest(blob(head,CI_DURABLE_PHASE2_APPROVAL_FILE)),digest(blob(ACCEPTED_CI_DURABLE_PHASE2_HEAD,CI_DURABLE_PHASE2_APPROVAL_FILE)),'accepted CI durable phase2 manifest must remain byte-identical');
- const current=verifyExact(ACCEPTED_CI_DURABLE_PHASE2_HEAD,head,LEGACY_PRICE_RETIREMENT_APPROVAL_FILE);
- return {...current,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish,ciEfficiency,agentContract,pricesVisual,ciDurable};
+ const legacyRetirement=verifyExact(ACCEPTED_CI_DURABLE_PHASE2_HEAD,ACCEPTED_LEGACY_PRICE_RETIREMENT_HEAD,LEGACY_PRICE_RETIREMENT_APPROVAL_FILE);
+ if(head===ACCEPTED_LEGACY_PRICE_RETIREMENT_HEAD)return {...legacyRetirement,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish,ciEfficiency,agentContract,pricesVisual,ciDurable};
+ assert.equal(digest(blob(head,LEGACY_PRICE_RETIREMENT_APPROVAL_FILE)),digest(blob(ACCEPTED_LEGACY_PRICE_RETIREMENT_HEAD,LEGACY_PRICE_RETIREMENT_APPROVAL_FILE)),'accepted legacy price retirement manifest must remain byte-identical');
+ const current=verifyExact(ACCEPTED_LEGACY_PRICE_RETIREMENT_HEAD,head,ADMIN_PRICE_DRAFTS_APPROVAL_FILE);
+ return {...current,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish,ciEfficiency,agentContract,pricesVisual,ciDurable,legacyRetirement};
 }
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){const proof=verifyOwnerApprovedReleaseScope(process.argv[2],process.argv[3]||undefined);console.log('OWNER_APPROVED_EXACT_RELEASE_DELTA=PASS',JSON.stringify(proof));}
