@@ -31,6 +31,8 @@ const ACCEPTED_CI_EFFICIENCY_HEAD='2a66786da4048ebd7c4249843ae2f4dfd4fec435';
 const AGENT_CONTRACT_APPROVAL_FILE='governance/owner-approved-agent-linked-contract-metadata-release-20261230.json';
 const ACCEPTED_AGENT_CONTRACT_HEAD='83e4a6433ff2a94ff91c23c26cef117cd7333077';
 const ADMIN_PRICES_VISUAL_APPROVAL_FILE='governance/owner-approved-admin-prices-canonical-visual-release-20261230.json';
+const ACCEPTED_ADMIN_PRICES_VISUAL_HEAD='eb7a5b13362f566182ab009e2c8b8558c0f97839';
+const CI_DURABLE_PHASE2_APPROVAL_FILE='governance/owner-approved-ci-efficiency-phase2-release-20261230.json';
 // Each release has its own exact manifest. An accepted historical release is
 // evaluated at its immutable committed endpoint, never against later website
 // edits. The new release is verified independently against its exact base.
@@ -51,7 +53,7 @@ function verifyExact(base,head,approvalFile){
  return {base,head,files:actual.length,approval:approvalFile};
 }
 export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD')){
- assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,ACCEPTED_CONTACT_HEAD,ACCEPTED_RISK_HEAD,ACCEPTED_ROLE_COOPERATION_HEAD,ACCEPTED_CALL_CENTER_HEAD,ACCEPTED_MANUAL_SUSPENSION_HEAD,ACCEPTED_ROLE_CALL_CENTER_HEAD,ACCEPTED_SANCTION_DIALOG_HEAD,ACCEPTED_ROLE_COMPANY_VISUAL_HEAD,ACCEPTED_ROLE_COMPANY_POLISH_HEAD,ACCEPTED_CI_EFFICIENCY_HEAD,ACCEPTED_AGENT_CONTRACT_HEAD].includes(base),'unknown release base outside exact approved chain');
+ assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,ACCEPTED_CONTACT_HEAD,ACCEPTED_RISK_HEAD,ACCEPTED_ROLE_COOPERATION_HEAD,ACCEPTED_CALL_CENTER_HEAD,ACCEPTED_MANUAL_SUSPENSION_HEAD,ACCEPTED_ROLE_CALL_CENTER_HEAD,ACCEPTED_SANCTION_DIALOG_HEAD,ACCEPTED_ROLE_COMPANY_VISUAL_HEAD,ACCEPTED_ROLE_COMPANY_POLISH_HEAD,ACCEPTED_CI_EFFICIENCY_HEAD,ACCEPTED_AGENT_CONTRACT_HEAD,ACCEPTED_ADMIN_PRICES_VISUAL_HEAD].includes(base),'unknown release base outside exact approved chain');
  const historic=verifyExact(ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,APPROVAL_FILE);
  // The old release's original proof stays independently reproducible.
  if(head===ACCEPTED_CANONICAL_HEAD){assert.equal(base,ACCEPTED_CANONICAL_BASE);return historic;}
@@ -89,7 +91,10 @@ export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD'
  const agentContract=verifyExact(ACCEPTED_CI_EFFICIENCY_HEAD,ACCEPTED_AGENT_CONTRACT_HEAD,AGENT_CONTRACT_APPROVAL_FILE);
  if(head===ACCEPTED_AGENT_CONTRACT_HEAD)return {...agentContract,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish,ciEfficiency};
  assert.equal(digest(blob(head,AGENT_CONTRACT_APPROVAL_FILE)),digest(blob(ACCEPTED_AGENT_CONTRACT_HEAD,AGENT_CONTRACT_APPROVAL_FILE)),'accepted agent contract metadata manifest must remain byte-identical');
- const current=verifyExact(ACCEPTED_AGENT_CONTRACT_HEAD,head,ADMIN_PRICES_VISUAL_APPROVAL_FILE);
- return {...current,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish,ciEfficiency,agentContract};
+ const pricesVisual=verifyExact(ACCEPTED_AGENT_CONTRACT_HEAD,ACCEPTED_ADMIN_PRICES_VISUAL_HEAD,ADMIN_PRICES_VISUAL_APPROVAL_FILE);
+ if(head===ACCEPTED_ADMIN_PRICES_VISUAL_HEAD)return {...pricesVisual,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish,ciEfficiency,agentContract};
+ assert.equal(digest(blob(head,ADMIN_PRICES_VISUAL_APPROVAL_FILE)),digest(blob(ACCEPTED_ADMIN_PRICES_VISUAL_HEAD,ADMIN_PRICES_VISUAL_APPROVAL_FILE)),'accepted admin prices visual manifest must remain byte-identical');
+ const current=verifyExact(ACCEPTED_ADMIN_PRICES_VISUAL_HEAD,head,CI_DURABLE_PHASE2_APPROVAL_FILE);
+ return {...current,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish,ciEfficiency,agentContract,pricesVisual};
 }
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){const proof=verifyOwnerApprovedReleaseScope(process.argv[2],process.argv[3]||undefined);console.log('OWNER_APPROVED_EXACT_RELEASE_DELTA=PASS',JSON.stringify(proof));}

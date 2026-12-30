@@ -1,0 +1,10 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "eb7a5b13362f566182ab009e2c8b8558c0f97839",
+  "purpose": "Owner-requested durable CI improvement: exact historical proof retained, install same pinned Chromium headless shell with smoke and bounded fallback, deterministic risk browser fixture decisions with all assertions retained. No production business or security changes.",
+  "files": {
+    ".github/workflows/client-multicontext-root-cause-trace-qa.yml": "481814156fdab407ad7c2364ca9272ec848a984b34890b5f3c274c7cdea10ac7",
+    "scripts/qa-admin-risk-review-browser.mjs": "817cc56bfe3361149af1b55a6f27dfdba461fc7d31f75cb0894b385fe7157a04",
+    "scripts/qa-owner-approved-release-scope.mjs": "badcd37a00eb85f768245fb4282751b5854d7c728f29d3b671f5a9601571f5f1"
+  }
+}
