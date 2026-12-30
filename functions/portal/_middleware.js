@@ -202,7 +202,7 @@ export async function onRequest(context) {
 
   // Keep the same server-session tenant validation and bounded request
   // normalization, but never graft legacy visual runtimes onto Claude's UI.
-  if(response.headers.get('x-rona-visual-canon')==='claude-v4'){
+  if(['claude-v4','ecosystem-v2'].includes(response.headers.get('x-rona-visual-canon'))){
     const headers=new Headers(response.headers);
     headers.delete('content-length');headers.delete('etag');
     headers.set('cache-control','no-store, no-cache, must-revalidate');

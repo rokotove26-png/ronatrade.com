@@ -165,6 +165,12 @@ export function createAdminEntityControl(deps:{
     const adminEntity=users.length===0;
     if(kind==="AGENT"&&users.length>1)fail("AGENT_PORTAL_USER_INVARIANT_VIOLATION",409);
     const requested=String(body.targetPortalUserId||"").trim();
+    // Switching from a real user's Client preview must never silently select
+    // another user, or fall back to ADMIN_ENTITY if that grant was revoked.
+    if(body.requireExactPortalUser===true&&
+      (kind!=="COMPANY"||!requested||!users.some((u:any)=>String(u.portal_user_id)===requested)))
+      fail("TARGET_PORTAL_USER_NOT_FOUND",409);
+
     if(kind==="COMPANY"&&users.length>1&&!requested)fail("TARGET_PORTAL_USER_SELECTION_REQUIRED",409);
     const selected=adminEntity
       ?{portal_user_id:ctx.user,display_name:ctx.name,login_name:null}

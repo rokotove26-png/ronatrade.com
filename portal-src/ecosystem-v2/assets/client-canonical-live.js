@@ -453,12 +453,21 @@ UI.who = d => d.prod; UI.load = d => [_t("Объём"), `${N(d.t)} ${_t("т")}`]
         const p = pins.find(q => q.i === i); if (p) { const h = P3(x, d.line ? .17 : .02, z0), w = p.n.offsetWidth; pinAt(p, h[0] - w / 2, h[1] + (d.line ? .11 * h[2] * s + 5 : 13)); p.n.style.opacity = (al < 1 ? .25 : 1) * clamp(1.5 - Math.abs(z0 - goalZ(d))); } });
       if (!DEALS.length) { const p = P3(0, 0, 2.2); text(_t("Пути свободны"), p[0], p[1], { a: 'center', s: 22, w: 600, d: 1, c: '#fff' }); } } }; }
 
+/* Presentation-only distinction from the full registered name. The original
+ * Demo uses a short company name on passes, in the header and in the title,
+ * and shows the full registered name separately in facts. Do not modify IDs
+ * or legal names used by context authorization, contracts or downloads. */
+const companyLabel = q => {
+  const name = String(q.n || '').trim();
+  const m = name.match(/^(?:общество\s+с\s+ограниченной\s+ответственностью|общество\s+с\s+дополнительной\s+ответственностью|(?:публичное|непубличное|открытое|закрытое)\s+акционерное\s+общество|акционерное\s+общество|limited\s+liability\s+company|ООО|ОсОО|ПАО|НАО|АО|ОАО|ЗАО|ОДО|LLC)\s+(.+)$/iu);
+  return m?.[1]?.replace(/^(?:«(.+)»|"(.+)")$/u, '$1$2') || name;
+};
 /* ── my companies: passes, the chosen one lies on top ── */
 { let k = 0; const place6 = () => C.querySelectorAll('.pass').forEach((n, i) => { const o = (i - k + FIRMS.length) % FIRMS.length; n.style.setProperty('--o', o); n.style.zIndex = 9 - o; n.classList.toggle('on', !o); n.tabIndex = o ? -1 : 0; });
-  const side = () => { const q = FIRMS[k]; if (!q) return ''; const show = v=>v==null?'—':safe(v); return `<h1>${safe(q.n)}</h1>` + facts([[_t("Название"), safe(q.full)], [_t("Номер клиента"), safe(q.id)], [_t("Договор"), show(q.con)], [_t("Подписан"), show(q.from)], [_t("Сделок"), show(q.dealsTotal)], [_t("Документов"), show(q.docs)]]) + (k === firm ? `<p class="now ok"><i class="lamp"></i>${_t("Вы работаете от этой компании")}</p>` : keys(key('use', _t("Работать от неё"), 1))) + `<h2>${_t("Договор")}</h2>` + (q.pdf ? `<p class="sub">${_t("Подписан обеими сторонами.")}</p>` + keys(key('download', _t("Скачать PDF"))) : `<p class="sub">${_t("Подписанный PDF ещё не загружен. Его добавит RONA.")}</p>`); };
+  const side = () => { const q = FIRMS[k]; if (!q) return ''; const show = v=>v==null?'—':safe(v); return `<h1 class="${companyLabel(q).length>42?'long-company-name':''}" title="${safe(q.full)}">${safe(companyLabel(q))}</h1>` + facts([[_t("Название"), safe(q.full)], [_t("Номер клиента"), safe(q.id)], [_t("Договор"), show(q.con)], [_t("Подписан"), show(q.from)], [_t("Сделок"), show(q.dealsTotal)], [_t("Документов"), show(q.docs)]]) + (k === firm ? `<p class="now ok"><i class="lamp"></i>${_t("Вы работаете от этой компании")}</p>` : keys(key('use', _t("Работать от неё"), 1))) + `<h2>${_t("Договор")}</h2>` + (q.pdf ? `<p class="sub">${_t("Подписан обеими сторонами.")}</p>` + keys(key('download', _t("Скачать PDF"))) : q.previewSibling ? `<p class="sub">${_t("Чтобы посмотреть договор, откройте кабинет этой компании.")}</p>` : `<p class="sub">${_t("Подписанный PDF ещё не загружен. Его добавит RONA.")}</p>`); };
   X.firms = { name: _t("Мои компании"), sub: _t("Один вход, все ваши компании"),
-    left: () => `<ul class="deals">${FIRMS.map((q, i) => item(i === firm ? 'ok' : 'gr', 'open:' + i, safe(q.n), i === firm ? _t("Работаете") : '', `${_t("Договор")} ${safe(q.con||'—')}`, i === k)).join('')}</ul>`,
-    mid: () => `<div class="passes">${FIRMS.map((q, i) => `<button class="pass" data-x="open:${i}"><img src="/assets/portal-ecosystem-v2/logo-w.webp" alt=""><span class="chip"></span><b>${safe(q.n)}</b><small>${_t("Договор")} ${safe(q.con||'—')}</small><em>${safe(q.id)}</em></button>`).join('')}</div>`,
+    left: () => `<ul class="deals">${FIRMS.map((q, i) => item(i === firm ? 'ok' : 'gr', 'open:' + i, safe(companyLabel(q)), i === firm ? _t("Работаете") : '', `${_t("Договор")} ${safe(q.con||'—')}`, i === k)).join('')}</ul>`,
+    mid: () => `<div class="passes">${FIRMS.map((q, i) => `<button class="pass" data-x="open:${i}" title="${safe(q.full)}"><img src="/assets/portal-ecosystem-v2/logo-w.webp" alt=""><span class="chip"></span><b class="${companyLabel(q).length>42?'long-company-name':''}">${safe(companyLabel(q))}</b><small>${_t("Договор")} ${safe(q.con||'—')}</small><em>${safe(q.id)}</em></button>`).join('')}</div>`,
 
     right: side,
     act(a, v) { if (a === 'open' && Number.isInteger(+v) && FIRMS[+v]) { k = +v; place6(); R.innerHTML = side(); L.querySelectorAll('.deal').forEach((n, i) => n.setAttribute('aria-current', i === k)); return 'none'; } if (a === 'use' && FIRMS[k]) { chooseFirm(k); burst = performance.now(); return 'none'; } if (a === 'download' && FIRMS[k]?.pdf) { downloadFirm(FIRMS[k]); return 'none'; } return 'none'; },
@@ -534,7 +543,7 @@ UI.offer = () => `<h2>${_t("Ваши цены")}</h2><p class="sub">${_t("Пра
 /* nothing to show is not an error: a company without deals or without a price list gets the common empty view with the next step */
 UI.bare = k => { const q = F(); return k === 'firms' ? !FIRMS.length : ['home', 'deals', 'payments', 'rail'].includes(k) ? !DEALS.length : k === 'prices' ? !q.price : k === 'apps' ? !q.apps.length : k === 'msgs' ? !q.msgs.length : ['stats','news'].includes(k); };
 Object.assign(HOLD.empty, { home: [_t("Сделок пока нет"), _t("Первая появится здесь, когда RONA примет вашу заявку."), 'new', _t("Новая заявка")], deals: [_t("Сделок пока нет"), _t("Сделка появится, когда RONA примет вашу заявку."), 'new', _t("Новая заявка")], payments: [_t("Платежей пока нет"), _t("Счета и оплаты появятся вместе с первой сделкой."), 'new', _t("Новая заявка")], rail: [_t("Груза в пути пока нет"), _t("После погрузки здесь пройдёт его путь.")], prices: [_t("Прайс ещё не опубликован"), _t("Цены появятся здесь сразу после публикации."), 'new', _t("Запросить цену")], apps: [_t("Заявок пока нет"), _t("Напишите, сколько топлива нужно и куда его привезти."), 'new', _t("Новая заявка")], msgs: [_t("Сообщений пока нет"), _t("Напишите первое: форма рядом.")], stats: [_t("Котировок пока нет"), _t("График построится, как только придут данные источника.")], news: [_t("Свежих новостей пока нет"), _t("Выпуск соберётся, когда источник пришлёт первые статьи.")], firms: [_t("Компаний пока нет"), _t("Ваши компании подключит RONA Trade.")] });
-function setFirm(i) { firm = i; const q = F(); DEALS.length = 0; DEALS.push(...q.deals); sel = wag = 0; flt5 = 0; for (const d of DEALS) if (d.done && !d.line) { measure(d); d.plan = d.done.concat(d.left); d.fact = d.done; } if (G3 && !DEALS.length) G3.route(null, null); X.home.sub = i < 0 ? '' : `${safe(q.n)}${_t(", договор")} ${safe(q.con||'—')}`; TITLE.home = [_t("Главная"), X.home.sub]; for (const k of ['apps', 'msgs']) X[k].reset(); $('#firm').textContent = q.n; D.body.classList.toggle('bare', !DEALS.length); step = DEALS[0] ? here(DEALS[0]) : 0; }
+function setFirm(i) { firm = i; const q = F(); DEALS.length = 0; DEALS.push(...q.deals); sel = wag = 0; flt5 = 0; for (const d of DEALS) if (d.done && !d.line) { measure(d); d.plan = d.done.concat(d.left); d.fact = d.done; } if (G3 && !DEALS.length) G3.route(null, null); X.home.sub = i < 0 ? '' : `${safe(companyLabel(q))}${_t(", договор")} ${safe(q.con||'—')}`; TITLE.home = [_t("Главная"), X.home.sub]; for (const k of ['apps', 'msgs']) X[k].reset(); $('#firm').textContent = companyLabel(q); $('.firm').title = q.full || _t("Сменить компанию"); D.body.classList.toggle('bare', !DEALS.length); step = DEALS[0] ? here(DEALS[0]) : 0; }
 /* Real operations are provided by the role adapter. No demo submit, transfer, tariff or payment action. */
 D.addEventListener('click', e => { const n=e.target.closest('[data-c]'); if(!n)return; const [a,v]=n.dataset.c.split(':'); if(a==='flt'&&DEALS.length){flt5=+v;sift();} else if(a==='new'||a==='order'){go('apps');} else say('Действие пока не подключено к рабочему кабинету'); });
 
@@ -544,7 +553,7 @@ D.addEventListener('click', e => { const n=e.target.closest('[data-c]'); if(!n)r
  * demo data, URL hints, a previous session, or browser storage. */
 const SCOPE_SECTIONS=['home','deals','payments','prices','apps','rail','msgs'];
 const impTab=new URLSearchParams(location.search).get('impSession')||'';
-let bootstrapFlight=null, contextFlight=null, contextGeneration=0, ctxReady=false;
+let bootstrapFlight=null, contextFlight=null, contextGeneration=0, ctxReady=false, previewSwitch=null, previewSwitchBusy=false;
 const norm=v=>String(v??'').trim();
 const pairKey=c=>JSON.stringify([norm(c?.client_id),norm(c?.contract_id)]);
 const metric=v=>Number.isInteger(v)&&v>=0?v:null;
@@ -583,13 +592,31 @@ function authorizedFirms(data){
       docs:metric(d?.documents_total),dealsTotal:metric(d?.deals_total),appsTotal:metric(d?.applications_total),
       price:0,deals:[],tasks:[],log:[],paid:[],apps:[],msgs:[]});
   }
+  // The target bearer is still single-company. Siblings are directory cards
+  // only, validated separately; do not attach sibling projections or PDFs.
+  const sw=data.client_preview_switch;
+  if(sw!=null){
+    const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if(!impTab||data.admin_entity_preview===true||!uuid.test(norm(sw.effective_portal_user_id))||!rows.length||
+       rows.some(q=>q.context.client_id!==norm(sw.target_client_id))||!Array.isArray(sw.siblings))throw Error('CLIENT_PREVIEW_DIRECTORY_INVALID');
+    const seen=new Set();
+    for(const c of sw.siblings){
+      const k=pairKey(c),clientId=norm(c?.client_id),contractId=norm(c?.contract_id),name=norm(c?.legal_name);
+      if(!clientId||!contractId||!name||clientId===norm(sw.target_client_id)||seen.has(k)||auth.has(k))throw Error('CLIENT_PREVIEW_DIRECTORY_INVALID');
+      seen.add(k);
+      rows.push({context:Object.freeze({client_id:clientId,contract_id:contractId,legal_name:name}),previewSibling:true,
+        n:name,full:name,id:clientId,con:norm(c.current_external_contract_number),from:null,pdf:null,
+        docs:null,dealsTotal:null,appsTotal:null,price:0,deals:[],tasks:[],log:[],paid:[],apps:[],msgs:[]});
+    }
+    previewSwitch=Object.freeze({effectivePortalUserId:norm(sw.effective_portal_user_id),targetClientId:norm(sw.target_client_id)});
+  }
   return rows;
 }
 function showState(){if(L.firstElementChild&&!['stats','news'].includes(lens))render(true);}
 function currentContext(){return FIRMS[firm]?.context||null;}
 window.RONA_CLIENT_CONTEXT=Object.freeze({
   getCurrentContext:currentContext,
-  getAuthorizedContexts:()=>FIRMS.map(q=>q.context),
+  getAuthorizedContexts:()=>FIRMS.filter(q=>!q.previewSibling).map(q=>q.context),
   selectionRequired:()=>ctxReady&&FIRMS.length>1&&firm<0,
   select(clientId,contractId){const i=FIRMS.findIndex(q=>q.context.client_id===clientId&&q.context.contract_id===contractId);if(i<0)throw Error('CLIENT_CONTEXT_NOT_AUTHORIZED');return chooseFirm(i);}
 });
@@ -599,8 +626,24 @@ function validateScoped(data,q){
   if(data?.projection_contract!=='ADMIN_CLIENT_SERVER_V1'||!data.contract||pairKey(data.contract)!==pairKey(q.context))throw Error('CLIENT_CONTEXT_SCOPE_MISMATCH');
   if(['applications','deals','documents','payments','prices'].some(k=>!Array.isArray(data[k])))throw Error('CLIENT_CONTEXT_PROJECTION_INCOMPLETE');
 }
+async function switchPreview(q){
+  if(!previewSwitch||!impTab||previewSwitchBusy||!FIRMS.includes(q)||!q.previewSibling)return;
+  previewSwitchBusy=true;
+  try{
+    const r=await fetch('/portal/admin-authority/impersonation/start',{method:'POST',credentials:'same-origin',cache:'no-store',
+      headers:{accept:'application/json','content-type':'application/json','x-rona-admin-handoff':'clients-agents-v8'},
+      body:JSON.stringify({kind:'COMPANY',entityId:q.context.client_id,targetPortalUserId:previewSwitch.effectivePortalUserId,requireExactPortalUser:true})});
+    const p=(await r.json())?.data,session=p?.impersonation;
+    if(!r.ok||p.targetPath!=='/portal/client'||session?.subjectMode!=='PORTAL_USER'||
+       session.effectivePortalUserId!==previewSwitch.effectivePortalUserId||session.effectiveRole!=='CLIENT'||
+       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(norm(session.id)))throw Error('CLIENT_PREVIEW_SWITCH_DENIED');
+    location.assign('/portal/client?impSession='+encodeURIComponent(session.id));
+  }catch(e){say('Не удалось открыть кабинет компании. Проверьте доступ и повторите попытку.');}
+  finally{previewSwitchBusy=false;}
+}
 async function chooseFirm(i){
   if(!FIRMS[i])return;
+  if(FIRMS[i].previewSibling)return switchPreview(FIRMS[i]);
   const q=FIRMS[i],generation=++contextGeneration;
   contextFlight?.abort();contextFlight=new AbortController();
   setFirm(i);X.firms.reset(i);
@@ -624,7 +667,7 @@ async function startBootstrap(){
   if(bootstrapFlight)return;
   contextFlight?.abort();++contextGeneration;
   bootstrapFlight=new AbortController();const flight=bootstrapFlight;
-  FIRMS.length=0;setFirm(-1);ctxReady=false;X.firms.reset();
+  FIRMS.length=0;setFirm(-1);ctxReady=false;previewSwitch=null;X.firms.reset();
   for(const section of [...SCOPE_SECTIONS,'firms'])STATE[section]='load';
   showState();
   try{
@@ -635,12 +678,13 @@ async function startBootstrap(){
     STATE.firms=rows.length?null:'empty';
     for(const section of SCOPE_SECTIONS)STATE[section]=rows.length?'select':'denied';
     const preferred=data.selected_context||data.current_selection||data.current_context;
-    const idx=rows.length===1?0:preferred?rows.findIndex(q=>pairKey(q.context)===pairKey(preferred)):-1;
+    const authorized=rows.filter(q=>!q.previewSibling);
+    const idx=authorized.length===1?rows.indexOf(authorized[0]):preferred?rows.findIndex(q=>!q.previewSibling&&pairKey(q.context)===pairKey(preferred)):-1;
     if(idx>=0)await chooseFirm(idx);
     else {$('#firm').textContent=rows.length?'Выберите компанию':'';showState();notifyContext();}
   }catch(e){
     if(e?.name==='AbortError')return;
-    FIRMS.length=0;setFirm(-1);ctxReady=false;X.firms.reset();
+    FIRMS.length=0;setFirm(-1);ctxReady=false;previewSwitch=null;X.firms.reset();
     for(const section of [...SCOPE_SECTIONS,'firms'])STATE[section]=e.denied?'denied':'error';showState();
   }finally{if(flight===bootstrapFlight)bootstrapFlight=null;}
 }

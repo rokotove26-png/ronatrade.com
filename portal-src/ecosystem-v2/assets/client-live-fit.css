@@ -1,0 +1,28 @@
+/* Native Demo geometry, colours, controls and typography remain authoritative.
+   These constraints apply only to real client names and the authenticated
+   client's optional administrator-return control, not to the shared canon. */
+body[data-role="client"]>.top>.logo{flex:none}
+body[data-role="client"]>.top>.who{min-width:0}
+body[data-role="client"]>.top>.who>.firm{min-width:0;max-width:min(36vw,360px)}
+body[data-role="client"]>.top>.who>.firm::before{flex:none}
+body[data-role="client"] #firm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-role="client"]>.top>.who>:is(#back,.tongue,.power){flex:none}
+body[data-role="client"] #ronaReturnAdmin{min-width:0;max-width:22vw;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-role="client"][data-lens="firms"] .pass{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto auto}
+body[data-role="client"][data-lens="firms"] .pass>b{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-height:2.3em}
+body[data-role="client"][data-lens="firms"] .pass :is(small,em){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-role="client"][data-lens="firms"] .right h1{overflow-wrap:anywhere}
+body[data-role="client"][data-lens="firms"] .right h1.long-company-name{font-size:clamp(20px,1.7vw,27px)}
+body[data-role="client"][data-lens="firms"] .pass>b.long-company-name{font-size:clamp(16px,1.4vw,20px)}
+body[data-role="client"][data-lens="firms"] .facts{grid-template-columns:auto minmax(0,1fr)}
+body[data-role="client"][data-lens="firms"] .facts dd{min-width:0;overflow-wrap:anywhere}
+@media (max-width:900px){
+ body[data-role="client"]>.top>.who{gap:10px}
+ body[data-role="client"] #ronaReturnAdmin{max-width:20vw;padding-inline:10px}
+}
+@media (max-width:480px){
+ body[data-role="client"]>.top{gap:10px}
+ body[data-role="client"]>.top>.who{gap:8px}
+ body[data-role="client"]>.top>.who #back{padding-inline:10px}
+ body[data-role="client"] #ronaReturnAdmin{max-width:18vw;padding-inline:6px}
+}
