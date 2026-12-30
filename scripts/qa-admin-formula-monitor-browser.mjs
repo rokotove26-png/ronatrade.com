@@ -28,7 +28,7 @@ try {
    window.WebSocket=MockWebSocket;window.__qaPriceSignal=(domain,version)=>{const w=window.__qaPriceSocket;w?.onmessage?.({data:JSON.stringify({topic:w.topic,event:'postgres_changes',payload:{data:{record:{domain,version}}}})});};});
   page.on('pageerror',e=>errors.push(String(e)));await page.goto(origin+'/portal/admin?page=prices&lang='+lang);
   await page.locator('.offers tbody button').waitFor();
-  await page.waitForFunction(()=>document.querySelector('.last b')?.textContent==='147.456789');
+  await page.locator('.last b').filter({hasText:/^147\.456789$/}).waitFor({state:'visible'});
   assert.equal(calls,before+1);assert.equal(await page.evaluate(()=>window.__qaPriceSocket.filter),'domain=eq.PRICES');
   assert.match(await page.locator('.tick span').innerText(),/не цены продаж RONA|not RONA sales prices|非 RONA/);
   assert.equal(await page.locator('.cmp .seg:last-child button').first().isDisabled(),true);
@@ -40,7 +40,7 @@ try {
   if(process.env.QA_SCREENSHOT_DIR){mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:resolve(process.env.QA_SCREENSHOT_DIR,'formula-monitor-'+width+'.png')});}
   await page.locator('.goods button').filter({hasText:'QA FIXED PRODUCT'}).click();assert.equal(await page.locator('.last b').innerText(),fixedValue);assert.match(await page.locator('.plot').getAttribute('aria-label'),/555\.123456/);assert.equal(await page.locator('.thead dl dd').first().innerText(),'—');
   fixedValue='556.123456';await page.evaluate(()=>{window.__qaPriceSignal('REGISTRY',100);window.__qaPriceSignal('PRICES',2);window.__qaPriceSignal('PRICES',2);});
-  await page.waitForFunction(()=>document.querySelector('.last b')?.textContent==='556.123456');assert.equal(calls,before+2);assert.equal(await page.locator('.goods button').filter({hasText:'QA FIXED PRODUCT'}).getAttribute('aria-pressed'),'true');
+  await page.locator('.last b').filter({hasText:/^556\.123456$/}).waitFor({state:'visible'});assert.equal(calls,before+2);assert.equal(await page.locator('.goods button').filter({hasText:'QA FIXED PRODUCT'}).getAttribute('aria-pressed'),'true');
   const stable=calls;await page.evaluate(()=>window.__qaPriceSignal('PRICES',2));await page.waitForTimeout(300);assert.equal(calls,stable);
   // Advance wall-clock timers past the rejected 15s poll period, but no API reads.
   if(page.clock){await page.clock.install();await page.clock.fastForward(16000);assert.equal(calls,stable);}
