@@ -1,0 +1,17 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "3c6807c6ec0aa994f445342ecec9c771d871d9f0",
+  "purpose": "Combined client and agent company visual refinement; code and synthetic checks only",
+  "files": {
+    ".github/workflows/portal-risk-decision-current-qa.yml": "032433f94d82923e7e5a68222a76771b2535aa13d897179621d6f394273aff78",
+    "portal-src/ecosystem-v2/agent.html": "c7feb0dc6d51d889120d168d2831d6ffd32b82c6c483d5850d036cab13c3e602",
+    "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "9bf1bd73317ae58abcd171786399bf8e3e5bc61c1b5545353b757a455d4e7a35",
+    "portal-src/ecosystem-v2/assets/agent-people-visual.css": "48b2c298cbc755e15c74b38484ce0dda4cfd9643e9721875c53aeec22a60c206",
+    "portal-src/ecosystem-v2/assets/client-canonical-live.js": "676d973ca55b102feac6043b078019efef78e93eac46d03760193eb47d6d4a14",
+    "portal-src/ecosystem-v2/assets/client-live-fit.css": "29526f103424545059790db9b796e792df23f59cbbdaadfc71356e5ce270966a",
+    "portal-src/ecosystem-v2/client.html": "3900ea14a7c5a07b084538922407862a2a66f316dfed9e2c80969d037992475d",
+    "scripts/qa-agent-people-visual.py": "d463bdec7d50698f4e22237801ed3711c2118bf50da94c7506a02faec12601f6",
+    "scripts/qa-client-companies-visual.mjs": "18f30a7781dc0e1f96dad9604f9bd2cbb6bb9a4c2b3ae892a46f0de6f2323345",
+    "scripts/qa-owner-approved-release-scope.mjs": "4dad66b152b92511ebd3693df546bfa98042e90489b7e05d9e0d8ecf9c1ebeb0"
+  }
+}

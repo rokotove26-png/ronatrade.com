@@ -342,7 +342,7 @@ D.addEventListener('click', e => { if (!e.target.closest('[data-retry]')) return
 setTimeout(() => { for (const [k] of NAV) signOf(k, I[k]); signOf('lock', LOCK); }, 700);
 
 /* ══ seven more sections. X[name] = { left, mid, right, pins, draw, act, hit, ch }. Left: what to choose. Centre: the picture. Right: the chosen thing and its actions ══ */
-const item = (c, a, b, st, sm, on, pct) => `<li><button class="deal ${c}" data-x="${a}" aria-current="${!!on}"><i class="lamp"></i><b>${b}</b><em>${st}</em><small>${sm}</small>${pct == null ? '' : `<span class="way"><i style="width:${round(clamp(pct) * 100)}%"></i></span>`}</button></li>`;
+const item = (c, a, b, st, sm, on, pct, fullName) => `<li><button class="deal ${c}" data-x="${a}" aria-current="${!!on}"${fullName == null ? '' : ` title="${safe(fullName)}"`}><i class="lamp"></i><b>${b}</b><em>${st}</em><small>${sm}</small>${pct == null ? '' : `<span class="way"><i style="width:${round(clamp(pct) * 100)}%"></i></span>`}</button></li>`;
 const facts = a => `<dl class="facts">${a.filter(Boolean).map(([k, v, big]) => `<dt>${k}</dt><dd${big ? ' class="big"' : ''}>${v}</dd>`).join('')}</dl>`;
 const key = (a, t, red) => `<button class="key${red ? ' r' : ''}" data-x="${a}">${t}</button>`, keys = (...a) => `<div class="keys">${a.filter(Boolean).join('')}</div>`;
 const money = (v, c) => (v < 0 ? '−' : '') + N(Math.abs(round(v))) + (c ? '\u00a0' + c : ''), brief = v => Math.abs(v) >= 1e7 ? _f((v / 1e6).toFixed(2)) + `\u00a0${_t("млн")}` : money(v);
@@ -453,20 +453,21 @@ UI.who = d => d.prod; UI.load = d => [_t("Объём"), `${N(d.t)} ${_t("т")}`]
         const p = pins.find(q => q.i === i); if (p) { const h = P3(x, d.line ? .17 : .02, z0), w = p.n.offsetWidth; pinAt(p, h[0] - w / 2, h[1] + (d.line ? .11 * h[2] * s + 5 : 13)); p.n.style.opacity = (al < 1 ? .25 : 1) * clamp(1.5 - Math.abs(z0 - goalZ(d))); } });
       if (!DEALS.length) { const p = P3(0, 0, 2.2); text(_t("Пути свободны"), p[0], p[1], { a: 'center', s: 22, w: 600, d: 1, c: '#fff' }); } } }; }
 
-/* Presentation-only distinction from the full registered name. The original
- * Demo uses a short company name on passes, in the header and in the title,
- * and shows the full registered name separately in facts. Do not modify IDs
- * or legal names used by context authorization, contracts or downloads. */
+/* Only the single, explicitly quoted trade-name substring may be used for
+ * display when the whole registered name matches a known legal form + quote.
+ * Never invent abbreviations or remove unquoted/ambiguous name components.
+ * The full registered name remains verbatim in facts and native tooltips;
+ * IDs and authority are unchanged. */
 const companyLabel = q => {
-  const name = String(q.n || '').trim();
-  const m = name.match(/^(?:общество\s+с\s+ограниченной\s+ответственностью|общество\s+с\s+дополнительной\s+ответственностью|(?:публичное|непубличное|открытое|закрытое)\s+акционерное\s+общество|акционерное\s+общество|limited\s+liability\s+company|ООО|ОсОО|ПАО|НАО|АО|ОАО|ЗАО|ОДО|LLC)\s+(.+)$/iu);
-  return m?.[1]?.replace(/^(?:«(.+)»|"(.+)")$/u, '$1$2') || name;
+  const name = String(q.full || q.n || '').trim();
+  const quoted = name.match(/^(?:общество\s+с\s+ограниченной\s+ответственностью|общество\s+с\s+дополнительной\s+ответственностью|(?:публичное|непубличное|открытое|закрытое)\s+акционерное\s+общество|акционерное\s+общество|limited\s+liability\s+company|ООО|ОсОО|ПАО|НАО|АО|ОАО|ЗАО|ОДО|LLC)\s+(?:«([^«»"]+)»|"([^«»"]+)")$/iu);
+  return quoted?.[1] || quoted?.[2] || name;
 };
 /* ── my companies: passes, the chosen one lies on top ── */
 { let k = 0; const place6 = () => C.querySelectorAll('.pass').forEach((n, i) => { const o = (i - k + FIRMS.length) % FIRMS.length; n.style.setProperty('--o', o); n.style.zIndex = 9 - o; n.classList.toggle('on', !o); n.tabIndex = o ? -1 : 0; });
   const side = () => { const q = FIRMS[k]; if (!q) return ''; const show = v=>v==null?'—':safe(v); return `<h1 class="${companyLabel(q).length>42?'long-company-name':''}" title="${safe(q.full)}">${safe(companyLabel(q))}</h1>` + facts([[_t("Название"), safe(q.full)], [_t("Номер клиента"), safe(q.id)], [_t("Договор"), show(q.con)], [_t("Подписан"), show(q.from)], [_t("Сделок"), show(q.dealsTotal)], [_t("Документов"), show(q.docs)]]) + (k === firm ? `<p class="now ok"><i class="lamp"></i>${_t("Вы работаете от этой компании")}</p>` : keys(key('use', _t("Работать от неё"), 1))) + `<h2>${_t("Договор")}</h2>` + (q.pdf ? `<p class="sub">${_t("Подписан обеими сторонами.")}</p>` + keys(key('download', _t("Скачать PDF"))) : q.previewSibling ? `<p class="sub">${_t("Чтобы посмотреть договор, откройте кабинет этой компании.")}</p>` : `<p class="sub">${_t("Подписанный PDF ещё не загружен. Его добавит RONA.")}</p>`); };
   X.firms = { name: _t("Мои компании"), sub: _t("Один вход, все ваши компании"),
-    left: () => `<ul class="deals">${FIRMS.map((q, i) => item(i === firm ? 'ok' : 'gr', 'open:' + i, safe(companyLabel(q)), i === firm ? _t("Работаете") : '', `${_t("Договор")} ${safe(q.con||'—')}`, i === k)).join('')}</ul>`,
+    left: () => `<ul class="deals">${FIRMS.map((q, i) => item(i === firm ? 'ok' : 'gr', 'open:' + i, safe(companyLabel(q)), i === firm ? _t("Работаете") : '', `${_t("Договор")} ${safe(q.con||'—')}`, i === k, null, q.full)).join('')}</ul>`,
     mid: () => `<div class="passes">${FIRMS.map((q, i) => `<button class="pass" data-x="open:${i}" title="${safe(q.full)}"><img src="/assets/portal-ecosystem-v2/logo-w.webp" alt=""><span class="chip"></span><b class="${companyLabel(q).length>42?'long-company-name':''}">${safe(companyLabel(q))}</b><small>${_t("Договор")} ${safe(q.con||'—')}</small><em>${safe(q.id)}</em></button>`).join('')}</div>`,
 
     right: side,
