@@ -1,0 +1,14 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "dd1783a9eb79862f4d77b613185e3e29b38ee2bf",
+  "purpose": "Owner-requested branded confirmation for sanctions in both counterparty cards; trusted explicit confirmation and exact scope revalidation remain mandatory, no server, business data or actual sanctions changes. Prior release proofs immutable.",
+  "files": {
+    ".github/workflows/portal-risk-decision-current-qa.yml": "8c0f1c145260577a9343ba8dcd369a172a20f8ab66cbe76ac3aef36b44fcae4e",
+    "portal-src/ecosystem-v2/admin.html": "f6798d1da411063218e006db8a710b10166b31b476b3488086840e365555f822",
+    "portal-src/ecosystem-v2/assets/admin-client-glass.css": "afb983bee7d72e0a08d7436ba06ccb0bc6dac32e0083a6fca9d48e5b15465a40",
+    "portal-src/ecosystem-v2/assets/admin-clients.js": "01dc7adc9d0d8cc40dc1e7e12aa005849318e6942a4805a1513a097b41455c7b",
+    "scripts/qa-admin-risk-review-browser.mjs": "8828a390a036d82ccb3112c0f75044e27f8dfa70b027c480aa8e8c4fc58059a2",
+    "scripts/qa-owner-approved-release-scope.mjs": "7e6ff688bb8b5bf686b64befa984a3b7b1b1feaa58b38561fb292628ecdfad4b",
+    "tests/admin-risk-branded-confirmation.test.mjs": "4b426e97a0941bb613faf91a4776d220a6ff6d63d8a5fef332b832e18219ca67"
+  }
+}

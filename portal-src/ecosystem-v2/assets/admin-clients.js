@@ -167,20 +167,54 @@ function openRiskDetails(kind,onlyId){if(!['client','agent'].includes(kind))retu
  const contents=detail.length?detail.map(x=>'<article class="risk-detail-item '+(effectiveRiskStatus(x)==='RISK'?'risk-detail-alert':'')+'"><h3><button type="button" class="risk-card-open-button" data-risk-open-kind="'+esc(kind)+'" data-risk-open-id="'+esc(x.id)+'">'+esc((riskSuspended(x)?riskStatusLabel('SUSPENDED')+' — ':'')+(names.get(x.id)||x.id))+'</button></h3>'+riskDetailsBody(x)+(detail.length>1?riskAcceptButton(x):'')+'</article>').join(''):'<p class="sub">'+esc(riskStatusLabel(summary.status))+'</p>';
  const dlg=D.createElement('dialog');dlg.id='risk-monitor-dialog';dlg.className='risk-detail-dialog';dlg.dataset.riskDialogKind=kind;dlg.dataset.riskDialogId=onlyId||'';dlg.setAttribute('aria-labelledby','risk-dialog-title');dlg.innerHTML='<header><h2 id="risk-dialog-title">'+esc(title)+'</h2><p class="sub">Последняя проверка · '+esc(riskDate(summary.checkedAt))+'</p><p class="sub risk-detail-scope">Ежедневный экспресс-поиск по открытым источникам: суды (ответчик) и исполнительные производства. Не заменяет полную юридическую проверку.</p></header><div class="risk-detail-results">'+contents+'</div><footer><button type="button" class="key" data-risk-close>'+esc(pwText('Закрыть','Close','关闭'))+'</button>'+(detail.length===1?riskAcceptButton(detail[0]):'')+'</footer>';D.body.append(dlg);dlg.querySelector('[data-risk-close]').addEventListener('click',()=>dlg.close());dlg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dlg.close();}});dlg.addEventListener('cancel',e=>{e.preventDefault();e.stopPropagation();dlg.close();});dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal();dlg.querySelector('[data-risk-close]').focus();
 }
-function refreshOpenRiskDialog(){const dlg=D.querySelector('#risk-monitor-dialog');if(!dlg?.open)return;const kind=dlg.dataset.riskDialogKind,id=dlg.dataset.riskDialogId;dlg.remove();openRiskDetails(kind,id||undefined);}
-let riskAcceptBusy=false;
+function refreshOpenRiskDialog(){if(riskConfirmDialog?.open){riskDialogRefreshDeferred=true;return;}riskDialogRefreshDeferred=false;const dlg=D.querySelector('#risk-monitor-dialog');if(!dlg?.open)return;const kind=dlg.dataset.riskDialogKind,id=dlg.dataset.riskDialogId;dlg.remove();openRiskDetails(kind,id||undefined);}
+let riskAcceptBusy=false,riskConfirmDialog=null,riskDialogRefreshDeferred=false;
+function riskDecisionIntent(button){
+ const {riskAcceptKind:kind,riskAcceptId:id,riskAcceptFingerprint:fp,riskAction:action}=button.dataset;
+ if(!button.isConnected||!['client','agent'].includes(kind)||!riskHash(fp)||!['accept','suspend','resume','manual-suspend'].includes(action))return null;
+ const originDialog=button.closest('#risk-monitor-dialog'),record=riskRecords(kind).find(r=>r.id===id),identity=riskIdentities.get(riskKey(kind,id));
+ if(!record||identity===undefined||record.identity!==identity)return null;
+ if(action==='manual-suspend'&&(!button.closest('.counterparty-card-footer')||originDialog))return null;
+ const intent={kind,id,fp,action,identity,name:record.name,mode,originDialog,dialogKind:originDialog?.dataset.riskDialogKind,dialogId:originDialog?.dataset.riskDialogId};
+ return riskDecisionIsCurrent(intent)?intent:null;
+}
+function riskDecisionIsCurrent(intent){
+ const {kind,id,fp,action,identity,originDialog}=intent,x=riskEntry(kind,id);
+ if(!active()||riskAvailability!=='ready'||riskIdentities.get(riskKey(kind,id))!==identity||!riskRecords(kind).some(r=>r.id===id&&r.identity===identity))return false;
+ if(originDialog){if(mode!==intent.mode||!originDialog.isConnected||!originDialog.open||D.querySelector('#risk-monitor-dialog')!==originDialog||originDialog.dataset.riskDialogKind!==intent.dialogKind||originDialog.dataset.riskDialogId!==intent.dialogId||intent.dialogKind!==kind||(intent.dialogId&&intent.dialogId!==id))return false;}
+ else if(!(kind==='client'&&mode==='card'&&selected===id||kind==='agent'&&mode==='agent-card'&&agentUI?.selectedId?.()===id))return false;
+ if(action==='manual-suspend')return !riskSuspended(x)&&x.manualSuspendFingerprint===fp;
+ if(action==='resume')return riskSuspended(x)&&x.review?.resumeFingerprint===fp;
+ return !riskSuspended(x)&&x.review?.issueFingerprint===fp&&['INCOMPLETE','RISK'].includes(effectiveRiskStatus(x))&&(action!=='accept'||!riskAccepted(x));
+}
+function cancelRiskDecisionConfirmation(){const dlg=riskConfirmDialog;if(!dlg?.open)return false;dlg.close();return true;}
+function brandedRiskConfirmation(intent){
+ if(riskConfirmDialog||D.querySelector('#box'))return Promise.resolve(false);
+ const lifting=intent.action==='resume',title=lifting?pwText('Снять санкции?','Lift sanctions?','解除限制？'):pwText('Приостановить сотрудничество?','Suspend cooperation?','暂停合作？');
+ const prompt=lifting?pwText('Возобновить сотрудничество. Исходные сведения о рисках сохранятся без изменений; риски не будут приняты или сняты автоматически.','Resume cooperation. Existing risk information remains unchanged; risks will not be automatically accepted or cleared.','恢复合作。风险信息保持不变，不会自动接受或解除风险。'):pwText('Новые заявки и сделки не принимаются. Существующие обязательства сохраняются.','New applications and deals will not be accepted. Existing obligations remain in force.','不再接受新的申请和交易。现有义务继续有效。');
+ const label=lifting?pwText('Снять санкции','Lift sanctions','解除限制'):'EXCOMMUNICADO';
+ return new Promise(resolve=>{
+  const dlg=D.createElement('dialog');dlg.id='box';dlg.className='counterparty-sanction-dialog';dlg.setAttribute('aria-labelledby','sanction-confirm-title');dlg.setAttribute('aria-describedby','sanction-confirm-description');
+  dlg.innerHTML='<h2 id="sanction-confirm-title">'+esc(title)+'</h2><form class="form"><p class="counterparty-retirement-name"><strong>'+esc(intent.name||intent.id)+'</strong><span>'+esc(intent.id)+'</span></p><p id="sanction-confirm-description">'+esc(prompt)+'</p><div class="keys"><button type="button" class="key" data-sanction-cancel>'+esc(pwText('Отмена','Cancel','取消'))+'</button><button type="button" class="key '+(lifting?'risk-resume-button':'risk-suspend-button')+'" data-sanction-confirm>'+esc(label)+'</button></div></form>';
+  const cancel=dlg.querySelector('[data-sanction-cancel]'),confirm=dlg.querySelector('[data-sanction-confirm]');let finished=false;
+  const finish=answer=>{if(finished)return;finished=true;confirm.disabled=true;if(dlg.open)dlg.close();dlg.remove();if(riskConfirmDialog===dlg)riskConfirmDialog=null;resolve(answer);};
+  dlg.querySelector('form').addEventListener('submit',e=>e.preventDefault());
+  cancel.addEventListener('click',()=>finish(false));confirm.addEventListener('click',e=>{if(e.isTrusted)finish(true);});
+  dlg.addEventListener('cancel',e=>{e.preventDefault();e.stopPropagation();finish(false);});dlg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(false);}});dlg.addEventListener('close',()=>finish(false),{once:true});
+  riskConfirmDialog=dlg;D.body.append(dlg);try{dlg.showModal();cancel.focus();}catch{finish(false);}
+ });
+}
 async function acceptRiskClick(button){
- const {riskAcceptKind:kind,riskAcceptId:id,riskAcceptFingerprint:fp,riskAction:action}=button.dataset,x=riskEntry(kind,id);
- if(riskAcceptBusy||riskAvailability!=='ready'||!['accept','suspend','resume','manual-suspend'].includes(action))return;
- if(action==='manual-suspend'){
-  if(riskSuspended(x)||x.manualSuspendFingerprint!==fp||!button.isConnected||!button.closest('.counterparty-card-footer')||!(kind==='client'&&mode==='card'&&selected===id||kind==='agent'&&mode==='agent-card'&&agentUI?.selectedId?.()===id))return;
- }else if(action==='resume'?!riskSuspended(x)||x.review?.resumeFingerprint!==fp:riskSuspended(x)||x.review?.issueFingerprint!==fp||!['INCOMPLETE','RISK'].includes(effectiveRiskStatus(x))||(action==='accept'&&riskAccepted(x)))return;
- if(['suspend','manual-suspend'].includes(action)&&!window.confirm('Приостановить сотрудничество: новые заявки и сделки не принимаются. Существующие обязательства сохраняются. Продолжить?'))return;
- if(action==='resume'&&!window.confirm('Снять санкции и возобновить сотрудничество? Исходные сведения о рисках сохранятся без изменений; риски не будут приняты или сняты автоматически.'))return;
- riskAcceptBusy=true;for(const b of D.querySelectorAll('[data-risk-accept-kind]')){b.disabled=true;b.setAttribute('data-risk-busy','');}const dlg=D.querySelector('#risk-monitor-dialog'),dialogKind=dlg?.dataset.riskDialogKind,dialogId=dlg?.dataset.riskDialogId;
- try{await post('/companies/risk-monitor/'+action,{kind,id,issueFingerprint:fp,confirm:true});await loadRiskMonitor();if(active()&&(mode==='card'||mode==='agent-card'))render();if(dlg?.open){dlg.remove();openRiskDetails(dialogKind,dialogId||undefined);}const latest=riskEntry(kind,id),effective=['suspend','manual-suspend'].includes(action)?riskSuspended(latest):action==='resume'?!riskSuspended(latest)&&riskAvailability==='ready':riskAccepted(latest);if(!effective){toast('Решение сохранено, но актуальная проверка изменилась или недоступна.');}else toast(['suspend','manual-suspend'].includes(action)?'Сотрудничество приостановлено.':action==='resume'?'Приостановка снята.':'Риски приняты. Исходные сведения о проверке сохранены.');}
- catch(e){await loadRiskMonitor();if(active()&&(mode==='card'||mode==='agent-card'))render();if(dlg?.open){dlg.remove();openRiskDetails(dialogKind,dialogId||undefined);}toast('Решение не сохранено: проверка изменилась или доступ недоступен.');}
- finally{riskAcceptBusy=false;for(const b of D.querySelectorAll('[data-risk-busy]')){b.disabled=false;b.removeAttribute('data-risk-busy');}}
+ if(riskAcceptBusy)return;const intent=riskDecisionIntent(button);if(!intent)return;
+ const {kind,id,fp,action}=intent;riskAcceptBusy=true;for(const b of D.querySelectorAll('[data-risk-accept-kind]')){b.disabled=true;b.setAttribute('data-risk-busy','');}
+ let dlg=null,dialogKind,dialogId;
+ try{
+  if(action!=='accept'&&!await brandedRiskConfirmation(intent))return;
+  if(!riskDecisionIsCurrent(intent)){toast('Данные карточки изменились. Откройте подтверждение заново.');return;}
+  dlg=D.querySelector('#risk-monitor-dialog');dialogKind=dlg?.dataset.riskDialogKind;dialogId=dlg?.dataset.riskDialogId;
+  await post('/companies/risk-monitor/'+action,{kind,id,issueFingerprint:fp,confirm:true});await loadRiskMonitor();if(active()&&(mode==='card'||mode==='agent-card'))render();if(dlg?.open){dlg.remove();openRiskDetails(dialogKind,dialogId||undefined);}const latest=riskEntry(kind,id),effective=['suspend','manual-suspend'].includes(action)?riskSuspended(latest):action==='resume'?!riskSuspended(latest)&&riskAvailability==='ready':riskAccepted(latest);if(!effective){toast('Решение сохранено, но актуальная проверка изменилась или недоступна.');}else toast(['suspend','manual-suspend'].includes(action)?'Сотрудничество приостановлено.':action==='resume'?'Приостановка снята.':'Риски приняты. Исходные сведения о проверке сохранены.');
+ }catch(e){await loadRiskMonitor();if(active()&&(mode==='card'||mode==='agent-card'))render();if(dlg?.open){dlg.remove();openRiskDetails(dialogKind,dialogId||undefined);}toast('Решение не сохранено: проверка изменилась или доступ недоступен.');}
+ finally{riskAcceptBusy=false;for(const b of D.querySelectorAll('[data-risk-busy]')){b.disabled=false;b.removeAttribute('data-risk-busy');}if(riskDialogRefreshDeferred)refreshOpenRiskDialog();if(riskAvailability!=='ready'&&active()&&['list','card','agent-card'].includes(mode))render();}
 }
 async function loadRiskMonitor(){
  const serial=++riskRequest,revision=riskIdentityRevision,snapshot=new Map(riskIdentities),ready=new Set(riskReadyKinds);riskAvailability='pending';
@@ -732,5 +766,5 @@ D.addEventListener('click',e=>{if(!active())return;const accept=e.target.closest
  if(d.cr?.startsWith('attach:')){void attachDialog(Number(d.cr.split(':')[1]));return;}
  switch(d.cr){case'logo':logoDialog(chosen());return;case'edit':beginClientEdit(chosen());return;case'new':resumeClientDraft();return;case'discard-draft':closeClientCard(true);return;case'all':closeClientCard();return;case'reset':q=state=agent=kycFilter='';filePage=0;limit=40;break;case'file-prev':filePage=Math.max(0,filePage-1);break;case'file-next':filePage=Math.min(filePageCount()-1,filePage+1);break;case'more':filePage=Math.min(filePageCount()-1,filePage+1);break;case'retry':void load(true);return;case'ocr-retry':if(readUiState==='failed')void startDocumentRead();return;case'ocr-local':if(readUiState==='failed')void startDocumentRead(true);return;case'ocr-cancel':cancelDocumentRead();return;case'external-check':void checkExternal();return;}render();
 });
-window.RONA_CLIENT_REGISTER={leave(){stopCardMotion();},enter(){stopCardMotion();agentUI?.suspendCreate?.();if(!suspendClientDraft())resetReading();mode='list';error='';listMarkup=new WeakMap();const riskRun=beginRiskEntry();setupRiskLive();render();const clientReload=load(true,true),agentReload=agentUI?agentUI.load():ensureAgentUI();void Promise.allSettled([clientReload,agentReload]).then(()=>finishRiskEntry(riskRun));},back(){if(active()&&mode.startsWith('agent-')){if(agentUI?.cancelEdit?.())return true;const id=agentUI?.selectedId?.();if(!agentUI?.suspendCreate?.())agentUI?.reset();closeAgentCard(id);return true;}if(active()&&mode!=='list'){closeClientCard();return true;}return false;}};
+window.RONA_CLIENT_REGISTER={leave(){cancelRiskDecisionConfirmation();stopCardMotion();},enter(){cancelRiskDecisionConfirmation();stopCardMotion();agentUI?.suspendCreate?.();if(!suspendClientDraft())resetReading();mode='list';error='';listMarkup=new WeakMap();const riskRun=beginRiskEntry();setupRiskLive();render();const clientReload=load(true,true),agentReload=agentUI?agentUI.load():ensureAgentUI();void Promise.allSettled([clientReload,agentReload]).then(()=>finishRiskEntry(riskRun));},back(){if(cancelRiskDecisionConfirmation())return true;if(active()&&mode.startsWith('agent-')){if(agentUI?.cancelEdit?.())return true;const id=agentUI?.selectedId?.();if(!agentUI?.suspendCreate?.())agentUI?.reset();closeAgentCard(id);return true;}if(active()&&mode!=='list'){closeClientCard();return true;}return false;}};
 })();
