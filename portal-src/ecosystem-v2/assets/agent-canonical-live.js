@@ -540,8 +540,20 @@ const hull9 = P => { const p = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1])
   // This array is intentionally empty until the server supplies separately authorized
   // factual deal stages and quantity. Directory membership alone never grants them.
   measured=q=>mine(q).filter(d=>Number.isFinite(d.t)&&d.t>=0&&typeof d.step==='string'&&/^[dcwxnor]{7}$/.test(d.step)&&!/[or]/.test(d.step)), tons=q=>measured(q).reduce((s,d)=>s+d.t,0),done9=q=>measured(q).filter(d=>d.step[5]==='d').reduce((s,d)=>s+d.t,0),TABS=[['info',_t('Карточка')],['docs',_t('Договор')],['work',_t('Сделки')],['log',_t('История')]];
-  const sceneName=q=>{const n=String(q.n||'').trim().replace(/^(?:Совместное предприятие\s+)?(?:Общество с ограниченной ответственностью|Limited Liability Company|ООО|ОсОО|ТОО)\s*/iu,'').replace(/^[«"“]+|[»"”]+$/g,'').trim();return n||q.n;};
-  const sceneLabel=(q,x,y,width,size,color)=>{const label=sceneName(q);f.font=`300 ${size}px Geologica,Arial,sans-serif`;let n=label;if(f.measureText(n).width>width){const end=label.split(/\s+/).pop();const tail=end&&end!==label?end.slice(-12):q.id;let head=label;while(head.length&&f.measureText(head.trimEnd()+'…'+tail).width>width)head=head.slice(0,-1);n=head.trimEnd()+'…'+tail;while(n.length>1&&f.measureText(n).width>width)n=n.slice(1);}text(n,x,y,{a:'center',s:size,w:300,d:1,c:color});};
+  const sceneName=q=>{const name=String(q.n||'').trim(),match=name.match(/^(?:(?:совместное\s+предприятие|СП)\s+)?(?:общество\s+с\s+ограниченной\s+ответственностью|общество\s+с\s+дополнительной\s+ответственностью|(?:публичное|непубличное|открытое|закрытое)\s+акционерное\s+общество|акционерное\s+общество|limited\s+liability\s+company|ООО|ОсОО|ТОО|ПАО|НАО|АО|ОАО|ЗАО|ОДО|LLC)\s+(.+)$/iu);if(!match)return name;const own=match[1].trim(),quoted=own.match(/^(?:«([^«»"“”]+)»|"([^«»"“”]+)"|“([^«»"“”]+)”)$/u);return quoted?.[1]||quoted?.[2]||quoted?.[3]||(!/[«»"“”]/u.test(own)?own:name);};
+  /* Word wrapping and measured font fitting for canvas labels; the glass
+     reservoir geometry above/below this label layer is unchanged. */
+  const sceneLabel=(q,x,y,width,size,color,above,top,bottom)=>{
+    const label=sceneName(q), weight=450, font=s=>`${window.RONA_WEIGHT?RONA_WEIGHT(weight,s):weight} ${s}px ${FD}`;
+    const wrap=s=>{f.font=font(s);const rows=[];let line='';for(const word of label.split(/\s+/u)){let next=line?line+' '+word:word;if(f.measureText(next).width<=width){line=next;continue;}if(line){rows.push(line);line='';}for(const ch of Array.from(word)){if(line&&f.measureText(line+ch).width>width){rows.push(line);line='';}line+=ch;}}if(line)rows.push(line);return rows;};
+    const floor=above?(phone()?10.5:12):phone()?13:17,maxRows=3;let rows=wrap(size);
+    while(rows.length>maxRows&&size>floor){size=max(floor,size-0.5);rows=wrap(size);}
+    if(rows.length>maxRows){rows=rows.slice(0,maxRows);let last=rows[maxRows-1];while(last&&f.measureText(last+'…').width>width)last=last.slice(0,-1);rows[maxRows-1]=last+'…';}
+    const step=size*1.14,extent=(rows.length-1)*step,lo=top+size/2,hi=bottom-size/2;
+    const start=above?clamp(y-extent,lo,max(lo,hi-extent)):clamp(y,lo,max(lo,hi-extent));
+    for(let i=0;i<rows.length;i++)text(rows[i],x,start+i*step,{a:'center',s:size,w:weight,d:1,c:color});
+    return start+extent;
+  };
   const body=q=>{const a=DIRECTORY_APPS.filter(x=>x.clientId===q.id),d=mine(q);const absent='<p class="sub">'+safe(unavailable())+'</p>';
     if(tab==='docs'||tab==='log')return absent;
     if(tab==='work')return (d.length?'<ul class="rows tight">'+d.map(x=>'<li class="ice"><i class="lamp"></i><span>'+safe(x.id)+'</span><small>'+safe(x.status||unavailable())+'</small></li>').join('')+'</ul>':'<p class="sub">'+_t('Сделок пока нет.')+'</p>')+'<h2>'+_t('Заявки')+'</h2>'+(a.length?'<ul class="rows tight">'+a.map(x=>'<li class="ice"><i class="lamp"></i><span>'+safe(x.id)+'</span><small>'+safe([x.product,x.status].filter(Boolean).join(' · '))+'</small></li>').join('')+'</ul>':'<p class="sub">'+_t('Заявок пока нет.')+'</p>');
@@ -553,7 +565,7 @@ const hull9 = P => { const p = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1])
 
   X.people = { name: _t("Мои клиенты"), sub: _t("Компании, которые RONA закрепила за вами"),
     left:()=>`<ul class="deals">${CO.map((q,i)=>item('ice','open:'+i,safe(sceneName(q)),_t('Закреплён'),safe([q.id,q.land].filter(Boolean).join(' · ')),i===k)).join('')}</ul>`,
-    mid:()=>{const n=mine(CO[k]).filter(d=>!d.closed).length,count='<b>'+n+'</b>'+_t('сделок в работе'),note=safe(volumeUnknown());return `<div class="sum agent-people-total"><div class="agent-total-layout" aria-hidden="true">${note}</div><div class="agent-total-layout agent-total-count-layout" aria-hidden="true">${count}</div><div class="agent-total-visible" title="${note}">${count}</div></div>`; },
+    mid:()=>'<div class="sum agent-people-total" aria-hidden="true"></div>',
     right:()=>{const q=CO[k];return `<h1 title="${safe(q.n)}">${safe(sceneName(q))}</h1><div class="seg">${TABS.map(x=>`<button class="key" data-x="tab:${x[0]}" aria-pressed="${tab===x[0]}">${x[1]}</button>`).join('')}</div>`+body(q);},
     act(a,v){if(a==='open'&&CO[+v]){k=+v;born=performance.now();}else if(a==='tab'&&TABS.some(x=>x[0]===v))tab=v;else return 'none';},reset(){k=0;tab='info';at=[];shown=[];},key(d){if(CO.length){k=(k+d+CO.length)%CO.length;render(false);}},
 
@@ -590,7 +602,18 @@ const hull9 = P => { const p = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1])
         const ap = p.H + p.R * .20; for (let n = 0; n < 12; n++) { const z = n / 12 * TAU + .13; trace([P3(p.x + cos(z) * p.R, p.H, p.z + sin(z) * p.R), P3(p.x + cos(z) * p.R * .12, ap, p.z + sin(z) * p.R * .12)], `rgba(${c},${sin(z) > 0 ? .13 : .07})`, lw); } trace(ring(p, ap, .12, 0, TAU, 16), `rgba(${c},.9)`, lw * 1.4); trace(ring(p, p.H + p.R * .10, .56), `rgba(${c},.10)`, lw);
         if (!p.q.plan) { for (const o of [0, .055]) { const r = []; for (let n = 0; n <= 24; n++) { const z = 2.75 - n / 24 * 2.1; r.push(P3(p.x + cos(z) * p.R * 1.02, p.H * n / 24 + o * p.R, p.z + sin(z) * p.R * 1.02)); } trace(r, `rgba(${c},${o ? .27 : .17})`, lw); } f.beginPath(); for (let n = 0; n <= 24; n += 1) { const z = 2.75 - n / 24 * 2.1, u = P3(p.x + cos(z) * p.R * 1.02, p.H * n / 24, p.z + sin(z) * p.R * 1.02), v = P3(p.x + cos(z) * p.R * 1.02, p.H * n / 24 + .055 * p.R, p.z + sin(z) * p.R * 1.02); f.moveTo(u[0], u[1]); f.lineTo(v[0], v[1]); } f.strokeStyle = `rgba(${c},.13)`; f.lineWidth = lw * .8; f.stroke(); }
         f.restore(); });
-      f.save(); f.shadowColor = 'rgba(5,9,18,.95)'; f.shadowBlur = 9; f.globalAlpha = clamp((age - .5) / .6); for (const p of shown) { const on = p.i === k, all = tons(p.q), how = all ? _t("{0} из {1} т", N(done9(p.q)), N(all)) : ''; if (on) { const z = P3(p.x, 0, p.z + p.R), y = min(z[1] + (ph ? 17 : 28), low - (ph ? 20 : 24)); sceneLabel(p.q,z[0],y,min(w*.48,250),ph?16:23,'#fff'); if (how) text(how, z[0], y + (ph ? 17 : 25), { a: 'center', s: ph ? 13 : 15, c: '#ffd3ca' }); } else { const z = P3(p.x, p.H + p.R * .20, p.z), y = min(...p.hull.map(v => v[1])) - (ph ? 8 : 12); if (how) text(how, z[0], y, { a: 'center', s: ph ? 11 : 13, c: 'rgba(196,214,242,.95)' }); sceneLabel(p.q,z[0],y-(how?ph?14:19:0),min(w*.20,106,ph?76:106),ph?11:14,'#fff'); } } f.restore(); f.globalAlpha = 1; } }; }
+      f.save(); f.shadowColor = 'rgba(5,9,18,.98)'; f.shadowBlur = 6; f.globalAlpha = clamp((age - .5) / .6);
+      const placements=shown.map(p=>{const on=p.i===k,z=on?P3(p.x,0,p.z+p.R):P3(p.x,p.H+p.R*.20,p.z),ys=p.hull.map(v=>v[1]),xs=p.hull.map(v=>v[0]),y=on?min(z[1]+(ph?17:28),low-(ph?20:24)):min(...ys)-(ph?9:13);return {p,on,x:z[0],y,span:max(...xs)-min(...xs)};});
+      for(const u of placements){const {p,on,x,y,span}=u,all=tons(p.q),how=all?_t("{0} из {1} т",N(done9(p.q)),N(all)):'';
+        const back=placements.filter(v=>!v.on&&v.p.z < -1.35).sort((a,b)=>a.x-b.x),rank=back.indexOf(u),distributed=back.length>1&&rank>=0;
+        const labelX=distributed?x0+w*((rank+.5)/back.length):x;
+        const bound=max(24,2*min(labelX-x0-5,x0+w-labelX-5,W-labelX-8,labelX-8));
+        const width=min(bound,on?min(w*.70,max(span+64,ph?170:270)):min(w/(distributed?back.length+.12:2.8),max(span+78,ph?112:172),ph?132:224));
+        const labelY=y-(how&&!on?(ph?15:19):0);
+        const last=sceneLabel(p.q,labelX,labelY,width,on?(ph?16:21):(ph?12:15),on?'#ffffff':'#edf5ff',!on,y0,low);
+        if(distributed&&Math.abs(labelX-x)>14){f.save();f.shadowBlur=0;f.strokeStyle='rgba(179,210,239,.45)';f.lineWidth=.8;f.beginPath();f.moveTo(labelX,last+7);f.lineTo(x,y+5);f.stroke();f.restore();}
+        if(how)text(how,labelX,on?last+(ph?16:21):y,{a:'center',s:ph?11:13,c:on?'#ffd3ca':'#d9e8ff'}); }
+      f.restore(); f.globalAlpha = 1; } }; }
 
 /* ── applications and deals. An application rises through a column, tray after tray, as a fraction does at a refinery; a deal is the common glass card with seven sheets ── */
 { let tab = 1, k = 0, form = null, bad = '', last = 0, lv = 0, spots = []; const TR = [_t("Клиент и договор"), _t("Цена"), _t("Ресурс"), _t("Решение RONA")], WT = { d: _t("Проверено"), c: _t("Проверяет RONA"), n: _t("Впереди"), x: _t("Отказ"), o: _t("Остановлено") }, WC = { d: 'ok', c: 'am', n: 'gr', x: 'er', o: 'gr' };
