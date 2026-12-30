@@ -1,0 +1,13 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "ce9cff47523b2730cdb06ca4bb76a17d35a32fa8",
+  "purpose": "Owner-requested public telephone in Contacts (RU/EN/ZH/AR) and exact release-scope continuity only; prior visual, authority, financial and risk guards retained",
+  "files": {
+    "ar/pages/contacts.html": "c392fec3d51dc42a5b454b4768ba1e5f1281dbb424b27e17395ad5114d18626e",
+    "en/pages/contacts.html": "fcbc75b985588e687e081d002d1806302aa8ef72d2b8692a2e975a3c758c55a5",
+    "pages/contacts.html": "f04482806922431998cd28bb7a9b777c3ee24fc1b65020ccfe985eb12d806d8e",
+    "scripts/qa-owner-approved-release-scope.mjs": "f55d73cfb0829a39e27958f53e6ae0e9ebe77190c22c09d43874d221d025682d",
+    "tests/public-contact-phone.test.mjs": "3d8420dfb7518ff8ef49e072d5c56c419ae185bb2210f46ceb29048ca0ea0163",
+    "zh/pages/contacts.html": "6a7b7fc3c8cace768cea7807c50518874514b4ced84d8095cf01a24fdd6ab3bb"
+  }
+}
