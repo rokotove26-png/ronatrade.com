@@ -1,0 +1,21 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "8f4c0ee14b446daf91af30b65116906bba3fe548",
+  "purpose": "Owner-requested canonical Admin Prices spacing, live private confirmed physical benchmark monitor with historical-formula distinction, fixed draft level without fake series, owner-only GET and technical PRICES version marker on actual changes. Active-only event subscription, no periodic API polling, no old snapshot, no publication, no business facts, credentials, rights or contact changes. Exact synthetic SQL/gateway/browser tests and immutable historical approvals preserved.",
+  "files": {
+    ".github/workflows/portal-risk-decision-current-qa.yml": "0c711859585ef6c49948b344be4e73a4bd8ae5705ffbb00135f155cd1c2581d2",
+    "portal-src/ecosystem-v2/admin.html": "a3f591a0afc1730634553bb1a16e6ff9a179b75a2e8307561c401104bf553913",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "30301e44522675e9c72e1fd9aa11f9c6ddf4246635a3f48706f935ceeca6fc02",
+    "portal-src/ecosystem-v2/assets/top-navigation.css": "7427c734a6f0bfaa4a1499f4ac960fc20aa2820e45c9fbb3e0473c91c02866db",
+    "portal-src/ecosystem-v2/assets/price-monitor-events.js": "ef8f178c45c6c7a0ec771968e4daf872a6265b6987d9964eaf32ab4c76b347cc",
+    "scripts/build-ecosystem-v2-stage.mjs": "f34dfe716d0fd5f891ecb2c414602f9adae1c717486fabd8b05c914b212bbe3e",
+    "scripts/qa-admin-formula-draft-browser.mjs": "72ae0d68a2719e5dc22d0c2200f8768e5922734a5cbd9a1da8a15e4f9c102664",
+    "scripts/qa-admin-formula-monitor-browser.mjs": "5e9fa472dbee261d8d30a2305ca888b01d7a83079f553925de089c89a33cd4d8",
+    "scripts/qa-admin-prices-canonical-visual.mjs": "260054f3e339f7b53eae567d67b0ef9a13874dffff4eb6dc2383fd47e24b41c4",
+    "scripts/qa-owner-approved-release-scope.mjs": "5d04c40f609519b34ef6f943bb7057fa1c3757a976c7a33372ce01c1ac7b880f",
+    "supabase/functions/rona-admin-control-plane/index.ts": "ae278eadafc212772f3328921fc28c764fc468e36d495c5cd8ecddd8ee60816c",
+    "supabase/migrations/20261230213000_admin_formula_price_monitor_v1.sql": "e421a74bf3958106e681147dfe3b1d01193ddfbbe81325f0a511d32cfc25763a",
+    "supabase/migrations/20261230213100_admin_formula_price_events_v1.sql": "82a66650ce78af03ef8362d5c64a790229d2aac9e9347425513000bdb95ba338",
+    "tests/admin-formula-price-monitor-v1.test.mjs": "1bde49c6f6c033d3ccad5b93e2e51ccfe3f56fb6b1242508f2b2b3c28b880650"
+  }
+}
