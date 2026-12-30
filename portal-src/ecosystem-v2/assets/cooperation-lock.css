@@ -1,5 +1,5 @@
 /* Canonical role shells remain unchanged when cooperation is active. */
-#cooperation-lock[hidden],#cooperation-switch[hidden]{display:none!important}
+#cooperation-lock[hidden],#cooperation-switch[hidden],#cooperation-retry[hidden]{display:none!important}
 body[data-cooperation]:not([data-cooperation="active"]):not([data-cooperation="selection"]) :is(main,#N,.firm,#pins){pointer-events:none}
 body[data-cooperation]:not([data-cooperation="active"]):not([data-cooperation="selection"]) :is(main,#N,.firm,#pins){opacity:.22}
 #cooperation-lock{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;z-index:90;pointer-events:none;text-align:center;padding:clamp(16px,5vh,48px)}
@@ -17,3 +17,5 @@ body[data-cooperation="suspended"] #cooperation-lock .risk-excommunicado-stamp{d
 #cooperation-lock .stamp-star{fill:currentColor}
 #cooperation-switch{pointer-events:auto;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;max-width:min(90vw,540px)}
 #cooperation-switch select{max-width:min(70vw,340px)}
+
+#cooperation-retry{pointer-events:auto}

@@ -5,8 +5,9 @@ const doc=document, body=doc.body;
 const tr=(ru,en,zh)=>({en,zh}[window.RONA_LANG?.lang]||ru);
 const overlay=doc.createElement('section');
 overlay.id='cooperation-lock';overlay.setAttribute('aria-live','polite');overlay.setAttribute('role','status');
-overlay.innerHTML=`<svg class="risk-excommunicado-stamp" viewBox="0 0 500 500" aria-hidden="true" focusable="false"><defs><path id="portal-stamp-rona-arc" d="M75 250a175 175 0 0 1 350 0"/></defs><circle class="stamp-rim" cx="250" cy="250" r="230"/><circle class="stamp-rim-inner" cx="250" cy="250" r="212"/><circle class="stamp-inner" cx="250" cy="250" r="154"/><text class="stamp-round-title"><textPath href="#portal-stamp-rona-arc" startOffset="50%" text-anchor="middle" textLength="357" lengthAdjust="spacing">RONA TRADE</textPath></text><path class="stamp-rule" d="M98 206H402M98 294H402"/><text class="stamp-main-title" x="250" y="270" text-anchor="middle" textLength="386" lengthAdjust="spacingAndGlyphs">EXCOMMUNICADO</text><g class="stamp-star"><path d="M250 335l7 17h19l-15 12 6 18-17-11-17 11 6-18-15-12h19z"/><path d="M188 348l4 10h11l-9 7 3 10-9-6-9 6 3-10-9-7h11zM312 348l4 10h11l-9 7 3 10-9-6-9 6 3-10-9-7h11z"/></g></svg><p id="cooperation-lock-message"></p><form id="cooperation-switch" hidden><label for="cooperation-company">${tr('Сменить компанию','Switch company','切换公司')}</label><select class="key" id="cooperation-company"></select><button class="key" type="submit">${tr('Открыть','Open','打开')}</button></form></section>`;
+overlay.innerHTML=`<svg class="risk-excommunicado-stamp" viewBox="0 0 500 500" aria-hidden="true" focusable="false"><defs><path id="portal-stamp-rona-arc" d="M75 250a175 175 0 0 1 350 0"/></defs><circle class="stamp-rim" cx="250" cy="250" r="230"/><circle class="stamp-rim-inner" cx="250" cy="250" r="212"/><circle class="stamp-inner" cx="250" cy="250" r="154"/><text class="stamp-round-title"><textPath href="#portal-stamp-rona-arc" startOffset="50%" text-anchor="middle" textLength="357" lengthAdjust="spacing">RONA TRADE</textPath></text><path class="stamp-rule" d="M98 206H402M98 294H402"/><text class="stamp-main-title" x="250" y="270" text-anchor="middle" textLength="386" lengthAdjust="spacingAndGlyphs">EXCOMMUNICADO</text><g class="stamp-star"><path d="M250 335l7 17h19l-15 12 6 18-17-11-17 11 6-18-15-12h19z"/><path d="M188 348l4 10h11l-9 7 3 10-9-6-9 6 3-10-9-7h11zM312 348l4 10h11l-9 7 3 10-9-6-9 6 3-10-9-7h11z"/></g></svg><p id="cooperation-lock-message"></p><form id="cooperation-switch" hidden><label for="cooperation-company">${tr('Сменить компанию','Switch company','切换公司')}</label><select class="key" id="cooperation-company"></select><button class="key" type="submit">${tr('Открыть','Open','打开')}</button></form><button type="button" class="key" id="cooperation-retry" hidden>${tr("Повторить","Retry","重试")}</button></section>`;
 body.append(overlay);
+const retryButton=overlay.querySelector('#cooperation-retry');
 const message=overlay.querySelector('#cooperation-lock-message'), form=overlay.querySelector('form'), select=form.querySelector('select');
 const lockedNodes=new Map();
 const setInert=(n,lock)=>{if(lock){if(!lockedNodes.has(n))lockedNodes.set(n,n.inert);n.inert=true;}else if(lockedNodes.has(n)){n.inert=lockedNodes.get(n);lockedNodes.delete(n);}};
@@ -27,14 +28,16 @@ function paint(next) {
  overlay.setAttribute('aria-label',next==='suspended'?'EXCOMMUNICADO':'');
  message.textContent=next==='suspended'?'':next==='pending'?tr('Проверяем доступ…','Checking access…','正在检查访问权限…'):tr('Не удалось проверить статус сотрудничества.','Cooperation status unavailable.','合作状态暂不可用。');
  form.hidden=!lock||options.length===0;
+ retryButton.hidden=next!=='error'||(!scope&&!bootstrapRetry);
  if(isSelection){for(const n of ['#N','main','.firm']){const el=doc.querySelector(n);if(el)setInert(el,false);}}
 }
 function allowed(event){
  if(['active','selection'].includes(state))return true;
  const el=event.target instanceof Element?event.target:null;
- return !!el?.closest('#exit,#ronaReturnAdmin,#cooperation-switch');
+ return !!el?.closest('#exit,#ronaReturnAdmin,#cooperation-switch,#cooperation-retry');
 }
 for(const type of ['click','dblclick','pointerdown','mousedown','touchstart','keydown','keyup','submit','change','input'])doc.addEventListener(type,e=>{if(!allowed(e)){e.preventDefault();e.stopImmediatePropagation();}},true);
+retryButton.addEventListener('click',e=>{if(!e.isTrusted||state!=='error')return;if(scope)check();else bootstrapRetry?.();});
 form.addEventListener('submit',e=>{e.preventDefault();if(!switchAction||!e.isTrusted)return;const item=options.find(x=>x.key===select.value);if(item)switchAction(item);});
 function setOptions(rows,action){
  options=Array.isArray(rows)?rows:[];switchAction=action;

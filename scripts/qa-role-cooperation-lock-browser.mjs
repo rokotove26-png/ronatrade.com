@@ -41,6 +41,7 @@ async function locked(p){
  assert.equal(await p.locator('#N').evaluate(n=>n.inert),true);
  assert.equal(await p.locator('main').evaluate(n=>n.inert),true);
  assert.equal(await p.locator('#exit').evaluate(n=>n.inert),false);
+ assert.equal(await p.locator('#cooperation-retry').isVisible(),false);
  assert.equal(await p.locator('#cooperation-lock .risk-excommunicado-stamp').isVisible(),true);
  assert.match(await p.locator('#cooperation-lock').textContent(),/RONA TRADE.*EXCOMMUNICADO/s);
  const rect=await p.locator('#cooperation-lock .risk-excommunicado-stamp').boundingBox();assert.ok(rect.width>200&&rect.height>200);
@@ -59,7 +60,7 @@ try{
  invalid=true;await refresh(a);await state(a,'error');
  assert.equal(await a.locator('#N').evaluate(n=>n.inert),true);
  assert.equal(await a.locator('#cooperation-lock .risk-excommunicado-stamp').isVisible(),false);
- invalid=false;status['QA-A']=false;await refresh(a);await state(a,'active');await a.close();
+ invalid=false;status['QA-A']=false;await a.locator('#cooperation-retry').click();await state(a,'active');await a.close();
  multi=true;status['QA-A']=true;
  const m=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'reduce'});m.on('pageerror',e=>errors.push(String(e)));
  await m.goto(base+'/portal/client?page=firms');await state(m,'selection');
