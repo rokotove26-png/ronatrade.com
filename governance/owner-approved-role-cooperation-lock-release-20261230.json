@@ -13,7 +13,7 @@
     "portal-src/ecosystem-v2/assets/cooperation-lock.js": "de0d65b03b476c19e28bc536a2185371aeae87843ddfb3111188658d397bdb4f",
     "portal-src/ecosystem-v2/client.html": "e88888bb441f2872350aa3668bb8ae7ec7b234bea25a0187760e9e35a5c36a41",
     "scripts/build-ecosystem-v2-stage.mjs": "f13e4ba6077819e0f5238d1072f51183c49bff58abf676afd3855db6c089cfc6",
-    "scripts/qa-admin-risk-review-browser.mjs": "ede17d1039641a16c6e5cdb6dc2fb7ea859916291a811b9ccf31410d6f9ba575",
+    "scripts/qa-admin-risk-review-browser.mjs": "3df472a0232e822654d2e8514152418ebe79b2438175a464e4bc839078141f1a",
     "scripts/qa-agent-canonical-functional.mjs": "ab0257493f4dfeccd8e8fccbf65f4af7b217d39befac712b96a4cfc67a092755",
     "scripts/qa-agent-people-visual.py": "1e58690e0dd7ca34ad58f914b681951062237da63315f6b66c3bdd020ef20923",
     "scripts/qa-client-canonical-functional.mjs": "0afbb1654d6a3587a914c417412a80bd41b15c60d56f9e6c490bcdc88c7859cc",
