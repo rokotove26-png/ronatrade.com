@@ -169,8 +169,10 @@ try{
   const docGeometry=await docButtons.evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();const s=getComputedStyle(n);return{h:Math.round(r.height),radius:s.borderRadius,font:s.fontWeight}}));
   assert.equal(docGeometry[0].h,docGeometry[1].h,'document download buttons must have equal height');
   assert.equal(docGeometry[0].radius,docGeometry[1].radius,'document download buttons must share the same shape');
-  const cards=await page.locator('#ronaCurrentDealDrawer .rona-current-deal-detail-grid>.rona-owner-card').evaluateAll(nodes=>nodes.map(n=>Math.round(n.getBoundingClientRect().left)));
-  assert.ok(cards.length>=4&&new Set(cards).size===1,'drawer sections must be aligned as one coherent column');
+  const columns=await page.locator('#ronaCurrentDealDrawer .rona-current-deal-detail-grid>.rona-current-deal-detail-column').evaluateAll(nodes=>nodes.map(n=>({left:Math.round(n.getBoundingClientRect().left),right:Math.round(n.getBoundingClientRect().right),cards:[...n.querySelectorAll(':scope>.rona-owner-card')].map(c=>Math.round(c.getBoundingClientRect().left))})));
+  assert.equal(columns.length,2,'current accepted drawer has two independent columns');
+  assert.ok(columns.every(c=>c.cards.length===2&&new Set(c.cards).size===1&&c.cards[0]===c.left),'each drawer column has two aligned cards');
+  assert.ok(columns[0].right<columns[1].left,'independent aligned columns must have no overlap');
   const actionDisplay=await page.locator('#ronaCurrentDealDrawer .rona-current-deal-actions').evaluate(el=>getComputedStyle(el).display);
   assert.equal(actionDisplay,'grid','bottom actions must be one deliberate aligned group');
   await closeDrawerAndAssertScroll(beforeOpen);

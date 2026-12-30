@@ -109,12 +109,22 @@ jobs:
             BASE_REF="$BASE_REF" node --input-type=module <<'NODE'
           import {execFileSync} from 'node:child_process';
           import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {verifyOwnerApprovedReleaseScope} from './scripts/qa-owner-approved-release-scope.mjs';
+          const sha=s=>createHash('sha256').update(s).digest('hex');
           const old="if(response.headers.get('x-rona-visual-canon')==='claude-v4')";
           const next="if(['claude-v4','ecosystem-v2'].includes(response.headers.get('x-rona-visual-canon')))";
           for(const file of ['functions/portal/_middleware.js','functions/portal/_middleware-core.js']){
             const base=execFileSync('git',['show',`origin/${process.env.BASE_REF}:${file}`],{encoding:'utf8'});
             const actual=readFileSync(file,'utf8');
             if(actual===base)continue;
+            if(file==='functions/portal/_middleware-core.js' &&
+              execFileSync('git',['rev-parse',`origin/${process.env.BASE_REF}`],{encoding:'utf8'}).trim()==='21d348568c2ac25d64f29990d594ed700c834a02' &&
+              sha(base)==='e53af385ac4ebc3c4831707014d2dccdd7d9333bcb963903c19ae7b645a3835b' &&
+              sha(actual)==='5a0176dcc0cf2cd7ddd5d79143798b44f573b2e6226b46ea87467b08504baf54'){
+              verifyOwnerApprovedReleaseScope('21d348568c2ac25d64f29990d594ed700c834a02');
+              continue;
+            }
             if(base.split(old).length!==2||actual!==base.replace(old,next))throw new Error('UNAUTHORIZED_PORTAL_MIDDLEWARE_DELTA '+file);
           }
           console.log('PORTAL_MIDDLEWARE_EXACT_VISUAL_MARKER_DELTA=PASS');

@@ -44,7 +44,14 @@ jobs:
           # only the separately owner-approved exact risk/canonical changes
           # (including its narrowly scoped SQL gate) can be present at all.
           node scripts/qa-owner-approved-release-scope.mjs "$(git rev-parse "$BASE")"
-          git diff --exit-code "$BASE"...HEAD -- functions/portal/prices-current-ui.js functions/portal/price-updates-api.js functions/portal/owner-api.js
+          git diff --exit-code "$BASE"...HEAD -- functions/portal/prices-current-ui.js functions/portal/price-updates-api.js
+          if test "$(git rev-parse "$BASE")" = 21d348568c2ac25d64f29990d594ed700c834a02 && test -f governance/owner-approved-legacy-price-retirement-release-20261230.json; then
+            node scripts/qa-owner-approved-release-scope.mjs "$(git rev-parse "$BASE")"
+            test "$(git show HEAD:functions/portal/owner-api.js | sha256sum | cut -d' ' -f1)" = '5bdde03ef23118405c348b8beb5f2ca5860216fccfbb49f8d07d0d42060f9a05'
+            node scripts/qa-current-price-retirement-v1.mjs
+          else
+            git diff --exit-code "$BASE"...HEAD -- functions/portal/owner-api.js
+          fi
           changed="$(git diff --name-only "$HISTORICAL_BASE" "$HISTORICAL_HEAD")"
           printf '%s\n' "$changed"
           forbidden="$(printf '%s\n' "$changed" | grep -Ev '^(assets/portal-market-news-no-gray-bands-v1\.css|tests/admin-prices-premium-visual-only\.test\.mjs|\.github/workflows/admin-prices-premium-visual-only-qa\.yml)$' || true)"
