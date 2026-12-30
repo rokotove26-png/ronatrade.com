@@ -864,6 +864,8 @@ body[data-role="admin"][data-lens="people"] .dossier-card>.dh p>.risk-header-acc
 body[data-role="admin"][data-lens="people"] .dossier-card>.dh p>.risk-header-state>.lamp{background:currentColor;box-shadow:0 0 6px currentColor;width:7px;height:7px;margin:0}
 
 
-.counterparty-card-footer:has(.risk-footer-resume){flex-wrap:wrap;gap:12px;align-items:center}
-.counterparty-card-footer:has(.risk-footer-resume) :is(.risk-footer-resume,.counterparty-delete){width:auto;height:37px;min-height:37px;padding:8px 14px;white-space:nowrap;line-height:1.2;align-self:center;box-sizing:border-box}
-.risk-footer-resume:disabled{opacity:.55;cursor:not-allowed}
+.counterparty-card-footer:has(:is(.risk-footer-resume,.risk-footer-suspend)){flex-wrap:wrap;gap:12px;align-items:center}
+.counterparty-card-footer:has(:is(.risk-footer-resume,.risk-footer-suspend)) :is(.risk-footer-resume,.risk-footer-suspend,.counterparty-delete){width:auto;height:37px;min-height:37px;padding:8px 14px;white-space:nowrap;line-height:1.2;align-self:center;box-sizing:border-box}
+:is(.risk-footer-resume,.risk-footer-suspend):disabled{opacity:.55;cursor:not-allowed}
+
+.counterparty-card-footer:has(:is(.risk-footer-resume,.risk-footer-suspend)) :is(.risk-footer-resume,.risk-footer-suspend){width:154px;min-width:154px}

@@ -1,0 +1,17 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "8cd83bda3208f063a4898ca501527c99b28d61a2",
+  "purpose": "Owner-requested manual EXCOMMUNICADO toggle for both counterparty card types, independent of KYC and underlying risk. Exact authenticated owner action, immutable audit, no actual sanctions or business data changes; synthetic profile proof and previous release history retained.",
+  "files": {
+    ".github/workflows/portal-risk-decision-current-qa.yml": "ec799b1b8aacd59b393d614f875e686d5f5126fd9d6c02d6742d18a0c842bcab",
+    "portal-src/ecosystem-v2/admin.html": "7a6b9dc855bb4a40417024e13024b25e65f9ba61a28184ae321eb0f4ef257a35",
+    "portal-src/ecosystem-v2/assets/admin-client-glass.css": "017a63cbf0b710f8817de52291ae03c2d79d998d462a2f50c31fc64e8d964896",
+    "portal-src/ecosystem-v2/assets/admin-clients.js": "8ba3776813e18bda6fd3cf5c3ae25b505fe4535f0d308d87977ad777024d32e6",
+    "scripts/qa-admin-risk-review-browser.mjs": "9d1c926e847092f137d97420968aeaa702966882cf70d0a7daa9fffea7506cd1",
+    "scripts/qa-owner-approved-release-scope.mjs": "9d1f86f1f3093542f6e34f23e8cbe99a8716d1ddc40f165db06bb1f85fa2e365",
+    "supabase/functions/rona-admin-control-plane/index.ts": "7f6ce6a1d26e40711947accebbc72ee86b4fb89d7cc261306db408133f5aefdf",
+    "supabase/migrations/20261230163000_risk_monitor_manual_suspension_v8.sql": "fe5f134be83de9b5c912f74a1edff8077e2e2d361fe0ad7dc0572622b9447f77",
+    "tests/admin-risk-monitor-ui.test.mjs": "5f0191741eda2bd3963e5c0f04b38e859f118e5cdc2e96fb90e2ab4590548782",
+    "tests/risk-monitor-manual-suspension-v8.test.mjs": "18ad539add2687ba55f4b58c61246313e16ac99bc13f4b608673337640382968"
+  }
+}
