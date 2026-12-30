@@ -555,7 +555,18 @@ const hull9 = P => { const p = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1])
     return start+extent;
   };
   const body=q=>{const a=DIRECTORY_APPS.filter(x=>x.clientId===q.id),d=mine(q);const absent='<p class="sub">'+safe(unavailable())+'</p>';
-    if(tab==='docs'||tab==='log')return absent;
+    if(tab==='docs'){
+      const c=q.contract;
+      if(!c)return '<p class="sub">'+safe(translate('Сведения о действующем договоре недоступны','Current contract details are unavailable','当前合同资料不可用'))+'</p>';
+      const missing=translate('Не указан','Not specified','未注明');
+      return '<h2>'+safe(translate('Действующий договор','Current contract','有效合同'))+'</h2>'+facts([
+        [safe(translate('Номер договора','Contract number','合同编号')),safe(c.number)],
+        [safe(translate('Статус','Status','状态')),'<i class="lamp"></i> '+safe(translate('Действует','Active','有效'))],
+        [safe(translate('Дата начала','Effective from','生效日期')),safe(c.effectiveFrom||missing)],
+        [safe(translate('Действует до','Effective until','有效期至')),safe(c.effectiveTo||missing)]
+      ]);
+    }
+    if(tab==='log')return absent;
     if(tab==='work')return (d.length?'<ul class="rows tight">'+d.map(x=>'<li class="ice"><i class="lamp"></i><span>'+safe(x.id)+'</span><small>'+safe(x.status||unavailable())+'</small></li>').join('')+'</ul>':'<p class="sub">'+_t('Сделок пока нет.')+'</p>')+'<h2>'+_t('Заявки')+'</h2>'+(a.length?'<ul class="rows tight">'+a.map(x=>'<li class="ice"><i class="lamp"></i><span>'+safe(x.id)+'</span><small>'+safe([x.product,x.status].filter(Boolean).join(' · '))+'</small></li>').join('')+'</ul>':'<p class="sub">'+_t('Заявок пока нет.')+'</p>');
     return facts([[_t('Компания'),safe(q.n)],[_t('Номер'),safe(q.id)],[_t('Страна'),safe(q.land||unavailable())]])+'<h2>'+_t('Контакты')+'</h2>'+absent;
   };
@@ -764,11 +775,16 @@ let bootstrapFlight=null;
 const cooperation=window.RONA_COOPERATION;
 function headers(){return{accept:'application/json',...(impTab?{'x-rona-impersonation-tab':impTab}:{})};}
 function showState(){if(L.firstElementChild&&!['stats','news'].includes(lens))render(true);}
+function allowedAgentContract(v){
+ const date=x=>x===null||(typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T00:00:00Z'))&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x);
+ if(!v||typeof v.number!=='string'||!v.number.trim()||v.number.length>320||v.status!=='ACTIVE'||!date(v.effectiveFrom)||!date(v.effectiveTo)||(v.effectiveFrom&&v.effectiveTo&&v.effectiveFrom>v.effectiveTo))return null;
+ return {number:v.number.trim(),status:v.status,effectiveFrom:v.effectiveFrom,effectiveTo:v.effectiveTo};
+}
 function fillDirectory(p){
  if(!p||!norm(p.agentPersonId)||!Array.isArray(p.directoryClients))throw Error('AGENT_DIRECTORY_INVALID');
  if(p.directoryStatus!=='READY')throw Error('AGENT_DIRECTORY_STATUS_INVALID');
  const rows=new Map();
- for(const x of p.directoryClients){const id=norm(x.clientId),n=norm(x.name);if(!id||!n||rows.has(id)||(x.agentPersonId&&norm(x.agentPersonId)!==norm(p.agentPersonId))||!Array.isArray(x.deals)||x.deals.length)throw Error('AGENT_DIRECTORY_SCOPE_INVALID');rows.set(id,{id,n,full:n,land:norm(x.country)});}
+ for(const x of p.directoryClients){const id=norm(x.clientId),n=norm(x.name);if(!id||!n||rows.has(id)||(x.agentPersonId&&norm(x.agentPersonId)!==norm(p.agentPersonId))||!Array.isArray(x.deals)||x.deals.length)throw Error('AGENT_DIRECTORY_SCOPE_INVALID');rows.set(id,{id,n,full:n,land:norm(x.country),contract:allowedAgentContract(x.contract)});}
  CO.push(...[...rows.values()].map(({deals,...c})=>c));
  ME.id=norm(p.agentPersonId);ME.n=norm(p.displayAlias)||ME.id;ME.who=norm(p.directoryLegalEntity?.name);
  $('#firm').textContent=ME.n; const profileKey=$('#firm').closest('button');profileKey.title=ME.n;profileKey.setAttribute('aria-label',_t('Профиль')+': '+ME.n);UI.syncProfile();X.people.reset();

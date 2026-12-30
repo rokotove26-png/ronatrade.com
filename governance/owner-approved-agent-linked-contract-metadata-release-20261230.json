@@ -1,0 +1,18 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "2a66786da4048ebd7c4249843ae2f4dfd4fec435",
+  "purpose": "Owner-approved linked client contract metadata, number status effective dates only, and agent tab spacing; no new grants or business mutations",
+  "files": {
+    ".github/workflows/portal-risk-decision-current-qa.yml": "a04019fd28d6bc846e534838885b31cd6974132cdc3f2641443d3753c818b797",
+    "functions/portal/api/[[path]].js": "57cc65ea128463840c97dac16195be2f2cf4430f9edaf955010b800d8b81786e",
+    "portal-src/ecosystem-v2/agent.html": "409313dcd2aed76bfa8b1b786d4200d15739f9d57587a02b29d8e9fc43716040",
+    "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "45b71bfc13cdfd09f598500138d7b0b63aee9cd3bcc3a854be4b807f36b685f6",
+    "portal-src/ecosystem-v2/assets/agent-people-visual.css": "4c8a46ca476e146c051b40daa9b9faa7337cc11e11bd61ff250f39e63ae533a5",
+    "scripts/qa-agent-people-visual.py": "d32c018e7c43361b8ed85d19522e6a4e4a48c92be93b0659be6b9dc59886e090",
+    "scripts/qa-owner-approved-release-scope.mjs": "91da2d1463e6f09f01b19c2d03e61aaddfb188323299d72ec7aa382afc42a97e",
+    "supabase/functions/rona-portal-api/agent-card-directory-projection.mjs": "bb6596a3628947479517656f004aa995edb63c884e165ca8f8335a8b18917f7c",
+    "supabase/functions/rona-portal-api/index.ts": "c2f5b314a2f2fd0261bcdf2bcc3f5284a8faad4d0c84522ab3937fa095150247",
+    "tests/agent-client-contract-directory.test.mjs": "3d9bbef2c463216c14e82a316fa20345a8318b58cba885454892be58c8c98f72",
+    "tests/agent-current-directory-projection.test.mjs": "399dfcb26167c20d635489ee473bb5edc05cba4a1ec33c53619290c32ab06673"
+  }
+}
