@@ -1,0 +1,11 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "cd491b933eab89e8fb3fdf1bfae4e6ec77e4f54c",
+  "purpose": "Owner-requested display-only rename of existing Admin radio section to Call center; route and business authority unchanged; immutable predecessor proofs preserved",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "eef7fc34fb79b628505cffb3e56800ba47c9baab7019aac6b3e57e98327d63e9",
+    "portal-src/ecosystem-v2/assets/admin-sections.js": "6ea2d130f275888f0dda1096ce47977ac5a2e57c104941930bd8a6f520dcf10d",
+    "scripts/qa-owner-approved-release-scope.mjs": "822727ab6454268e5e613e584180da8b5929ad25f7719acc850731f24c985e82",
+    "tests/admin-call-center-label.test.mjs": "804799c90c9d5c86801d9657a57c85a0563f2c49f1cbdf58e629a034805d7ccb"
+  }
+}
