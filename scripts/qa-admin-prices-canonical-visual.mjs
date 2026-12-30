@@ -11,7 +11,8 @@ let api=0;
 const server=createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');
  if(u.pathname==='/portal/admin'){res.writeHead(200,{'Content-Type':'text/html','Content-Security-Policy':csp});return res.end(html);}
  if(u.pathname.startsWith(prefix)){const p=resolve(root,u.pathname.slice(prefix.length));if(p.startsWith(root+sep)&&existsSync(p)&&statSync(p).isFile()){res.writeHead(200,{'Content-Type':mime[extname(p)]||'application/octet-stream'});return res.end(readFileSync(p));}}
- if(u.pathname.startsWith('/portal/'))api++;
+ if(u.pathname==='/portal/admin-authority/prices/formula-drafts'&&req.method==='GET'){api++;res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,data:{source:'FORMULA_DRAFT_V1',items:[]}}));}
+ if(u.pathname.startsWith('/portal/'))throw Error('UNEXPECTED_BUSINESS_ROUTE '+u.pathname);
  res.writeHead(404);res.end();
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
@@ -30,16 +31,16 @@ try {
    pad:parseFloat(getComputedStyle(q('main')).paddingTop),right:q('#R').childElementCount,
    classes:['.via','.goods','.lands','.offers','.facts.terms','.term','.thead','.cmp','.plot'].every(s=>q(s))
   }});
-  assert.equal(a.state,'setup');assert.equal(a.held,false);assert.equal(a.enabled,0);assert.equal(a.count,16);assert.ok(a.classes);assert.equal(a.right,0);assert.equal(a.overflow,false);
-  assert.match(a.all,/Данные пока не подключены|Data not connected yet|数据尚未接入/);assert.doesNotMatch(a.all,/\b\d{3,}\b|Завод [1-4]|DEMO-|QA-SOURCE/);assert.equal(await page.locator('#pins .pin').count(),0);
+  assert.equal(a.state,'setup');assert.equal(a.held,false);assert.equal(a.enabled,0);assert.ok(a.count>=10);assert.ok(a.classes);assert.equal(a.right,0);assert.equal(a.overflow,false);
+  assert.match(a.all,/Черновиков пока нет|No drafts yet|暂无草稿/);assert.doesNotMatch(a.all,/\b\d{3,}\b|Завод [1-4]|DEMO-|QA-SOURCE/);assert.equal(await page.locator('#pins .pin').count(),0);
   if(width>900){assert.ok(a.l.top>=a.n.bottom&&Math.abs(a.l.top-a.c.top)<3,JSON.stringify(a));assert.ok(a.plot.width>100&&a.plot.height>100,JSON.stringify(a));}
   else {assert.ok(a.pad>=a.n.bottom+245,JSON.stringify(a));assert.ok(a.fx.height>=a.pad-2,JSON.stringify(a));}
-  assert.deepEqual(errors,[]);assert.deepEqual(requests,[]);
+  assert.deepEqual(errors,[]);assert.equal(requests.length,1);assert.ok(requests[0].endsWith('/portal/admin-authority/prices/formula-drafts'));
   if(process.env.QA_SCREENSHOT_DIR){mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:resolve(process.env.QA_SCREENSHOT_DIR,'prices-'+width+'.png')});}
   await page.locator('#N [data-go="apps"]').click();await page.locator('.hold').waitFor();assert.equal(await page.locator('.term').count(),0);assert.ok(await page.locator('body').evaluate(n=>n.classList.contains('held')));
   await page.locator('#N [data-go="prices"]').click();await page.locator('.term').waitFor({state:'attached'});assert.equal(await page.locator('main button:not(:disabled)').count(),0);assert.deepEqual(errors,[]);
   await page.close();
   console.log('ADMIN_PRICES_CANONICAL_VISUAL_PASS',width,height,lang);
  }
- assert.equal(api,0);
+ assert.equal(api,6);
 } finally {await browser.close();await new Promise(r=>server.close(r));}

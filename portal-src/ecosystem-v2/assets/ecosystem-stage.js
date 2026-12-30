@@ -1,4 +1,4 @@
-/* RONA ecosystem v2. Owner-approved strictly visual activation; no business data binding or mutations. */
+/* RONA ecosystem v2. Admin-only unpublished formula draft read; other visual modules remain unchanged. */
 (()=>{
 'use strict';
 const D=document, $=s=>D.querySelector(s), calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -38,24 +38,96 @@ const headline = (t, s, more = '') => `<div class="head"><span class="badge"><sv
 /* Exact owner-approved client card-index backdrop (no data or demo dependencies). */
 function drawClientsBackdrop(t, age) { if (phone()) return; const n = 20, u = clamp(age / 1.1), c = rgb(SEC.people), run9 = calm ? .4 : t * .05 % 1; for (let i = 0; i < n; i++) { const z = (i + 1) / n, y = H * (.20 + .86 * Math.pow(z, 1.5)) + (1 - u) * 60 * z, w = W * (.26 + .42 * z), x = W * .52 - w, x1 = W * .52 + w, tw = w * .20, tx = x + (i * 5 % 9) / 9 * (2 * w - tw), th = 5 + 13 * z, d = Math.abs(((z - run9) % 1 + 1.5) % 1 - .5), a = u * (.05 + .10 * z + .30 * Math.exp(-d * d * 260)), q = f.createLinearGradient(0, y - th, 0, y + 58 * z + 8); q.addColorStop(0, `rgba(${c},${a * .55})`); q.addColorStop(1, `rgba(${c},0)`); f.beginPath(); f.moveTo(x, y + 58 * z + 8); f.lineTo(x, y); f.lineTo(tx, y); f.lineTo(tx + th * .7, y - th); f.lineTo(tx + tw - th * .7, y - th); f.lineTo(tx + tw, y); f.lineTo(x1, y); f.lineTo(x1, y + 58 * z + 8); f.closePath(); f.fillStyle = q; f.fill(); f.beginPath(); f.moveTo(x, y); f.lineTo(tx, y); f.lineTo(tx + th * .7, y - th); f.lineTo(tx + tw - th * .7, y - th); f.lineTo(tx + tw, y); f.lineTo(x1, y); f.strokeStyle = `rgba(226,212,255,${a})`; f.lineWidth = 1; f.stroke(); } }
 /* Owner-approved Demo Prices terminal: exact component classes and transport icon paths.
-   Visual-only stage: the current canonical Admin has no prices read/write binding.
+   Owner-only private draft read; no write, publication or legacy snapshot binding.
    Never import demo offers, prices or generated history. */
 const priceIcons={rail:'<rect x="3" y="4" width="40" height="9" rx="4.500"/><path d="M19 4V2h8v2M1 14.500h44"/><circle cx="10" cy="17" r="1.700"/><circle cx="15.500" cy="17" r="1.700"/><circle cx="30.500" cy="17" r="1.700"/><circle cx="36" cy="17" r="1.700"/>',oil:'<rect x="1" y="4" width="30" height="9" rx="1.500"/><path d="M8.500 4v9M16 4v9M23.500 4v9M3 2h26M4 14.500h41M34 14V5h5.500l4 5v4.500"/><circle cx="7" cy="17" r="1.700"/><circle cx="12.500" cy="17" r="1.700"/><circle cx="38.500" cy="17" r="1.700"/>'};
 const priceSetup=({ru:'Данные пока не подключены',en:'Data not connected yet',zh:'数据尚未接入'})[locale]||'Данные пока не подключены';
 const priceDisabled=label=>'<button class="key" type="button" disabled aria-pressed="false">'+label+'</button>';
 const priceKeys=(labels,cls='')=>'<div class="seg '+cls+'">'+labels.map(priceDisabled).join('')+'</div>';
+/* ADMIN PRIVATE pricing draft adapter; no other role and no historic series. */
+let priceDraftAbort=null,priceDraftGeneration=0;
+const priceText=({ru:{loading:'Загрузка черновиков…',empty:'Черновиков пока нет',error:'Не удалось получить черновики',status:'Черновик · не опубликовано',history:'История котировок не подключена',allProducts:'Все продукты',allCountries:'Все страны',route:'Базис / доставка',formula:'Цена USD/т',deadline:'Срок оплаты',bankingDays:'банк. дн.',fixed:'фиксированная цена',payment:'Оплата',period:'Действует',published:'Опубликовано',audience:'Видят',owner:'Только владелец',no:'Нет',supplier:'Поставщик',purchase:'Формула закупки',buyer:'Оплата покупателя',supplierPay:'Оплата поставщика',unknown:'Условие остатка не указано',shipment:'на дату отгрузки',minimum:'Мин. вагонов',sale:'Формула продажи'},
+en:{loading:'Loading drafts…',empty:'No drafts yet',error:'Unable to load drafts',status:'Draft · unpublished',history:'No quotation history connected',allProducts:'All products',allCountries:'All countries',route:'Basis / delivery',formula:'Price USD/t',deadline:'Payment deadline',bankingDays:'banking days',fixed:'fixed price',payment:'Payment',period:'Valid',published:'Published',audience:'Visible to',owner:'Owner only',no:'No',supplier:'Supplier',purchase:'Purchase formula',buyer:'Buyer payment',supplierPay:'Supplier payment',unknown:'Balance trigger not specified',shipment:'on shipment date',minimum:'Min. wagons',sale:'Sale formula'},
+zh:{loading:'正在加载草稿…',empty:'暂无草稿',error:'无法加载草稿',status:'草稿 · 未发布',history:'未连接历史报价',allProducts:'所有产品',allCountries:'所有国家',route:'交货条款 / 目的地',formula:'价格 USD/吨',deadline:'付款期限',bankingDays:'银行工作日',fixed:'固定价格',payment:'付款',period:'有效期',published:'已发布',audience:'可见范围',owner:'仅所有者',no:'否',supplier:'供应商',purchase:'采购公式',buyer:'买方付款',supplierPay:'供应商付款',unknown:'尾款条件未指定',shipment:'装运日期',minimum:'最少车厢',sale:'销售公式'}})[locale]||{};
+function cancelPriceDrafts(){priceDraftGeneration++;priceDraftAbort?.abort();priceDraftAbort=null;}
+function pricePremiumText(code,premium){return code+(premium.startsWith('-')?' − '+premium.slice(1):' + '+premium);}
+function priceSaleText(row){return row.formula?pricePremiumText(row.formula.indexCode,row.formula.salePremium):row.fixedPrice;}
+function priceCountryName(code){try{return new Intl.DisplayNames([locale],{type:'region'}).of(code)||code;}catch{return code;}}
+function priceNode(tag,text,cls){const node=D.createElement(tag);if(text!=null)node.textContent=text;if(cls)node.className=cls;if(text!=null){node.style.overflowWrap='anywhere';node.style.whiteSpace='normal';}return node;}
+const priceDecimal=/^-?(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,6})?$/;
+function priceDraftShape(row){
+ const string=v=>typeof v==='string'&&v.trim().length>0;
+ const payment=v=>v&&Number.isInteger(v.advancePercent)&&v.advancePercent>=0&&v.advancePercent<=100&&Number.isInteger(v.balancePercent)&&v.balancePercent>=0&&v.advancePercent+v.balancePercent===100&&(v.balanceTrigger===null||string(v.balanceTrigger));
+ if(!row)return false;const formula=row.formula;const validPrice=(formula===null?typeof row.fixedPrice==='string'&&priceDecimal.test(row.fixedPrice)&&Number(row.fixedPrice)>0:formula&&row.fixedPrice===null&&string(formula.indexCode)&&typeof formula.purchasePremium==='string'&&priceDecimal.test(formula.purchasePremium)&&typeof formula.salePremium==='string'&&priceDecimal.test(formula.salePremium)&&formula.pricingDateBasis==='SHIPMENT_DATE');
+ return row&&row.status==='DRAFT'&&row.revision===1&&string(row.id)&&['product','producer','originCountryCode','destinationCountryCode','destination','basis','validFrom','validTo'].every(k=>string(row[k]))&&['supplier','border'].every(k=>row[k]===null||string(row[k]))&&row.currency==='USD'&&row.unit==='TONNE'&&['RAIL','ROAD'].includes(row.transport)&&(row.transport==='RAIL'?Number.isInteger(row.minimumWagons)&&row.minimumWagons>=1:row.minimumWagons===null)&&validPrice&&Array.isArray(row.buyerPayments)&&row.buyerPayments.length>0&&row.buyerPayments.every(p=>payment(p)&&p.balanceTrigger!==null)&&(row.supplierPayment===null||payment(row.supplierPayment))&&(row.paymentDeadlineBankingDays===null||Number.isInteger(row.paymentDeadlineBankingDays)&&row.paymentDeadlineBankingDays>0);
+}
+function pricePaymentText(p,detailed=false){const pct=p.advancePercent+'/'+p.balancePercent; if(!detailed)return pct;const tr=({DAP_DELIVERY:locale==='ru'?'при поставке DAP':'DAP delivery',BORDER_CROSSING:locale==='ru'?'при пересечении границы':'border crossing',SHIPMENT_DATE:priceText.shipment,DELIVERY:locale==='ru'?'при поставке':'delivery',DOCUMENTS_RECEIVED:locale==='ru'?'по получении документов':'receipt of documents',PREPAYMENT:locale==='ru'?'предоплата':'prepayment'})[p.balanceTrigger];return pct+' · '+(tr||priceText.unknown);}
+function priceDraftStatus(text){const body=L.querySelector('.offers tbody');if(!body)return;const tr=priceNode('tr'),td=priceNode('td'),p=priceNode('p',text,'sub price-unbound');td.colSpan=4;p.setAttribute('role','status');td.append(p);tr.append(td);body.replaceChildren(tr);const tick=C.querySelector('.tick span');if(tick)tick.textContent=text;}
+function renderPriceDrafts(items){
+ const goods=L.querySelector('.goods'),lands=L.querySelector('.lands'),through=L.querySelector('.via'),body=L.querySelector('.offers tbody'),terms=L.querySelector('.terms');
+ if(!goods||!lands||!through||!body||!terms)return;
+ const header=L.querySelector('.offers thead tr');
+ const transportButtons=Array.from(through.querySelectorAll('button')),available=['RAIL','ROAD'].filter(mode=>items.some(row=>row.transport===mode));
+ let mode=available[0]||null,product=null,country=null,selected=null;
+ const tick=C.querySelector('.tick span'),tickName=C.querySelector('.tick h2'),last=C.querySelector('.last b');
+ const details=row=>{
+  const data=row?[[priceText.period,row.validFrom+' — '+row.validTo],[priceText.published,priceText.no],[priceText.audience,priceText.owner],[priceText.buyer,row.buyerPayments.map(p=>pricePaymentText(p,true)).join(' / ')],...(row.paymentDeadlineBankingDays?[[priceText.deadline,String(row.paymentDeadlineBankingDays)+' '+priceText.bankingDays]]:[]),...(row.formula?[[priceText.purchase,pricePremiumText(row.formula.indexCode,row.formula.purchasePremium)+' · '+priceText.shipment]]:[]),...(row.supplier?[[priceText.supplier,row.supplier]]:[]),...(row.supplierPayment?[[priceText.supplierPay,pricePaymentText(row.supplierPayment,true)]]:[]),...(row.transport==='RAIL'?[[priceText.minimum,String(row.minimumWagons)]]:[])]:[[priceText.period,'—'],[priceText.published,priceText.no],[priceText.audience,priceText.owner]];
+  terms.replaceChildren(...data.flatMap(([k,v])=>[priceNode('dt',k),priceNode('dd',v)]));
+  if(tickName)tickName.textContent=row?.product||titles.prices;
+  if(tick)tick.textContent=row?priceCountryName(row.originCountryCode)+' · '+row.producer+' · '+priceText.status:priceText.empty;
+  if(last){last.textContent=row?priceSaleText(row):'—';last.style.fontSize=row?.formula?'clamp(16px,2.4vw,25px)':'';last.style.overflowWrap='anywhere';last.style.whiteSpace='normal';}
+ };
+ const filters=(node,list,active,all,choose,label)=>{node.replaceChildren(...(all===null?list:[null,...list]).map(v=>{const b=priceNode('button',v===null?all:label(v),'key');b.type='button';b.disabled=!list.length;b.setAttribute('aria-pressed',String(v===active));b.onclick=()=>choose(v);return b;}));};
+ const routeKey=r=>r.basis+' '+r.destination;
+ const display=()=>{
+  const modeRows=items.filter(x=>x.transport===mode);
+  const products=[...new Set(modeRows.map(x=>x.product))];
+  if(!products.includes(product))product=products[0]||null;
+  const byProduct=modeRows.filter(x=>x.product===product),countries=[...new Set(byProduct.map(x=>x.originCountryCode))];
+  if(country!==null&&!countries.includes(country))country=null;
+  filters(goods,products,product,null,v=>{product=v;country=null;display()},v=>v);
+  filters(lands,countries,country,priceText.allCountries,v=>{country=v;display()},priceCountryName);
+  const rows=byProduct.filter(x=>country===null||x.originCountryCode===country);
+  if(!rows.some(x=>x.id===selected))selected=rows[0]?.id||null;
+  const routes=[...new Set(rows.map(routeKey))];while(routes.length<3)routes.push(null);
+  header.replaceChildren(priceNode('th',_t("Откуда")),...routes.map(route=>priceNode('th',route||'—')));
+  body.replaceChildren(...rows.map(row=>{
+   const tr=priceNode('tr'),th=priceNode('th');
+   tr.classList.toggle('on',row.id===selected);th.scope='row';th.append(priceNode('b',priceCountryName(row.originCountryCode)),priceNode('small',row.producer));
+   tr.append(th,...routes.map(route=>{const td=priceNode('td');if(route===routeKey(row)){const b=priceNode('button');b.type='button';b.setAttribute('aria-pressed',String(row.id===selected));b.append(priceNode('span',priceSaleText(row)),priceNode('small','USD/t · '+(row.formula?priceText.shipment:priceText.fixed)));b.style.whiteSpace='normal';b.style.overflowWrap='anywhere';b.onclick=()=>{selected=row.id;display();};td.append(b);}else td.append(priceNode('span','—','no'));return td;}));return tr;
+  }));
+  details(rows.find(x=>x.id===selected)||null);
+  if(!rows.length)priceDraftStatus(priceText.empty);
+ };
+ transportButtons.forEach((b,i)=>{const v=['RAIL','ROAD'][i];b.disabled=!available.includes(v);b.setAttribute('aria-pressed',String(v===mode));b.onclick=()=>{mode=v;product=null;country=null;transportButtons.forEach((x,j)=>x.setAttribute('aria-pressed',String(['RAIL','ROAD'][j]===mode)));display();};});
+ display();
+}
+async function loadPriceDrafts(){
+ if(role!=='admin'||lens!=='prices')return;
+ cancelPriceDrafts();const generation=priceDraftGeneration,controller=new AbortController();priceDraftAbort=controller;
+ priceDraftStatus(priceText.loading);
+ try{
+  const response=await fetch('/portal/admin-authority/prices/formula-drafts',{method:'GET',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:{accept:'application/json'}});
+  const result=await response.json();
+  if(generation!==priceDraftGeneration||role!=='admin'||lens!=='prices')return;
+  if(!response.ok||result?.ok!==true||result.data?.source!=='FORMULA_DRAFT_V1'||!Array.isArray(result.data.items)||!result.data.items.every(priceDraftShape)||new Set(result.data.items.map(x=>x.id)).size!==result.data.items.length)throw Error('FORMULA_PRICE_DRAFTS_UNAVAILABLE');
+  renderPriceDrafts(result.data.items);
+ }catch(e){if(!controller.signal.aborted&&generation===priceDraftGeneration&&role==='admin'&&lens==='prices')priceDraftStatus(priceText.error);}
+ finally{if(priceDraftAbort===controller)priceDraftAbort=null;}
+}
+
 function adminPricesVisual(){
  D.body.classList.remove('held');
  const transport='<div class="via" role="group" aria-label="'+_t("Как везём")+'">'+[['rail','ЖД'],['oil','Авто']].map(([key,label])=>'<button class="key" type="button" disabled aria-pressed="false"><svg class="haul" viewBox="0 0 46 20" aria-hidden="true">'+priceIcons[key]+'</svg><span>'+_t(label)+'</span></button>').join('')+'</div>';
- const products=priceKeys(['АИ-92','АИ-95','ДТ летнее','ДТ зимнее','СУГ'].map(x=>_t(x)),'goods');
+ const products=priceKeys([priceText.allProducts],'goods');
  const countries=priceKeys([_t("Все страны")],'lands');
  const offers='<table class="offers"><thead><tr><th>'+_t("Откуда")+'</th><th>—</th><th>—</th><th>—</th></tr></thead><tbody><tr><td colspan="4"><p class="sub price-unbound" role="status">'+priceSetup+'</p></td></tr></tbody></table>';
  const terms='<dl class="facts terms">'+['Действует','Опубликовано','Видят'].map(x=>'<dt>'+_t(x)+'</dt><dd>—</dd>').join('')+'</dl><button class="key r act" type="button" disabled title="'+_t("Подключение в следующем этапе")+'">'+_t("Опубликовать новые")+'</button>';
  put(L,headline(titles.prices,adminSub.prices,transport)+'<div class="market">'+products+countries+offers+'</div>'+terms);
  const thead='<div class="thead"><div class="tick"><h2>'+titles.prices+'</h2><span>'+priceSetup+'</span></div><div class="last"><b>—</b></div><dl><dt>'+_t("Ниже всего")+'</dt><dd>—</dd><dt>'+_t("Выше всего")+'</dt><dd>—</dd></dl>'+priceKeys(['1 мес','3 мес','6 мес'].map(x=>_t(x)))+'</div>';
  const cmp='<div class="cmp">'+priceKeys([_t("Страны на CPT"),_t("Все базисы:")])+'<span class="avg">'+_t("Среднее за 20 дней")+'</span>'+priceKeys(['Свечи','Линия'].map(x=>_t(x)))+'</div>';
- put(C,'<div class="term">'+thead+cmp+'<div class="plot" role="img" aria-label="'+priceSetup+'"></div></div>');
- R.replaceChildren();
+ put(C,'<div class="term">'+thead+cmp+'<div class="plot" role="img" aria-label="'+priceText.history+'"></div></div>');
+ R.replaceChildren();void loadPriceDrafts();
 }
 function drawPricesBackdrop(){
  const pl=C.querySelector('.plot'),term=C.querySelector('.term');if(!pl||!term)return;
@@ -70,7 +142,7 @@ function drawPricesBackdrop(){
  f.setLineDash([1,5]);for(let i=0;i<8;i++){const y=round(y0+(y1-y0)*i/7)+.5;ln([[x0,y],[x1,y]],'rgba(176,204,244,.36)',1);}for(let i=0;i<=6;i++){const x=round(x0+(x1-x0)*i/6)+.5;ln([[x,y0-10],[x,yB]],'rgba(176,204,244,.30)',1);}f.setLineDash([]);
  if(chH){const mid=yB-chH/2;ln([[x0,mid],[x1,mid]],'rgba(190,214,246,.26)',1);f.font='400 13px "Golos Text",Arial,sans-serif';f.textAlign='left';f.textBaseline='middle';f.fillStyle='rgba(176,194,220,.85)';f.fillText(_t("Изменение"),x1+12,mid-9);f.fillText(_t("за день"),x1+12,mid+9);}
  if(navH){const n0=box9.y+box9.h-navH-4;f.fillStyle='rgba(8,13,23,.55)';f.strokeStyle='rgba(176,206,248,.26)';f.beginPath();f.roundRect(x0,n0,x1-x0,navH,8);f.fill();f.stroke();}
- f.font='300 18px Geologica,Arial,sans-serif';f.textAlign='center';f.textBaseline='middle';f.fillStyle='rgba(176,194,220,.85)';f.fillText(priceSetup,(x0+x1)/2,(y0+y1)/2,max(10,x1-x0-12));f.restore();
+ f.font='300 18px Geologica,Arial,sans-serif';f.textAlign='center';f.textBaseline='middle';f.fillStyle='rgba(176,194,220,.85)';f.fillText(priceText.history,(x0+x1)/2,(y0+y1)/2,max(10,x1-x0-12));f.restore();
 }
 let visualBorn=performance.now();
 function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);live(calm?0:now/1000);if(role==='admin'&&lens==='people'&&!D.body.classList.contains('held'))drawClientsBackdrop(calm?0:now/1000,calm?9:max(0,now-visualBorn)/1000);else if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawPricesBackdrop();else glyph(calm?0:now/1000);}
@@ -95,6 +167,7 @@ function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k]||(sectionMounted&&k
  // A section change must never retain the previous drawer's screenshot or
  // layout classes. Card-to-card animation remains available within its section.
  if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.leave?.();
+ if(role==='admin'&&lens==='prices')cancelPriceDrafts();
  D.body.removeAttribute('data-sub');D.body.removeAttribute('data-filing-multi');
  L.className='left';C.className='mid';R.className='right';
  D.body.classList.remove('news-live');

@@ -18,6 +18,10 @@ on:
       - 'scripts/qa-current-price-retirement-v1.mjs'
       - 'tests/fresh-price-interim-gate-v1.test.mjs'
       - 'supabase/migrations/*fresh_price_book*'
+      - 'supabase/migrations/*admin_formula_price_drafts*'
+      - 'tests/admin-formula-price-drafts-v1.test.mjs'
+      - 'scripts/qa-admin-formula-draft-browser.mjs'
+      - 'scripts/qa-admin-prices-canonical-visual.mjs'
       - 'scripts/qa-role-cooperation-lock-browser.mjs'
       - 'scripts/qa-client-companies-visual.mjs'
       - '.github/workflows/portal-risk-decision-current-qa.yml'
@@ -58,6 +62,8 @@ jobs:
         run: |
           node --test --test-concurrency=1 tests/fresh-price-interim-gate-v1.test.mjs
           node scripts/qa-current-price-retirement-v1.mjs
+      - name: Owner-only new price drafts (isolated SQL and exact gateway)
+        run: node --test --test-concurrency=1 tests/admin-formula-price-drafts-v1.test.mjs
       - name: Owner manual resume and active-only group scope SQL regression
         run: node --test --test-concurrency=1 tests/risk-monitor-owner-resume-v6.test.mjs
       - name: Owner manual suspension independent of risk or KYC (isolated SQL and gateway)
@@ -83,6 +89,8 @@ jobs:
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-risk-review-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-cooperation-lock-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-client-companies-visual.mjs
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-draft-browser.mjs
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-prices-canonical-visual.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

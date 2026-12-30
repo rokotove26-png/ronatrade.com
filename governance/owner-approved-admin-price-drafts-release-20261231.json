@@ -1,0 +1,16 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "37f57dbf34fbde95ad9073144f8306ffcb31a8bd",
+  "purpose": "Owner-requested read-only canonical Admin Prices draft rendering; exact decimal formula and fixed quote; private owner-only data source, no publication or price book mutation by client/agent. No real data, registry identifiers, attachments or contracts in this release. Historical source proof and exact release scope preserved.",
+  "files": {
+    ".github/workflows/admin-prices-premium-visual-only-qa.yml": "470a062caff9dbb433f2abdbdaef3a56a2d753b28a041ef1523dd6d662f2e4f6",
+    ".github/workflows/portal-risk-decision-current-qa.yml": "3b16e9314c7aac32b27bf88104242f0d66ca0c6f467125c65c1e16ed1eb26adb",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "893c279c6dc55ec11ac958120acc83fc5525c53b11d13594c0cbe15c67b188b6",
+    "scripts/qa-admin-prices-canonical-visual.mjs": "c98f6983e4405129f852f4e16cc7b0c89f95d3276f6d1686abaf67bd40794e05",
+    "scripts/qa-owner-approved-release-scope.mjs": "d6b9b5d1ba75bd76f4b99c014fb5cd5ab7dc001bd4d4d2d19aa70d2d21128bc9",
+    "supabase/functions/rona-admin-control-plane/index.ts": "b7b021080d8b28db276b66b2581881c1108790f9b1b5dfdf033fb89de3ffec55",
+    "scripts/qa-admin-formula-draft-browser.mjs": "19a253fd3571289c85f419e19880251d5bd63b59205d485b06521de389921c8a",
+    "supabase/migrations/20261230202500_admin_formula_price_drafts_v1.sql": "bdff226d413a31fcf4a3b9749a588cce4543d9209115d83b4af4103a2c39447e",
+    "tests/admin-formula-price-drafts-v1.test.mjs": "6a1dce3513b86052855f52a9f989c830333110b8a1326d7f20862bb80ea560b7"
+  }
+}

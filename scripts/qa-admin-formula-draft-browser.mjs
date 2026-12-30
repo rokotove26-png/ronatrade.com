@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFileSync,existsSync,statSync,mkdirSync} from 'node:fs';
+import {resolve,extname,sep} from 'node:path';
+import {chromium} from 'playwright';
+const root=resolve(process.env.QA_ASSET_ROOT||'dist/assets/portal-ecosystem-v2'),prefix='/assets/portal-ecosystem-v2/';
+const html=readFileSync(process.env.QA_ADMIN_HTML||'dist/portal/admin.html','utf8');
+const csp=readFileSync(process.env.QA_ADMIN_ROUTER||'functions/portal/admin.js','utf8').match(/const ADMIN_CSP="([^"]+)"/)?.[1];assert.ok(csp);
+const mime={'.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.woff':'font/woff','.woff2':'font/woff2','.json':'application/json','.wasm':'application/wasm'};
+const draft={id:'11111111-1111-4111-8111-111111111111',revision:1,status:'DRAFT',createdAt:'2030-01-01T00:00:00Z',product:'QA PRODUCT',producer:'QA PRODUCER',supplier:'QA INTERNAL <script>NOT HTML</script>',currency:'USD',unit:'TONNE',transport:'RAIL',minimumWagons:1,originCountryCode:'US',destinationCountryCode:'CA',destination:'QA DESTINATION',border:'QA BORDER',basis:'DAP',formula:{indexCode:'QA_INDEX1',purchasePremium:'12.345678',salePremium:'23.456789',pricingDateBasis:'SHIPMENT_DATE'},fixedPrice:null,paymentDeadlineBankingDays:null,validFrom:'2030-01-01',validTo:'2030-01-31',buyerPayments:[{advancePercent:20,balancePercent:80,balanceTrigger:'DAP_DELIVERY'},{advancePercent:0,balancePercent:100,balanceTrigger:'DAP_DELIVERY'}],supplierPayment:{advancePercent:20,balancePercent:80,balanceTrigger:null},qualityPassportRegistryId:null,sourceReference:null,sourceDate:null};
+const road={...draft,id:'22222222-2222-4222-8222-222222222222',transport:'ROAD',minimumWagons:null,product:'QA ROAD',formula:{...draft.formula,salePremium:'-1.000000'}};
+const fixed={...draft,id:'33333333-3333-4333-8333-333333333333',product:'QA FIXED',formula:null,fixedPrice:'555.25',supplier:null,border:null,supplierPayment:null,paymentDeadlineBankingDays:3,buyerPayments:[{advancePercent:100,balancePercent:0,balanceTrigger:'PREPAYMENT'}]};
+let responseMode='ok',calls=[];
+const server=createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');
+ if(u.pathname==='/portal/admin'){res.writeHead(200,{'Content-Type':'text/html','Content-Security-Policy':csp});return res.end(html);}
+ if(u.pathname===prefix+'ecosystem-stage.js'&&process.env.QA_STAGE_OVERRIDE){res.writeHead(200,{'Content-Type':'text/javascript'});return res.end(readFileSync(process.env.QA_STAGE_OVERRIDE));}
+ if(u.pathname.startsWith(prefix)){const p=resolve(root,u.pathname.slice(prefix.length));if(p.startsWith(root+sep)&&existsSync(p)&&statSync(p).isFile()){res.writeHead(200,{'Content-Type':mime[extname(p)]||'application/octet-stream'});return res.end(readFileSync(p));}}
+ if(u.pathname.startsWith('/portal/'))calls.push({path:u.pathname,method:req.method});
+ if(u.pathname==='/portal/admin-authority/prices/formula-drafts'){
+  const mode=responseMode,send=()=>{res.writeHead(mode==='error'?503:200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(mode==='error'?{ok:false}:{ok:true,data:{source:'FORMULA_DRAFT_V1',items:mode==='empty'?[]:[draft,fixed,road]}}));};
+  if(mode==='delay')return setTimeout(send,300);return send();
+ }
+ res.writeHead(404);res.end();
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{}),headless:true,args:['--no-sandbox']});
+try {
+ for(const [width,height,lang] of [[1440,900,'ru'],[1024,768,'en'],[390,844,'zh']]){
+  responseMode='ok';const before=calls.length,page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),errors=[];
+  page.on('pageerror',e=>errors.push(String(e)));await page.goto(origin+'/portal/admin?page=prices&lang='+lang);
+  await page.locator('.offers tbody button').waitFor();
+  assert.equal(await page.locator('.offers tbody tr').count(),1);
+  assert.match(await page.locator('.offers').innerText(),/QA_INDEX1 \+ 23\.456789/);
+  assert.match(await page.locator('.terms').innerText(),/QA INTERNAL <script>NOT HTML<\/script>/);
+  assert.equal(await page.locator('.terms script').count(),0);
+  assert.match(await page.locator('.terms').innerText(),/12\.345678/);
+  assert.match(await page.locator('.terms').innerText(),/2030-01-01 — 2030-01-31/);
+  assert.match(await page.locator('.terms').innerText(),/20\/80/);
+  assert.equal(await page.locator('.terms+.act').isDisabled(),true);
+  assert.equal(await page.locator('.thead .last b').innerText(),'QA_INDEX1 + 23.456789');
+  await page.locator('.goods button').filter({hasText:'QA FIXED'}).click();assert.match(await page.locator('.offers').innerText(),/555\.25/);assert.match(await page.locator('.terms').innerText(),/100\/0/);assert.equal(await page.locator('.thead .last b').innerText(),'555.25');
+  const metrics=await page.evaluate(()=>({classes:['.via','.goods','.lands','.offers','.facts.terms','.term','.thead','.cmp','.plot'].every(s=>document.querySelector(s)),overflow:document.documentElement.scrollWidth>innerWidth,right:document.querySelector('#R').childElementCount}));
+  assert.deepEqual(metrics,{classes:true,overflow:false,right:0});
+  assert.equal(await page.locator('.via button').count(),2);await page.locator('.via button').nth(1).click();
+  assert.match(await page.locator('.offers').innerText(),/QA_INDEX1 − 1\.000000/);
+  if(process.env.QA_SCREENSHOT_DIR){mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:resolve(process.env.QA_SCREENSHOT_DIR,'formula-draft-'+width+'.png')});}
+  await page.locator('#N [data-go="apps"]').click();await page.locator('.hold').waitFor();assert.equal(await page.locator('.offers').count(),0);
+  responseMode='empty';await page.locator('#N [data-go="prices"]').click();await page.locator('.price-unbound').filter({hasText:/Черновиков пока нет|No drafts yet|暂无草稿/}).waitFor();assert.equal(await page.locator('.terms+.act').isDisabled(),true);
+  await page.locator('#N [data-go="apps"]').click();responseMode='error';await page.locator('#N [data-go="prices"]').click();await page.locator('.price-unbound').filter({hasText:/Не удалось получить|Unable to load|无法加载/}).waitFor();
+  await page.locator('#N [data-go="apps"]').click();responseMode='delay';await page.locator('#N [data-go="prices"]').click();await page.locator('#N [data-go="apps"]').click();await page.waitForTimeout(420);assert.equal(await page.locator('.offers').count(),0);assert.equal(await page.locator('.hold').count(),1);
+  assert.ok(calls.slice(before).every(x=>x.path==='/portal/admin-authority/prices/formula-drafts'&&x.method==='GET'),JSON.stringify(calls.slice(before)));assert.deepEqual(errors,[]);
+  await page.close();console.log('ADMIN_PRIVATE_FORMULA_DRAFT_BROWSER_PASS',width,height,lang);
+ }
+}finally{await browser.close();await new Promise(r=>server.close(r));}
