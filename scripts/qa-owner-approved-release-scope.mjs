@@ -6,21 +6,35 @@ const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
 const blob=(ref,path)=>execFileSync('git',['show',`${ref}:${path}`],{maxBuffer:32*1024*1024});
 const digest=b=>createHash('sha256').update(b).digest('hex');
 export const APPROVAL_FILE='governance/owner-approved-canonical-risk-release-20261230.json';
-// This is an exact release-specific approval, not a path-prefix exception.
+const ACCEPTED_CANONICAL_BASE='088687ad9811748aaa650c9c91963f29449954ec';
+const ACCEPTED_CANONICAL_HEAD='ce9cff47523b2730cdb06ca4bb76a17d35a32fa8';
+const CONTACT_APPROVAL_FILE='governance/owner-approved-public-contact-phone-release-20261230.json';
+// Each release has its own exact manifest. An accepted historical release is
+// evaluated at its immutable committed endpoint, never against later website
+// edits. The new release is verified independently against its exact base.
 // Compare committed bytes (never a build-mutated working tree) and every
 // changed path against the owner's reviewed manifest. No fallback on mismatch.
-export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD')){
+function verifyExact(base,head,approvalFile){
  assert.match(base,/^[0-9a-f]{40}$/);assert.match(head,/^[0-9a-f]{40}$/);
- const approval=JSON.parse(blob(head,APPROVAL_FILE).toString('utf8'));
+ const approval=JSON.parse(blob(head,approvalFile).toString('utf8'));
  assert.equal(approval.version,'RONA_OWNER_APPROVED_EXACT_DELTA_V1');
  assert.equal(approval.productionBase,base,'owner approval must bind the exact current release');
  assert.equal(git('merge-base',base,head),base,'candidate must descend from approved release');
  const actual=git('diff','--name-only',base,head).split('\n').filter(Boolean).sort();
- const expected=[...Object.keys(approval.files),APPROVAL_FILE].sort();
+ const expected=[...Object.keys(approval.files),approvalFile].sort();
  assert.deepEqual(actual,expected,'unexpected changed/absent file outside exact owner approval');
  for(const [path,sha] of Object.entries(approval.files)){
   assert.match(sha,/^[0-9a-f]{64}$/);assert.equal(digest(blob(head,path)),sha,`owner-approved bytes changed: ${path}`);
  }
- return {base,head,files:actual.length,approval:APPROVAL_FILE};
+ return {base,head,files:actual.length,approval:approvalFile};
+}
+export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD')){
+ assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD].includes(base),'unknown release base outside exact approved chain');
+ const historic=verifyExact(ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,APPROVAL_FILE);
+ // The old release's original proof stays independently reproducible.
+ if(head===ACCEPTED_CANONICAL_HEAD){assert.equal(base,ACCEPTED_CANONICAL_BASE);return historic;}
+ assert.equal(digest(blob(head,APPROVAL_FILE)),digest(blob(ACCEPTED_CANONICAL_HEAD,APPROVAL_FILE)),'historical approval manifest must remain byte-identical');
+ const current=verifyExact(ACCEPTED_CANONICAL_HEAD,head,CONTACT_APPROVAL_FILE);
+ return {...current,requestedBase:base,historical:historic};
 }
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){const proof=verifyOwnerApprovedReleaseScope(process.argv[2],process.argv[3]||undefined);console.log('OWNER_APPROVED_EXACT_RELEASE_DELTA=PASS',JSON.stringify(proof));}
