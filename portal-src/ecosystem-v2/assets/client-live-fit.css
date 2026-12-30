@@ -125,3 +125,18 @@ body[data-role="client"] #firm{
  body[data-role="client"][data-lens="firms"]>.firm:has(#firm:empty){display:none}
  body[data-role="client"][data-lens="firms"] .left .deal{min-height:76px}
 }
+
+/* Client prices: native terminal layout only for authorized empty source. */
+body[data-role="client"][data-lens="prices"][data-state="price-empty"]{--portal-content-top:calc(max(calc(var(--portal-header-bottom) + 10px),calc(var(--portal-nav-top) + var(--portal-nav-height) + 10px)) + 18px);}
+body[data-role="client"][data-lens="prices"][data-state="price-empty"] .offers .price-unbound{padding:10px 6px;margin:0;text-align:center;line-height:1.35;}
+body[data-role="client"][data-lens="prices"][data-state="price-empty"] button:disabled{cursor:default;}
+@media(max-width:900px){
+ body[data-role="client"][data-lens="prices"][data-state="price-empty"]>main{padding-top:calc(var(--portal-content-top) + 260px)!important}
+ body[data-role="client"][data-lens="prices"][data-state="price-empty"]>#fx{height:calc(var(--portal-content-top) + 260px)}
+}
+
+@media(max-width:900px){
+ body[data-role="client"][data-lens="prices"][data-state="price-empty"]>main{padding-bottom:18px!important}
+ body[data-role="client"][data-lens="prices"][data-state="price-empty"]>.firm{position:relative;right:auto;bottom:auto;display:flex;width:max-content;margin:0 16px 12px auto;}
+ body[data-role="client"][data-lens="prices"][data-state="price-empty"]>.firm:has(#firm:empty){display:none}
+}
