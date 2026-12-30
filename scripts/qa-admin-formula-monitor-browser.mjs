@@ -30,15 +30,20 @@ try {
   await page.locator('.offers tbody button').waitFor();
   await page.locator('.last b').filter({hasText:/^147\.456789$/}).waitFor({state:'visible'});
   assert.equal(calls,before+1);assert.equal(await page.evaluate(()=>window.__qaPriceSocket.filter),'domain=eq.PRICES');
-  assert.match(await page.locator('.tick span').innerText(),/не цены продаж RONA|not RONA sales prices|非 RONA/);
+  assert.match(await page.locator('.plot').getAttribute('aria-label'),/не цены продаж RONA|not RONA sales prices|非 RONA/);assert.match(await page.locator('.cmp .seg:first-child button').nth(1).innerText(),/не продажи|not sales|非销售/);
+  assert.equal(await page.locator('.pin.price.p0.sel b').innerText(),'147.456789');
+  assert.ok(await page.locator('.last b').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))>=30);
   assert.equal(await page.locator('.cmp .seg:last-child button').first().isDisabled(),true);
   assert.equal(await page.locator('.cmp .seg:last-child button').last().isDisabled(),false);
   await page.locator('.thead .seg button').nth(2).click();assert.equal(await page.locator('.thead .seg button').nth(2).getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('.thead dl dd').first().innerText(),'123.456789');
   const metrics=await page.evaluate(()=>{const main=document.querySelector('main'),nav=document.querySelector('#N');return {classes:['.via','.goods','.lands','.offers','.facts.terms','.term','.thead','.cmp','.plot'].every(s=>document.querySelector(s)),overflow:document.documentElement.scrollWidth>innerWidth,gap:main.getBoundingClientRect().top+parseFloat(getComputedStyle(main).paddingTop)-nav.getBoundingClientRect().bottom,right:document.querySelector('#R').childElementCount};});
   assert.equal(metrics.classes,true);assert.equal(metrics.overflow,false);assert.equal(metrics.right,0);assert.ok(metrics.gap>=26,JSON.stringify(metrics));
+  if(width>900){const b=await page.locator('.plot').boundingBox();await page.mouse.move(b.x+b.width*.5,b.y+b.height*.4);await page.locator('.tipc.on').waitFor({state:'visible'});assert.match(await page.locator('.tipc.on').innerText(),/AAWZA00/);}
   if(process.env.QA_SCREENSHOT_DIR){mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:resolve(process.env.QA_SCREENSHOT_DIR,'formula-monitor-'+width+'.png')});}
-  await page.locator('.goods button').filter({hasText:'QA FIXED PRODUCT'}).click();assert.equal(await page.locator('.last b').innerText(),fixedValue);assert.match(await page.locator('.plot').getAttribute('aria-label'),/555\.123456/);assert.equal(await page.locator('.thead dl dd').first().innerText(),'—');
+  await page.locator('.goods button').filter({hasText:'QA FIXED PRODUCT'}).click();assert.equal(await page.locator('.last b').innerText(),fixedValue);assert.match(await page.locator('.plot').getAttribute('aria-label'),/555\.123456/);assert.equal(await page.locator('.thead dl dd').first().innerText(),'—');assert.equal(await page.locator('.pin.price.p0.sel b').innerText(),fixedValue);
+  if(width>900){const b=await page.locator('.plot').boundingBox();await page.mouse.move(b.x+b.width*.5,b.y+b.height*.45);await page.locator('.tipc.on').waitFor({state:'visible'});assert.match(await page.locator('.tipc.on').innerText(),/2030-01-01 — 2030-01-31/);}
+  if(process.env.QA_SCREENSHOT_DIR)await page.screenshot({path:resolve(process.env.QA_SCREENSHOT_DIR,'fixed-monitor-'+width+'.png')});
   fixedValue='556.123456';await page.evaluate(()=>{window.__qaPriceSignal('REGISTRY',100);window.__qaPriceSignal('PRICES',2);window.__qaPriceSignal('PRICES',2);});
   await page.locator('.last b').filter({hasText:/^556\.123456$/}).waitFor({state:'visible'});assert.equal(calls,before+2);assert.equal(await page.locator('.goods button').filter({hasText:'QA FIXED PRODUCT'}).getAttribute('aria-pressed'),'true');
   const stable=calls;await page.evaluate(()=>window.__qaPriceSignal('PRICES',2));await page.waitForTimeout(300);assert.equal(calls,stable);
