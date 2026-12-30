@@ -19,23 +19,24 @@ function country(code,locale){try{return new Intl.DisplayNames([locale],{type:'r
 function dapDestination(row){const d=row.destination;return /^DAP(?:\s|$)/i.test(d)?d:'DAP '+d;}
 function payment(p,row,t){const trigger={DAP_DELIVERY:t.delivery+' '+dapDestination(row),BORDER_CROSSING:t.border,SHIPMENT_DATE:t.ship,DELIVERY:t.delivery,DOCUMENTS_RECEIVED:t.docs,PREPAYMENT:t.prepay}[p.balanceTrigger];return p.advancePercent+'/'+p.balancePercent+' · '+trigger;}
 function value(row,t){return row.formula?row.formula.indexCode+(row.formula.salePremium.startsWith('-')?' − '+row.formula.salePremium.slice(1):' + '+row.formula.salePremium)+' USD/t · '+t.ship:row.fixedPrice+' USD/t';}
-function previewRequest(signal){return fetch('/portal/admin-authority/prices/publication-preview',{method:'GET',credentials:'same-origin',cache:'no-store',signal,headers:{accept:'application/json'}}).then(async r=>{const j=await r.json();if(!r.ok||j?.ok!==true||!shape(j.data))throw Error('PRICE_PUBLICATION_UNAVAILABLE');return j.data;});}
+function previewRequest(signal){return fetch('/portal/admin-authority/prices/publication-preview',{method:'GET',credentials:'same-origin',cache:'no-store',signal,headers:{accept:'application/json'}}).then(async r=>{const j=await r.json();if(!r.ok||j?.ok!==true||!shape(j.data))throw Error(r.status===401||r.status===403?'DENIED':'PRICE_PUBLICATION_UNAVAILABLE');return j.data;});}
 let preview=null,drafts=[],current=null,generation=0,flight=null,busy=false,config=null;
 const language=()=>WORDS[config?.locale]||WORDS.ru;
 function alive(){return config?.isCurrent?.()===true;}
 function status(message){const t=language();config?.onState?.({message:message??(preview?(preview.alreadyPublished?t.already+' · '+preview.publishedAt:preview.items.length?t.ready:t.none):t.loading),publishedAt:preview?.alreadyPublished?preview.publishedAt:null,audience:preview?.alreadyPublished?t.audience:null,enabled:!busy&&alive()&&!!preview?.items.length&&!preview.alreadyPublished,alreadyPublished:!!preview?.alreadyPublished,publishedRows:preview?.alreadyPublished?preview.items:[]});}
 function cleanup(){if(!current)return;const d=current.dialog;current=null;try{d.close();}catch{}d.remove();}
+export function closePricePublicationDialog(){cleanup();}
 export function invalidatePricePublication(){generation++;flight?.abort();flight=null;preview=null;drafts=[];cleanup();status(language().loading);}
 export async function refreshPricePublication(nextDrafts,options){
  config=options;if(!alive())return;const g=++generation;flight?.abort();const ac=new AbortController();flight=ac;drafts=nextDrafts;preview=null;cleanup();status(language().loading);
  try{const p=await previewRequest(ac.signal);if(g!==generation||!alive()||!matchesDrafts(p,drafts))return;preview=p;status();}
- catch(e){if(g===generation&&alive()&&!ac.signal.aborted)status(language().error);}
+ catch(e){if(g===generation&&alive()&&!ac.signal.aborted){if(e.message==='DENIED')config?.onDenied?.();else status(language().error);}}
  finally{if(flight===ac)flight=null;}
 }
 export function syncPricePublication(){status();}
 export function isPublishedPriceRow(row,rows){return !!row&&Array.isArray(rows)&&rows.some(x=>fingerprint(x)===fingerprint(salesPart(row)));}
 export function openPricePublication(event){
- if(!event?.isTrusted||!alive()||busy||!preview?.items.length||preview.alreadyPublished||document.querySelector('#box[open]'))return;
+ if(!event?.isTrusted||!alive()||config?.canOpen?.()!==true||busy||!preview?.items.length||preview.alreadyPublished||document.querySelector('#box[open]'))return;
  const p=preview,g=generation,t=language(),locale=config.locale||'ru',dialog=txt('dialog',null,'price-publication');dialog.id='box';dialog.setAttribute('aria-labelledby','price-publication-title');
  const title=txt('h1',t.title);title.id='price-publication-title';const sub=txt('p',t.audience,'sub'),notice=txt('p',t.notice,'sub'),info=txt('p','','sub');info.setAttribute('role','status');
  const list=txt('div',null,'price-publication-list');list.style.cssText='max-height:min(53vh,535px);overflow:auto;scrollbar-width:thin;margin:12px 0';
@@ -45,9 +46,9 @@ export function openPricePublication(event){
  const close=()=>{if(!busy)cleanup();};cancel.onclick=close;dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}});dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('close',()=>{if(current?.dialog===dialog)cleanup();});
  confirm.onclick=async e=>{if(!e.isTrusted||busy||!same())return;busy=true;confirm.disabled=cancel.disabled=true;status();info.textContent=t.loading;let didPost=false;
   try{const next=await previewRequest();if(!same())return;if(fingerprint(next)!==fingerprint(p)||!matchesDrafts(next,drafts)){preview=null;info.textContent=t.stale;status(t.stale);return;}
-   didPost=true;const r=await fetch('/portal/admin-authority/prices/publish',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json','content-type':'application/json'},body:JSON.stringify({fingerprint:p.fingerprint,confirm:true,audience:['CLIENT','AGENT']})});const j=await r.json();const d=j?.data;if(!r.ok||j?.ok!==true||!obj(d,['source','publishedAt','itemCount','alreadyPublished'])||d.source!=='FORMULA_PRICE_PUBLICATION_V1'||!time(d.publishedAt)||d.itemCount!==p.items.length||typeof d.alreadyPublished!=='boolean')throw Error(r.status===409?'CHANGED':'UNAVAILABLE');
-   if(same()){preview={...p,publishedAt:d.publishedAt,alreadyPublished:true};cleanup();status();config.onPublished?.();}
-  }catch(err){if(same()){preview=null;info.textContent=err.message==='CHANGED'?t.stale:t.error;status(info.textContent);}}
+   didPost=true;const r=await fetch('/portal/admin-authority/prices/publish',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json','content-type':'application/json'},body:JSON.stringify({fingerprint:p.fingerprint,confirm:true,audience:['CLIENT','AGENT']})});const j=await r.json();const d=j?.data;if(!r.ok||j?.ok!==true||!obj(d,['source','publishedAt','itemCount','alreadyPublished'])||d.source!=='FORMULA_PRICE_PUBLICATION_V1'||!time(d.publishedAt)||d.itemCount!==p.items.length||typeof d.alreadyPublished!=='boolean')throw Error(r.status===401||r.status===403?'DENIED':r.status===409?'CHANGED':'UNAVAILABLE');
+   if(same()){preview={...p,publishedAt:d.publishedAt,alreadyPublished:true};cleanup();status();}if(alive())config.onPublished?.();
+  }catch(err){if(err.message==='DENIED'&&alive()){config?.onDenied?.();}else if(same()){preview=null;info.textContent=err.message==='CHANGED'?t.stale:t.error;status(info.textContent);}}
   finally{busy=false;if(current?.dialog===dialog){cancel.disabled=false;confirm.disabled=true;}status(preview?undefined:(didPost?t.error:t.stale));}
  };
  document.body.append(dialog);dialog.showModal();cancel.focus();

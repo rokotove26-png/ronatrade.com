@@ -901,6 +901,22 @@ Deno.serve(async (req) => {
   if (!ctx) return send(403, { ok: false, code: "ADMIN_SESSION_REQUIRED" });
   const path = pathOf(req);
   try {
+    if(path==="/prices/versions"){
+      if(req.method!=="GET")return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});
+      if(ctx.email!=="office_kg@ronaoil.com"||ctx.portalIdentity!=="OWNER_ADMIN")return send(403,{ok:false,code:"OWNER_REQUIRED"});
+      if(new URL(req.url).search)return send(400,{ok:false,code:"INVALID_PRICE_VERSION_SCOPE"});
+      try{
+        const rows=await sql`with a as (select portal_private.formula_price_draft_owner_v1(${ctx.user}::uuid,${ctx.auth}::uuid,${ctx.sid}::uuid) as allowed) select allowed,case when allowed then (select jsonb_agg(jsonb_build_object('domain',domain,'version',version::text,'updatedAt',updated_at) order by domain) from public.rona_admin_operations_invalidation_v1 where domain in ('PRICES','PRICE_PUBLICATIONS')) end as markers from a`;
+        if(rows.length!==1||rows[0].allowed!==true)return send(403,{ok:false,code:"OWNER_REQUIRED"});
+        const m=rows[0].markers;if(!Array.isArray(m)||m.length!==2)return send(503,{ok:false,code:"PRICE_VERSIONS_UNAVAILABLE"});
+        const out:Record<string,{version:number,updatedAt:string}>={};
+        for(const r of m){const k=r.domain==='PRICES'?'prices':r.domain==='PRICE_PUBLICATIONS'?'publications':null,v=Number(r.version);
+          if(!k||out[k]||typeof r.version!=='string'||!(/^[1-9][0-9]*$/).test(r.version)||!Number.isSafeInteger(v)||v<1||typeof r.updatedAt!=='string'||!Number.isFinite(Date.parse(r.updatedAt)))return send(503,{ok:false,code:"PRICE_VERSIONS_UNAVAILABLE"});
+          out[k]={version:v,updatedAt:r.updatedAt};}
+        if(!out.prices||!out.publications)return send(503,{ok:false,code:"PRICE_VERSIONS_UNAVAILABLE"});
+        return send(200,{ok:true,data:{source:'FORMULA_PRICE_VERSIONS_V1',prices:out.prices,publications:out.publications}});
+      }catch{return send(503,{ok:false,code:"PRICE_VERSIONS_UNAVAILABLE"});}
+    }
     if(path==="/prices/publication-preview"||path==="/prices/publish"){
       const preview=path.endsWith("publication-preview");
       if(req.method!==(preview?"GET":"POST"))return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});

@@ -23,6 +23,12 @@ on:
       - 'tests/admin-formula-price-monitor-v1.test.mjs'
       - 'tests/admin-formula-price-passport-v1.test.mjs'
       - 'tests/admin-formula-price-publication-v1.test.mjs'
+      - 'tests/admin-price-procurement-details-v1.test.mjs'
+      - 'tests/published-price-role-assets-v1.test.mjs'
+      - 'tests/client-external-check-wake-v1.test.mjs'
+      - 'supabase/migrations/*admin_price_procurement_details*'
+      - 'supabase/migrations/*published_price_role_assets*'
+      - 'supabase/migrations/*client_external_check_wake*'
       - 'tests/published-price-view.test.mjs'
       - 'supabase/migrations/*admin_formula_price_publication*'
       - 'scripts/qa-admin-formula-publication-browser.mjs'
@@ -74,7 +80,7 @@ jobs:
           node --test --test-concurrency=1 tests/fresh-price-interim-gate-v1.test.mjs
           node scripts/qa-current-price-retirement-v1.mjs
       - name: Owner-only new price drafts (isolated SQL and exact gateway)
-        run: node --test --test-concurrency=1 tests/admin-formula-price-drafts-v1.test.mjs tests/admin-formula-price-monitor-v1.test.mjs tests/admin-formula-price-passport-v1.test.mjs tests/admin-formula-price-publication-v1.test.mjs tests/published-price-view.test.mjs
+        run: node --test --test-concurrency=1 tests/admin-formula-price-drafts-v1.test.mjs tests/admin-formula-price-monitor-v1.test.mjs tests/admin-formula-price-passport-v1.test.mjs tests/admin-formula-price-publication-v1.test.mjs tests/published-price-view.test.mjs tests/admin-price-procurement-details-v1.test.mjs tests/published-price-role-assets-v1.test.mjs tests/client-external-check-wake-v1.test.mjs tests/document-ai-wake.test.mjs
       - name: Owner manual resume and active-only group scope SQL regression
         run: node --test --test-concurrency=1 tests/risk-monitor-owner-resume-v6.test.mjs
       - name: Owner manual suspension independent of risk or KYC (isolated SQL and gateway)

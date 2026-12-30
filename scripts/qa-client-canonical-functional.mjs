@@ -31,6 +31,8 @@ const server=createServer(async(req,res)=>{
       if(!c)return send(res,{ok:false},403);
       return send(res,{ok:true,data:{client_id:c.client_id,contract_id:c.contract_id,suspended:false}});
     }
+    if(u.pathname.endsWith('/published-prices-versions'))return send(res,{ok:true,data:{publications:1,assets:1}});
+    if(u.pathname.endsWith('/published-prices-monitor'))return send(res,{ok:true,data:{source:'FORMULA_PRICE_PUBLISHED_MONITOR_V1',asOf:'2030-01-01',publishedAt:null,items:[],versions:{publications:1,assets:1}}});
     if(u.pathname.endsWith('/published-prices')){const c=[a,b].find(c=>c.client_id===u.searchParams.get('clientId')&&c.contract_id===u.searchParams.get('contractId'));return c?send(res,{ok:true,data:{source:'FORMULA_PRICE_PUBLICATION_V1',asOf:'2030-01-01',publishedAt:null,items:[]}}):send(res,{ok:false},404);}
     if(u.pathname.endsWith('/context')){
       const c=[a,b].find(c=>c.client_id===u.searchParams.get('clientId')&&c.contract_id===u.searchParams.get('contractId'));

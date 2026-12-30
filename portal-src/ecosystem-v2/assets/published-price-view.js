@@ -18,18 +18,69 @@ function parse(data){
  }
  return Object.freeze({source:data.source,publishedAt:data.publishedAt,asOf:data.asOf,items:Object.freeze(items)});
 }
-function store({scope,visible,read,notify}){let generation=0,flight=null,value=null,key=null,status='load';
- const reset=()=>{generation++;flight?.abort();flight=null;value=null;key=null;status='load';};
- const current=()=>scope()===key&&visible()?value:null;
- async function refresh(invalidate=false){const k=scope();if(!k||!visible())return;if(flight&&key===k&&!invalidate)return;reset();key=k;const id=generation,controller=new AbortController();flight=controller;notify('load');
-  try{const data=parse(await read(controller.signal));if(id!==generation||scope()!==k||!visible())return;value=data;status=data.items.length?'published':'empty';notify(status);}
-  catch(e){if(id!==generation||scope()!==k||!visible()||e?.name==='AbortError')return;value=null;status=e?.denied?'denied':'error';notify(status);}
+/* Match independent sales and monitor reads by exact canonical sale DTO and
+   publication timestamp/date. Monitor mismatch never grants an old PDF or graph. */
+const canonical=v=>v&&typeof v==='object'?Array.isArray(v)?v.map(canonical):Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+function parseJoined(raw){
+ const sales=parse(raw.sales),fallback=()=>Object.freeze({...sales,monitors:null,versions:null});
+ try{
+  const g=raw.monitor;if(!exact(g,['source','publishedAt','asOf','items','versions'])||!versionShape(g.versions)||g.source!=='FORMULA_PRICE_PUBLISHED_MONITOR_V1'||g.publishedAt!==sales.publishedAt||g.asOf!==sales.asOf||!Array.isArray(g.items)||g.items.length!==sales.items.length)return fallback();
+  const monitors=[];for(let i=0;i<g.items.length;i++){
+   const x=g.items[i],r=sales.items[i];if(!exact(x,['offer','monitor','passportKey'])||!same(x.offer,r)||!(x.passportKey===null||typeof x.passportKey==='string'&&/^[a-f0-9]{64}$/.test(x.passportKey)))return fallback();
+   const m=x.monitor;if(!exact(m,['kind','points','currentValue'])||!Array.isArray(m.points)||m.points.length>185||!m.points.every((p,j)=>exact(p,['date','value'])&&date(p.date)&&p.date<=sales.asOf&&decimal(p.value)&&(!j||m.points[j-1].date<p.date)))return fallback();
+   if(r.formula===null){if(m.kind!=='FIXED_LEVEL'||m.points.length||m.currentValue!==r.fixedPrice)return fallback();}
+   else if(m.kind==='NO_INDEX'){if(m.points.length||m.currentValue!==null)return fallback();}
+   else if(m.kind!=='FORMULA_HISTORY'||!(m.currentValue===null||m.points.length&&m.currentValue===m.points.at(-1).value))return fallback();
+   monitors.push(Object.freeze({monitor:Object.freeze({kind:m.kind,currentValue:m.currentValue,points:Object.freeze(m.points.map(p=>Object.freeze({date:p.date,value:p.value})))}),passportKey:x.passportKey}));
+  }
+  return Object.freeze({...sales,monitors:Object.freeze(monitors),versions:Object.freeze({...g.versions})});
+ }catch{return fallback();}
+}
+/* One authorized monitor GET contains exact selling offers and both version
+ * counters in the same SQL snapshot. Validate the embedded sale projection. */
+function parseMonitor(raw){
+ if(!exact(raw,['source','publishedAt','asOf','items','versions'])||raw.source!=='FORMULA_PRICE_PUBLISHED_MONITOR_V1'||!versionShape(raw.versions)||!Array.isArray(raw.items))throw Error('PUBLISHED_MONITOR_INVALID');
+ const sales={source:'FORMULA_PRICE_PUBLICATION_V1',publishedAt:raw.publishedAt,asOf:raw.asOf,items:raw.items.map(x=>x?.offer)};
+ return parseJoined({sales,monitor:raw});
+}
+const spanStart=(asOf,months)=>{const d=new Date(asOf+'T00:00:00Z'),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-months);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10);};
+const versionShape=v=>exact(v,['publications','assets'])&&Number.isSafeInteger(v.publications)&&v.publications>0&&Number.isSafeInteger(v.assets)&&v.assets>0;
+const versionEqual=(a,b)=>versionShape(a)&&versionShape(b)&&a.publications===b.publications&&a.assets===b.assets;
+const versionField=d=>d==='PRICE_PUBLICATIONS'?'publications':d==='PRICE_PUBLICATION_ASSETS'?'assets':null;
+/* Only the technical generic marker is read on initial/reconnect catch-up.
+ * No price/business GET on a same-version entry, focus or rejoin. */
+function store({scope,visible,read,notify,parser=parseMonitor,readVersions}){
+ let generation=0,flight=null,probe=null,value=null,key=null,status='load',known=null,dataVersion=null,synced=false,started=false,cacheable=false,seen={publications:0,assets:0};
+ const cancel=()=>{generation++;flight?.abort();probe?.abort();flight=probe=null;};
+ const reset=()=>{cancel();value=null;key=null;status='load';known=dataVersion=null;synced=started=cacheable=false;seen={publications:0,assets:0};};
+ function start(){const k=scope();if(!k)return false;if(key!==k){reset();key=k;}started=true;return true;}
+ const current=()=>started&&scope()===key&&visible()&&synced&&versionEqual(dataVersion,known)?value:null;
+ function leave(){if(!cacheable&&!flight){value=null;dataVersion=null;}return !!(cacheable||flight);}
+ function unsync(){if(!started)return;cancel();synced=false;if(visible())notify('load');}
+ function mergeVersions(v){const next={publications:Math.max(known?.publications||0,v.publications||0,seen.publications),assets:Math.max(known?.assets||0,v.assets||0,seen.assets)};if(versionShape(next))known=next;}
+ async function refresh(){if(!start()||!visible()||!synced||!versionShape(known))return;
+  if(value&&versionEqual(dataVersion,known)){notify(status);return;}
+  if(flight)return;const target={...known},id=generation,controller=new AbortController();flight=controller;notify('load');
+  try{const data=parser(await read(controller.signal));if(id!==generation||scope()!==key)return;
+   if(data.versions){if(data.versions.publications<target.publications||data.versions.assets<target.assets||data.versions.publications<known.publications||data.versions.assets<known.assets)throw Error('PUBLICATION_VERSION_STALE');mergeVersions(data.versions);dataVersion={...data.versions};cacheable=true;}
+   else{if(!versionEqual(target,known))return;dataVersion=target;cacheable=false;}
+   value=data;status=data.items.length?'published':'empty';if(visible())notify(status);
+  }catch(e){if(id!==generation||scope()!==key||e?.name==='AbortError')return;value=null;dataVersion=null;cacheable=false;status=e?.denied?'denied':'error';if(visible())notify(status);}
   finally{if(id===generation)flight=null;}
  }
- return Object.freeze({reset,refresh,current});
+ async function verify(){if(!start()||probe)return;const id=generation,c=new AbortController();probe=c;
+  try{const versions=await readVersions(c.signal);if(id!==generation||scope()!==key)return;if(!versionShape(versions))throw Error('PUBLICATION_MARKER_INVALID');const old=known;mergeVersions(versions);synced=true;
+   if(old&& !versionEqual(known,old)&&flight){flight.abort();flight=null;generation++;} // an actual version advance, not a tab refresh
+   if(visible())void refresh();
+  }catch(e){if(id!==generation||scope()!==key||e?.name==='AbortError')return;synced=false;if(e?.denied){value=null;dataVersion=null;cacheable=false;}if(visible())notify(e?.denied?'denied':'error');}
+  finally{if(probe===c)probe=null;}
+ }
+ function changed(domain,version){if(!start())return;const field=versionField(domain);if(!field||!Number.isSafeInteger(version)||version<1||version<=Math.max(known?.[field]||0,seen[field]))return;seen[field]=version;if(!known)return;known={...known,[field]:version};value=null;dataVersion=null;cacheable=false;if(flight){flight.abort();flight=null;generation++;probe?.abort();probe=null;}if(visible()){notify('load');if(synced)void refresh();else void verify();}}
+ return Object.freeze({reset,start,leave,unsync,verify,refresh,changed,current,started:()=>started&&scope()===key,synced:()=>synced});
 }
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const words={
+const words={offerLevel:['Уровень','Offer level','报价水平'],passport:['Скачать паспорт качества','Download quality passport','下载质量证书'],computed:['Расчёт цены продажи · не история продаж','Calculated selling price · not past sales','销售价格计算（非历史成交）'],calc:['Расчёт','Calculated','计算值'],noOHLC:['Свечи недоступны: нет OHLC','Candles unavailable: no OHLC','无 OHLC，K线不可用'],monitorUnavailable:['Не удалось получить подтверждённый график','Confirmed chart unavailable','已确认图表暂不可用'],delivery:['Поставка','Delivery','交货'],observationAverage:['Среднее за 20 наблюдений','20-observation average','20次观测均值'],
  origin:['Откуда','Origin','产地'],basis:['Базис','Delivery basis','交货条件'],price:['Цена','Price','价格'],all:['Все страны','All countries','所有国家'],rail:['ЖД','Rail','铁路'],road:['Авто','Road','公路'],transport:['Как везём','Transport','运输方式'],published:['Опубликовано','Published','发布时间'],valid:['Действует','Valid','有效期'],pay:['Оплата','Payment','付款'],minimum:['Минимум вагонов','Minimum wagons','最少车皮'],deadline:['Срок оплаты, банковских дней','Payment deadline, banking days','付款期限（银行工作日）'],destination:['Пункт назначения','Destination','目的地'],border:['Переход','Border crossing','边境口岸'],future:['Будет действовать','Upcoming','即将生效'],current:['Действует','Current','有效'],terms:['Уровень предложения — не история','Offer level — not history','报价水平（非历史行情）'],formula:['Формула цены','Price formula','价格公式'],ship:['На дату отгрузки','Shipment date','发运日期'],nohistory:['История котировок не опубликована','Quote history is not published','行情历史尚未发布'],nooffer:['Нет предложений по выбранным условиям','No offers for these filters','当前筛选暂无报价'],empty:['Нет действующих или будущих предложений','No current or upcoming offers','暂无有效或即将生效的报价'],unpublished:['Прайс ещё не опубликован','The price list is not published yet','价格表尚未发布'],prepare:['Подготовить КП','Prepare an offer','编制报价'],offers:['Мои КП','My offers','我的报价'],request:['Заявка','Request','申请'],submit:['Подать заявку','Submit a request','提交申请'],low:['Ниже всего','Lowest','最低'],high:['Выше всего','Highest','最高'],month1:['1 мес','1 mo','1个月'],month3:['3 мес','3 mo','3个月'],month6:['6 мес','6 mo','6个月'],countries:['Страны на CPT','Countries at CPT','各国 CPT'],bases:['Все базисы:','All bases:','所有条件：'],average:['Среднее за 20 дней','20-day average','20日均线'],candles:['Свечи','Candles','K线'],line:['Линия','Line','折线'],SHIPMENT_DATE:['на дату отгрузки','shipment date','发运日期'],BORDER_CROSSING:['при пересечении границы','border crossing','过境时'],DAP_DELIVERY:['при поставке DAP','DAP delivery','DAP交货'],DELIVERY:['при поставке','delivery','交货'],DOCUMENTS_RECEIVED:['по получении документов','receipt of documents','收单'],PREPAYMENT:['предоплата','prepayment','预付款']};
 const tr=(lang,k)=>words[k][lang==='en'?1:lang==='zh'?2:0];
 const sale=r=>r.formula?r.formula.indexCode+(r.formula.salePremium[0]==='-'?' − '+r.formula.salePremium.slice(1):' + '+r.formula.salePremium):r.fixedPrice;
@@ -42,35 +93,43 @@ const deliveryPoint=r=>r.destination.replace(new RegExp('^'+r.basis+'\\s+','i'),
 const deliveryText=r=>r.basis+' '+deliveryPoint(r);
 const buyerText=(lang,r,p)=>`${p.advancePercent}/${p.balancePercent} · ${tr(lang,p.balanceTrigger)}`+(p.balanceTrigger==='DAP_DELIVERY'?' '+deliveryPoint(r).replace(/^DAP\s+/i,''):'');
 function view({lang,role,headline,transportIcon}){
- let data=null,transport='RAIL',product='',origin='',selected=null;
- const t=k=>esc(tr(lang,k)),selectedButton=(kind,i,label,on,disabled=false)=>`<button class="key" type="button" data-published-price="${kind}:${i}" aria-pressed="${on}"${disabled?' disabled':''}>${esc(label)}</button>`,inactive=label=>`<button class="key" type="button" disabled>${label}</button>`,group=(html,cls='')=>`<div class="seg ${cls}">${html}</div>`,uniq=a=>[...new Set(a)],available=()=>data?.items.filter(r=>r.transport===transport)||[],products=()=>uniq(available().map(r=>r.product)),origins=()=>uniq(available().filter(r=>r.product===product).map(r=>r.originCountryCode)),rows=()=>available().filter(r=>r.product===product&&(!origin||r.originCountryCode===origin));
- function settle(){if(!products().includes(product))product=products()[0]||'';if(origin&&!origins().includes(origin))origin='';const candidates=rows();if(!candidates.includes(selected))selected=candidates.find(r=>r.availability==='CURRENT')||candidates[0]||null;}
- function set(next){if(data!==next){const previous=selected?JSON.stringify(selected):null;data=next;selected=next.items.find(r=>JSON.stringify(r)===previous)||null;if(!available().length)transport=next.items[0]?.transport||'RAIL';settle();}}
- function reset(){data=null;transport='RAIL';product='';origin='';selected=null;}
- function click(key){if(!data)return false;const m=/^(transport|product|origin|row):(\d+)$/.exec(key);if(!m)return false;const n=Number(m[2]);if(!Number.isSafeInteger(n))return false;
+ let data=null,transport='RAIL',product='',origin='',selected=null,span=1;
+ const day=()=>[data?.asOf||'',new Date().toISOString().slice(0,10)].sort().at(-1),availableNow=r=>r.validTo>=day(),statusFor=r=>r.validFrom<=day()?'CURRENT':'UPCOMING';
+ const t=k=>esc(tr(lang,k)),selectedButton=(kind,i,label,on,disabled=false)=>`<button class="key" type="button" data-published-price="${kind}:${i}" aria-pressed="${on}"${disabled?' disabled':''}>${esc(label)}</button>`,inactive=label=>`<button class="key" type="button" disabled>${label}</button>`,group=(html,cls='')=>`<div class="seg ${cls}">${html}</div>`,uniq=a=>[...new Set(a)],available=()=>data?.items.filter(r=>r.transport===transport&&availableNow(r))||[],products=()=>uniq(available().map(r=>r.product)),origins=()=>uniq(available().filter(r=>r.product===product).map(r=>r.originCountryCode)),rows=()=>available().filter(r=>r.product===product&&(!origin||r.originCountryCode===origin));
+ function settle(){if(!products().includes(product))product=products()[0]||'';if(origin&&!origins().includes(origin))origin='';const candidates=rows();if(!candidates.includes(selected))selected=candidates.find(r=>statusFor(r)==='CURRENT')||candidates[0]||null;}
+ function set(next){if(data!==next){const previous=selected?JSON.stringify(selected):null;data=next;selected=next.items.find(r=>JSON.stringify(r)===previous)||null;if(!available().length)transport=next.items.find(availableNow)?.transport||'RAIL';settle();}}
+ function reset(){data=null;transport='RAIL';product='';origin='';selected=null;span=1;}
+ function selectedModel(){return selected?data?.monitors?.[data.items.indexOf(selected)]||null:null;}
+ function passport(){if(!selected||!availableNow(selected))return null;const x=selectedModel();return x?.passportKey?{row:selected,key:x.passportKey}:null;}
+ function click(key){if(!data)return false;const m=/^(transport|product|origin|row|span):(\d+)$/.exec(key);if(!m)return false;const n=Number(m[2]);if(!Number.isSafeInteger(n))return false;
   if(m[1]==='transport'){if(n>1)return false;transport=['RAIL','ROAD'][n];origin='';selected=null;}
   if(m[1]==='product'){if(n>=products().length)return false;product=products()[n];origin='';selected=null;}
   if(m[1]==='origin'){if(n>origins().length)return false;origin=n===0?'':origins()[n-1];selected=null;}
   if(m[1]==='row'){if(n>=rows().length)return false;selected=rows()[n];}
+  if(m[1]==='span'){if(![1,3,6].includes(n)||selectedModel()?.monitor.kind!=='FORMULA_HISTORY'||!selectedModel().monitor.points.length)return false;span=n;}
   settle();return true;
  }
- function render(){if(!data)throw Error('PUBLISHED_PRICE_VIEW_INVALID');settle();const r=selected,entries=rows(),msg=t(data.publishedAt?(data.items.length?'nooffer':'empty'):'unpublished'),status=r?t(r.availability==='CURRENT'?'current':'future'):msg;
-  const via=`<div class="via" role="group" aria-label="${t('transport')}">${['RAIL','ROAD'].map((v,i)=>`<button class="key" type="button" data-published-price="transport:${i}" aria-pressed="${transport===v}"${data.items.some(x=>x.transport===v)?'':' disabled'}>${transportIcon(v)}<span>${t(i?'road':'rail')}</span></button>`).join('')}</div>`;
+ function render(){if(!data)throw Error('PUBLISHED_PRICE_VIEW_INVALID');settle();const r=selected,entry=selectedModel(),model=entry?.monitor||(r&&!r.formula?{kind:'FIXED_LEVEL',currentValue:r.fixedPrice,points:[]}:null),history=model?.kind==='FORMULA_HISTORY',fixed=model?.kind==='FIXED_LEVEL',points=history?model.points.filter(p=>p.date>=spanStart(data.asOf,span)):[],last=points.at(-1),entries=rows(),msg=t(data.publishedAt?(data.items.some(availableNow)?'nooffer':'empty'):'unpublished'),status=r?t(statusFor(r)==='CURRENT'?'current':'future'):msg;
+  const headValue=fixed?amount(lang,r):last?last.value+' '+unit(lang):r?amount(lang,r):'—',sorted=points.slice().sort((a,b)=>Number(a.value)-Number(b.value)),low=sorted[0]?.value||'—',high=sorted.at(-1)?.value||'—',pct=points.length>1&&Number(points[0].value)!==0?(Number(last.value)/Number(points[0].value)-1)*100:null,historyLabel=t(data.monitors===null?'monitorUnavailable':'nohistory');
+  const via=`<div class="via" role="group" aria-label="${t('transport')}">${['RAIL','ROAD'].map((v,i)=>`<button class="key" type="button" data-published-price="transport:${i}" aria-pressed="${transport===v}"${data.items.some(x=>x.transport===v&&availableNow(x))?'':' disabled'}>${transportIcon(v)}<span>${t(i?'road':'rail')}</span></button>`).join('')}</div>`;
   const goods=group(products().map((p,i)=>selectedButton('product',i,p,p===product)).join(''),'goods');const lands=group([selectedButton('origin',0,tr(lang,'all'),!origin),...origins().map((c,i)=>selectedButton('origin',i+1,country(lang,c),c===origin))].join(''),'lands');
-  const table=`<table class="offers published-offers"><thead><tr><th>${t('origin')}</th><th>${t('basis')}</th><th>${t('price')}</th></tr></thead><tbody>${entries.length?entries.map((x,i)=>`<tr class="${x===r?'on p0':''}"><th><b>${esc(country(lang,x.originCountryCode))}</b><small>${esc(x.producer)}</small></th><td><span>${esc(deliveryText(x))}</span>${x.border?`<small>${esc(x.border)}</small>`:''}</td><td><button type="button" data-published-price="row:${i}" aria-pressed="${x===r}">${esc(amount(lang,x))}<small>${t(x.availability==='CURRENT'?'current':'future')}${x.availability==='UPCOMING'?' '+esc(x.validFrom):''}</small></button></td></tr>`).join(''):`<tr><td colspan="3"><p class="sub price-unbound" role="status">${msg}</p></td></tr>`}</tbody></table>`;
-  const facts=r?[[t('price'),esc(r.formula?sale(r)+' '+unit(lang):amount(lang,r))],[t('pay'),r.buyerPayments.map(p=>esc(buyerText(lang,r,p))).join(' / ')],[t('valid'),esc(r.validFrom+' — '+r.validTo)],[t('published'),esc(plainDate(data.publishedAt))],[t('destination'),esc(country(lang,r.destinationCountryCode)+' · '+r.destination)],...(r.border?[[t('border'),esc(r.border)]]:[]),...(r.transport==='RAIL'?[[t('minimum'),esc(r.minimumWagons)]]:[]),...(r.paymentDeadlineBankingDays!==null?[[t('deadline'),esc(r.paymentDeadlineBankingDays)]]:[])]:[[t('price'),'—'],[t('pay'),'—'],[t('valid'),'—'],[t('published'),data.publishedAt?esc(plainDate(data.publishedAt)):'—']];
-  const actions=role==='agent'?`<div class="keys two"><button class="key r" type="button" disabled>${t('prepare')}</button>${inactive(t('offers'))}${inactive(t('request'))}</div>`:`<button class="key r act" type="button" disabled>${t('submit')}</button>`;
+  const table=`<table class="offers published-offers"><thead><tr><th>${t('origin')}</th><th>${t('basis')}</th><th>${t('price')}</th></tr></thead><tbody>${entries.length?entries.map((x,i)=>`<tr class="${x===r?'on p0':''}"><th><b>${esc(country(lang,x.originCountryCode))}</b><small>${esc(x.producer)}</small></th><td><span>${esc(deliveryText(x))}</span>${x.border&&x.border!==deliveryPoint(x)?`<small>${esc(x.border)}</small>`:''}</td><td><button type="button" data-published-price="row:${i}" aria-pressed="${x===r}">${esc(amount(lang,x))}<small>${t(statusFor(x)==='CURRENT'?'current':'future')}${statusFor(x)==='UPCOMING'?' '+esc(x.validFrom):''}</small></button></td></tr>`).join(''):`<tr><td colspan="3"><p class="sub price-unbound" role="status">${msg}</p></td></tr>`}</tbody></table>`;
+  const facts=r?[[t('price'),esc(r.formula?sale(r)+' '+unit(lang):amount(lang,r))],[t('pay'),r.buyerPayments.map(p=>esc(buyerText(lang,r,p))).join(' / ')],[t('valid'),`<time>${esc(r.validFrom)}</time> — <time>${esc(r.validTo)}</time>`],[t('published'),esc(plainDate(data.publishedAt))],[t('delivery'),esc(country(lang,r.destinationCountryCode)+' · '+deliveryText(r)+(r.border&&r.border!==deliveryPoint(r)?' · '+r.border:''))],...(r.transport==='RAIL'?[[t('minimum'),esc(r.minimumWagons)]]:[]),...(r.paymentDeadlineBankingDays!==null?[[t('deadline'),esc(r.paymentDeadlineBankingDays)]]:[])]:[[t('price'),'—'],[t('pay'),'—'],[t('valid'),'—'],[t('published'),data.publishedAt?esc(plainDate(data.publishedAt)):'—']];
+  const passportAction=`<button class="key published-passport-action" type="button" data-published-passport${entry?.passportKey?'':' disabled'}>${t('passport')}</button>`;
+  const actions=role==='agent'?`<div class="keys two"><button class="key r" type="button" disabled>${t('prepare')}</button>${inactive(t('offers'))}${inactive(t('request'))}</div>${passportAction}`:`<div class="keys published-role-actions"><button class="key r act" type="button" disabled>${t('submit')}</button>${passportAction}</div>`;
   const left=headline(via)+`<div class="market">${goods}${lands}${table}</div><dl class="facts terms">${facts.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>${actions}`;
-  const head=`<div class="thead"><div class="tick"><h2>${r?esc(r.product):t('price')}</h2><span>${r?esc(label(lang,r))+' · '+status:msg}</span></div><div class="last"><b>${r?esc(amount(lang,r)):'—'}</b></div><dl><dt>${t('low')}</dt><dd>—</dd><dt>${t('high')}</dt><dd>—</dd></dl>${group([t('month1'),t('month3'),t('month6')].map(inactive).join(''))}</div>`;
-  const cmp=`<div class="cmp">${group(inactive(t('countries'))+inactive(t('bases')))}<span class="avg">${t('average')}</span>${group(inactive(t('candles'))+inactive(t('line')))}</div>`;
-  const plot=r&&!r.formula?`<div class="published-fixed-chart" role="img" aria-label="${t('terms')} ${esc(r.fixedPrice)} ${esc(unit(lang))}, ${esc(r.validFrom)} — ${esc(r.validTo)}"><p class="sub">${t('terms')} · ${status}</p><div class="published-fixed-line"><span class="published-fixed-pin"><b>${esc(r.fixedPrice)}</b><small>${esc(unit(lang))}</small></span></div><div class="published-fixed-dates"><span>${esc(r.validFrom)}</span><span>${esc(r.validTo)}</span></div></div>`:`<div class="published-price-note" role="status"><h2>${r?t('formula'):msg}</h2><p>${r?t('ship')+' · '+t('nohistory'):t('nohistory')}</p></div>`;
-  return {left,mid:`<div class="term published-terminal">${head}${cmp}<div class="plot">${plot}</div></div>`};
+  const detail=pct!==null?`<em class="${pct>=0?'ok':'er'}">${pct>=0?'▲':'▼'} ${esc(Math.abs(pct).toLocaleString(lang,{minimumFractionDigits:1,maximumFractionDigits:1}))}%</em>`:'';
+  const period=group([1,3,6].map(n=>selectedButton('span',n,tr(lang,'month'+n),history&&span===n,!history||!model.points.length)).join(''));
+  const head=`<div class="thead"><div class="tick"><h2>${r?esc(r.product):t('price')}</h2><span>${r?esc(label(lang,r))+' · '+status:msg}</span></div><div class="last" title="${last?t('computed'):fixed?t('terms'):historyLabel}"><b>${esc(headValue)}</b>${detail}</div><dl><dt>${t('low')}</dt><dd>${esc(low)}</dd><dt>${t('high')}</dt><dd>${esc(high)}</dd></dl>${period}</div>`;
+  const cmp=`<div class="cmp">${group(inactive(r?esc(deliveryText(r)):t('countries'))+inactive(history?t('calc'):fixed?t('offerLevel'):historyLabel))}<span class="avg">${history?t('observationAverage'):fixed?t('terms'):historyLabel}</span>${group(`<button class="key" type="button" title="${t('noOHLC')}" disabled>${t('candles')}</button><button class="key" type="button" aria-pressed="${!!(history||fixed)}" disabled>${t('line')}</button>`)}</div>`;
+  const aria=fixed?t('terms')+' '+esc(r.fixedPrice)+' '+esc(unit(lang))+' · '+esc(r.validFrom+' — '+r.validTo):history?t('computed')+(last?' · '+esc(last.date)+' · '+esc(last.value):' · '+historyLabel):historyLabel;
+  return {left,mid:`<div class="term published-terminal">${head}${cmp}<div class="plot" role="img" aria-label="${aria}"></div></div>`,row:r,model,asOf:data.asOf,span};
  }
- return Object.freeze({set,reset,click,render});
+ return Object.freeze({set,reset,click,render,passport});
 }
-function publicationEvents({socketFactory,isVisible,joined,changed,later=setTimeout,cancel=clearTimeout,interval=setInterval,clearEvery=clearInterval}){
+function publicationEvents({socketFactory,isVisible,joined,changed,disconnected=()=>{},later=setTimeout,cancel=clearTimeout,interval=setInterval,clearEvery=clearInterval}){
  const topic='realtime:rona-price-publication-updates',path='wss://sxawrwzeobaqwwmlkzws.supabase.co/realtime/v1/websocket?apikey=sb_publishable_W2MxTx00ILiugSyZKp8uyQ_zBzcyorL&vsn=1.0.0';
- let socket=null,joinRef='',seq=0,active=false,version=0,heartbeat=0,reconnect=0,joinTimeout=0,failures=0;
+ let socket=null,joinRef='',seq=0,active=false,versions={},heartbeat=0,reconnect=0,joinTimeout=0,failures=0;
  function stop(){cancel(reconnect);reconnect=0;cancel(joinTimeout);joinTimeout=0;clearEvery(heartbeat);heartbeat=0;active=false;const old=socket;socket=null;if(old)try{old.close();}catch{};}
  function retry(){if(!isVisible()||reconnect)return;const delays=[5000,15000,60000,300000];reconnect=later(()=>{reconnect=0;connect();},delays[Math.min(failures++,delays.length-1)]);}
  function connect(){
@@ -78,7 +137,7 @@ function publicationEvents({socketFactory,isVisible,joined,changed,later=setTime
   let ws;try{ws=socketFactory(path);}catch{retry();return;}
   socket=ws;active=false;joinRef=String(++seq);
   joinTimeout=later(()=>{if(socket===ws){try{ws.close();}catch{};if(socket===ws){stop();retry();}}},15000);
-  ws.onopen=()=>{if(socket!==ws)return;try{ws.send(JSON.stringify({topic,event:'phx_join',payload:{config:{broadcast:{ack:false,self:false},presence:{enabled:false},postgres_changes:[{event:'UPDATE',schema:'public',table:'rona_admin_operations_invalidation_v1',filter:'domain=eq.PRICE_PUBLICATIONS'}],private:false}},ref:joinRef,join_ref:joinRef}));}catch{try{ws.close();}catch{};return;}
+  ws.onopen=()=>{if(socket!==ws)return;try{ws.send(JSON.stringify({topic,event:'phx_join',payload:{config:{broadcast:{ack:false,self:false},presence:{enabled:false},postgres_changes:[{event:'UPDATE',schema:'public',table:'rona_admin_operations_invalidation_v1',filter:'domain=eq.PRICE_PUBLICATIONS'},{event:'UPDATE',schema:'public',table:'rona_admin_operations_invalidation_v1',filter:'domain=eq.PRICE_PUBLICATION_ASSETS'}],private:false}},ref:joinRef,join_ref:joinRef}));}catch{try{ws.close();}catch{};return;}
    heartbeat=interval(()=>{if(socket===ws&&ws.readyState===1)try{ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++seq),join_ref:null}));}catch{try{ws.close();}catch{}}},25000);
   };
   ws.onmessage=e=>{if(socket!==ws||!isVisible())return;let m;try{m=JSON.parse(String(e.data||''));}catch{return;}
@@ -86,13 +145,13 @@ function publicationEvents({socketFactory,isVisible,joined,changed,later=setTime
    if(m.topic!==topic)return;
    if(m.event==='phx_error'||m.event==='phx_close'){try{ws.close();}catch{};return;}
    if(!active||m.event!=='postgres_changes')return;const r=m.payload?.data?.record||m.payload?.record||{},v=Number(r.version);
-   if(r.domain!=='PRICE_PUBLICATIONS'||!Number.isSafeInteger(v)||v<=version)return;version=v;changed();
+   if(!versionField(r.domain)||!Number.isSafeInteger(v)||v<1||v<=(versions[r.domain]||0))return;versions[r.domain]=v;changed(r.domain,v);
   };
   ws.onerror=()=>{if(socket===ws)try{ws.close();}catch{};};
-  ws.onclose=()=>{if(socket!==ws)return;socket=null;active=false;cancel(joinTimeout);joinTimeout=0;clearEvery(heartbeat);heartbeat=0;retry();};
+  ws.onclose=()=>{if(socket!==ws)return;socket=null;active=false;cancel(joinTimeout);joinTimeout=0;clearEvery(heartbeat);heartbeat=0;disconnected();retry();};
  }
  return {connect,stop};
 }
 
-root.RONA_PUBLISHED_PRICES=Object.freeze({parse,store,view,publicationEvents});
+root.RONA_PUBLISHED_PRICES=Object.freeze({parse,parseJoined,parseMonitor,store,view,publicationEvents,versionShape});
 })(typeof window==='undefined'?globalThis:window);

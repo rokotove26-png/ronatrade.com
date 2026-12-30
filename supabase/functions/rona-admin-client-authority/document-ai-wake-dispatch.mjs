@@ -4,6 +4,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 export function isDocumentAiFinalized(path,method,data){
  return method==='POST'&&/^\/document-ai\/[0-9a-f-]+\/finalize$/i.test(path)&&data?.status==='PENDING'&&UUID.test(data.requestId||'')&&path.split('/')[2].toLowerCase()===data.requestId.toLowerCase();
 }
+export function isExternalCheckPending(path,method,data){return method==='POST'&&path==='/companies/external-check'&&data?.status==='PENDING'&&UUID.test(data.requestId||'');}
 export async function dispatchDocumentAiWake({sql,projectUrl,requestId,fetcher=fetch}){
  if(!UUID.test(requestId||''))return;
  let url;try{
@@ -32,7 +33,7 @@ export async function dispatchDocumentAiWake({sql,projectUrl,requestId,fetcher=f
  }
 }
 export function scheduleDocumentAiWake({sql,projectUrl,path,method,data,waitUntil,fetcher}){
- if(!isDocumentAiFinalized(path,method,data)||typeof waitUntil!=='function')return false;
+ if(!(isDocumentAiFinalized(path,method,data)||isExternalCheckPending(path,method,data))||typeof waitUntil!=='function')return false;
  try{
   // Register only after the intake transaction successfully returned PENDING.
   const work=dispatchDocumentAiWake({sql,projectUrl,requestId:data.requestId,fetcher}).catch(()=>{});

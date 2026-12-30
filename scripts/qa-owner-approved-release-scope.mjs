@@ -47,6 +47,8 @@ const ACCEPTED_ADMIN_MONITOR_EXACT_DEMO_HEAD='aeb3056f6914d7473ff838eef22bcb5981
 const ACCEPTED_ADMIN_PRICE_PASSPORT_HEAD='e196b67fe8e556a201976ddd8c6c5b1b9ec9c36a';
 const ACCEPTED_ROLE_PRICES_DEMO_SHELL_HEAD='b4a4664c5f838b4dc2a6d7a3ee2976d9b7b52534';
 const SALES_PRICE_PUBLICATION_APPROVAL_FILE='governance/owner-approved-sales-price-publication-release-20261231.json';
+const ACCEPTED_SALES_PRICE_PUBLICATION_HEAD='e7395798c00df1ee51c51c53cc03747cea3a7eaa';
+const PRICE_DEMO_FUNCTIONAL_APPROVAL_FILE='governance/owner-approved-price-demo-graphs-passports-event-cache-release-20261231.json';
 const ROLE_PRICES_DEMO_SHELL_APPROVAL_FILE='governance/owner-approved-role-prices-demo-shell-release-20261231.json';
 const ADMIN_PRICE_PASSPORT_APPROVAL_FILE='governance/owner-approved-admin-price-passport-release-20261231.json';
 const CONTACTS_LAYOUT_APPROVAL_FILE='governance/owner-approved-public-contact-layout-release-20261231.json';
@@ -71,7 +73,7 @@ function verifyExact(base,head,approvalFile){
  return {base,head,files:actual.length,approval:approvalFile};
 }
 export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD')){
- assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,ACCEPTED_CONTACT_HEAD,ACCEPTED_RISK_HEAD,ACCEPTED_ROLE_COOPERATION_HEAD,ACCEPTED_CALL_CENTER_HEAD,ACCEPTED_MANUAL_SUSPENSION_HEAD,ACCEPTED_ROLE_CALL_CENTER_HEAD,ACCEPTED_SANCTION_DIALOG_HEAD,ACCEPTED_ROLE_COMPANY_VISUAL_HEAD,ACCEPTED_ROLE_COMPANY_POLISH_HEAD,ACCEPTED_CI_EFFICIENCY_HEAD,ACCEPTED_AGENT_CONTRACT_HEAD,ACCEPTED_ADMIN_PRICES_VISUAL_HEAD,ACCEPTED_CI_DURABLE_PHASE2_HEAD,ACCEPTED_LEGACY_PRICE_RETIREMENT_HEAD,ACCEPTED_ADMIN_PRICE_DRAFTS_HEAD,ACCEPTED_PUBLIC_MESSENGERS_HEAD,ACCEPTED_ADMIN_PRICE_MONITOR_HEAD,ACCEPTED_CONTACTS_LAYOUT_HEAD,ACCEPTED_ADMIN_MONITOR_EXACT_DEMO_HEAD,ACCEPTED_ADMIN_PRICE_PASSPORT_HEAD,ACCEPTED_ROLE_PRICES_DEMO_SHELL_HEAD].includes(base),'unknown release base outside exact approved chain');
+ assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,ACCEPTED_CONTACT_HEAD,ACCEPTED_RISK_HEAD,ACCEPTED_ROLE_COOPERATION_HEAD,ACCEPTED_CALL_CENTER_HEAD,ACCEPTED_MANUAL_SUSPENSION_HEAD,ACCEPTED_ROLE_CALL_CENTER_HEAD,ACCEPTED_SANCTION_DIALOG_HEAD,ACCEPTED_ROLE_COMPANY_VISUAL_HEAD,ACCEPTED_ROLE_COMPANY_POLISH_HEAD,ACCEPTED_CI_EFFICIENCY_HEAD,ACCEPTED_AGENT_CONTRACT_HEAD,ACCEPTED_ADMIN_PRICES_VISUAL_HEAD,ACCEPTED_CI_DURABLE_PHASE2_HEAD,ACCEPTED_LEGACY_PRICE_RETIREMENT_HEAD,ACCEPTED_ADMIN_PRICE_DRAFTS_HEAD,ACCEPTED_PUBLIC_MESSENGERS_HEAD,ACCEPTED_ADMIN_PRICE_MONITOR_HEAD,ACCEPTED_CONTACTS_LAYOUT_HEAD,ACCEPTED_ADMIN_MONITOR_EXACT_DEMO_HEAD,ACCEPTED_ADMIN_PRICE_PASSPORT_HEAD,ACCEPTED_ROLE_PRICES_DEMO_SHELL_HEAD,ACCEPTED_SALES_PRICE_PUBLICATION_HEAD].includes(base),'unknown release base outside exact approved chain');
  const historic=verifyExact(ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,APPROVAL_FILE);
  // The old release's original proof stays independently reproducible.
  if(head===ACCEPTED_CANONICAL_HEAD){assert.equal(base,ACCEPTED_CANONICAL_BASE);return historic;}
@@ -139,7 +141,10 @@ export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD'
  const rolePricesShell=verifyExact(ACCEPTED_ADMIN_PRICE_PASSPORT_HEAD,ACCEPTED_ROLE_PRICES_DEMO_SHELL_HEAD,ROLE_PRICES_DEMO_SHELL_APPROVAL_FILE);
  if(head===ACCEPTED_ROLE_PRICES_DEMO_SHELL_HEAD)return {...rolePricesShell,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish,ciEfficiency,agentContract,pricesVisual,ciDurable,legacyRetirement,priceDrafts,publicMessengers,priceMonitor,contactsLayout,monitorExact,pricePassport};
  assert.equal(digest(blob(head,ROLE_PRICES_DEMO_SHELL_APPROVAL_FILE)),digest(blob(ACCEPTED_ROLE_PRICES_DEMO_SHELL_HEAD,ROLE_PRICES_DEMO_SHELL_APPROVAL_FILE)),'accepted role prices Demo shell manifest must remain byte-identical');
- const current=verifyExact(ACCEPTED_ROLE_PRICES_DEMO_SHELL_HEAD,head,SALES_PRICE_PUBLICATION_APPROVAL_FILE);
- return {...current,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish,ciEfficiency,agentContract,pricesVisual,ciDurable,legacyRetirement,priceDrafts,publicMessengers,priceMonitor,contactsLayout,monitorExact,pricePassport,rolePricesShell};
+ const salesPublication=verifyExact(ACCEPTED_ROLE_PRICES_DEMO_SHELL_HEAD,ACCEPTED_SALES_PRICE_PUBLICATION_HEAD,SALES_PRICE_PUBLICATION_APPROVAL_FILE);
+ if(head===ACCEPTED_SALES_PRICE_PUBLICATION_HEAD)return {...salesPublication,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish,ciEfficiency,agentContract,pricesVisual,ciDurable,legacyRetirement,priceDrafts,publicMessengers,priceMonitor,contactsLayout,monitorExact,pricePassport,rolePricesShell};
+ assert.equal(digest(blob(head,SALES_PRICE_PUBLICATION_APPROVAL_FILE)),digest(blob(ACCEPTED_SALES_PRICE_PUBLICATION_HEAD,SALES_PRICE_PUBLICATION_APPROVAL_FILE)),'accepted sales publication manifest must remain byte-identical');
+ const current=verifyExact(ACCEPTED_SALES_PRICE_PUBLICATION_HEAD,head,PRICE_DEMO_FUNCTIONAL_APPROVAL_FILE);
+ return {...current,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish,ciEfficiency,agentContract,pricesVisual,ciDurable,legacyRetirement,priceDrafts,publicMessengers,priceMonitor,contactsLayout,monitorExact,pricePassport,rolePricesShell,salesPublication};
 }
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){const proof=verifyOwnerApprovedReleaseScope(process.argv[2],process.argv[3]||undefined);console.log('OWNER_APPROVED_EXACT_RELEASE_DELTA=PASS',JSON.stringify(proof));}

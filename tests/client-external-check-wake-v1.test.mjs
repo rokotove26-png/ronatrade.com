@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+import {isDocumentAiFinalized,isExternalCheckPending,scheduleDocumentAiWake} from '../supabase/functions/rona-admin-client-authority/document-ai-wake-dispatch.mjs';
+const file=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const q=(db,s,p=[])=>db.query(s,p).then(x=>x.rows);
+const id='33333333-3333-4333-8333-333333333333',other='44444444-4444-4444-8444-444444444444',owner='11111111-1111-4111-8111-111111111111';
+test('external PENDING signal one time, default deny, collision deny, original document semantics, no request mutation, fail-open and TTL',async()=>{const db=new PGlite();try{
+ await db.exec(`create schema private;create schema portal_private;create role anon;create role authenticated;create role service_role;create table portal_private.document_ai_requests_v1(id uuid primary key default gen_random_uuid(),status text not null,expires_at timestamptz not null default now()+interval '60 minutes');`);
+ for(const name of ['20261229011400_client_external_check_requests_v1.sql','20261229133500_document_ai_wake_v1.sql','20261230234500_client_external_check_wake_v1.sql'])await db.exec(file('supabase/migrations/'+name));
+ const ext=async(id,status='PENDING',expired=false)=>(await q(db,`insert into portal_private.client_external_check_requests_v1(id,requested_by,legal_name,registration_country,status,expires_at) values(coalesce($1::uuid,gen_random_uuid()),$2,'QA COMPANY','QA',$3,now()+case when $4 then interval '-1 minute' else interval '60 minutes' end) returning id`,[id,owner,status,expired]))[0].id;
+ const doc=async(id=null)=>(await q(db,`insert into portal_private.document_ai_requests_v1(id,status) values(coalesce($1::uuid,gen_random_uuid()),'UPLOADING') returning id`,[id]))[0].id;
+ const finalize=id=>q(db,'update portal_private.document_ai_requests_v1 set status=\'PENDING\' where id=$1',[id]);
+ const prepare=id=>q(db,'select portal_private.document_ai_wake_prepare_v1($1) ok',[id]).then(x=>x[0].ok),claim=id=>q(db,'select * from portal_private.document_ai_wake_claim_v1($1)',[id]),finish=(id,ok=true)=>q(db,'select portal_private.document_ai_wake_finish_v1($1,$2) ok',[id,ok]).then(x=>x[0].ok),failed=id=>q(db,'select portal_private.document_ai_wake_dispatch_failed_v1($1) ok',[id]).then(x=>x[0].ok);
+ const count=id=>q(db,'select count(*)::int n from portal_private.client_external_check_wake_signals_v1 where request_id=$1',[id]).then(x=>x[0].n);
+ const disabled=await ext(null);assert.equal(await count(disabled),0);assert.equal(await prepare(disabled),false);
+ await db.exec("update private.document_ai_wake_config_v1 set enabled=true,recipient='qa-wake@example.invalid'");
+ const complete=await ext(null,'COMPLETE'),expired=await ext(null,'PENDING',true);assert.equal(await count(complete),0);assert.equal(await count(expired),0);
+ const pending=await ext(id);assert.equal(await count(pending),1);assert.deepEqual(await claim(pending),[]);assert.equal(await prepare(pending),true);assert.equal(await prepare(pending),false);assert.deepEqual(await claim(pending),[{recipient:'qa-wake@example.invalid'}]);assert.deepEqual(await claim(pending),[]);assert.equal(await failed(pending),false);assert.equal(await finish(pending),true);assert.equal(await finish(pending),false);assert.equal((await q(db,'select status from portal_private.client_external_check_requests_v1 where id=$1',[pending]))[0].status,'PENDING');
+ const f=await ext(null);await prepare(f);assert.equal(await failed(f),true);assert.equal(await failed(f),false);assert.deepEqual(await claim(f),[]);
+ const p=await ext(null);await prepare(p);await q(db,"update portal_private.client_external_check_requests_v1 set status='PROCESSING' where id=$1",[p]);assert.deepEqual(await claim(p),[]);
+ const expires=await ext(null);await q(db,"update portal_private.client_external_check_requests_v1 set expires_at=now()-interval '1 second' where id=$1",[expires]);assert.equal(await prepare(expires),false);
+ // Both actual source IDs collide even if only one signal exists.
+ const collision=await ext(other);await doc(other);assert.equal(await prepare(collision),false);await finalize(other);assert.equal(await prepare(other),false);assert.deepEqual(await claim(other),[]);assert.equal(await finish(other),false);assert.equal(await failed(other),false);
+ const late=await ext(null);assert.equal(await prepare(late),true);await doc(late);assert.deepEqual(await claim(late),[]);assert.equal(await failed(late),false);
+ const d=await doc();await finalize(d);await finalize(d);assert.equal(await prepare(d),true);assert.deepEqual(await claim(d),[{recipient:'qa-wake@example.invalid'}]);assert.equal(await finish(d),true);assert.equal((await q(db,'select state from portal_private.document_ai_wake_signals_v1 where request_id=$1',[d]))[0].state,'SENT');
+ await q(db,'delete from portal_private.client_external_check_requests_v1 where id=$1',[pending]);assert.equal(await count(pending),0);
+ for(const role of ['anon','authenticated','service_role']){await db.exec('set role '+role);await assert.rejects(q(db,'select * from portal_private.client_external_check_wake_signals_v1'),/permission denied/);await assert.rejects(claim(other),/permission denied/);await db.exec('reset role');}
+ await db.exec("alter table portal_private.client_external_check_wake_signals_v1 add constraint qa_fail check(state<>'QUEUED') not valid");const open=await ext(null);assert.equal(await count(open),0);assert.equal((await q(db,'select status from portal_private.client_external_check_requests_v1 where id=$1',[open]))[0].status,'PENDING');
+ }finally{await db.close();}});
+test('only exact accepted external POST schedules generic wake; duplicate prepare, no private fields, existing document path unchanged',async()=>{
+ let prepared=false,work,calls=0,queries=[];const sql=async(strings,...args)=>{const s=strings.join('?');queries.push(s);if(s.includes('wake_prepare')){const ok=!prepared&&args[0]===id;prepared=true;return [{ok}];}if(s.includes('runtime_secret'))return[{token:'QA_SYNTHETIC_TOKEN'}];throw Error('unexpected');};
+ const data={requestId:id,status:'PENDING',legalName:'QA PRIVATE NAME',taxIdentifier:'QA_PRIVATE_TAX'};const opt={sql,projectUrl:'https://synthetic.supabase.co',path:'/companies/external-check',method:'POST',data,waitUntil:p=>{work=p;},fetcher:async(url,request)=>{calls++;assert.equal(url,'https://synthetic.supabase.co/functions/v1/rona-mail-bridge');assert.deepEqual(JSON.parse(request.body),{action:'document-ai-wake',requestId:id});return new Response(null,{status:200});}};
+ for(const [path,method,v] of [['/companies/external-check/'+id,'GET',data],['/companies/external-check/','POST',data],['/companies/external-check','GET',data],['/companies/external-check','POST',{...data,status:'COMPLETE'}],['/companies/external-check','POST',{...data,requestId:'bad'}]])assert.equal(isExternalCheckPending(path,method,v),false);
+ assert.equal(isExternalCheckPending(opt.path,opt.method,data),true);assert.equal(isDocumentAiFinalized('/document-ai/'+id+'/finalize','POST',data),true);
+ assert.equal(scheduleDocumentAiWake({...opt,waitUntil:undefined}),false);assert.equal(queries.length,0);assert.equal(scheduleDocumentAiWake(opt),true);await work;assert.equal(scheduleDocumentAiWake(opt),true);await work;assert.equal(calls,1);
+ const route=file('supabase/functions/rona-admin-client-authority/index.ts'),start=route.indexOf('if(path==="/companies/external-check"&&req.method==="POST"){'),end=route.indexOf('const external=path.match',start);assert.ok(start>route.indexOf('const ctx = await adminContext(req)'));const block=route.slice(start,end);assert.ok(block.indexOf('await externalCompanyCheck(ctx,req)')<block.indexOf('scheduleDocumentAiWake({sql'));assert.ok(block.indexOf('scheduleDocumentAiWake({sql')<block.indexOf('return send(202'));
+});

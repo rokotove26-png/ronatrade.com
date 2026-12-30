@@ -67,10 +67,11 @@ function selectPricePassport(row){
  };
 }
 let publicationModule=null,publicationModuleLoad=null,publicationState=null;
+let priceStarted=false,priceStopped=false,priceMarkerReady=false,priceMarkerFlight=null,pricePubPending=false,pricePubFlight=null,priceReadError=false,priceVersions={PRICES:0,PRICE_PUBLICATIONS:0};const priceSessionLive=()=>role==='admin'&&priceStarted&&!priceStopped;
 function applyPublicationState(state){
  publicationState=state;if(!monitorVisible())return;
  const button=L.querySelector('[data-price-publish]'),status=L.querySelector('[data-price-publication-status]');
- if(button){button.disabled=!state?.enabled;button.onclick=e=>publicationModule?.openPricePublication(e);}
+ if(button){button.disabled=!state?.enabled||!priceMarkerReady||!!priceMarkerFlight||priceEventPending||!!priceDraftAbort||pricePubPending||!!pricePubFlight;button.onclick=e=>publicationModule?.openPricePublication(e);}
  if(status)status.textContent=state?.message||'';
  const terms=L.querySelector('.terms'),row=priceSelectedRow,selectedPublished=publicationModule?.isPublishedPriceRow(row,state?.publishedRows);
  if(terms&&row){const dd=terms.querySelectorAll('dd');if(dd.length>2){dd[1].textContent=selectedPublished?state.publishedAt:priceText.no;dd[1].classList.toggle('is-published',!!selectedPublished);dd[2].textContent=selectedPublished?state.audience:priceText.owner;dd[2].classList.toggle('is-published',!!selectedPublished);}}
@@ -80,13 +81,13 @@ function invalidatePublication(){publicationModule?.invalidatePricePublication()
 async function refreshPublication(items){
  const g=priceDraftGeneration;
  try{
-  publicationModuleLoad??=import(new URL('./price-publication.js?v=59a1b252abbce3f1',location.origin+'/assets/portal-ecosystem-v2/ecosystem-stage.js').href);
+  publicationModuleLoad??=import(new URL('./price-publication.js?v=e0c1ab216e5953d7',location.origin+'/assets/portal-ecosystem-v2/ecosystem-stage.js').href);
   publicationModule=await publicationModuleLoad;
-  if(g!==priceDraftGeneration||!monitorVisible()||priceEventPending)return;
-  await publicationModule.refreshPricePublication(items,{locale,isCurrent:()=>g===priceDraftGeneration&&monitorVisible()&&!priceEventPending,onState:applyPublicationState,onPublished:()=>{if(g===priceDraftGeneration&&monitorVisible()){priceLastRead=-Infinity;setTimeout(()=>{if(g===priceDraftGeneration&&monitorVisible())void loadPriceDrafts();},0);}}});
- }catch{publicationModuleLoad=null;if(g===priceDraftGeneration&&monitorVisible())invalidatePublication();}
+  if(g!==priceDraftGeneration||!priceSessionLive()||priceEventPending)return;
+  await publicationModule.refreshPricePublication(items,{locale,isCurrent:()=>g===priceDraftGeneration&&priceSessionLive()&&!priceEventPending,canOpen:monitorVisible,onState:applyPublicationState,onDenied:()=>stopPriceEvents(true),onPublished:()=>{if(g===priceDraftGeneration&&priceSessionLive())void readPriceVersions();}});
+ }catch{publicationModuleLoad=null;if(g===priceDraftGeneration&&priceSessionLive())invalidatePublication();}
 }
-function cancelPriceDrafts(){closePricePassport();stopPriceEvents();priceMonitorData=null;priceSelectedRow=null;priceSelectedMonitor=null;priceLastPayload='';priceLastRead=-Infinity;priceMouse=null;}
+function cancelPriceDrafts(){closePricePassport();publicationModule?.closePricePublicationDialog();priceMouse=null;}
 function pricePremiumText(code,premium){return code+(premium.startsWith('-')?' − '+premium.slice(1):' + '+premium);}
 function priceSaleText(row){return row.formula?pricePremiumText(row.formula.indexCode,row.formula.salePremium):row.fixedPrice;}
 function priceCountryName(code){try{return new Intl.DisplayNames([locale],{type:'region'}).of(code)||code;}catch{return code;}}
@@ -95,7 +96,9 @@ const priceDecimal=/^-?(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,6})?$/;
 function priceDraftShape(row){
  const string=v=>typeof v==='string'&&v.trim().length>0;
  const payment=v=>v&&Number.isInteger(v.advancePercent)&&v.advancePercent>=0&&v.advancePercent<=100&&Number.isInteger(v.balancePercent)&&v.balancePercent>=0&&v.advancePercent+v.balancePercent===100&&(v.balanceTrigger===null||string(v.balanceTrigger));
- if(!row)return false;const formula=row.formula;const validPrice=(formula===null?typeof row.fixedPrice==='string'&&priceDecimal.test(row.fixedPrice)&&Number(row.fixedPrice)>0:formula&&row.fixedPrice===null&&string(formula.indexCode)&&typeof formula.purchasePremium==='string'&&priceDecimal.test(formula.purchasePremium)&&typeof formula.salePremium==='string'&&priceDecimal.test(formula.salePremium)&&formula.pricingDateBasis==='SHIPMENT_DATE');
+ if(!row)return false;const p=row.procurement;
+ if(p!==undefined&&(!p||Object.keys(p).sort().join('|')!==['basis','deadlineBankingDays','destination','payment','priceUsd','settledPriceRub','settlementDate','sourceReference','supplier'].sort().join('|')||!['supplier','destination','sourceReference'].every(k=>string(p[k]))||!['EXW','FCA','CPT','CIP','DAP','DPU','DDP'].includes(p.basis)||!priceDecimal.test(p.priceUsd)||Number(p.priceUsd)<=0||!(p.settledPriceRub===null&&p.settlementDate===null||typeof p.settledPriceRub==='string'&&priceDecimal.test(p.settledPriceRub)&&Number(p.settledPriceRub)>0&&/^\d{4}-\d{2}-\d{2}$/.test(p.settlementDate))||!payment(p.payment)||p.payment.balanceTrigger===null||!(p.deadlineBankingDays===null||Number.isInteger(p.deadlineBankingDays)&&p.deadlineBankingDays>0)))return false;
+ const formula=row.formula;const validPrice=(formula===null?typeof row.fixedPrice==='string'&&priceDecimal.test(row.fixedPrice)&&Number(row.fixedPrice)>0:formula&&row.fixedPrice===null&&string(formula.indexCode)&&typeof formula.purchasePremium==='string'&&priceDecimal.test(formula.purchasePremium)&&typeof formula.salePremium==='string'&&priceDecimal.test(formula.salePremium)&&formula.pricingDateBasis==='SHIPMENT_DATE');
  return row&&row.status==='DRAFT'&&row.revision===1&&string(row.id)&&['product','producer','originCountryCode','destinationCountryCode','destination','basis','validFrom','validTo'].every(k=>string(row[k]))&&['supplier','border'].every(k=>row[k]===null||string(row[k]))&&row.currency==='USD'&&row.unit==='TONNE'&&['RAIL','ROAD'].includes(row.transport)&&(row.transport==='RAIL'?Number.isInteger(row.minimumWagons)&&row.minimumWagons>=1:row.minimumWagons===null)&&validPrice&&Array.isArray(row.buyerPayments)&&row.buyerPayments.length>0&&row.buyerPayments.every(p=>payment(p)&&p.balanceTrigger!==null)&&(row.supplierPayment===null||payment(row.supplierPayment))&&(row.paymentDeadlineBankingDays===null||Number.isInteger(row.paymentDeadlineBankingDays)&&row.paymentDeadlineBankingDays>0);
 }
 function pricePaymentText(p,detailed=false,row=null){const pct=p.advancePercent+'/'+p.balancePercent; if(!detailed)return pct;const tr=({DAP_DELIVERY:(locale==='ru'?'при поставке ':locale==='zh'?'交付时 ':'on delivery ')+(row?.destination?(/^DAP(?:\s|$)/i.test(row.destination)?row.destination:'DAP '+row.destination):'DAP'),BORDER_CROSSING:locale==='ru'?'при пересечении границы':'border crossing',SHIPMENT_DATE:priceText.shipment,DELIVERY:locale==='ru'?'при поставке':'delivery',DOCUMENTS_RECEIVED:locale==='ru'?'по получении документов':'receipt of documents',PREPAYMENT:locale==='ru'?'предоплата':'prepayment'})[p.balanceTrigger];return pct+' · '+(tr||priceText.unknown);}
@@ -120,28 +123,16 @@ function monitorStart(asOf,months){
  const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(min(day,last));return d.toISOString().slice(0,10);
 }
 function monitorVisible(){return role==='admin'&&lens==='prices'&&!D.hidden;}
-function stopPriceEvents(){invalidatePublication();if(priceEventDebounce!==null)clearTimeout(priceEventDebounce);if(priceFirstReadTimer!==null)clearTimeout(priceFirstReadTimer);priceEventDebounce=null;priceFirstReadTimer=null;priceEventPending=false;priceConnection?.stop();priceDraftAbort?.abort();priceDraftAbort=null;priceDraftGeneration++;}
-function queuePriceEvent(){
- if(!monitorVisible())return;
- invalidatePublication();
- // A received action signal causes one read, not a periodic refresh.
- priceEventPending=true;if(priceDraftAbort||priceEventDebounce!==null)return;
- priceEventDebounce=setTimeout(()=>{priceEventDebounce=null;if(!monitorVisible()||priceDraftAbort)return;priceEventPending=false;priceLastRead=-Infinity;void loadPriceDrafts();},150);
-}
-function openPriceMonitor(){
- if(!monitorVisible())return;
- // Connect first to avoid a lost-update window. If transport cannot join
- // promptly, one initial read still renders; a later join catches up once.
- if(priceConnection){priceConnection.connect();}
- else if(!priceConnectionLoad){
-  priceConnectionLoad=import(new URL('./price-monitor-events.js?v=ef8f178c45c6c7a0',document.currentScript?.src||location.origin+'/assets/portal-ecosystem-v2/ecosystem-stage.js').href).then(({makePriceMonitorEvents})=>{
-    priceConnection=makePriceMonitorEvents({socketFactory:url=>new WebSocket(url),isVisible:monitorVisible,joined:()=>{
-      if(priceFirstReadTimer!==null){clearTimeout(priceFirstReadTimer);priceFirstReadTimer=null;void loadPriceDrafts();}
-      else queuePriceEvent();
-    },changed:queuePriceEvent});if(monitorVisible())priceConnection.connect();
-  }).catch(()=>{if(monitorVisible())void loadPriceDrafts();}).finally(()=>{priceConnectionLoad=null;});
- }
- if(!priceDraftAbort&&priceFirstReadTimer===null)priceFirstReadTimer=setTimeout(()=>{priceFirstReadTimer=null;if(monitorVisible())void loadPriceDrafts();},1200);
+function paintPriceUnavailable(){if(!monitorVisible())return;renderPriceDrafts([]);priceDraftStatus(monitorText.unavailable);showPriceMonitor(null);}
+function stopPriceEvents(denied=false){priceStopped=denied;priceStarted=false;priceMarkerReady=false;priceReadError=false;priceVersions={PRICES:0,PRICE_PUBLICATIONS:0};priceMarkerFlight?.abort();priceMarkerFlight=null;closePricePassport();invalidatePublication();if(priceEventDebounce!==null)clearTimeout(priceEventDebounce);if(priceFirstReadTimer!==null)clearTimeout(priceFirstReadTimer);priceEventDebounce=priceFirstReadTimer=null;priceEventPending=pricePubPending=false;pricePubFlight=null;priceConnection?.stop();priceDraftAbort?.abort();priceDraftAbort=null;priceDraftGeneration++;priceMonitorData=priceSelectedRow=priceSelectedMonitor=null;priceLastPayload='';priceLastRead=-Infinity;priceMouse=null;priceSelection={};if(denied)paintPriceUnavailable();}
+function pumpPriceChanges(){if(!priceSessionLive()||!priceMarkerReady||priceMarkerFlight||priceDraftAbort||pricePubFlight||priceEventDebounce!==null)return;if(priceEventPending){priceEventPending=false;void loadPriceDrafts();return;}if(pricePubPending&&priceMonitorData){pricePubPending=false;if(!priceMonitorData.items.length){invalidatePublication();return;}const g=priceDraftGeneration,p=refreshPublication(priceMonitorData.items);pricePubFlight=p;applyPublicationState(publicationState);void p.finally(()=>{if(pricePubFlight===p){pricePubFlight=null;if(g===priceDraftGeneration){applyPublicationState(publicationState);pumpPriceChanges();}}});}}
+function schedulePriceChanges(){if(!priceSessionLive()||priceEventDebounce!==null)return;priceEventDebounce=setTimeout(()=>{priceEventDebounce=null;pumpPriceChanges();},150);}
+function queuePriceEvent(domain,version){if(!priceSessionLive()||!Object.hasOwn(priceVersions,domain)||!Number.isSafeInteger(version)||version<=priceVersions[domain])return;priceVersions[domain]=version;publicationModule?.closePricePublicationDialog();if(domain==='PRICES'){if(pricePubFlight){pricePubPending=true;invalidatePublication();}priceEventPending=true;}else{pricePubPending=true;invalidatePublication();}applyPublicationState(publicationState);schedulePriceChanges();}
+function validVersionMarker(d){const row=x=>x&&Object.keys(x).sort().join(',')==='updatedAt,version'&&Number.isSafeInteger(x.version)&&x.version>0&&typeof x.updatedAt==='string'&&Number.isFinite(Date.parse(x.updatedAt));return d&&Object.keys(d).sort().join(',')==='prices,publications,source'&&d.source==='FORMULA_PRICE_VERSIONS_V1'&&row(d.prices)&&row(d.publications);}
+async function readPriceVersions(){if(!priceSessionLive()||priceMarkerFlight)return;const g=priceDraftGeneration,ac=new AbortController();priceMarkerFlight=ac;applyPublicationState(publicationState);const wasReady=priceMarkerReady;try{const r=await fetch('/portal/admin-authority/prices/versions',{method:'GET',credentials:'same-origin',cache:'no-store',signal:ac.signal,headers:{accept:'application/json'}});const j=await r.json().catch(()=>null);if(g!==priceDraftGeneration||!priceSessionLive())return;if(r.status===401||r.status===403){stopPriceEvents(true);return;}if(!r.ok||j?.ok!==true||!validVersionMarker(j.data))throw Error('PRICE_VERSIONS_UNAVAILABLE');priceMarkerReady=true;priceReadError=false;queuePriceEvent('PRICES',j.data.prices.version);queuePriceEvent('PRICE_PUBLICATIONS',j.data.publications.version);if(!priceMonitorData)priceEventPending=true;else if(!wasReady&&monitorVisible()&&!priceEventPending)renderPriceDrafts(priceMonitorData.items);applyPublicationState(publicationState);}catch{if(g===priceDraftGeneration&&!ac.signal.aborted&&priceSessionLive()){priceMarkerReady=false;priceReadError=true;publicationModule?.closePricePublicationDialog();applyPublicationState(publicationState);paintPriceUnavailable();}}finally{if(priceMarkerFlight===ac){priceMarkerFlight=null;applyPublicationState(publicationState);pumpPriceChanges();}}}
+function openPriceMonitor(){if(role!=='admin'||priceStopped)return;const first=!priceStarted;priceStarted=true;if(!first)return;
+ if(priceConnection){priceConnection.connect();}else if(!priceConnectionLoad){priceConnectionLoad=import(new URL('./price-monitor-events.js?v=bab6bfab1d5a0fc9',location.origin+'/assets/portal-ecosystem-v2/ecosystem-stage.js').href).then(({makePriceMonitorEvents})=>{priceConnection=makePriceMonitorEvents({socketFactory:url=>new WebSocket(url),isVisible:priceSessionLive,joined:()=>{if(priceFirstReadTimer!==null){clearTimeout(priceFirstReadTimer);priceFirstReadTimer=null;}void readPriceVersions();},changed:queuePriceEvent});if(priceSessionLive())priceConnection.connect();}).catch(()=>{if(priceSessionLive())void readPriceVersions();}).finally(()=>{priceConnectionLoad=null;});}
+ if(priceFirstReadTimer===null)priceFirstReadTimer=setTimeout(()=>{priceFirstReadTimer=null;if(priceSessionLive()&&!priceMarkerReady)void readPriceVersions();},1200);
 }
 function pricePoints(){const m=priceSelectedMonitor;return m?.kind==='FORMULA_HISTORY'&&priceMonitorData?m.points.filter(p=>p.date>=monitorStart(priceMonitorData.asOf,priceSpan)):[];}
 /* Canonical Demo quoteHead/pins9 structure, fed by the existing private monitor.
@@ -189,11 +180,10 @@ function showPriceMonitor(row){
  if(calm)frame(performance.now());
 }
 
-D.addEventListener('visibilitychange',()=>{if(role!=='admin'||lens!=='prices')return;if(D.hidden)stopPriceEvents();else{priceLastRead=-Infinity;openPriceMonitor();}});
-window.addEventListener('focus',()=>{if(monitorVisible()&&!priceDraftAbort&&priceLastPayload&&priceFirstReadTimer===null)void loadPriceDrafts();});
-window.addEventListener('pagehide',()=>{if(role==='admin'){closePricePassport();stopPriceEvents();}});
-// An authorized same-origin writer may also emit this after a verified change.
-window.addEventListener('rona:formula-price-changed',queuePriceEvent);
+D.addEventListener('visibilitychange',()=>{if(role!=='admin'||lens!=='prices')return;if(D.hidden){closePricePassport();publicationModule?.closePricePublicationDialog();}else if(priceMarkerReady&&priceMonitorData&&!priceEventPending){renderPriceDrafts(priceMonitorData.items);applyPublicationState(publicationState);}else if(priceReadError)paintPriceUnavailable();});
+window.addEventListener('pagehide',()=>{if(role==='admin')stopPriceEvents();});
+window.addEventListener('pageshow',e=>{if(role==='admin'&&e.persisted&&lens==='prices')adminPricesVisual();});
+window.addEventListener('rona:formula-price-changed',()=>{if(priceSessionLive())void readPriceVersions();});
 window.addEventListener('pointermove',e=>{if(!monitorVisible())return;const r=fx.getBoundingClientRect();priceMouse=[e.clientX-r.left,e.clientY-r.top];if(calm)frame(performance.now());},{passive:true});
 window.addEventListener('pointerleave',()=>{priceMouse=null;if(calm&&monitorVisible())frame(performance.now());},{passive:true});
 
@@ -209,8 +199,13 @@ function renderPriceDrafts(items){
   const tone=k=>k===priceText.period?'period':k===priceText.published?'publication':k===priceText.audience?'audience':k===priceText.buyer?'payment':k===priceText.deadline?'deadline':'quantity';
   terms.replaceChildren(...data.flatMap(([k,v])=>[priceNode('dt',k),priceNode('dd',v,'price-value price-value-'+tone(k))]));
   const privateDetails=L.querySelector('[data-price-internal]'),privateTerms=privateDetails?.querySelector('dl');
-  if(privateDetails&&privateTerms){const privateData=row?[...(row.formula?[[priceText.purchase,pricePremiumText(row.formula.indexCode,row.formula.purchasePremium)+' · '+priceText.shipment]]:[]),...(row.supplier?[[priceText.supplier,row.supplier]]:[]),...(row.supplierPayment?[[priceText.supplierPay,pricePaymentText(row.supplierPayment,true,row)]]:[])]:[];
-   privateDetails.open=false;privateDetails.hidden=!privateData.length;privateTerms.replaceChildren(...privateData.flatMap(([k,v])=>[priceNode('dt',k),priceNode('dd',v)]));}
+  if(privateDetails&&privateTerms){
+   const label={ru:{cost:'Цена закупки',basis:'Базис закупки',deadline:'Срок оплаты',reference:'Источник'},en:{cost:'Purchase price',basis:'Purchase basis',deadline:'Payment deadline',reference:'Source'},zh:{cost:'采购价格',basis:'采购交货条件',deadline:'付款期限',reference:'来源'}}[locale];
+   const p=row?.procurement;
+   const source=p?{supplier:p.supplier,basis:p.basis,destination:p.destination,price:p.priceUsd+' USD/t'+(p.settledPriceRub?' · '+p.settledPriceRub+' RUB/t ('+p.settlementDate+')':''),payment:p.payment,deadline:p.deadlineBankingDays,reference:p.sourceReference}:row?{supplier:row.supplier,basis:row.basis,destination:row.destination,price:row.formula?pricePremiumText(row.formula.indexCode,row.formula.purchasePremium)+' USD/t · '+priceText.shipment:null,payment:row.supplierPayment,deadline:null,reference:row.sourceReference}:null;
+   const privateData=source?[...(source.supplier?[[priceText.supplier,source.supplier]]:[]),...(source.price?[[label.cost,source.price]]:[]),...(source.basis&&source.destination&&(source.supplier||source.price||source.payment)?[[label.basis,source.basis+' '+source.destination.replace(new RegExp('^'+source.basis+'\\s+','i'),'')]]:[]),...(source.payment?[[priceText.supplierPay,pricePaymentText(source.payment,true,source)]]:[]),...(source.deadline?[[label.deadline,String(source.deadline)+' '+priceText.bankingDays]]:[])]:[];
+   privateDetails.title=source?.reference||'';privateDetails.open=false;privateDetails.hidden=!privateData.length;privateTerms.replaceChildren(...privateData.flatMap(([k,v])=>[priceNode('dt',k),priceNode('dd',v)]));}
+
 
   if(tickName)tickName.textContent=row?.product||titles.prices;
   if(tick)tick.textContent=row?priceCountryName(row.originCountryCode)+' · '+row.producer+' · '+priceText.status:priceText.empty;
@@ -241,19 +236,9 @@ function renderPriceDrafts(items){
  transportButtons.forEach((b,i)=>{const v=['RAIL','ROAD'][i];b.disabled=!available.includes(v);b.setAttribute('aria-pressed',String(v===mode));b.onclick=()=>{mode=v;product=null;country=null;transportButtons.forEach((x,j)=>x.setAttribute('aria-pressed',String(['RAIL','ROAD'][j]===mode)));display();};});
  display();
 }
-async function loadPriceDrafts(){
- if(!monitorVisible()||priceDraftAbort||performance.now()-priceLastRead<1000)return;
- const generation=priceDraftGeneration,controller=new AbortController();priceDraftAbort=controller;priceLastRead=performance.now();
- if(!priceLastPayload)priceDraftStatus(priceText.loading);
- try{
-  const response=await fetch('/portal/admin-authority/prices/formula-monitor',{method:'GET',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:{accept:'application/json'}});
-  const result=await response.json();
-  if(generation!==priceDraftGeneration||!monitorVisible())return;
-  if(!response.ok||result?.ok!==true||!monitorShape(result.data))throw Error('FORMULA_PRICE_MONITOR_UNAVAILABLE');
-  const fingerprint=JSON.stringify(result.data);if(fingerprint!==priceLastPayload){priceLastPayload=fingerprint;priceMonitorData=result.data;renderPriceDrafts(result.data.items);}
-  if(result.data.items.length){if(!priceEventPending)void refreshPublication(result.data.items);}else if(!priceEventPending)invalidatePublication();
- }catch(e){if(!controller.signal.aborted&&generation===priceDraftGeneration&&monitorVisible()){priceLastPayload='';priceMonitorData=null;priceSelectedMonitor=null;priceSelectedRow=null;priceDraftStatus(monitorText.unavailable);showPriceMonitor(null);invalidatePublication();}}
- finally{if(priceDraftAbort===controller){priceDraftAbort=null;if(priceEventPending&&generation===priceDraftGeneration&&monitorVisible())queuePriceEvent();}}
+async function loadPriceDrafts(){if(!priceSessionLive()||!priceMarkerReady||priceDraftAbort)return;const generation=priceDraftGeneration,controller=new AbortController();priceDraftAbort=controller;applyPublicationState(publicationState);if(!priceLastPayload&&monitorVisible())priceDraftStatus(priceText.loading);
+ try{const response=await fetch('/portal/admin-authority/prices/formula-monitor',{method:'GET',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:{accept:'application/json'}});const result=await response.json().catch(()=>null);if(generation!==priceDraftGeneration||!priceSessionLive())return;if(response.status===401||response.status===403){stopPriceEvents(true);return;}if(!response.ok||result?.ok!==true||!monitorShape(result.data))throw Error('FORMULA_PRICE_MONITOR_UNAVAILABLE');if(priceEventPending||!priceMarkerReady)return;priceReadError=false;const fingerprint=JSON.stringify(result.data),itemsChanged=!priceMonitorData||JSON.stringify(priceMonitorData.items)!==JSON.stringify(result.data.items);if(fingerprint!==priceLastPayload){priceLastPayload=fingerprint;priceMonitorData=result.data;if(monitorVisible())renderPriceDrafts(result.data.items);}if(itemsChanged){pricePubPending=true;invalidatePublication();}}
+ catch{if(!controller.signal.aborted&&generation===priceDraftGeneration&&priceSessionLive()){priceReadError=true;priceLastPayload='';priceMonitorData=priceSelectedMonitor=priceSelectedRow=null;invalidatePublication();paintPriceUnavailable();}}finally{if(priceDraftAbort===controller){priceDraftAbort=null;applyPublicationState(publicationState);pumpPriceChanges();}}
 }
 
 function adminPricesVisual(){
@@ -262,12 +247,12 @@ function adminPricesVisual(){
  const products=priceKeys([priceText.allProducts],'goods');
  const countries=priceKeys([_t("Все страны")],'lands');
  const offers='<table class="offers"><thead><tr><th>'+_t("Откуда")+'</th><th>—</th><th>—</th><th>—</th></tr></thead><tbody><tr><td colspan="4"><p class="sub price-unbound" role="status">'+priceSetup+'</p></td></tr></tbody></table>';
- const terms='<dl class="facts terms">'+['Действует','Опубликовано','Видят'].map(x=>'<dt>'+_t(x)+'</dt><dd>—</dd>').join('')+'</dl><details data-price-internal hidden><summary>'+({ru:'Закупка · только владельцу',en:'Procurement · owner only',zh:'采购 · 仅所有者'}[locale]||'Закупка')+'</summary><dl class="facts price-internal-terms"></dl></details><div class="keys price-passport-actions" style="margin-top:4px;padding:0;gap:8px;align-items:center"><button class="key r act" type="button" data-price-publish disabled>'+_t("Опубликовать новые")+'</button><button class="key act" type="button" data-price-passport disabled>'+passportButtonText+'</button></div><p class="sub" role="status" data-price-publication-status style="margin:4px 0 0;overflow-wrap:anywhere"></p>';
+ const terms='<dl class="facts terms">'+['Действует','Опубликовано','Видят'].map(x=>'<dt>'+_t(x)+'</dt><dd>—</dd>').join('')+'</dl><details data-price-internal hidden><summary>'+({ru:'Закупка',en:'Procurement',zh:'采购'}[locale]||'Закупка')+'</summary><dl class="facts price-internal-terms"></dl></details><div class="keys price-passport-actions" style="margin-top:4px;padding:0;gap:8px;align-items:center"><button class="key r act" type="button" data-price-publish disabled>'+_t("Опубликовать новые")+'</button><button class="key act" type="button" data-price-passport disabled>'+passportButtonText+'</button></div><p class="sub" role="status" data-price-publication-status style="margin:4px 0 0;overflow-wrap:anywhere"></p>';
  put(L,headline(titles.prices,adminSub.prices,transport)+'<div class="market">'+products+countries+offers+'</div>'+terms);
  const thead='<div class="thead"><div class="tick"><h2>'+titles.prices+'</h2><span>'+priceSetup+'</span></div><div class="last"><b>—</b></div><dl><dt>'+_t("Ниже всего")+'</dt><dd>—</dd><dt>'+_t("Выше всего")+'</dt><dd>—</dd></dl>'+priceKeys(['1 мес','3 мес','6 мес'].map(x=>_t(x)))+'</div>';
  const cmp='<div class="cmp">'+priceKeys([_t("Страны на CPT"),_t("Все базисы:")])+'<span class="avg">'+_t("Среднее за 20 дней")+'</span>'+priceKeys(['Свечи','Линия'].map(x=>_t(x)))+'</div>';
  put(C,'<div class="term">'+thead+cmp+'<div class="plot" role="img" aria-label="'+priceText.history+'"></div></div>');
- R.replaceChildren();openPriceMonitor();
+ R.replaceChildren();if(priceStopped)paintPriceUnavailable();else if(priceMarkerReady&&priceMonitorData)renderPriceDrafts(priceMonitorData.items);else if(priceReadError)priceDraftStatus(monitorText.unavailable);openPriceMonitor();applyPublicationState(publicationState);
 }
 /* Original Admin Demo quotes(t,age,dt), geometry and graphical primitives
  * from the authorized canonical archive assets/app.js (987c9b1d360373e3…).
@@ -410,7 +395,7 @@ D.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.pre
 $('#back').onclick=()=>{if(window.RONA_CLIENT_REGISTER?.back())return;if(trail.length)go(trail.pop(),true)};
 D.addEventListener('keydown',e=>{if(e.key==='Escape'&&trail.length&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))go(trail.pop(),true)});
 let gone=false;
-window.RONA_LOGOUT=async()=>{const imp=role!=='admin'&&new URLSearchParams(location.search).get('impSession')&&$('#ronaReturnAdmin');if(imp){let tab=new URLSearchParams(location.search).get('impSession');const r=await fetch('/portal/admin-authority/impersonation/end',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json','x-rona-impersonation-tab':tab}});if(!r.ok)throw Error('IMPERSONATION_END_FAILED');$('#exit').dataset.to='/portal/admin?accessView='+(role==='agent'?'agents':'companies');}else{const r=await fetch('/portal/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}});if(!r.ok)throw Error('LOGOUT_FAILED');}};
+window.RONA_LOGOUT=async()=>{if(role==='admin')stopPriceEvents(true);const imp=role!=='admin'&&new URLSearchParams(location.search).get('impSession')&&$('#ronaReturnAdmin');if(imp){let tab=new URLSearchParams(location.search).get('impSession');const r=await fetch('/portal/admin-authority/impersonation/end',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json','x-rona-impersonation-tab':tab}});if(!r.ok)throw Error('IMPERSONATION_END_FAILED');$('#exit').dataset.to='/portal/admin?accessView='+(role==='agent'?'agents':'companies');}else{const r=await fetch('/portal/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}});if(!r.ok)throw Error('LOGOUT_FAILED');}};
 $('#exit').addEventListener('click',async()=>{if(gone)return;gone=true;D.activeElement?.blur?.();D.body.classList.add('off');try{await Promise.all([new Promise(r=>setTimeout(r,calm?500:3600)),window.RONA_LOGOUT()]);location.assign($('#exit').dataset.to);}catch(_){gone=false;D.body.classList.remove('off');const n=$('#T');n.textContent=_t('Выйти не получилось, попробуйте ещё раз');n.classList.add('on');setTimeout(()=>n.classList.remove('on'),2600);}});
 window.RONA_RENDER_BACKDROP=()=>{if(calm)requestAnimationFrame(frame)};
 window.RONA_ROUTE=()=>false; // No fabricated movement; mapping is not connected.

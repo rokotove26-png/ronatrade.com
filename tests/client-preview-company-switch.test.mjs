@@ -24,10 +24,11 @@ async function gateway(data,preview=true){
 const src=readFileSync('portal-src/ecosystem-v2/assets/client-canonical-live.js','utf8');
 function canonical(tab,fetcher){
   const code=src.slice(src.indexOf('const SCOPE_SECTIONS='),src.indexOf('async function chooseFirm'));
-  const box={location:{search:tab?'?impSession='+tab:'',assign:url=>box.navigated=url},URLSearchParams,URL,AbortController,setTimeout,clearTimeout,setInterval,clearInterval,RONA_LANG:{lang:'ru'},D:{addEventListener(){}},window:{addEventListener(){}},FIRMS:[],firm:-1,fetch:fetcher,say:msg=>box.notice=msg,navigated:null};
+  const box={location:{search:tab?'?impSession='+tab:'',assign:url=>box.navigated=url},URLSearchParams,URL,AbortController,setTimeout,clearTimeout,setInterval,clearInterval,RONA_LANG:{lang:'ru'},C:{},fx:{},f:{},phone:false,calm:true,D:{addEventListener(){}},window:{addEventListener(){}},FIRMS:[],firm:-1,fetch:fetcher,say:msg=>box.notice=msg,navigated:null};
   vm.createContext(box);
   // Match the canonical shell's script order; exercise the real sales-only module.
   vm.runInContext(readFileSync('portal-src/ecosystem-v2/assets/published-price-view.js','utf8'),box);
+  vm.runInContext(readFileSync('portal-src/ecosystem-v2/assets/published-price-chart.js','utf8'),box);
   vm.runInContext(code+'\n globalThis.load=data=>{const rows=authorizedFirms(data);FIRMS.push(...rows);return rows};globalThis.switchRow=switchPreview;',box);
   return box;
 }
