@@ -53,6 +53,31 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.55.0
           npx playwright install --with-deps chromium
+      - name: Preserve exact accepted historical premium Prices browser proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          accepted=53d85cc3df5772657ce00ca68ec8136026a920aa
+          git merge-base --is-ancestor "$accepted" HEAD
+          historical="$RUNNER_TEMP/rona-historical-prices"
+          mkdir -p "$historical"
+          git archive "$accepted" | tar -x -C "$historical"
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$historical/node_modules"
+          cd "$historical"
+          # Same isolated notification stub as the existing browser harness.
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const path='tests/admin-prices-premium-visual-only.test.mjs';
+          let source=fs.readFileSync(path,'utf8');
+          const from='<script src="/portal/prices-current-ui"></script>';
+          const to='<script>window.RONA_ADMIN_DIALOGS={message:()=>Promise.resolve(true)}</script>'+from;
+          if(!source.includes(from)) throw new Error('QA_HTML_SCRIPT_MARKER_MISSING');
+          fs.writeFileSync(path,source.replace(from,to));
+          NODE
+          node tests/admin-prices-premium-visual-only.test.mjs | tee "$RUNNER_TEMP/historical-prices.log"
+          grep -Fq 'ADMIN_PRICES_PREMIUM_VISUAL_ONLY_QA_PASS' "$RUNNER_TEMP/historical-prices.log"
+          mkdir -p "$GITHUB_WORKSPACE/prices-premium-visual-proof/historical"
+          cp -a prices-premium-visual-proof/. "$GITHUB_WORKSPACE/prices-premium-visual-proof/historical/"
       - name: Prepare isolated notification harness
         shell: bash
         run: |
