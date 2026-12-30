@@ -5,7 +5,7 @@ import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
 const root=resolve('dist');
 const labels=['Учебная международная топливная логистическая компания с очень длинным зарегистрированным названием','UNIVERSAL SYNTHETIC SOLARIS GRAND INTERNATIONAL PETROLEUM LOGISTICS COMPANY'];
-const names=[`Общество с ограниченной ответственностью «${labels[0]}»`,`LIMITED LIABILITY COMPANY "${labels[1]}"`];
+const names=[`Общество с ограниченной ответственностью «${labels[0]}»`,`Совместное предприятие Общество с ограниченной ответственностью «${labels[1]}»`];
 const contexts=names.map((legal_name,i)=>({client_id:'QA-'+i,contract_id:'CON-'+i,legal_name,current_external_contract_number:'RN-QA-2026-'+i,contract_status:'ACTIVE'}));
 const directory=contexts.map((c,i)=>({...c,source:'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB',documents_predicate:'CURRENT_EFFECTIVE_CONTRACTUAL_ONLY',deals_total:i+2,documents_total:i+5}));
 const reads=[],writes=[];
@@ -87,16 +87,16 @@ try {
   if(process.env.SCREENSHOT_DIR){await mkdir(process.env.SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:resolve(process.env.SCREENSHOT_DIR,width+'x'+height+'.png'),fullPage:true,animations:'disabled'});}
   await page.close();
  }
- // Ambiguous and unquoted registered names must remain verbatim rather
- // than being heuristically abbreviated.
+ // Explicit unquoted legal forms may be removed; ambiguous quotation
+ // remains exact, with full original names retained in hover and facts.
  const fallback=['ООО SYNTHETIC UNQUOTED GRAND','ООО «SYNTHETIC» «SECOND»'];
  for(let i=0;i<2;i++){contexts[i].legal_name=fallback[i];directory[i].legal_name=fallback[i];}
  const strict=await browser.newPage({reducedMotion:'reduce'});
  await strict.route('**/*',r=>r.request().url().startsWith(origin+'/')&&r.request().method()==='GET'?r.continue():r.abort());
  await strict.goto(origin+'/portal/client?page=firms');
  await strict.waitForSelector('.passes .pass');
- assert.deepEqual(await strict.locator('#L .deal b').allTextContents(),fallback);
- assert.deepEqual(await strict.locator('.pass b').allTextContents(),fallback);
+ assert.deepEqual(await strict.locator('#L .deal b').allTextContents(),['SYNTHETIC UNQUOTED GRAND',fallback[1]]);
+ assert.deepEqual(await strict.locator('.pass b').allTextContents(),['SYNTHETIC UNQUOTED GRAND',fallback[1]]);
  assert.deepEqual(await strict.locator('#L .deal').evaluateAll(nodes=>nodes.map(n=>n.title)),fallback);
  await strict.close();console.log('CLIENT_COMPANY_LABEL_AMBIGUOUS_AND_UNQUOTED_FALLBACK_PASS');
 } finally {await browser.close();await new Promise(r=>server.close(r));}

@@ -18,11 +18,11 @@ body[data-role="agent"]>.top>.logo{flex:none}
 body[data-role="agent"]>.top>.who{min-width:0}
 body[data-role="agent"]>.top>.who>:is(#back,.tongue,.power){flex:none}
 body[data-role="agent"] #ronaReturnAdmin{min-width:0;max-width:22vw;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body[data-role="agent"]>.firm{position:fixed;z-index:6;right:var(--pad);bottom:calc(18px + env(safe-area-inset-bottom,0px));display:inline-flex!important;align-items:center;width:auto;min-width:0;max-width:min(220px,calc(100% - 32px));min-height:36px;padding:0 12px!important;font-size:13px}
+body[data-role="agent"]>.firm{position:fixed;z-index:6;right:var(--pad);bottom:calc(18px + env(safe-area-inset-bottom,0px));display:inline-flex!important;align-items:center;width:auto;min-width:0;max-width:min(560px,calc(100% - 32px));min-height:36px;height:auto;padding:7px 12px!important;font-size:13px;gap:8px;text-align:left}
 body[data-role="agent"]>.firm::before{content:"";position:static;translate:none;flex:none;width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok)}
 body[data-role="agent"]>.firm::after{display:none}
 body[data-role="agent"]>.firm:has(#firm:empty){display:none!important}
-body[data-role="agent"]>.firm #firm{position:static;inset:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:inherit}
+body[data-role="agent"]>.firm #firm{position:static;inset:auto;min-width:0;overflow-wrap:anywhere;white-space:normal;text-overflow:clip;line-height:1.28;font-size:inherit}
 body[data-role="agent"].off>.firm{opacity:0;pointer-events:none;transition:opacity .8s ease-in}
 .in body[data-role="agent"]>.firm{animation:lit .75s ease both}
 @media(max-width:900px){
@@ -38,19 +38,17 @@ body[data-role="agent"].off>.firm{opacity:0;pointer-events:none;transition:opaci
 body[data-role="agent"]>.top>.who>#ronaReturnAdmin{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:0;width:82px;max-width:22vw;height:40px;padding:0 6px;font-size:12px;line-height:1.15;white-space:normal;text-align:center;overflow:hidden;text-overflow:clip}
 @media(min-width:901px) and (max-width:1500px){body[data-role="agent"]>.top>.who>#ronaReturnAdmin{width:64px;font-size:11px;padding-inline:4px}}
 @media(max-width:480px){body[data-role="agent"]>.top>.who>#ronaReturnAdmin{width:62px;max-width:19vw;padding-inline:4px;font-size:11px}}
-/* Original summary anchor dimensions retained, only genuine count displayed. */
-body[data-role="agent"][data-lens="people"] .agent-people-total{position:relative;background:none!important;box-shadow:none!important;backdrop-filter:none!important}
-body[data-role="agent"][data-lens="people"] .agent-total-layout{visibility:hidden;pointer-events:none}
-body[data-role="agent"][data-lens="people"] .sum>.agent-total-count-layout{min-width:100px}
-body[data-role="agent"][data-lens="people"] .sum>.agent-total-visible{position:absolute;left:50%;top:0;transform:translateX(-50%);height:100%;display:flex;flex-direction:column;justify-content:center;min-width:100px;padding:0 20px;box-sizing:border-box;border-radius:20px;white-space:nowrap;background:var(--glass);backdrop-filter:blur(16px) saturate(1.4);box-shadow:var(--rim),0 18px 40px rgba(0,0,0,.35);font-size:13px;font-weight:400;color:#a9bdcd}
-body[data-role="agent"][data-lens="people"] .agent-total-visible b{font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:#e8f0f7}
+/* Invisible geometry anchor preserves the approved tank scene. No metric,
+   text, glass panel or accessible control is rendered in the client directory. */
+body[data-role="agent"][data-lens="people"] .agent-people-total{box-sizing:border-box;block-size:72.34375px;flex:none;visibility:hidden;pointer-events:none;background:none!important;box-shadow:none!important;backdrop-filter:none!important}
+@media(max-width:900px){body[data-role="agent"][data-lens="people"] .agent-people-total{display:none!important}}
 /* Premium slate side rails only; canvas/nav/logo/profile untouched. */
 body[data-role="agent"][data-lens="people"]>main>:is(.left,.right:not(:empty)){
  background:radial-gradient(ellipse at 90% 0%,rgba(66,109,158,.12),transparent 52%),linear-gradient(151deg,rgba(29,48,66,.98),rgba(13,25,39,.98) 50%,rgba(22,39,54,.96))!important;
  box-shadow:inset 0 1px 0 rgba(206,231,247,.22),inset 0 0 0 1px rgba(125,155,185,.24),0 8px 26px rgba(0,7,14,.32),0 23px 57px rgba(0,5,12,.26);
  backdrop-filter:blur(20px) saturate(1.05);
 }
-@media(min-width:901px){body[data-role="agent"][data-lens="people"]>main>:is(.left,.right:not(:empty)){margin-top:16px;max-height:calc(100% - 16px)}}
+@media(min-width:901px){body[data-role="agent"][data-lens="people"]>main>:is(.left,.right:not(:empty)){margin-top:24px;max-height:calc(100% - 24px)}}
 body[data-role="agent"][data-lens="people"] :is(.left .head h1,.right h1){font-size:clamp(20px,1.65vw,27px);font-weight:300;line-height:1.2;letter-spacing:-.02em;color:#e8f0f7;overflow-wrap:anywhere}
 body[data-role="agent"][data-lens="people"] :is(.left,.right) .sub{font-size:13px;font-weight:400;line-height:1.4;color:#a9bdcd}
 body[data-role="agent"][data-lens="people"] .left .badge{background:linear-gradient(150deg,#355269,#1b3146);box-shadow:inset 0 1px 0 rgba(216,237,251,.24),inset 0 0 0 1px rgba(125,155,185,.25),0 5px 14px rgba(7,15,27,.28)}
@@ -67,3 +65,10 @@ body[data-role="agent"][data-lens="people"] .right :is(.facts dt,.facts dd){font
 body[data-role="agent"][data-lens="people"] .right .facts dt{color:#a9bdcd}
 body[data-role="agent"][data-lens="people"] .right .facts dd{color:#e1eaf2}
 body[data-role="agent"][data-lens="people"] .right h2{color:#b4cadd;font-size:16px;font-weight:400}
+
+/* At compact widths, the profile remains the bottom-right control without
+   covering the client list or details as the full name wraps. */
+@media(max-width:900px){
+ body[data-role="agent"][data-lens="people"]>main{padding-bottom:18px!important}
+ body[data-role="agent"][data-lens="people"]>.firm{position:relative;right:auto;bottom:auto;margin:12px 16px 16px auto;width:fit-content;max-width:calc(100% - 32px);display:flex!important}
+}

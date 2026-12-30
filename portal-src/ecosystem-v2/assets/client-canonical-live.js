@@ -453,15 +453,15 @@ UI.who = d => d.prod; UI.load = d => [_t("Объём"), `${N(d.t)} ${_t("т")}`]
         const p = pins.find(q => q.i === i); if (p) { const h = P3(x, d.line ? .17 : .02, z0), w = p.n.offsetWidth; pinAt(p, h[0] - w / 2, h[1] + (d.line ? .11 * h[2] * s + 5 : 13)); p.n.style.opacity = (al < 1 ? .25 : 1) * clamp(1.5 - Math.abs(z0 - goalZ(d))); } });
       if (!DEALS.length) { const p = P3(0, 0, 2.2); text(_t("Пути свободны"), p[0], p[1], { a: 'center', s: 22, w: 600, d: 1, c: '#fff' }); } } }; }
 
-/* Only the single, explicitly quoted trade-name substring may be used for
- * display when the whole registered name matches a known legal form + quote.
- * Never invent abbreviations or remove unquoted/ambiguous name components.
- * The full registered name remains verbatim in facts and native tooltips;
- * IDs and authority are unchanged. */
+/* Presentation-only legal form removal. Recognize an explicit legal form
+ * at the beginning, including a joint-venture qualifier. Retain the full
+ * registered name in facts/tooltips, and leave ambiguous quotations intact. */
 const companyLabel = q => {
   const name = String(q.full || q.n || '').trim();
-  const quoted = name.match(/^(?:общество\s+с\s+ограниченной\s+ответственностью|общество\s+с\s+дополнительной\s+ответственностью|(?:публичное|непубличное|открытое|закрытое)\s+акционерное\s+общество|акционерное\s+общество|limited\s+liability\s+company|ООО|ОсОО|ПАО|НАО|АО|ОАО|ЗАО|ОДО|LLC)\s+(?:«([^«»"]+)»|"([^«»"]+)")$/iu);
-  return quoted?.[1] || quoted?.[2] || name;
+  const match = name.match(/^(?:(?:совместное\s+предприятие|СП)\s+)?(?:общество\s+с\s+ограниченной\s+ответственностью|общество\s+с\s+дополнительной\s+ответственностью|(?:публичное|непубличное|открытое|закрытое)\s+акционерное\s+общество|акционерное\s+общество|limited\s+liability\s+company|ООО|ОсОО|ТОО|ПАО|НАО|АО|ОАО|ЗАО|ОДО|LLC)\s+(.+)$/iu);
+  if (!match) return name;
+  const own=match[1].trim(), quoted=own.match(/^(?:«([^«»"“”]+)»|"([^«»"“”]+)"|“([^«»"“”]+)”)$/u);
+  return quoted?.[1] || quoted?.[2] || quoted?.[3] || (!/[«»"“”]/u.test(own) ? own : name);
 };
 /* ── my companies: passes, the chosen one lies on top ── */
 { let k = 0; const place6 = () => C.querySelectorAll('.pass').forEach((n, i) => { const o = (i - k + FIRMS.length) % FIRMS.length; n.style.setProperty('--o', o); n.style.zIndex = 9 - o; n.classList.toggle('on', !o); n.tabIndex = o ? -1 : 0; });
