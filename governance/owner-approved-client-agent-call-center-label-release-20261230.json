@@ -1,0 +1,13 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "51f884186f4f6356e98d1ec47c905a0dc9776799",
+  "purpose": "Owner-requested display-only rename of existing Client and Agent messages nav and section title to Call center in RU/EN/ZH; existing route and business authority unchanged; immutable predecessor proofs preserved",
+  "files": {
+    "portal-src/ecosystem-v2/agent.html": "f894727b4d3b07541c6b1fe53c5201fca72b73a36ec95684dfe14a2a5e0687f0",
+    "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "8ae843f3342c7d2acaf6670de7d081c4501cdcdbedb7e61ccc12345579f38fea",
+    "portal-src/ecosystem-v2/assets/client-canonical-live.js": "0945a0bd3463bec90a8ee2b4eaf3822336d8a148f042fd397ca5bb6d4e3190e2",
+    "portal-src/ecosystem-v2/client.html": "568d0d93190adc730ee9ecbf60ae05d7982b002a4850d7f35c0b8af62c5a6687",
+    "scripts/qa-owner-approved-release-scope.mjs": "be5018eae29c19b675d4995273264a22355909429ebe8bb5f29bc3ed24dcca0f",
+    "tests/client-agent-call-center-label.test.mjs": "04859d62a3107c49fae33fef41837932c436999b265b5e8b7a0f4090aff4411b"
+  }
+}
