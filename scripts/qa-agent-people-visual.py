@@ -17,7 +17,7 @@ class H(BaseHTTPRequestHandler):
    data=(base/'agent.html').read_bytes();ct='text/html'
    if state['imp']:data=data.replace(b'<button class="power"',b'<button class="key" type="button" id="ronaReturnAdmin" aria-label="Return to administration">Return to administration</button><button class="power"')
   elif p=='/portal/api/v1/agent/bootstrap':
-   data=json.dumps({'ok':True,'data':{'agentPersonId':'QA','displayAlias':'Synthetic agent with a long full name for accessible profile display','directoryStatus':'READY','directoryLegalEntity':None,'directoryClients':[{'clientId':f'Q{i}','name':f'Общество с ограниченной ответственностью «Synthetic Company Long Name {i}»','country':'QA','deals':[]} for i in range(state['num'])]}}).encode();ct='application/json'
+   data=json.dumps({'ok':True,'data':{'agentPersonId':'QA','displayAlias':'Synthetic agent with a long full name for accessible profile display','directoryStatus':'READY','directoryLegalEntity':None,'directoryClients':[{'clientId':f'Q{i}','name':f'Общество с ограниченной ответственностью «Synthetic Company Long Name {i}»','country':'QA','deals':[],'contract':({'number':'SYNTHETIC-CONTRACT-0','status':'ACTIVE','effectiveFrom':'2026-01-01','effectiveTo':'2028-12-31','pdfUrl':'SYNTHETIC-PRIVATE-URL','amount':'SYNTHETIC-SECRET'} if i==0 else {'number':'SYNTHETIC-CONTRACT-1','status':'ACTIVE','effectiveFrom':None,'effectiveTo':None} if i==1 else None)} for i in range(state['num'])]}}).encode();ct='application/json'
   elif p=='/portal/api/v1/agent/cooperation-status':
    data=json.dumps({'ok':True,'data':{'agent_person_id':'QA','suspended':False}}).encode();ct='application/json'
   elif p.startswith('/assets/portal-ecosystem-v2/'):
@@ -67,8 +67,28 @@ with sync_playwright() as p:
    all_labels=' '.join(x['t'] for x in data['text'])
    assert all('Synthetic Company Long Name '+str(i) in all_labels for i in range(min(n,6))),all_labels
    assert '…' not in all_labels,all_labels
+   tabs=page.locator('#R .seg .key')
+   assert tabs.count()==4
+   rects=tabs.evaluate_all("ns=>ns.map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height,x:r.x,y:r.y,right:r.right,bottom:r.bottom,scroll:n.scrollWidth,client:n.clientWidth}})")
+   assert max(r['w'] for r in rects)-min(r['w'] for r in rects)<=1 and max(r['h'] for r in rects)-min(r['h'] for r in rects)<=1,rects
+   assert all(r['h']>=39 and r['scroll']<=r['client']+1 for r in rects),rects
+   for a,next_rect in zip(rects,rects[1:]):
+    if abs(a['y']-next_rect['y'])<1:assert next_rect['x']-a['right']>=9,rects
+    else:assert next_rect['y']-a['bottom']>=9,rects
    assert page.locator('#L .deal').count()==n
    assert 'Synthetic Company Long Name 0' in page.locator('#R').text_content()
+   page.locator('#R [data-x="tab:docs"]').click()
+   doc=page.locator('#R')
+   for v in ['SYNTHETIC-CONTRACT-0','Действует','2026-01-01','2028-12-31']:assert v in doc.inner_text(),doc.inner_text()
+   assert 'SYNTHETIC-PRIVATE-URL' not in doc.inner_html() and 'SYNTHETIC-SECRET' not in doc.inner_html() and doc.locator('a, [data-x="download"]').count()==0
+   if n>1:
+    page.locator('#L .deal').nth(1).click()
+    assert 'SYNTHETIC-CONTRACT-1' in doc.inner_text() and doc.inner_text().count('Не указан')==2
+    if n>2:
+     page.locator('#L .deal').nth(2).click()
+     assert 'Сведения о действующем договоре недоступны' in doc.inner_text()
+    page.locator('#L .deal').first.click()
+   page.locator('#R [data-x="tab:info"]').click()
    if n>1:
     page.locator('#L .deal').last.click();page.wait_for_timeout(250)
     assert 'Synthetic Company Long Name '+str(n-1) in page.locator('#R').text_content()

@@ -27,6 +27,8 @@ const ACCEPTED_ROLE_COMPANY_VISUAL_HEAD='66df4088359deaac563616e1ef7c28a4e2be2b8
 const ROLE_COMPANY_POLISH_APPROVAL_FILE='governance/owner-approved-role-company-polish-release-20261230.json';
 const ACCEPTED_ROLE_COMPANY_POLISH_HEAD='045368680411c497511e2ce63dc8e115ef8f38ce';
 const CI_EFFICIENCY_APPROVAL_FILE='governance/owner-approved-ci-efficiency-phase1-release-20261230.json';
+const ACCEPTED_CI_EFFICIENCY_HEAD='2a66786da4048ebd7c4249843ae2f4dfd4fec435';
+const AGENT_CONTRACT_APPROVAL_FILE='governance/owner-approved-agent-linked-contract-metadata-release-20261230.json';
 // Each release has its own exact manifest. An accepted historical release is
 // evaluated at its immutable committed endpoint, never against later website
 // edits. The new release is verified independently against its exact base.
@@ -47,7 +49,7 @@ function verifyExact(base,head,approvalFile){
  return {base,head,files:actual.length,approval:approvalFile};
 }
 export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD')){
- assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,ACCEPTED_CONTACT_HEAD,ACCEPTED_RISK_HEAD,ACCEPTED_ROLE_COOPERATION_HEAD,ACCEPTED_CALL_CENTER_HEAD,ACCEPTED_MANUAL_SUSPENSION_HEAD,ACCEPTED_ROLE_CALL_CENTER_HEAD,ACCEPTED_SANCTION_DIALOG_HEAD,ACCEPTED_ROLE_COMPANY_VISUAL_HEAD,ACCEPTED_ROLE_COMPANY_POLISH_HEAD].includes(base),'unknown release base outside exact approved chain');
+ assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,ACCEPTED_CONTACT_HEAD,ACCEPTED_RISK_HEAD,ACCEPTED_ROLE_COOPERATION_HEAD,ACCEPTED_CALL_CENTER_HEAD,ACCEPTED_MANUAL_SUSPENSION_HEAD,ACCEPTED_ROLE_CALL_CENTER_HEAD,ACCEPTED_SANCTION_DIALOG_HEAD,ACCEPTED_ROLE_COMPANY_VISUAL_HEAD,ACCEPTED_ROLE_COMPANY_POLISH_HEAD,ACCEPTED_CI_EFFICIENCY_HEAD].includes(base),'unknown release base outside exact approved chain');
  const historic=verifyExact(ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,APPROVAL_FILE);
  // The old release's original proof stays independently reproducible.
  if(head===ACCEPTED_CANONICAL_HEAD){assert.equal(base,ACCEPTED_CANONICAL_BASE);return historic;}
@@ -79,7 +81,10 @@ export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD'
  const rolePolish=verifyExact(ACCEPTED_ROLE_COMPANY_VISUAL_HEAD,ACCEPTED_ROLE_COMPANY_POLISH_HEAD,ROLE_COMPANY_POLISH_APPROVAL_FILE);
  if(head===ACCEPTED_ROLE_COMPANY_POLISH_HEAD)return {...rolePolish,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual};
  assert.equal(digest(blob(head,ROLE_COMPANY_POLISH_APPROVAL_FILE)),digest(blob(ACCEPTED_ROLE_COMPANY_POLISH_HEAD,ROLE_COMPANY_POLISH_APPROVAL_FILE)),'accepted company polish manifest must remain byte-identical');
- const current=verifyExact(ACCEPTED_ROLE_COMPANY_POLISH_HEAD,head,CI_EFFICIENCY_APPROVAL_FILE);
- return {...current,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish};
+ const ciEfficiency=verifyExact(ACCEPTED_ROLE_COMPANY_POLISH_HEAD,ACCEPTED_CI_EFFICIENCY_HEAD,CI_EFFICIENCY_APPROVAL_FILE);
+ if(head===ACCEPTED_CI_EFFICIENCY_HEAD)return {...ciEfficiency,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish};
+ assert.equal(digest(blob(head,CI_EFFICIENCY_APPROVAL_FILE)),digest(blob(ACCEPTED_CI_EFFICIENCY_HEAD,CI_EFFICIENCY_APPROVAL_FILE)),'accepted CI efficiency manifest must remain byte-identical');
+ const current=verifyExact(ACCEPTED_CI_EFFICIENCY_HEAD,head,AGENT_CONTRACT_APPROVAL_FILE);
+ return {...current,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish,ciEfficiency};
 }
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){const proof=verifyOwnerApprovedReleaseScope(process.argv[2],process.argv[3]||undefined);console.log('OWNER_APPROVED_EXACT_RELEASE_DELTA=PASS',JSON.stringify(proof));}
