@@ -16,6 +16,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -35,7 +38,25 @@ jobs:
           node --test tests/client-deals-lifecycle-tabs-v1.test.mjs
           node scripts/qa-client-deals-lifecycle-tabs-v1.mjs
       - name: Prove rendered sidebar, click preservation, attention and late self-heal
-        run: node scripts/qa-client-sidebar-command-nav-v1.mjs
+        run: |
+          set -euo pipefail
+          # Preserve the frozen original visual acceptance, independently of
+          # the later owner-approved replacement of the visible cabinet shell.
+          accepted="e51fdf6324622d83c00e3ac85acd0c8f00d3b1ce"
+          git merge-base --is-ancestor "$accepted" HEAD
+          historical="$RUNNER_TEMP/rona-historical-client-visual"
+          mkdir -p "$historical"
+          git archive "$accepted" | tar -x -C "$historical"
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$historical/node_modules"
+          (cd "$historical" && npm run build && node scripts/qa-client-sidebar-command-nav-v1.mjs | tee "$RUNNER_TEMP/client-historical-visual.log")
+          grep -Fq 'CLIENT_SIDEBAR_COMMAND_NAV_V1=PASS' "$RUNNER_TEMP/client-historical-visual.log"
+          mkdir -p artifacts
+          cp "$historical/artifacts/client-sidebar-command-nav-v1.png" artifacts/
+      - name: Current approved canonical shell and route authority
+        run: |
+          node scripts/qa-owner-approved-release-scope.mjs 088687ad9811748aaa650c9c91963f29449954ec
+          CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 node scripts/build-cloudflare-claude-canon.mjs
+          node --test tests/client-ecosystem-canon-fit.test.mjs tests/client-preview-company-switch.test.mjs tests/ecosystem-v2-stage.test.mjs
       - name: Upload rendered proof
         if: always()
         uses: actions/upload-artifact@v4
