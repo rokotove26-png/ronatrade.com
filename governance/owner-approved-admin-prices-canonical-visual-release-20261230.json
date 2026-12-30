@@ -1,0 +1,12 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "83e4a6433ff2a94ff91c23c26cef117cd7333077",
+  "purpose": "Owner requested exact Admin Prices Demo visual migration; no price data, generated chart history, backend/authorization, or publication operations connected or modified",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "28761d459485a7a26b5379a176445980619928142365e88f2f54f290d5f77540",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "3cc8231af6e8a7c3ddb913753107f642db2f0c12bedf510805d915767239181d",
+    "portal-src/ecosystem-v2/assets/top-navigation.css": "26ab7b13dc2f714d65c9ddbaca5958db928809ff2654dd6a1697e0189bc07b2b",
+    "scripts/qa-admin-prices-canonical-visual.mjs": "085848894171ca2d3e6d1b9d60a7b481a5e63191b2a5a0be77c2baf12cdd4974",
+    "scripts/qa-owner-approved-release-scope.mjs": "7a27a8f7c84508d6520ac7f15db63b83f048d82b194a63b256e780481d25bca3"
+  }
+}

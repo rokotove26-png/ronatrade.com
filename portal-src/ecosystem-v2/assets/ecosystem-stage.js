@@ -37,8 +37,43 @@ function glyph(t) { const c = C.querySelector('.glyph'); if (!c) return; const z
 const headline = (t, s, more = '') => `<div class="head"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true">${I[lens]}</svg></span><div><h1>${t}</h1><p class="sub">${s}</p></div>${more}</div>`;
 /* Exact owner-approved client card-index backdrop (no data or demo dependencies). */
 function drawClientsBackdrop(t, age) { if (phone()) return; const n = 20, u = clamp(age / 1.1), c = rgb(SEC.people), run9 = calm ? .4 : t * .05 % 1; for (let i = 0; i < n; i++) { const z = (i + 1) / n, y = H * (.20 + .86 * Math.pow(z, 1.5)) + (1 - u) * 60 * z, w = W * (.26 + .42 * z), x = W * .52 - w, x1 = W * .52 + w, tw = w * .20, tx = x + (i * 5 % 9) / 9 * (2 * w - tw), th = 5 + 13 * z, d = Math.abs(((z - run9) % 1 + 1.5) % 1 - .5), a = u * (.05 + .10 * z + .30 * Math.exp(-d * d * 260)), q = f.createLinearGradient(0, y - th, 0, y + 58 * z + 8); q.addColorStop(0, `rgba(${c},${a * .55})`); q.addColorStop(1, `rgba(${c},0)`); f.beginPath(); f.moveTo(x, y + 58 * z + 8); f.lineTo(x, y); f.lineTo(tx, y); f.lineTo(tx + th * .7, y - th); f.lineTo(tx + tw - th * .7, y - th); f.lineTo(tx + tw, y); f.lineTo(x1, y); f.lineTo(x1, y + 58 * z + 8); f.closePath(); f.fillStyle = q; f.fill(); f.beginPath(); f.moveTo(x, y); f.lineTo(tx, y); f.lineTo(tx + th * .7, y - th); f.lineTo(tx + tw - th * .7, y - th); f.lineTo(tx + tw, y); f.lineTo(x1, y); f.strokeStyle = `rgba(226,212,255,${a})`; f.lineWidth = 1; f.stroke(); } }
+/* Owner-approved Demo Prices terminal: exact component classes and transport icon paths.
+   Visual-only stage: the current canonical Admin has no prices read/write binding.
+   Never import demo offers, prices or generated history. */
+const priceIcons={rail:'<rect x="3" y="4" width="40" height="9" rx="4.500"/><path d="M19 4V2h8v2M1 14.500h44"/><circle cx="10" cy="17" r="1.700"/><circle cx="15.500" cy="17" r="1.700"/><circle cx="30.500" cy="17" r="1.700"/><circle cx="36" cy="17" r="1.700"/>',oil:'<rect x="1" y="4" width="30" height="9" rx="1.500"/><path d="M8.500 4v9M16 4v9M23.500 4v9M3 2h26M4 14.500h41M34 14V5h5.500l4 5v4.500"/><circle cx="7" cy="17" r="1.700"/><circle cx="12.500" cy="17" r="1.700"/><circle cx="38.500" cy="17" r="1.700"/>'};
+const priceSetup=({ru:'Данные пока не подключены',en:'Data not connected yet',zh:'数据尚未接入'})[locale]||'Данные пока не подключены';
+const priceDisabled=label=>'<button class="key" type="button" disabled aria-pressed="false">'+label+'</button>';
+const priceKeys=(labels,cls='')=>'<div class="seg '+cls+'">'+labels.map(priceDisabled).join('')+'</div>';
+function adminPricesVisual(){
+ D.body.classList.remove('held');
+ const transport='<div class="via" role="group" aria-label="'+_t("Как везём")+'">'+[['rail','ЖД'],['oil','Авто']].map(([key,label])=>'<button class="key" type="button" disabled aria-pressed="false"><svg class="haul" viewBox="0 0 46 20" aria-hidden="true">'+priceIcons[key]+'</svg><span>'+_t(label)+'</span></button>').join('')+'</div>';
+ const products=priceKeys(['АИ-92','АИ-95','ДТ летнее','ДТ зимнее','СУГ'].map(x=>_t(x)),'goods');
+ const countries=priceKeys([_t("Все страны")],'lands');
+ const offers='<table class="offers"><thead><tr><th>'+_t("Откуда")+'</th><th>—</th><th>—</th><th>—</th></tr></thead><tbody><tr><td colspan="4"><p class="sub price-unbound" role="status">'+priceSetup+'</p></td></tr></tbody></table>';
+ const terms='<dl class="facts terms">'+['Действует','Опубликовано','Видят'].map(x=>'<dt>'+_t(x)+'</dt><dd>—</dd>').join('')+'</dl><button class="key r act" type="button" disabled title="'+_t("Подключение в следующем этапе")+'">'+_t("Опубликовать новые")+'</button>';
+ put(L,headline(titles.prices,adminSub.prices,transport)+'<div class="market">'+products+countries+offers+'</div>'+terms);
+ const thead='<div class="thead"><div class="tick"><h2>'+titles.prices+'</h2><span>'+priceSetup+'</span></div><div class="last"><b>—</b></div><dl><dt>'+_t("Ниже всего")+'</dt><dd>—</dd><dt>'+_t("Выше всего")+'</dt><dd>—</dd></dl>'+priceKeys(['1 мес','3 мес','6 мес'].map(x=>_t(x)))+'</div>';
+ const cmp='<div class="cmp">'+priceKeys([_t("Страны на CPT"),_t("Все базисы:")])+'<span class="avg">'+_t("Среднее за 20 дней")+'</span>'+priceKeys(['Свечи','Линия'].map(x=>_t(x)))+'</div>';
+ put(C,'<div class="term">'+thead+cmp+'<div class="plot" role="img" aria-label="'+priceSetup+'"></div></div>');
+ R.replaceChildren();
+}
+function drawPricesBackdrop(){
+ const pl=C.querySelector('.plot'),term=C.querySelector('.term');if(!pl||!term)return;
+ const ph=phone(),bx=pl.getBoundingClientRect(),fr=fx.getBoundingClientRect(),top=parseFloat(getComputedStyle(D.querySelector('main')).paddingTop);
+ const box9=ph?{x:6,y:max(78,top-260),w:W-12,h:240}:{x:bx.left-fr.left,y:bx.top-fr.top,w:bx.width,h:bx.height};
+ const x0=box9.x+(ph?32:42),x1=box9.x+box9.w-(ph?94:148),navH=ph?0:44,chH=ph?0:52,yB=box9.y+box9.h-(ph?26:8)-navH-(navH?30:0),y1=yB-chH-(chH?14:0),y0=box9.y+14;
+ if(x1<=x0||y1<=y0)return;
+ f.save();
+ // Untouched gradient from the Demo terminal; guide lines contain no values.
+ if(!ph){const q=term.getBoundingClientRect(),x=q.left-fr.left,y=q.top-fr.top,g0=f.createLinearGradient(x,y,x+q.width*.35,y+q.height);g0.addColorStop(0,'rgba(40,56,88,.78)');g0.addColorStop(.45,'rgba(14,22,38,.88)');g0.addColorStop(1,'rgba(8,13,23,.93)');f.fillStyle=g0;f.beginPath();f.roundRect(x,y,q.width,q.height,24);f.fill();}
+ const ln=(p,c,w)=>{f.beginPath();p.forEach(q=>f.lineTo(q[0],q[1]));f.strokeStyle=c;f.lineWidth=w;f.stroke();};
+ f.setLineDash([1,5]);for(let i=0;i<8;i++){const y=round(y0+(y1-y0)*i/7)+.5;ln([[x0,y],[x1,y]],'rgba(176,204,244,.36)',1);}for(let i=0;i<=6;i++){const x=round(x0+(x1-x0)*i/6)+.5;ln([[x,y0-10],[x,yB]],'rgba(176,204,244,.30)',1);}f.setLineDash([]);
+ if(chH){const mid=yB-chH/2;ln([[x0,mid],[x1,mid]],'rgba(190,214,246,.26)',1);f.font='400 13px "Golos Text",Arial,sans-serif';f.textAlign='left';f.textBaseline='middle';f.fillStyle='rgba(176,194,220,.85)';f.fillText(_t("Изменение"),x1+12,mid-9);f.fillText(_t("за день"),x1+12,mid+9);}
+ if(navH){const n0=box9.y+box9.h-navH-4;f.fillStyle='rgba(8,13,23,.55)';f.strokeStyle='rgba(176,206,248,.26)';f.beginPath();f.roundRect(x0,n0,x1-x0,navH,8);f.fill();f.stroke();}
+ f.font='300 18px Geologica,Arial,sans-serif';f.textAlign='center';f.textBaseline='middle';f.fillStyle='rgba(176,194,220,.85)';f.fillText(priceSetup,(x0+x1)/2,(y0+y1)/2,max(10,x1-x0-12));f.restore();
+}
 let visualBorn=performance.now();
-function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);live(calm?0:now/1000);if(role==='admin'&&lens==='people'&&!D.body.classList.contains('held'))drawClientsBackdrop(calm?0:now/1000,calm?9:max(0,now-visualBorn)/1000);else glyph(calm?0:now/1000);}
+function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);live(calm?0:now/1000);if(role==='admin'&&lens==='people'&&!D.body.classList.contains('held'))drawClientsBackdrop(calm?0:now/1000,calm?9:max(0,now-visualBorn)/1000);else if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawPricesBackdrop();else glyph(calm?0:now/1000);}
 const ADMIN_HOLD = { empty: {
   home: [_t("Активных сделок нет"), _t("Здесь будет всё, что требует решения."), 'apps', _t("Открыть заявки")], prices: [_t("Прайс не опубликован"), _t("После публикации здесь появятся цены по странам, заводам и базисам.")], apps: [_t("Заявок нет"), _t("Здесь появится первая же заявка клиента.")], deals: [_t("Сделок нет"), _t("Сделка появится, когда вы примете заявку клиента."), 'apps', _t("Открыть заявки")], payments: [_t("Платежей нет"), _t("Здесь будут поступления и ожидаемые оплаты по сделкам."), 'deals', _t("Открыть сделки")], rail: [_t("Груза в пути нет"), _t("Путь появится на карте после погрузки."), 'deals', _t("Открыть сделки")], cash: [_t("Операций нет"), _t("За этот период деньги не приходили и не уходили.")], people: [_t("Клиентов нет"), _t("Здесь будут компании, их договоры и доступы."), 'people:new', _t("Новая компания")], bonus: [_t("Расчётов с агентами нет"), _t("Вознаграждение появится со сделкой, у которой есть агент.")], radio: [_t("Сообщений нет"), _t("Напишите первое: форма рядом.")], stats: [_t("Котировок нет"), _t("График построится, как только придут данные источника.")], news: [_t("Свежих новостей нет"), _t("Выпуск соберётся, когда источник пришлёт первые статьи.")] },
   what: { home: _t("главную"), prices: _t("цены"), apps: _t("заявки"), deals: _t("сделки"), payments: _t("платежи"), rail: _t("движение груза"), cash: _t("операции по счетам"), people: _t("клиентов"), bonus: _t("расчёты с агентами"), radio: _t("сообщения"), stats: _t("котировки"), news: _t("новости"), msgs: _t("сообщения"), firms: _t("компании") } };
@@ -48,7 +83,6 @@ const adminSub={home:'',prices:_t("USD за 1 тонну"),apps:_t("От зап�
 function adminEmptyView(){
  const [h,p,k,label]=ADMIN_HOLD.empty[lens]||[words.ready,words.next];let b='';
  if(label&&routes[k])b=`<button class="key r" data-go="${k}">${label}</button>`;
- if(lens==='prices')b=`<button class="key r" disabled title="${_t("Подключение в следующем этапе")}">${_t("Опубликовать цены")}</button>`;
  put(L,headline(titles[lens],adminSub[lens]||''));
  put(C,`<div class="hold" role="status"><canvas class="glyph" aria-hidden="true"></canvas><h2>${h}</h2><p>${p}</p>${b}</div>`);
  if(lens==='radio'){
@@ -76,7 +110,7 @@ function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k]||(sectionMounted&&k
  // a legacy "not connected" or "no data" composition before that state.
  if(liveSection)put(C,'<div class="hold" role="status"><p>'+_t("Загрузка…")+'</p></div>');
  else put(C,`<div class="hold" role="status"><canvas class="glyph" aria-hidden="true"></canvas><h2>${words.ready}</h2><p>${words.next}</p></div>`);
- R.replaceChildren();$('#pins').replaceChildren();if(role==='admin'&&!liveSection)adminEmptyView();size();glyph(calm?0:performance.now()/1000);if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.enter();
+ R.replaceChildren();$('#pins').replaceChildren();if(role==='admin'&&lens==='prices')adminPricesVisual();else if(role==='admin'&&!liveSection)adminEmptyView();size();if(role==='admin'&&lens==='prices'){if(calm)frame(performance.now());}else glyph(calm?0:performance.now()/1000);if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.enter();
 }
 $('#N').innerHTML=NAV.map(([k,t])=>`<button type="button" data-go="${k}" data-page="${routes[k]}" title="${t}" style="--s:${SEC[k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg><span>${t}</span></button>`).join('');
 const firm=$('#firm');if(firm)firm.textContent=role==='agent'?words.agent:words.client;
