@@ -49,7 +49,7 @@ let priceDraftAbort=null,priceDraftGeneration=0;
 const priceText=({ru:{loading:'Загрузка черновиков…',empty:'Черновиков пока нет',error:'Не удалось получить черновики',status:'Черновик · не опубликовано',history:'История котировок не подключена',allProducts:'Все продукты',allCountries:'Все страны',route:'Базис / доставка',formula:'Цена USD/т',deadline:'Срок оплаты',bankingDays:'банк. дн.',fixed:'фиксированная цена',payment:'Оплата',period:'Действует',published:'Опубликовано',audience:'Видят',owner:'Только владелец',no:'Нет',supplier:'Поставщик',purchase:'Формула закупки',buyer:'Оплата покупателя',supplierPay:'Оплата поставщика',unknown:'Условие остатка не указано',shipment:'на дату отгрузки',minimum:'Мин. вагонов',sale:'Формула продажи'},
 en:{loading:'Loading drafts…',empty:'No drafts yet',error:'Unable to load drafts',status:'Draft · unpublished',history:'No quotation history connected',allProducts:'All products',allCountries:'All countries',route:'Basis / delivery',formula:'Price USD/t',deadline:'Payment deadline',bankingDays:'banking days',fixed:'fixed price',payment:'Payment',period:'Valid',published:'Published',audience:'Visible to',owner:'Owner only',no:'No',supplier:'Supplier',purchase:'Purchase formula',buyer:'Buyer payment',supplierPay:'Supplier payment',unknown:'Balance trigger not specified',shipment:'on shipment date',minimum:'Min. wagons',sale:'Sale formula'},
 zh:{loading:'正在加载草稿…',empty:'暂无草稿',error:'无法加载草稿',status:'草稿 · 未发布',history:'未连接历史报价',allProducts:'所有产品',allCountries:'所有国家',route:'交货条款 / 目的地',formula:'价格 USD/吨',deadline:'付款期限',bankingDays:'银行工作日',fixed:'固定价格',payment:'付款',period:'有效期',published:'已发布',audience:'可见范围',owner:'仅所有者',no:'否',supplier:'供应商',purchase:'采购公式',buyer:'买方付款',supplierPay:'供应商付款',unknown:'尾款条件未指定',shipment:'装运日期',minimum:'最少车厢',sale:'销售公式'}})[locale]||{};
-function cancelPriceDrafts(){priceDraftGeneration++;priceDraftAbort?.abort();priceDraftAbort=null;}
+function cancelPriceDrafts(){stopPriceEvents();priceMonitorData=null;priceSelectedRow=null;priceSelectedMonitor=null;priceLastPayload='';priceLastRead=-Infinity;priceMouse=null;}
 function pricePremiumText(code,premium){return code+(premium.startsWith('-')?' − '+premium.slice(1):' + '+premium);}
 function priceSaleText(row){return row.formula?pricePremiumText(row.formula.indexCode,row.formula.salePremium):row.fixedPrice;}
 function priceCountryName(code){try{return new Intl.DisplayNames([locale],{type:'region'}).of(code)||code;}catch{return code;}}
@@ -63,19 +63,86 @@ function priceDraftShape(row){
 }
 function pricePaymentText(p,detailed=false){const pct=p.advancePercent+'/'+p.balancePercent; if(!detailed)return pct;const tr=({DAP_DELIVERY:locale==='ru'?'при поставке DAP':'DAP delivery',BORDER_CROSSING:locale==='ru'?'при пересечении границы':'border crossing',SHIPMENT_DATE:priceText.shipment,DELIVERY:locale==='ru'?'при поставке':'delivery',DOCUMENTS_RECEIVED:locale==='ru'?'по получении документов':'receipt of documents',PREPAYMENT:locale==='ru'?'предоплата':'prepayment'})[p.balanceTrigger];return pct+' · '+(tr||priceText.unknown);}
 function priceDraftStatus(text){const body=L.querySelector('.offers tbody');if(!body)return;const tr=priceNode('tr'),td=priceNode('td'),p=priceNode('p',text,'sub price-unbound');td.colSpan=4;p.setAttribute('role','status');td.append(p);tr.append(td);body.replaceChildren(tr);const tick=C.querySelector('.tick span');if(tick)tick.textContent=text;}
+/* Private admin monitor: real daily assessments only; no generated price history. */
+const monitorText=({ru:{formula:'Иллюстративная формула по историческим котировкам · не цены продаж RONA',fixed:'Текущий фиксированный уровень черновика · истории нет',missing:'Нет подтверждённых котировок для этого индекса / базиса',empty:'Нет наблюдений в выбранном периоде',average:'Среднее за 20 наблюдений',change:'К пред. наблюдению',last:'Расчёт на',refresh:'Обновление по событию',unavailable:'Не удалось обновить монитор',noOHLC:'OHLC отсутствует: доступны дневные оценки',level:'Фиксированный уровень',benchmark:'Platts'},
+en:{formula:'Illustrative formula on historical quotes · not RONA sales prices',fixed:'Current fixed draft level · no history',missing:'No confirmed quotes for this benchmark / basis',empty:'No observations in this period',average:'20-observation average',change:'Change vs previous quote',last:'Calculated on',refresh:'Event-driven refresh',unavailable:'Unable to refresh monitor',noOHLC:'No OHLC: daily assessments only',level:'Fixed level',benchmark:'Platts'},
+zh:{formula:'历史报价公式示意 · 非 RONA 历史销售价格',fixed:'当前草稿固定价格 · 无历史记录',missing:'该指数 / 基准无已确认报价',empty:'所选期间无观测',average:'20次观测均值',change:'较前次报价变动',last:'计算日期',refresh:'事件驱动更新',unavailable:'无法刷新监测',noOHLC:'无 OHLC：仅日度评估',level:'固定价格',benchmark:'Platts'}})[locale];
+let priceMonitorData=null,priceSelectedMonitor=null,priceSelectedRow=null,priceSpan=1,priceMonitorBorn=0,priceMouse=null,priceEventDebounce=null,priceEventPending=false,priceConnection=null,priceConnectionLoad=null,priceFirstReadTimer=null,priceLastPayload='',priceLastRead=-Infinity,priceSelection={};
+const monitorDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'));
+const monitorAmount=v=>typeof v==='string'&&/^-?\d+(?:\.\d+)?$/.test(v)&&Number.isFinite(Number(v));
+function monitorShape(data){
+ if(!data||data.source!=='FORMULA_DRAFT_MONITOR_V1'||!monitorDate(data.asOf)||!Array.isArray(data.items)||!data.items.every(priceDraftShape)||new Set(data.items.map(x=>x.id)).size!==data.items.length||!data.monitors||typeof data.monitors!=='object'||Object.keys(data.monitors).length!==data.items.length)return false;
+ return data.items.every(row=>{const m=data.monitors[row.id];if(!m||!Array.isArray(m.points))return false;
+  if(row.formula===null)return m.kind==='FIXED_LEVEL'&&m.currentValue===row.fixedPrice&&m.points.length===0;
+  if(m.kind==='NO_INDEX')return m.points.length===0;
+  return m.kind==='FORMULA_HISTORY'&&m.indexCode===row.formula.indexCode&&m.pricingDateBasis==='SHIPMENT_DATE'&&m.premium===row.formula.salePremium&&m.historicalSales===false&&m.ohlc===false&&m.points.length<=185&&m.points.every((p,i)=>monitorDate(p.date)&&p.date<=data.asOf&&monitorAmount(p.value)&&monitorAmount(p.indexValue)&&(!i||m.points[i-1].date<p.date));
+ });
+}
+function monitorStart(asOf,months){
+ const d=new Date(asOf+'T00:00:00Z'),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-months);
+ const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(min(day,last));return d.toISOString().slice(0,10);
+}
+function monitorVisible(){return role==='admin'&&lens==='prices'&&!D.hidden;}
+function stopPriceEvents(){if(priceEventDebounce!==null)clearTimeout(priceEventDebounce);if(priceFirstReadTimer!==null)clearTimeout(priceFirstReadTimer);priceEventDebounce=null;priceFirstReadTimer=null;priceEventPending=false;priceConnection?.stop();priceDraftAbort?.abort();priceDraftAbort=null;priceDraftGeneration++;}
+function queuePriceEvent(){
+ if(!monitorVisible())return;
+ // A received action signal causes one read, not a periodic refresh.
+ priceEventPending=true;if(priceDraftAbort||priceEventDebounce!==null)return;
+ priceEventDebounce=setTimeout(()=>{priceEventDebounce=null;if(!monitorVisible()||priceDraftAbort)return;priceEventPending=false;priceLastRead=-Infinity;void loadPriceDrafts();},150);
+}
+function openPriceMonitor(){
+ if(!monitorVisible())return;
+ // Connect first to avoid a lost-update window. If transport cannot join
+ // promptly, one initial read still renders; a later join catches up once.
+ if(priceConnection){priceConnection.connect();}
+ else if(!priceConnectionLoad){
+  priceConnectionLoad=import(new URL('./price-monitor-events.js?v=ef8f178c45c6c7a0',document.currentScript?.src||location.origin+'/assets/portal-ecosystem-v2/ecosystem-stage.js').href).then(({makePriceMonitorEvents})=>{
+    priceConnection=makePriceMonitorEvents({socketFactory:url=>new WebSocket(url),isVisible:monitorVisible,joined:()=>{
+      if(priceFirstReadTimer!==null){clearTimeout(priceFirstReadTimer);priceFirstReadTimer=null;void loadPriceDrafts();}
+      else queuePriceEvent();
+    },changed:queuePriceEvent});if(monitorVisible())priceConnection.connect();
+  }).catch(()=>{if(monitorVisible())void loadPriceDrafts();}).finally(()=>{priceConnectionLoad=null;});
+ }
+ if(!priceDraftAbort&&priceFirstReadTimer===null)priceFirstReadTimer=setTimeout(()=>{priceFirstReadTimer=null;if(monitorVisible())void loadPriceDrafts();},1200);
+}
+function pricePoints(){const m=priceSelectedMonitor;return m?.kind==='FORMULA_HISTORY'&&priceMonitorData?m.points.filter(p=>p.date>=monitorStart(priceMonitorData.asOf,priceSpan)):[];}
+function showPriceMonitor(row){
+ const next=row&&priceMonitorData?.monitors[row.id];if(priceSelectedRow?.id!==row?.id||JSON.stringify(priceSelectedMonitor)!==JSON.stringify(next||null))priceMonitorBorn=performance.now();
+ priceSelectedRow=row;priceSelectedMonitor=next||null;
+ const m=priceSelectedMonitor,points=pricePoints(),quote=points.at(-1),history=m?.kind==='FORMULA_HISTORY',fixed=m?.kind==='FIXED_LEVEL';
+ const h=C.querySelector('.thead'),tick=h?.querySelector('.tick span'),last=h?.querySelector('.last'),dds=h?.querySelectorAll('dl dd'),spanButtons=h?.querySelectorAll('.seg button'),cmp=C.querySelector('.cmp'),plot=C.querySelector('.plot');
+ if(!h||!last||!plot)return;
+ if(tick&&row){const sub=priceCountryName(row.originCountryCode)+' · '+row.producer+' · '+priceText.status;tick.textContent=sub+' · '+(history?monitorText.formula:fixed?monitorText.fixed:monitorText.missing)+' · '+monitorText.refresh;}
+ const value=history?quote?.value:fixed?m.currentValue:null,b=priceNode('b',value||'—');b.style.fontSize='clamp(16px,2.4vw,25px)';
+ const detail=history&&quote?monitorText.last+' '+quote.date+' · '+pricePremiumText(m.indexCode,m.premium):fixed?monitorText.level:row?priceSaleText(row):'';
+ last.replaceChildren(b,...(detail?[priceNode('em',detail)]:[]));
+ if(dds?.length>=2){const sorted=points.slice().sort((a,b)=>Number(a.value)-Number(b.value));dds[0].textContent=sorted[0]?.value||'—';dds[1].textContent=sorted.at(-1)?.value||'—';}
+ spanButtons?.forEach((button,i)=>{const span=[1,3,6][i];button.disabled=!history||!m.points.length;button.setAttribute('aria-pressed',String(history&&span===priceSpan));button.onclick=()=>{priceSpan=span;priceMonitorBorn=performance.now();showPriceMonitor(priceSelectedRow);};});
+ if(cmp){const avg=cmp.querySelector('.avg');if(avg){avg.textContent=monitorText.average;avg.hidden=!history||m.points.length<20;}const modes=cmp.querySelectorAll('.seg:last-child button');modes.forEach((v,i)=>{v.disabled=i===0||!history||!m.points.length;v.setAttribute('aria-pressed',String(i===1&&history));if(i===0)v.title=monitorText.noOHLC;});}
+ plot.setAttribute('aria-label',history?monitorText.formula+(quote?' · '+quote.date+' · '+quote.value:' · '+monitorText.empty):fixed?monitorText.fixed+' · '+m.currentValue:monitorText.missing);
+ if(calm)frame(performance.now());
+}
+D.addEventListener('visibilitychange',()=>{if(role!=='admin'||lens!=='prices')return;if(D.hidden)stopPriceEvents();else{priceLastRead=-Infinity;openPriceMonitor();}});
+window.addEventListener('focus',()=>{if(monitorVisible()&&!priceDraftAbort&&priceLastPayload&&priceFirstReadTimer===null)void loadPriceDrafts();});
+window.addEventListener('pagehide',()=>{if(role==='admin')stopPriceEvents();});
+// An authorized same-origin writer may also emit this after a verified change.
+window.addEventListener('rona:formula-price-changed',queuePriceEvent);
+window.addEventListener('pointermove',e=>{if(!monitorVisible())return;const r=fx.getBoundingClientRect();priceMouse=[e.clientX-r.left,e.clientY-r.top];if(calm)frame(performance.now());},{passive:true});
+window.addEventListener('pointerleave',()=>{priceMouse=null;if(calm&&monitorVisible())frame(performance.now());},{passive:true});
+
 function renderPriceDrafts(items){
  const goods=L.querySelector('.goods'),lands=L.querySelector('.lands'),through=L.querySelector('.via'),body=L.querySelector('.offers tbody'),terms=L.querySelector('.terms');
  if(!goods||!lands||!through||!body||!terms)return;
  const header=L.querySelector('.offers thead tr');
  const transportButtons=Array.from(through.querySelectorAll('button')),available=['RAIL','ROAD'].filter(mode=>items.some(row=>row.transport===mode));
- let mode=available[0]||null,product=null,country=null,selected=null;
+ let mode=available.includes(priceSelection.mode)?priceSelection.mode:available[0]||null,product=priceSelection.product||null,country=priceSelection.country||null,selected=priceSelection.selected||null;
  const tick=C.querySelector('.tick span'),tickName=C.querySelector('.tick h2'),last=C.querySelector('.last b');
  const details=row=>{
   const data=row?[[priceText.period,row.validFrom+' — '+row.validTo],[priceText.published,priceText.no],[priceText.audience,priceText.owner],[priceText.buyer,row.buyerPayments.map(p=>pricePaymentText(p,true)).join(' / ')],...(row.paymentDeadlineBankingDays?[[priceText.deadline,String(row.paymentDeadlineBankingDays)+' '+priceText.bankingDays]]:[]),...(row.formula?[[priceText.purchase,pricePremiumText(row.formula.indexCode,row.formula.purchasePremium)+' · '+priceText.shipment]]:[]),...(row.supplier?[[priceText.supplier,row.supplier]]:[]),...(row.supplierPayment?[[priceText.supplierPay,pricePaymentText(row.supplierPayment,true)]]:[]),...(row.transport==='RAIL'?[[priceText.minimum,String(row.minimumWagons)]]:[])]:[[priceText.period,'—'],[priceText.published,priceText.no],[priceText.audience,priceText.owner]];
   terms.replaceChildren(...data.flatMap(([k,v])=>[priceNode('dt',k),priceNode('dd',v)]));
   if(tickName)tickName.textContent=row?.product||titles.prices;
   if(tick)tick.textContent=row?priceCountryName(row.originCountryCode)+' · '+row.producer+' · '+priceText.status:priceText.empty;
-  if(last){last.textContent=row?priceSaleText(row):'—';last.style.fontSize=row?.formula?'clamp(16px,2.4vw,25px)':'';last.style.overflowWrap='anywhere';last.style.whiteSpace='normal';}
+  showPriceMonitor(row);
  };
  const filters=(node,list,active,all,choose,label)=>{node.replaceChildren(...(all===null?list:[null,...list]).map(v=>{const b=priceNode('button',v===null?all:label(v),'key');b.type='button';b.disabled=!list.length;b.setAttribute('aria-pressed',String(v===active));b.onclick=()=>choose(v);return b;}));};
  const routeKey=r=>r.basis+' '+r.destination;
@@ -96,24 +163,25 @@ function renderPriceDrafts(items){
    tr.classList.toggle('on',row.id===selected);th.scope='row';th.append(priceNode('b',priceCountryName(row.originCountryCode)),priceNode('small',row.producer));
    tr.append(th,...routes.map(route=>{const td=priceNode('td');if(route===routeKey(row)){const b=priceNode('button');b.type='button';b.setAttribute('aria-pressed',String(row.id===selected));b.append(priceNode('span',priceSaleText(row)),priceNode('small','USD/t · '+(row.formula?priceText.shipment:priceText.fixed)));b.style.whiteSpace='normal';b.style.overflowWrap='anywhere';b.onclick=()=>{selected=row.id;display();};td.append(b);}else td.append(priceNode('span','—','no'));return td;}));return tr;
   }));
-  details(rows.find(x=>x.id===selected)||null);
+  priceSelection={mode,product,country,selected};details(rows.find(x=>x.id===selected)||null);
   if(!rows.length)priceDraftStatus(priceText.empty);
  };
  transportButtons.forEach((b,i)=>{const v=['RAIL','ROAD'][i];b.disabled=!available.includes(v);b.setAttribute('aria-pressed',String(v===mode));b.onclick=()=>{mode=v;product=null;country=null;transportButtons.forEach((x,j)=>x.setAttribute('aria-pressed',String(['RAIL','ROAD'][j]===mode)));display();};});
  display();
 }
 async function loadPriceDrafts(){
- if(role!=='admin'||lens!=='prices')return;
- cancelPriceDrafts();const generation=priceDraftGeneration,controller=new AbortController();priceDraftAbort=controller;
- priceDraftStatus(priceText.loading);
+ if(!monitorVisible()||priceDraftAbort||performance.now()-priceLastRead<1000)return;
+ const generation=priceDraftGeneration,controller=new AbortController();priceDraftAbort=controller;priceLastRead=performance.now();
+ if(!priceLastPayload)priceDraftStatus(priceText.loading);
  try{
-  const response=await fetch('/portal/admin-authority/prices/formula-drafts',{method:'GET',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:{accept:'application/json'}});
+  const response=await fetch('/portal/admin-authority/prices/formula-monitor',{method:'GET',credentials:'same-origin',cache:'no-store',signal:controller.signal,headers:{accept:'application/json'}});
   const result=await response.json();
-  if(generation!==priceDraftGeneration||role!=='admin'||lens!=='prices')return;
-  if(!response.ok||result?.ok!==true||result.data?.source!=='FORMULA_DRAFT_V1'||!Array.isArray(result.data.items)||!result.data.items.every(priceDraftShape)||new Set(result.data.items.map(x=>x.id)).size!==result.data.items.length)throw Error('FORMULA_PRICE_DRAFTS_UNAVAILABLE');
-  renderPriceDrafts(result.data.items);
- }catch(e){if(!controller.signal.aborted&&generation===priceDraftGeneration&&role==='admin'&&lens==='prices')priceDraftStatus(priceText.error);}
- finally{if(priceDraftAbort===controller)priceDraftAbort=null;}
+  if(generation!==priceDraftGeneration||!monitorVisible())return;
+  if(!response.ok||result?.ok!==true||!monitorShape(result.data))throw Error('FORMULA_PRICE_MONITOR_UNAVAILABLE');
+  const fingerprint=JSON.stringify(result.data);if(fingerprint===priceLastPayload)return;
+  priceLastPayload=fingerprint;priceMonitorData=result.data;renderPriceDrafts(result.data.items);
+ }catch(e){if(!controller.signal.aborted&&generation===priceDraftGeneration&&monitorVisible()){priceLastPayload='';priceMonitorData=null;priceSelectedMonitor=null;priceSelectedRow=null;priceDraftStatus(monitorText.unavailable);showPriceMonitor(null);}}
+ finally{if(priceDraftAbort===controller){priceDraftAbort=null;if(priceEventPending&&generation===priceDraftGeneration&&monitorVisible())queuePriceEvent();}}
 }
 
 function adminPricesVisual(){
@@ -127,7 +195,7 @@ function adminPricesVisual(){
  const thead='<div class="thead"><div class="tick"><h2>'+titles.prices+'</h2><span>'+priceSetup+'</span></div><div class="last"><b>—</b></div><dl><dt>'+_t("Ниже всего")+'</dt><dd>—</dd><dt>'+_t("Выше всего")+'</dt><dd>—</dd></dl>'+priceKeys(['1 мес','3 мес','6 мес'].map(x=>_t(x)))+'</div>';
  const cmp='<div class="cmp">'+priceKeys([_t("Страны на CPT"),_t("Все базисы:")])+'<span class="avg">'+_t("Среднее за 20 дней")+'</span>'+priceKeys(['Свечи','Линия'].map(x=>_t(x)))+'</div>';
  put(C,'<div class="term">'+thead+cmp+'<div class="plot" role="img" aria-label="'+priceText.history+'"></div></div>');
- R.replaceChildren();void loadPriceDrafts();
+ R.replaceChildren();openPriceMonitor();
 }
 function drawPricesBackdrop(){
  const pl=C.querySelector('.plot'),term=C.querySelector('.term');if(!pl||!term)return;
@@ -140,9 +208,41 @@ function drawPricesBackdrop(){
  if(!ph){const q=term.getBoundingClientRect(),x=q.left-fr.left,y=q.top-fr.top,g0=f.createLinearGradient(x,y,x+q.width*.35,y+q.height);g0.addColorStop(0,'rgba(40,56,88,.78)');g0.addColorStop(.45,'rgba(14,22,38,.88)');g0.addColorStop(1,'rgba(8,13,23,.93)');f.fillStyle=g0;f.beginPath();f.roundRect(x,y,q.width,q.height,24);f.fill();}
  const ln=(p,c,w)=>{f.beginPath();p.forEach(q=>f.lineTo(q[0],q[1]));f.strokeStyle=c;f.lineWidth=w;f.stroke();};
  f.setLineDash([1,5]);for(let i=0;i<8;i++){const y=round(y0+(y1-y0)*i/7)+.5;ln([[x0,y],[x1,y]],'rgba(176,204,244,.36)',1);}for(let i=0;i<=6;i++){const x=round(x0+(x1-x0)*i/6)+.5;ln([[x,y0-10],[x,yB]],'rgba(176,204,244,.30)',1);}f.setLineDash([]);
- if(chH){const mid=yB-chH/2;ln([[x0,mid],[x1,mid]],'rgba(190,214,246,.26)',1);f.font='400 13px "Golos Text",Arial,sans-serif';f.textAlign='left';f.textBaseline='middle';f.fillStyle='rgba(176,194,220,.85)';f.fillText(_t("Изменение"),x1+12,mid-9);f.fillText(_t("за день"),x1+12,mid+9);}
+ if(chH){const mid=yB-chH/2;ln([[x0,mid],[x1,mid]],'rgba(190,214,246,.26)',1);f.font='400 13px "Golos Text",Arial,sans-serif';f.textAlign='left';f.textBaseline='middle';f.fillStyle='rgba(176,194,220,.85)';}
  if(navH){const n0=box9.y+box9.h-navH-4;f.fillStyle='rgba(8,13,23,.55)';f.strokeStyle='rgba(176,206,248,.26)';f.beginPath();f.roundRect(x0,n0,x1-x0,navH,8);f.fill();f.stroke();}
- f.font='300 18px Geologica,Arial,sans-serif';f.textAlign='center';f.textBaseline='middle';f.fillStyle='rgba(176,194,220,.85)';f.fillText(priceText.history,(x0+x1)/2,(y0+y1)/2,max(10,x1-x0-12));f.restore();
+ const model=priceSelectedMonitor,pts=pricePoints(),full=model?.points||[],isFixed=model?.kind==='FIXED_LEVEL',asOf=priceMonitorData?.asOf;
+ const lab=(s,x,y,align='center',col='rgba(176,194,220,.92)',weight=400)=>{f.font=weight+' 12px "Golos Text",Arial,sans-serif';f.textAlign=align;f.textBaseline='middle';f.fillStyle=col;f.fillText(String(s),x,y);};
+ if(!pts.length){
+  f.font='300 16px Geologica,Arial,sans-serif';f.textAlign='center';f.textBaseline='middle';f.fillStyle='rgba(176,194,220,.85)';
+  f.fillText(isFixed?monitorText.fixed:model?.kind==='FORMULA_HISTORY'?monitorText.empty:monitorText.missing,(x0+x1)/2,(y0+y1)/2,max(10,x1-x0-12));
+  if(isFixed){const yy=(y0+y1)/2+30;f.setLineDash([1,5]);ln([[x1-24,yy],[x1,yy]],'rgba(125,194,255,.55)',1);f.setLineDash([]);f.beginPath();f.arc(x1,yy,5,0,TAU);f.fillStyle='#9acbff';f.fill();lab(model.currentValue+' USD/t',x1-6,yy+18,'right','#dceeff',500);}
+  f.restore();return;
+ }
+ const begin=Date.parse(monitorStart(asOf,priceSpan)+'T00:00:00Z'),end=Date.parse(asOf+'T00:00:00Z'),day=86400000;
+ const x=p=>x0+(x1-x0)*(Date.parse(p.date+'T00:00:00Z')-begin)/max(day,end-begin);
+ const vals=pts.map(p=>Number(p.value)),low=min(...vals),high=max(...vals),pad=max((high-low)*.09,abs9(low)*.007,1),lo=low-pad,hi=high+pad;
+ const y=v=>y1-(v-lo)/(hi-lo)*(y1-y0);
+ for(let i=0;i<8;i++){const v=hi-(hi-lo)*i/7;lab(v.toFixed(1),x0-6,y(v),'right');}
+ for(let i=0;i<=6;i++){const dd=new Date(begin+(end-begin)*i/6);lab(dd.toISOString().slice(5,10),x0+(x1-x0)*i/6,yB+15);}
+ const col='125,194,255',progress=calm?1:clamp((performance.now()-priceMonitorBorn)/900),reveal=x0+(x1-x0)*(1-Math.pow(1-progress,3));
+ const path=(rows,value)=>{f.beginPath();let prev=null;for(const p of rows){const xx=x(p),yy=y(value(p));if(prev&&Date.parse(p.date)-Date.parse(prev.date)<=7*day)f.lineTo(xx,yy);else f.moveTo(xx,yy);prev=p;}};
+ f.save();f.beginPath();f.rect(x0-3,y0-10,reveal-x0+6,yB-y0+15);f.clip();
+ // Only actual dates/values; gaps larger than seven calendar days remain gaps.
+ path(pts,p=>Number(p.value));f.strokeStyle='rgba('+col+',.12)';f.lineWidth=13;f.stroke();f.strokeStyle='rgba('+col+',.28)';f.lineWidth=6;f.stroke();f.strokeStyle='rgb('+col+')';f.lineWidth=2.4;f.stroke();
+ for(const p of pts){f.beginPath();f.arc(x(p),y(Number(p.value)),2.2,0,TAU);f.fillStyle='rgba('+col+',.94)';f.fill();}
+ // Average of the previous twenty actual observations, never filled calendar days.
+ const av=full.map((p,i)=>i<19?null:{...p,mean:full.slice(i-19,i+1).reduce((a,r)=>a+Number(r.value),0)/20}).filter(p=>p&&p.date>=monitorStart(asOf,priceSpan));
+ if(av.length>1){path(av,p=>p.mean);f.strokeStyle='rgba(255,206,120,.92)';f.lineWidth=1.5;f.stroke();}
+ if(chH){const mid=yB-chH/2,diffs=pts.slice(1).map((p,i)=>({p,d:Number(p.value)-Number(pts[i].value)})),scale=max(.1,...diffs.map(v=>abs9(v.d)));for(const e of diffs){const h=e.d/scale*chH/2;f.fillStyle=h>=0?'rgba(75,215,164,.68)':'rgba(255,112,94,.68)';f.fillRect(x(e.p)-2,h>=0?mid-h:mid,4,max(1,abs9(h)));}}
+ f.restore();
+ if(chH)lab(monitorText.change,x1+8,yB-chH/2,'left');
+ // Real half-year observations in native navigator: no invented sampling.
+ if(navH&&full.length){const n0=box9.y+box9.h-navH-4,b6=Date.parse(monitorStart(asOf,6)+'T00:00:00Z'),xx=p=>x0+(x1-x0)*(Date.parse(p.date+'T00:00:00Z')-b6)/max(day,end-b6),all=full.map(p=>Number(p.value)),mn=min(...all),mx=max(...all),yy=p=>n0+navH-5-(Number(p.value)-mn)/max(1,mx-mn)*(navH-12);
+  f.beginPath();let prev=null;for(const p of full){if(prev&&Date.parse(p.date)-Date.parse(prev.date)<=7*day)f.lineTo(xx(p),yy(p));else f.moveTo(xx(p),yy(p));prev=p;}f.strokeStyle='rgba(176,206,248,.55)';f.lineWidth=1.2;f.stroke();const xa=x0+(x1-x0)*(begin-b6)/max(day,end-b6);f.fillStyle='rgba(125,194,255,.13)';f.strokeStyle='rgba(125,194,255,.75)';f.beginPath();f.roundRect(xa,n0,x1-xa,navH,8);f.fill();f.stroke();}
+ const lastP=pts.at(-1);if(progress>.98){const xx=x(lastP),yy=y(Number(lastP.value));f.setLineDash([4,5]);ln([[x0,yy],[x1,yy]],'rgba('+col+',.55)',1);f.setLineDash([]);f.beginPath();f.arc(xx,yy,5,0,TAU);f.fillStyle='rgb('+col+')';f.fill();lab(lastP.value,x1+10,yy,'left','#dceeff',500);}
+ if(priceMouse&&!ph&&priceMouse[0]>x0&&priceMouse[0]<x1&&priceMouse[1]>y0&&priceMouse[1]<yB&&progress>.98){
+  const p=pts.reduce((a,b)=>abs9(x(a)-priceMouse[0])<abs9(x(b)-priceMouse[0])?a:b),xx=x(p),yy=y(Number(p.value));f.setLineDash([3,4]);ln([[xx,y0],[xx,yB]],'rgba(235,244,255,.65)',1);ln([[x0,yy],[x1,yy]],'rgba(235,244,255,.35)',1);f.setLineDash([]);f.beginPath();f.arc(xx,yy,5,0,TAU);f.fillStyle='#e3f2ff';f.fill();const label=p.date+' · '+p.value+' USD/t';lab(label,clamp(xx,x0+80,x1-80),y0+10,'center','#e3f2ff',600);lab(monitorText.benchmark+' '+p.indexValue,clamp(xx,x0+70,x1-70),y0+26,'center','#d4e4f8');}
+ f.restore();
 }
 let visualBorn=performance.now();
 function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);live(calm?0:now/1000);if(role==='admin'&&lens==='people'&&!D.body.classList.contains('held'))drawClientsBackdrop(calm?0:now/1000,calm?9:max(0,now-visualBorn)/1000);else if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawPricesBackdrop();else glyph(calm?0:now/1000);}
