@@ -25,6 +25,13 @@ for(const prefix of ['','en/','zh/','ar/'])test((prefix||'ru/')+' contact links 
   assert.match(address,/<strong class="contact-telegram-handle" dir="ltr">@RonaTrade<\/strong>/);
   assert.match(address,/<img src="\/assets\/v2\/img\/telegram-ronatrade-qr\.png" width="414" height="447" alt="[^"]+">|<img src="\/assets\/v2\/img\/telegram-ronatrade-qr\.png" width="414" height="447" alt="[^"]+" loading="eager" decoding="async">/);
   assert.match(address,/<a href="tel:\+19432059281" dir="ltr">\+1 \(943\) 205-9281<\/a><a data-mail=/);
+  assert.match(address,/<a data-mail="[^"]+"[^>]*>[^<]+<\/a><a class="contact-telegram"[\s\S]*?<\/a><p><b>/);
   assert.ok(html.includes('contacts-messengers.css?v='+hash(readFileSync(css)).slice(0,16)));
  }
+});
+
+test('only the duplicate inline control is suppressed on Contacts',()=>{
+ const s=readFileSync(css,'utf8');
+ assert.match(s,/\.p-contacts \.con>\.rona-online-call--inline\{display:none!important\}/);
+ assert.doesNotMatch(s,/rona-online-call--floating|rona-online-call-modal|grid-column:2/);
 });
