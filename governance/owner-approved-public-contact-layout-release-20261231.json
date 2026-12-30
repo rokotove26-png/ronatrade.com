@@ -1,0 +1,15 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "cb7c84fed667c2a658241a465731c5db4dd8ce42",
+  "purpose": "Owner-requested Contacts layout only: exact original Telegram QR card after email before address, suppress duplicate inline online call control while preserving existing floating call and dialog, four language pages, no voice integration changes or new data. Synthetic read-only tests and immutable prior proof.",
+  "files": {
+    "ar/pages/contacts.html": "6bf681aa4859157174258a1e82e89333ac442d0e539d45a786a7ca5ced05b8cf",
+    "assets/v2/contacts-messengers.css": "94aa29f146ae62be61f4c1bd15f56099d8cbd258a207ce5ebf90926d5e31328f",
+    "en/pages/contacts.html": "ad66c1c432922b4c2161f85cb1b06d743703acf921abbcbdc8c14b14e99c04a7",
+    "pages/contacts.html": "893ec890b59c852c657800abc27bd0f545d9126e57f1a6e7da5e847149774fa0",
+    "scripts/qa-owner-approved-release-scope.mjs": "c993c1cbb83e5c91c5a3c91cd2ff8a0a05fa2b6e11853891eebff29d23b1cb37",
+    "scripts/qa-public-contact-messengers-browser.mjs": "eb66b59f408ed55e2aa21791d50ce9b37cf89581fbf5927c2f48ba3dc99e6aaf",
+    "tests/public-contact-messengers.test.mjs": "e0d6805080a78fd373cf51ae07ab5481b65087cc78334578687db4506e16c0bf",
+    "zh/pages/contacts.html": "77ab6e5a8e88c5543c0d53c06201e0fe951b692d7f437745a2dca91fda657432"
+  }
+}
