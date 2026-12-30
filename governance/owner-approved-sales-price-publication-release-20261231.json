@@ -31,6 +31,7 @@
     "supabase/migrations/20261230230000_admin_formula_price_publication_v1.sql": "aa3543d8325f62b1a390331bf4e0f4faeca9f8f4b80bc226d858227da100706d",
     "tests/admin-formula-price-monitor-v1.test.mjs": "ae8a6c77ed118ff46df649fb87c4607d7cec44efa0e739e4fad67c5196a95f2d",
     "tests/admin-formula-price-publication-v1.test.mjs": "f6b1ad93799ffca927521a12ec0a7e782bbe3753bc02f8b720febbbed60ec49b",
+    "tests/client-preview-company-switch.test.mjs": "937966381334780a34bdd6da3457750e4b30ab662e720c548167b508555e615a",
     "tests/published-price-view.test.mjs": "01d279e6962376c4aa5cfe72bdbffc0534971200eeadc0abda2e90951baa837c"
   }
 }
