@@ -869,3 +869,5 @@ body[data-role="admin"][data-lens="people"] .dossier-card>.dh p>.risk-header-sta
 :is(.risk-footer-resume,.risk-footer-suspend):disabled{opacity:.55;cursor:not-allowed}
 
 .counterparty-card-footer:has(:is(.risk-footer-resume,.risk-footer-suspend)) :is(.risk-footer-resume,.risk-footer-suspend){width:154px;min-width:154px}
+
+.counterparty-sanction-dialog .keys{justify-content:flex-end;gap:12px}.counterparty-sanction-dialog .keys .key{min-height:37px}

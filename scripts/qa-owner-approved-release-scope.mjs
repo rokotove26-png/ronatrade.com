@@ -19,6 +19,8 @@ const ACCEPTED_CALL_CENTER_HEAD='8cd83bda3208f063a4898ca501527c99b28d61a2';
 const MANUAL_SUSPENSION_APPROVAL_FILE='governance/owner-approved-manual-suspension-v8-release-20261230.json';
 const ACCEPTED_MANUAL_SUSPENSION_HEAD='51f884186f4f6356e98d1ec47c905a0dc9776799';
 const ROLE_CALL_CENTER_APPROVAL_FILE='governance/owner-approved-client-agent-call-center-label-release-20261230.json';
+const ACCEPTED_ROLE_CALL_CENTER_HEAD='dd1783a9eb79862f4d77b613185e3e29b38ee2bf';
+const SANCTION_DIALOG_APPROVAL_FILE='governance/owner-approved-branded-sanction-dialog-release-20261230.json';
 // Each release has its own exact manifest. An accepted historical release is
 // evaluated at its immutable committed endpoint, never against later website
 // edits. The new release is verified independently against its exact base.
@@ -39,7 +41,7 @@ function verifyExact(base,head,approvalFile){
  return {base,head,files:actual.length,approval:approvalFile};
 }
 export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD')){
- assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,ACCEPTED_CONTACT_HEAD,ACCEPTED_RISK_HEAD,ACCEPTED_ROLE_COOPERATION_HEAD,ACCEPTED_CALL_CENTER_HEAD,ACCEPTED_MANUAL_SUSPENSION_HEAD].includes(base),'unknown release base outside exact approved chain');
+ assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,ACCEPTED_CONTACT_HEAD,ACCEPTED_RISK_HEAD,ACCEPTED_ROLE_COOPERATION_HEAD,ACCEPTED_CALL_CENTER_HEAD,ACCEPTED_MANUAL_SUSPENSION_HEAD,ACCEPTED_ROLE_CALL_CENTER_HEAD].includes(base),'unknown release base outside exact approved chain');
  const historic=verifyExact(ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,APPROVAL_FILE);
  // The old release's original proof stays independently reproducible.
  if(head===ACCEPTED_CANONICAL_HEAD){assert.equal(base,ACCEPTED_CANONICAL_BASE);return historic;}
@@ -59,7 +61,10 @@ export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD'
  const manualSuspension=verifyExact(ACCEPTED_CALL_CENTER_HEAD,ACCEPTED_MANUAL_SUSPENSION_HEAD,MANUAL_SUSPENSION_APPROVAL_FILE);
  if(head===ACCEPTED_MANUAL_SUSPENSION_HEAD)return {...manualSuspension,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter};
  assert.equal(digest(blob(head,MANUAL_SUSPENSION_APPROVAL_FILE)),digest(blob(ACCEPTED_MANUAL_SUSPENSION_HEAD,MANUAL_SUSPENSION_APPROVAL_FILE)),'accepted manual suspension approval manifest must remain byte-identical');
- const current=verifyExact(ACCEPTED_MANUAL_SUSPENSION_HEAD,head,ROLE_CALL_CENTER_APPROVAL_FILE);
- return {...current,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension};
+ const roleCallCenter=verifyExact(ACCEPTED_MANUAL_SUSPENSION_HEAD,ACCEPTED_ROLE_CALL_CENTER_HEAD,ROLE_CALL_CENTER_APPROVAL_FILE);
+ if(head===ACCEPTED_ROLE_CALL_CENTER_HEAD)return {...roleCallCenter,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension};
+ assert.equal(digest(blob(head,ROLE_CALL_CENTER_APPROVAL_FILE)),digest(blob(ACCEPTED_ROLE_CALL_CENTER_HEAD,ROLE_CALL_CENTER_APPROVAL_FILE)),'accepted role call center manifest must remain byte-identical');
+ const current=verifyExact(ACCEPTED_ROLE_CALL_CENTER_HEAD,head,SANCTION_DIALOG_APPROVAL_FILE);
+ return {...current,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter};
 }
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){const proof=verifyOwnerApprovedReleaseScope(process.argv[2],process.argv[3]||undefined);console.log('OWNER_APPROVED_EXACT_RELEASE_DELTA=PASS',JSON.stringify(proof));}
