@@ -34,6 +34,7 @@ export async function reverseEvent(c:Ctx,req:Request){
     return[row.reused?200:201,{ok:true,created:!row.reused,reused:Boolean(row.reused),event:{event_id:String(row.event_id),processing_state:String(row.processing_state),acknowledgement_state:String(row.acknowledgement_state),created_at:row.created_at},request_id:requestId}] as const;
   }catch(error){
     const message=String((error as any)?.message||error||"");
+    if(message.includes("NO_CURRENT_PUBLISHED_PRICE"))return[409,{ok:false,code:"NO_CURRENT_PUBLISHED_PRICE",message:"Нет опубликованной цены",request_id:requestId}] as const;
     if(message.includes("COOPERATION_SUSPENDED"))return[409,{ok:false,code:"COOPERATION_SUSPENDED",message:"Сотрудничество приостановлено",request_id:requestId}] as const;
     if(message.includes("COOPERATION_SCOPE_UNAVAILABLE"))return[503,{ok:false,code:"COOPERATION_SCOPE_UNAVAILABLE",request_id:requestId}] as const;
     const denied=/denied|not found|required|unsupported|idempotency/i.test(message);

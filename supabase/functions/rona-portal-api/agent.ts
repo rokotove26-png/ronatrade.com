@@ -413,7 +413,7 @@ export async function agentBootstrap(c:Ctx){
   const directory=await readCurrentAgentDirectory(sql,identity,isAdminEntityAgent(c),new Map());
   const messages=directory.status==='READY'?await agentMessages(c):[];
   if(messages===null)return null;
-  const pricePublication=directory.status==='READY'?await agentPricePublication(c):{publicationStatus:"NOT_PUBLISHED",items:[]};
+  const pricePublication={publicationStatus:"NOT_PUBLISHED",items:[]}; // Legacy price book retired; no lookup.
   const legalEntity=directory.legalEntity||(identity.agent_legal_entity_id?{
       id:String(identity.agent_legal_entity_id),name:String(identity.legal_name||"")
     }:null);

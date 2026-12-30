@@ -47,6 +47,12 @@ class ClientPriceSyncInjector{
 
 export async function onRequest(context){
   const url=new URL(context.request.url);
+  // Current ecosystem-v2 price book starts fresh. Retire only old Prices
+  // visual/RPC routes; CP delivery, other shared workflows and archives remain.
+  const legacyPath=url.pathname.replace(/\/+$/,'');
+  const legacyPriceUI=['/portal/prices-current-ui','/portal/prices-current-ui.js'].includes(legacyPath);
+  const legacyPriceRPC=['/portal/price-updates-api','/portal/price-updates-api.js'].includes(legacyPath)&&['workspace','bootstrap','list-decision','apply','reject','audience'].includes(String(url.searchParams.get('op')||''));
+  if(legacyPriceUI||legacyPriceRPC)return new Response(JSON.stringify({ok:false,code:'LEGACY_PRICE_ROUTE_RETIRED'}),{status:410,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 
   // Permanent resilience rule: Admin HTML must not be buffered or rewritten here.
   if(url.pathname==='/portal/admin')return context.next();
