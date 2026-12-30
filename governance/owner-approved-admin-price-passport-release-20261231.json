@@ -1,0 +1,18 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "aeb3056f6914d7473ff838eef22bcb5981a3eee0",
+  "purpose": "Owner-requested Admin Prices selected-product quality passport: adjacent button, canonical glass PDF preview and exact verified download. Separate owner-only private association/cache with current registry/version/hash, supervised DB-owner-only staging and no browser write, no actual source IDs or document bytes, no public sharing, no price publication or draft mutation, no client/agent scope. Synthetic tests and immutable historical approvals.",
+  "files": {
+    ".github/workflows/portal-risk-decision-current-qa.yml": "1e4708fcfaf4f777d8fd75362e271fc1f57361d511777cdc7d053e9b17ff150e",
+    "portal-src/ecosystem-v2/admin.html": "235bb8dd390128e3522d3be8473e47bada5abe00af3c8dd5e9f6ae47ddf031a0",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "f8f53f308d7eebfbebb4ede74f35b4cb06c60f27943ebf08e629282cbfb8ae0b",
+    "portal-src/ecosystem-v2/assets/price-quality-passport.js": "11956ec548c8cb2ae2a70a1557b414beaf1b17b2235cf02381b836de94ee3083",
+    "scripts/build-ecosystem-v2-stage.mjs": "86bda7219296e8e32d8cae12e15cdcbe8ffccdc23a2ba97757774a93576163cb",
+    "scripts/qa-admin-formula-draft-browser.mjs": "25e40c2c16b7abd4336bee1184c57f4d04e41ef9e4e272251355df803560ea0b",
+    "scripts/qa-admin-formula-passport-browser.mjs": "a1302f4519a1b3daa88dff9cb722890750d00bff95ef2479ebb5af3e3a031fd9",
+    "scripts/qa-owner-approved-release-scope.mjs": "3e31b6e8114f952e380b1cf068246100aa1ab7b5f8d29115b9c04c480332b9b0",
+    "supabase/functions/rona-admin-control-plane/index.ts": "e4e0ae555039f1d51ec952e8b65041ee26c291a1dfa7c88024d1ee67318f3e8a",
+    "supabase/migrations/20261230223000_admin_formula_price_passport_v1.sql": "52e103b15c26e39c1d484a2e4eff1e5ed2b0c34765b95dc2b9ba6ac55d60c4b3",
+    "tests/admin-formula-price-passport-v1.test.mjs": "77e2a61d59c51b3354015cf75dbb39f50040f94640f41480ac50fa9a13da87f9"
+  }
+}

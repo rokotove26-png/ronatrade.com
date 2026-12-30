@@ -49,7 +49,24 @@ let priceDraftAbort=null,priceDraftGeneration=0;
 const priceText=({ru:{loading:'Загрузка черновиков…',empty:'Черновиков пока нет',error:'Не удалось получить черновики',status:'Черновик · не опубликовано',history:'История котировок не подключена',allProducts:'Все продукты',allCountries:'Все страны',route:'Базис / доставка',formula:'Цена USD/т',deadline:'Срок оплаты',bankingDays:'банк. дн.',fixed:'фиксированная цена',payment:'Оплата',period:'Действует',published:'Опубликовано',audience:'Видят',owner:'Только владелец',no:'Нет',supplier:'Поставщик',purchase:'Формула закупки',buyer:'Оплата покупателя',supplierPay:'Оплата поставщика',unknown:'Условие остатка не указано',shipment:'на дату отгрузки',minimum:'Мин. вагонов',sale:'Формула продажи'},
 en:{loading:'Loading drafts…',empty:'No drafts yet',error:'Unable to load drafts',status:'Draft · unpublished',history:'No quotation history connected',allProducts:'All products',allCountries:'All countries',route:'Basis / delivery',formula:'Price USD/t',deadline:'Payment deadline',bankingDays:'banking days',fixed:'fixed price',payment:'Payment',period:'Valid',published:'Published',audience:'Visible to',owner:'Owner only',no:'No',supplier:'Supplier',purchase:'Purchase formula',buyer:'Buyer payment',supplierPay:'Supplier payment',unknown:'Balance trigger not specified',shipment:'on shipment date',minimum:'Min. wagons',sale:'Sale formula'},
 zh:{loading:'正在加载草稿…',empty:'暂无草稿',error:'无法加载草稿',status:'草稿 · 未发布',history:'未连接历史报价',allProducts:'所有产品',allCountries:'所有国家',route:'交货条款 / 目的地',formula:'价格 USD/吨',deadline:'付款期限',bankingDays:'银行工作日',fixed:'固定价格',payment:'付款',period:'有效期',published:'已发布',audience:'可见范围',owner:'仅所有者',no:'否',supplier:'供应商',purchase:'采购公式',buyer:'买方付款',supplierPay:'供应商付款',unknown:'尾款条件未指定',shipment:'装运日期',minimum:'最少车厢',sale:'销售公式'}})[locale]||{};
-function cancelPriceDrafts(){stopPriceEvents();priceMonitorData=null;priceSelectedRow=null;priceSelectedMonitor=null;priceLastPayload='';priceLastRead=-Infinity;priceMouse=null;}
+let passportModule=null,passportLoad=null,passportSelection=null;
+const passportButtonText=({ru:'Скачать паспорт',en:'Download passport',zh:'下载质量证书'})[locale]||'Скачать паспорт';
+const passportIdentity=row=>row?JSON.stringify([row.id,row.revision,row.product,row.producer,row.originCountryCode]):null;
+function closePricePassport(){passportModule?.closeQualityPassport();passportSelection=null;}
+function selectPricePassport(row){
+ const identity=passportIdentity(row);if(passportSelection&&passportSelection!==identity)closePricePassport();
+ const button=L.querySelector('[data-price-passport]');if(!button)return;button.disabled=!row;
+ button.onclick=async()=>{if(role!=='admin'||lens!=='prices'||!row||passportIdentity(priceSelectedRow)!==identity)return;
+  passportSelection=identity;
+  try{
+   passportLoad??=import(new URL('./price-quality-passport.js?v=11956ec548c8cb2a',location.origin+'/assets/portal-ecosystem-v2/ecosystem-stage.js').href);
+   passportModule=await passportLoad;
+   if(role!=='admin'||lens!=='prices'||passportSelection!==identity||passportIdentity(priceSelectedRow)!==identity)return;
+   passportModule.openQualityPassport({row,locale,isCurrent:()=>role==='admin'&&lens==='prices'&&passportSelection===identity&&passportIdentity(priceSelectedRow)===identity});
+  }catch{passportLoad=null;passportSelection=null;button.title=priceText.error;}
+ };
+}
+function cancelPriceDrafts(){closePricePassport();stopPriceEvents();priceMonitorData=null;priceSelectedRow=null;priceSelectedMonitor=null;priceLastPayload='';priceLastRead=-Infinity;priceMouse=null;}
 function pricePremiumText(code,premium){return code+(premium.startsWith('-')?' − '+premium.slice(1):' + '+premium);}
 function priceSaleText(row){return row.formula?pricePremiumText(row.formula.indexCode,row.formula.salePremium):row.fixedPrice;}
 function priceCountryName(code){try{return new Intl.DisplayNames([locale],{type:'region'}).of(code)||code;}catch{return code;}}
@@ -125,7 +142,7 @@ function nativeShortLabel(text,n){return text.length>n?text.slice(0,n-1)+'…':t
 function showPriceMonitor(row){
  const next=row&&priceMonitorData?.monitors[row.id],changed=priceSelectedRow?.id!==row?.id||JSON.stringify(priceSelectedMonitor)!==JSON.stringify(next||null);
  if(changed){priceMonitorBorn=performance.now();nativeQuoteWin=nativeQuoteLo=nativeQuoteHi=0;}
- priceSelectedRow=row;priceSelectedMonitor=next||null;
+ priceSelectedRow=row;priceSelectedMonitor=next||null;selectPricePassport(row);
  const m=priceSelectedMonitor,points=pricePoints(),quote=points.at(-1),history=m?.kind==='FORMULA_HISTORY',fixed=m?.kind==='FIXED_LEVEL';
  const h=C.querySelector('.thead'),tick=h?.querySelector('.tick span'),last=h?.querySelector('.last'),dds=h?.querySelectorAll('dl dd'),spanButtons=h?.querySelectorAll('.seg button'),cmp=C.querySelector('.cmp'),plot=C.querySelector('.plot');
  if(!h||!last||!plot)return;
@@ -153,7 +170,7 @@ function showPriceMonitor(row){
 
 D.addEventListener('visibilitychange',()=>{if(role!=='admin'||lens!=='prices')return;if(D.hidden)stopPriceEvents();else{priceLastRead=-Infinity;openPriceMonitor();}});
 window.addEventListener('focus',()=>{if(monitorVisible()&&!priceDraftAbort&&priceLastPayload&&priceFirstReadTimer===null)void loadPriceDrafts();});
-window.addEventListener('pagehide',()=>{if(role==='admin')stopPriceEvents();});
+window.addEventListener('pagehide',()=>{if(role==='admin'){closePricePassport();stopPriceEvents();}});
 // An authorized same-origin writer may also emit this after a verified change.
 window.addEventListener('rona:formula-price-changed',queuePriceEvent);
 window.addEventListener('pointermove',e=>{if(!monitorVisible())return;const r=fx.getBoundingClientRect();priceMouse=[e.clientX-r.left,e.clientY-r.top];if(calm)frame(performance.now());},{passive:true});
@@ -219,7 +236,7 @@ function adminPricesVisual(){
  const products=priceKeys([priceText.allProducts],'goods');
  const countries=priceKeys([_t("Все страны")],'lands');
  const offers='<table class="offers"><thead><tr><th>'+_t("Откуда")+'</th><th>—</th><th>—</th><th>—</th></tr></thead><tbody><tr><td colspan="4"><p class="sub price-unbound" role="status">'+priceSetup+'</p></td></tr></tbody></table>';
- const terms='<dl class="facts terms">'+['Действует','Опубликовано','Видят'].map(x=>'<dt>'+_t(x)+'</dt><dd>—</dd>').join('')+'</dl><button class="key r act" type="button" disabled title="'+_t("Подключение в следующем этапе")+'">'+_t("Опубликовать новые")+'</button>';
+ const terms='<dl class="facts terms">'+['Действует','Опубликовано','Видят'].map(x=>'<dt>'+_t(x)+'</dt><dd>—</dd>').join('')+'</dl><div class="keys price-passport-actions" style="margin-top:4px;padding:0;gap:8px;align-items:center"><button class="key r act" type="button" data-price-publish disabled title="'+_t("Подключение в следующем этапе")+'">'+_t("Опубликовать новые")+'</button><button class="key act" type="button" data-price-passport disabled>'+passportButtonText+'</button></div>';
  put(L,headline(titles.prices,adminSub.prices,transport)+'<div class="market">'+products+countries+offers+'</div>'+terms);
  const thead='<div class="thead"><div class="tick"><h2>'+titles.prices+'</h2><span>'+priceSetup+'</span></div><div class="last"><b>—</b></div><dl><dt>'+_t("Ниже всего")+'</dt><dd>—</dd><dt>'+_t("Выше всего")+'</dt><dd>—</dd></dl>'+priceKeys(['1 мес','3 мес','6 мес'].map(x=>_t(x)))+'</div>';
  const cmp='<div class="cmp">'+priceKeys([_t("Страны на CPT"),_t("Все базисы:")])+'<span class="avg">'+_t("Среднее за 20 дней")+'</span>'+priceKeys(['Свечи','Линия'].map(x=>_t(x)))+'</div>';

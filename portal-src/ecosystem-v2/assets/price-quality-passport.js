@@ -1,0 +1,66 @@
+/* Native Demo #box glass modal. Exact protected owner PDF only, one selected
+ * draft. PDF.js canvas preview avoids embeds, external links and PDF actions. */
+const BASE=new URL('./',import.meta.url),PDF_MAX=16*1024*1024;
+const strings={
+ ru:{title:'Паспорт качества',loading:'Загружаем паспорт…',render:'Подготавливаем просмотр…',download:'Скачать PDF',close:'Закрыть',page:'Страница',notCurrent:'Паспорт не привязан или его зарегистрированная версия изменилась.',error:'Не удалось загрузить проверенный паспорт.',changed:'Паспорт изменился. Откройте его заново.',preview:'Просмотр документа недоступен. Проверенный PDF можно скачать.'},
+ en:{title:'Quality passport',loading:'Loading passport…',render:'Preparing preview…',download:'Download PDF',close:'Close',page:'Page',notCurrent:'The passport is not linked or its registered version has changed.',error:'Unable to load verified passport.',changed:'Passport changed. Reopen it.',preview:'Preview unavailable. The verified PDF may be downloaded.'},
+ zh:{title:'质量证书',loading:'正在加载证书…',render:'正在准备预览…',download:'下载 PDF',close:'关闭',page:'页',notCurrent:'证书未关联或注册版本已更改。',error:'无法加载已验证的证书。',changed:'证书已更改，请重新打开。',preview:'无法预览，可下载已验证的 PDF。'}
+};
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
+function filename(header){const m=String(header||'').match(/filename\*=UTF-8''([^;]+)/i);let s='quality-passport.pdf';if(m)try{s=decodeURIComponent(m[1].trim());}catch{};s=s.replace(/[\x00-\x1f\x7f/\\]/g,'_').slice(0,200);return /\.pdf$/i.test(s)?s:'quality-passport.pdf';}
+async function readPdf(draftId,signal){
+ if(!uuid.test(draftId))throw Error('QUALITY_PASSPORT_NOT_CURRENT');
+ const response=await fetch('/portal/admin-authority/prices/quality-passport/'+encodeURIComponent(draftId),{method:'GET',credentials:'same-origin',cache:'no-store',signal,headers:{accept:'application/pdf'}});
+ if(!response.ok)throw Error(response.status===409||response.status===404?'QUALITY_PASSPORT_NOT_CURRENT':'QUALITY_PASSPORT_UNAVAILABLE');
+ if(!/^application\/pdf(?:;|$)/i.test(response.headers.get('content-type')||''))throw Error('QUALITY_PASSPORT_UNAVAILABLE');
+ const sha=response.headers.get('x-rona-pdf-sha256')||'',sb=Number(response.headers.get('content-length')||0);if(!/^[a-f0-9]{64}$/.test(sha)||sb>PDF_MAX)throw Error('QUALITY_PASSPORT_UNAVAILABLE');
+ const reader=response.body?.getReader();if(!reader)throw Error('QUALITY_PASSPORT_UNAVAILABLE');
+ let length=0,chunks=[];try{for(;;){const {done,value}=await reader.read();if(done)break;length+=value.byteLength;if(length>PDF_MAX){void reader.cancel().catch(()=>{});throw Error('QUALITY_PASSPORT_UNAVAILABLE');}chunks.push(value);}}finally{reader.releaseLock();}
+ if(length<5)throw Error('QUALITY_PASSPORT_UNAVAILABLE');const bytes=new Uint8Array(length);let off=0;for(const c of chunks){bytes.set(c,off);off+=c.byteLength;}chunks=[];
+ if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-'||await digest(bytes)!==sha)throw Error('QUALITY_PASSPORT_UNAVAILABLE');
+ return {bytes,sha,name:filename(response.headers.get('content-disposition'))};
+}
+let current=null;
+export function closeQualityPassport(){current?.close();}
+export function openQualityPassport({row,locale='ru',isCurrent=()=>true}){
+ closeQualityPassport();if(!row||!uuid.test(row.id)||!isCurrent()||document.querySelector('#box[open]'))return;
+ const t=strings[locale]||strings.ru,dialog=node('dialog');dialog.id='box';dialog.className='price-quality-passport';dialog.setAttribute('aria-labelledby','quality-passport-title');
+ const h=node('h1',t.title);h.id='quality-passport-title';const sub=node('p',row.product+' · '+row.producer,'sub');const status=node('p',t.loading,'sub');status.setAttribute('role','status');
+ const preview=node('div',null,'price-quality-passport-preview');preview.setAttribute('role','region');preview.setAttribute('aria-label',t.title);preview.style.cssText='max-height:min(55vh,580px);overflow:auto;margin-top:12px;border-radius:6px;scrollbar-width:thin';
+ const keys=node('div',null,'keys');const download=node('button',t.download,'key r'),close=node('button',t.close,'key');download.type=close.type='button';download.disabled=true;keys.append(download,close);dialog.append(h,sub,status,preview,keys);
+ let closed=false,task=null,renderTask=null,controller=new AbortController(),sha=null,downloadBusy=false,objectUrls=new Set();
+ const alive=()=>!closed&&dialog.open&&isCurrent();
+ const cleanup=()=>{if(closed)return;closed=true;controller.abort();try{renderTask?.cancel();}catch{};try{void task?.destroy().catch(()=>{});}catch{};task=renderTask=null;sha=null;for(const u of objectUrls)URL.revokeObjectURL(u);objectUrls.clear();preview.replaceChildren();if(dialog.open)dialog.close();dialog.remove();if(current===state)current=null;};
+ const state={close:cleanup,draftId:row.id};current=state;
+ close.onclick=cleanup;dialog.addEventListener('cancel',e=>{e.preventDefault();cleanup();});dialog.addEventListener('close',cleanup);
+ dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)cleanup();}});
+ document.body.append(dialog);dialog.showModal();close.focus();
+ const err=e=>{if(!alive())return;status.textContent=String(e?.message||e)==='QUALITY_PASSPORT_NOT_CURRENT'?t.notCurrent:t.error;download.disabled=true;sha=null;};
+ download.onclick=async()=>{if(!alive()||!sha||downloadBusy)return;downloadBusy=true;download.disabled=true;try{
+  // Recheck exact current binding before download, not a stale preview Blob.
+  const next=await readPdf(row.id,controller.signal);if(!alive())return;
+  if(next.sha!==sha){status.textContent=t.changed;sha=null;return;}
+  const url=URL.createObjectURL(new Blob([next.bytes],{type:'application/pdf'}));objectUrls.add(url);
+  const a=node('a');a.href=url;a.download=next.name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>{if(objectUrls.delete(url))URL.revokeObjectURL(url);},1000);
+ }catch(e){err(e);}finally{downloadBusy=false;if(alive()&&sha)download.disabled=false;}};
+ void(async()=>{try{
+  const verified=await readPdf(row.id,controller.signal);if(!alive())return;sha=verified.sha;status.textContent=t.render;download.disabled=false;
+  try{
+   const lib=await import(new URL('./ocr/pdf.min.mjs',BASE).href);if(!alive())return;
+   lib.GlobalWorkerOptions.workerSrc=new URL('./ocr/pdf.worker.min.mjs',BASE).href;
+   task=lib.getDocument({data:verified.bytes,isEvalSupported:false,cMapUrl:new URL('./ocr/cmaps/',BASE).href,cMapPacked:true,standardFontDataUrl:new URL('./ocr/standard_fonts/',BASE).href});
+   const pdf=await task.promise;if(!alive())return;if(!Number.isInteger(pdf.numPages)||pdf.numPages<1||pdf.numPages>100)throw Error('PDF_PAGES');
+   status.textContent='';for(let i=1;i<=pdf.numPages;i++){
+    const page=await pdf.getPage(i);if(!alive())return;
+    const base=page.getViewport({scale:1}),vp=page.getViewport({scale:Math.min(1.7,1250/Math.max(base.width,base.height))});
+    const canvas=node('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);canvas.style.cssText='display:block;width:100%;height:auto;background:white;border-radius:4px;margin:0 0 8px';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',t.page+' '+i+' / '+pdf.numPages);
+    renderTask=page.render({canvasContext:canvas.getContext('2d'),viewport:vp});await renderTask.promise;renderTask=null;if(!alive())return;preview.append(canvas);page.cleanup();
+   }
+   await task.destroy().catch(()=>{});task=null;
+  }catch(e){if(alive())status.textContent=t.preview;}
+ }catch(e){err(e);}})();
+ return state;
+}

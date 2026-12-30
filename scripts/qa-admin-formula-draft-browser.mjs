@@ -38,7 +38,7 @@ try {
   assert.match(await page.locator('.terms').innerText(),/12\.345678/);
   assert.match(await page.locator('.terms').innerText(),/2030-01-01 — 2030-01-31/);
   assert.match(await page.locator('.terms').innerText(),/20\/80/);
-  assert.equal(await page.locator('.terms+.act').isDisabled(),true);
+  assert.equal(await page.locator('[data-price-publish]').isDisabled(),true);
   assert.equal(await page.locator('.thead .last b').innerText(),'—');assert.match(await page.locator('.plot').getAttribute('aria-label'),/Нет подтверждённых|No confirmed|无已确认/);
   await page.locator('.goods button').filter({hasText:'QA FIXED'}).click();assert.match(await page.locator('.offers').innerText(),/555\.25/);assert.match(await page.locator('.terms').innerText(),/100\/0/);assert.equal(await page.locator('.thead .last b').innerText(),'555.25');
   const metrics=await page.evaluate(()=>({classes:['.via','.goods','.lands','.offers','.facts.terms','.term','.thead','.cmp','.plot'].every(s=>document.querySelector(s)),overflow:document.documentElement.scrollWidth>innerWidth,right:document.querySelector('#R').childElementCount}));
@@ -47,7 +47,7 @@ try {
   assert.match(await page.locator('.offers').innerText(),/QA_INDEX1 − 1\.000000/);
   if(process.env.QA_SCREENSHOT_DIR){mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:resolve(process.env.QA_SCREENSHOT_DIR,'formula-draft-'+width+'.png')});}
   await page.locator('#N [data-go="apps"]').click();await page.locator('.hold').waitFor();assert.equal(await page.locator('.offers').count(),0);
-  responseMode='empty';await page.locator('#N [data-go="prices"]').click();await page.locator('.price-unbound').filter({hasText:/Черновиков пока нет|No drafts yet|暂无草稿/}).waitFor();assert.equal(await page.locator('.terms+.act').isDisabled(),true);
+  responseMode='empty';await page.locator('#N [data-go="prices"]').click();await page.locator('.price-unbound').filter({hasText:/Черновиков пока нет|No drafts yet|暂无草稿/}).waitFor();assert.equal(await page.locator('[data-price-publish]').isDisabled(),true);
   await page.locator('#N [data-go="apps"]').click();responseMode='error';await page.locator('#N [data-go="prices"]').click();await page.locator('.price-unbound').filter({hasText:/Не удалось обновить|Unable to refresh|无法刷新/}).waitFor();
   await page.locator('#N [data-go="apps"]').click();responseMode='delay';await page.locator('#N [data-go="prices"]').click();await page.locator('#N [data-go="apps"]').click();await page.waitForTimeout(420);assert.equal(await page.locator('.offers').count(),0);assert.equal(await page.locator('.hold').count(),1);
   assert.ok(calls.slice(before).every(x=>x.path==='/portal/admin-authority/prices/formula-monitor'&&x.method==='GET'),JSON.stringify(calls.slice(before)));assert.deepEqual(errors,[]);
