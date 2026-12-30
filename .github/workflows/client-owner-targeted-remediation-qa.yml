@@ -21,13 +21,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: npm
-          cache-dependency-path: package-lock.json
       - name: Install Playwright Chromium for real-browser owner retest
         shell: bash
         run: |
           set -euo pipefail
-          npm install --prefer-offline --no-save --ignore-scripts playwright@1.54.2
+          npm install --no-save --ignore-scripts playwright@1.54.2
           npx playwright install chromium
       - name: Prove exact-parent section typography delta and exclusions
         shell: bash
@@ -39,32 +37,34 @@ jobs:
           else
             echo 'CLIENT_SECTION_TYPOGRAPHY_110_EXACT_PARENT=NOT_APPLICABLE_POST_RELEASE'
           fi
-      - name: Build frozen legacy baseline, PRE witnesses, and accepted legacy UI
+      - name: Build frozen legacy baseline, PRE witnesses, accepted legacy UI, and current candidate
         shell: bash
         run: |
           set -euo pipefail
           base_root=/tmp/rona-owner-retest-base
           before_root=/tmp/rona-owner-retest-before
           deals_before_root=/tmp/rona-owner-deals-before
+          candidate_root=/tmp/rona-owner-retest-candidate
           historical_root=/tmp/rona-owner-retest-historical
           accepted_legacy_sha=77588541119bb1a96375beed3e853e067ab1422f
-          rm -rf "$base_root" "$before_root" "$deals_before_root" "$historical_root"
+          rm -rf "$base_root" "$before_root" "$deals_before_root" "$candidate_root" "$historical_root"
           git worktree add --detach "$base_root" 4e07ad9f2591c6135e6de651bdaa06bb80a82e78
           git worktree add --detach "$before_root" d2a4bd75400cfb5f1f095ee997def21b936bceb2
           git worktree add --detach "$deals_before_root" 0d205bcf32ea7910ce8be5f30718399cc725f910
           candidate_sha='${{ github.event.pull_request.head.sha || github.sha }}'
-          test "$(git rev-parse HEAD)" = "$candidate_sha"
-          # The exact current legacy + canonical assertions run once below.
+          git worktree add --detach "$candidate_root" "$candidate_sha"
           git merge-base --is-ancestor "$accepted_legacy_sha" "$candidate_sha"
           git worktree add --detach "$historical_root" "$accepted_legacy_sha"
           (cd "$base_root" && npm run build)
           (cd "$before_root" && npm run build)
           (cd "$deals_before_root" && npm run build)
+          (cd "$candidate_root" && npm run build)
           (cd "$historical_root" && npm run build)
           {
             echo "OWNER_BASE_ROOT=$base_root"
             echo "OWNER_BEFORE_ROOT=$before_root"
             echo "OWNER_DEALS_BEFORE_ROOT=$deals_before_root"
+            echo "OWNER_CANDIDATE_ROOT=$candidate_root"
             echo "OWNER_HISTORICAL_ROOT=$historical_root"
             echo "OWNER_HISTORICAL_SHA=$accepted_legacy_sha"
             echo "OWNER_CANDIDATE_SHA=$candidate_sha"
