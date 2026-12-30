@@ -1,0 +1,16 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "0085a16636efadb01ef64934a1542e303c8dbe51",
+  "purpose": "Owner-requested public Telegram @RonaTrade, verified authorized isolated QR card, and WhatsApp label for the existing published phone, across four language Contacts pages. Preserve other contacts, public site architecture and all protected role/business authority. No original screenshot or other private content. Synthetic read-only tests and immutable historical approvals preserved.",
+  "files": {
+    "ar/pages/contacts.html": "1e16485c6818d9a6a54d4513baa67417534d5f2c79998081999d1f82a91581f4",
+    "assets/v2/contacts-messengers.css": "a69a0f7d8a869fddac5ae037bfaf0a6c85ca7d22c98b341345e6bdec79670e05",
+    "assets/v2/img/telegram-ronatrade-qr.png": "7dba8456b42957a8747c7e6c497259b265600b2ac2858d8ae8fda6e979ecbf58",
+    "en/pages/contacts.html": "d1dbdf7ec9fa89d0e97ba9a480fa16b92c7ed8126aed390bccbb3e6c129ae6b6",
+    "pages/contacts.html": "e2980ff06572957ff5ea2451e4ccea402bfb100d5f08c6de0b75fc97a394597b",
+    "scripts/qa-owner-approved-release-scope.mjs": "2494a378278156019fc0ad3c8801fe7d83bddf1695148bbcdd5dc4d0813e41ac",
+    "scripts/qa-public-contact-messengers-browser.mjs": "6e32355de4b0e6fb9c2d465049d77104ac5245e0819a78dc7020d2bf7b9de2e9",
+    "tests/public-contact-messengers.test.mjs": "16bdb7fac2e489aff87fd03c3062aad4d3341077bbef563db2b5dabc67acf526",
+    "zh/pages/contacts.html": "aab5ce13ba85d7acd5e8a3b9c86880d6bfc2938a95158b63b48fc22797578dda"
+  }
+}
