@@ -11,6 +11,7 @@ function response(body,status=200,base){
 }
 function failure(error,base){
  const message=String(error?.message||error||'');
+ if(message.includes('NO_CURRENT_PUBLISHED_PRICE'))return response({ok:false,code:'NO_CURRENT_PUBLISHED_PRICE',message:'Нет опубликованной цены'},409,base);
  if(message.includes('COOPERATION_SUSPENDED'))return response({ok:false,code:'COOPERATION_SUSPENDED',message:'Сотрудничество приостановлено'},409,base);
  const code=message.includes('POLICY_NOT_ACTIVE')?'APPLICATION_BUSINESS_POLICY_NOT_ACTIVE':
  message.includes('AUTHORITY_UNAVAILABLE')?'APPLICATION_OPERATIONS_AUTHORITY_UNAVAILABLE':

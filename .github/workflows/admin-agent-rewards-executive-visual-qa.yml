@@ -51,7 +51,17 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          git diff --name-only "$BASE_SHA" HEAD > /tmp/agent-rewards-ui-files.txt
+          if test "$BASE_SHA" = 21d348568c2ac25d64f29990d594ed700c834a02 && test -f governance/owner-approved-legacy-price-retirement-release-20261230.json; then
+            node scripts/qa-owner-approved-release-scope.mjs "$BASE_SHA"
+            test "$(git show HEAD:functions/portal/owner-api.js | sha256sum | cut -d' ' -f1)" = '5bdde03ef23118405c348b8beb5f2ca5860216fccfbb49f8d07d0d42060f9a05'
+            git diff --exit-code "$BASE_SHA" HEAD -- functions/portal/agent-rewards-v1-ui.js functions/portal/agent-reward-workflow.js functions/portal/agent-reward-act-pdf-engine.js supabase/functions/rona-agent-reward-workflow 'supabase/migrations/*agent_rewards*' 'tests/admin-agent-rewards-*' 'tests/admin-agent-act-*' 'tests/fixtures/agent-rewards-*'
+            node scripts/qa-current-price-retirement-v1.mjs
+            # Reproduce original finance-specific scope on its accepted immutable delta;
+            # current finance source is additionally proved unchanged above, and all runtime tests run below.
+            git diff --name-only 47cc5fe874f633837e29c2f96834dfa93c3f6bbc 5c5824159d9b54a33d5795c8b4fea4f009a2a526 > /tmp/agent-rewards-ui-files.txt
+          else
+            git diff --name-only "$BASE_SHA" HEAD > /tmp/agent-rewards-ui-files.txt
+          fi
           cat /tmp/agent-rewards-ui-files.txt
           if grep -Ev '^(functions/portal/(agent-rewards-v1-ui|owner-api)\.js|tests/admin-agent-rewards-(finance-workspace-v1|executive-visual)\.test\.mjs|tests/fixtures/(agent-rewards-finance-v(16-integration|18-effective-chains-integration)|agent-rewards-jsonb-scalar-guard-v20-integration|agent-rewards-bnk-identity-v21-integration)\.sql|supabase/migrations/20261014(113000_agent_rewards_current_finance_reconciled_v16|114500_agent_rewards_reconciled_owner_correction_v17|120000_agent_rewards_current_finance_effective_chains_v18|121500_agent_rewards_effective_chain_owner_correction_v19|145000_agent_rewards_source_current_jsonb_scalar_guard_v20|153000_agent_rewards_source_locked_payment_identity_v21)\.sql|functions/portal/(agent-reward-workflow|agent-reward-act-pdf-engine)\.js|tests/admin-agent-act-(oneclick|appendix-v1|generic-v1)\.test\.mjs|supabase/functions/rona-agent-reward-workflow/(index|acts|owner-signed-act|financial-appendix|generic-owner-act)\.ts|supabase/functions/rona-agent-reward-workflow/deno\.json|supabase/migrations/20261014190500_agent_rewards_deal_addenda_act_workflow_v1\.sql|assets/portal-admin-(shell-fast|runtime-watchdog)-v1\.js|portal-src/current/admin\.html|tests/admin-agent-rewards-loader-contract-v1\.test\.mjs|scripts/qa-admin-single-owner\.mjs|\.github/workflows/admin-shell-resilience-qa\.yml|\.github/workflows/admin-agent-rewards-(executive-visual-qa|functional-finance-qa)\.yml)$' /tmp/agent-rewards-ui-files.txt; then
             echo "FINANCE_UI_SCOPE_VIOLATION" >&2

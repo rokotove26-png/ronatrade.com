@@ -1,6 +1,12 @@
 name: Agent Authoritative Price E2E Contract QA
 
 on:
+  pull_request:
+    paths:
+      - 'supabase/functions/rona-portal-api/agent.ts'
+      - 'supabase/functions/rona-portal-api/index.ts'
+      - 'functions/portal/api/[[path]].js'
+      - '.github/workflows/agent-price-authoritative-e2e-qa.yml'
   push:
     branches:
       - release/public-go-live-v1.1
@@ -50,8 +56,23 @@ jobs:
           set -euo pipefail
           grep -q "/portal/api/v1/agent/bootstrap" 'functions/portal/[[path]].js'
           grep -q "RONA_AGENT_PORTAL?.boot?.(j.data)" 'functions/portal/[[path]].js'
-      - name: API projection passes pricePublication
-        run: grep -q 'pricePublication:data.pricePublication' supabase/functions/rona-portal-api/index.ts
+      - name: API current projection prevents legacy prices
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq 'pricePublication:{publicationStatus:"NOT_PUBLISHED",items:[]}' supabase/functions/rona-portal-api/index.ts
+          grep -Fq 'const pricePublication={publicationStatus:"NOT_PUBLISHED",items:[]};' supabase/functions/rona-portal-api/agent.ts
+          ! grep -Fq 'await agentPricePublication(c)' supabase/functions/rona-portal-api/agent.ts
+      - name: Verify unchanged historical price authority source separately
+        uses: actions/checkout@v4
+        with:
+          ref: 21d348568c2ac25d64f29990d594ed700c834a02
+          path: historical-price-authority
+      - name: Historical source proof (not current price behavior)
+        working-directory: historical-price-authority
+        run: |
+          node scripts/qa-client-price-authority-v1.mjs
+          grep -Fq 'pricePublication:data.pricePublication' supabase/functions/rona-portal-api/index.ts
       - name: Agent API uses authoritative publication chain
         run: |
           set -euo pipefail

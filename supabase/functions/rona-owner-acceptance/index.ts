@@ -183,10 +183,7 @@ async function adminSnapshot() {
       and ap.authority_state not in ('REJECTED'::portal_private.authority_state_enum,'SUPERSEDED'::portal_private.authority_state_enum)
     order by ap.agent_person_id`;
 
-  const prices = await sql`
-    select id,product,producer,supplier,purchase_price,rail_tariff,rail_segments,basis,border_crossing,final_station,landed_cost,rona_margin,sale_price,currency,payment_terms,commercial_terms,
-           business_status,publish_client,publish_agent,agreed_at,published_at
-    from portal_private.owner_price_snapshots where business_status<>'SUPERSEDED' order by agreed_at desc`;
+  const prices:any[] = []; // Current fresh price book is independent.
 
   const applications = await sql`
     select a.id application_key,a.application_id,a.product,a.quantity_tonnes,a.delivery_basis,a.destination,a.payment_terms,a.price_mode::text,a.proposed_price,a.proposed_currency,a.status::text,
@@ -1025,7 +1022,7 @@ async function clientBootstrap(ctx){const scope=await clientScope(ctx),keys=scop
   const contracts=adminEntity
     ?await sql`select cl.client_id,cl.legal_name,ct.contract_id,ct.current_external_contract_number,d.document_id contract_document_id,d.authoritative_filename contract_filename from portal_private.clients cl join portal_private.contracts ct on ct.client_key=cl.id left join portal_private.documents d on d.id=ct.current_signed_document_id where cl.id = any(${keys}::uuid[])`
     :await sql`select cl.client_id,cl.legal_name,ct.contract_id,ct.current_external_contract_number,d.document_id contract_document_id,d.authoritative_filename contract_filename from portal_private.client_user_bindings b join portal_private.clients cl on cl.id=b.client_key join portal_private.contracts ct on ct.id=b.contract_key left join portal_private.documents d on d.id=ct.current_signed_document_id where b.user_id=${ctx.userId}::uuid and b.client_key = any(${keys}::uuid[]) and b.status='ACTIVE'::portal_private.binding_status_enum and b.revoked_at is null and b.valid_from<=now() and (b.valid_to is null or b.valid_to>now())`;
-  const prices=await sql`select id,product,producer,basis,final_station,sale_price,currency,payment_terms,commercial_terms,agreed_at from portal_private.owner_price_snapshots where publish_client=true and business_status='PUBLISHED' order by agreed_at desc`;
+  const prices:any[]=[]; // Legacy price-book data is retired.
   const applications=await sql`select a.application_id,a.product,a.quantity_tonnes,a.status::text,a.proposed_price,a.proposed_currency,d.deal_id,w.counter_price,w.counter_currency,w.client_counter_response from portal_private.client_applications a left join portal_private.deals d on d.id=a.linked_deal_key left join portal_private.owner_application_workflow w on w.application_key=a.id where a.client_key = any(${keys}::uuid[]) and a.lifecycle_state<>'ARCHIVED'::portal_private.lifecycle_state_enum order by a.updated_at desc`;
   const deals=await sql`select d.deal_id,d.business_status,cl.legal_name,ct.contract_id from portal_private.deals d join portal_private.clients cl on cl.id=d.client_key join portal_private.contracts ct on ct.id=d.contract_key where d.client_key = any(${keys}::uuid[]) and d.lifecycle_state<>'ARCHIVED'::portal_private.lifecycle_state_enum order by d.updated_at desc`;
   const documents=await sql`select d.deal_id,doc.document_id,doc.authoritative_filename,odd.document_kind from portal_private.owner_deal_documents odd join portal_private.deals d on d.id=odd.deal_key join portal_private.documents doc on doc.id=odd.document_key where d.client_key = any(${keys}::uuid[]) and doc.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum order by odd.updated_at desc`;
@@ -1035,7 +1032,7 @@ async function clientBootstrap(ctx){const scope=await clientScope(ctx),keys=scop
 
 async function agentBootstrap(ctx){
   const scope=await agentScope(ctx),keys=scope.map(x=>String(x.client_key));
-  const prices=await sql`select id,product,producer,basis,final_station,sale_price,currency,payment_terms,commercial_terms,agreed_at from portal_private.owner_price_snapshots where publish_agent=true and business_status='PUBLISHED' order by agreed_at desc`;
+  const prices:any[]=[]; // Legacy price-book data is retired.
   const {radio}=await agentRadio(ctx);
   if(!keys.length)return{companies:[],prices,applications:[],documents:[],radio};
   const applications=await sql`select a.application_id,a.product,a.quantity_tonnes,a.status::text,d.deal_id,cl.client_id,cl.legal_name from portal_private.client_applications a join portal_private.clients cl on cl.id=a.client_key left join portal_private.deals d on d.id=a.linked_deal_key where a.client_key = any(${keys}::uuid[]) and a.lifecycle_state<>'ARCHIVED'::portal_private.lifecycle_state_enum order by a.updated_at desc`;
@@ -1176,7 +1173,7 @@ Deno.serve(async req=>{
     if(path==='/admin/bootstrap'&&method==='GET'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await adminSnapshot()})}
     if(path==='/admin/claims'||path.startsWith('/admin/claims/')){requireRole(ctx,'ADMIN');const cr=await claimsRuntime.handle(ctx,req,path,method);if(cr)return send(cr.status,cr.body)}
     let m=path.match(/^\/admin\/applications\/([^/]+)\/(accept|reject|counter-offer|supplier-approved|cancel)$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await updateApplication(ctx,req,decodeURIComponent(m[1]),m[2])})}
-    m=path.match(/^\/admin\/prices\/([0-9a-f-]+)\/publication$/i);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await publishPrice(ctx,req,m[1])})}
+    m=path.match(/^\/admin\/prices\/([0-9a-f-]+)\/publication$/i);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(410,{ok:false,code:"LEGACY_PRICE_ROUTE_RETIRED"})}
     m=path.match(/^\/admin\/clients\/([^/]+)\/agent$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await setAgentAssignment(ctx,req,decodeURIComponent(m[1]))})}
     if(path==='/admin/radio'&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await postRadio(ctx,req)})}m=path.match(/^\/admin\/radio\/([0-9a-f-]+)\/expire$/i);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await expireRadio(ctx,req,m[1])})}
     m=path.match(/^\/admin\/deals\/([^/]+)\/(addendum|invoice)$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await registerDealPdf(ctx,req,decodeURIComponent(m[1]),m[2]==='addendum'?'ADDENDUM':'INVOICE',false)})}
@@ -1203,7 +1200,7 @@ Deno.serve(async req=>{
 
     if(path==='/agent/radio'&&method==='GET'){requireRole(ctx,'AGENT');return send(200,{ok:true,data:await agentRadio(ctx)})}
     if(path==='/agent/bootstrap'&&method==='GET'){requireRole(ctx,'AGENT');return send(200,{ok:true,data:await agentBootstrap(ctx)})}
-    if(path==='/agent/price-list.pdf'&&method==='GET'){requireRole(ctx,'AGENT');const data=await agentBootstrap(ctx),pdf=buildPricePdf(data.prices);return new Response(pdf,{status:200,headers:{'content-type':'application/pdf','content-disposition':'attachment; filename="RONA_Trade_Agent_Price_List.pdf"','cache-control':'no-store'}})}
+    if(path==='/agent/price-list.pdf'&&method==='GET'){requireRole(ctx,'AGENT');return send(410,{ok:false,code:'LEGACY_PRICE_ROUTE_RETIRED'})}
     m=path.match(/^\/agent\/documents\/([^/]+)\/download$/);if(m&&method==='GET'){requireRole(ctx,'AGENT');return send(200,{ok:true,data:await signedUrlForDocument(ctx,decodeURIComponent(m[1]),'agent')})}
     return send(404,{ok:false,code:'ROUTE_NOT_FOUND'});
   }catch(e){console.error('rona-owner-acceptance error',e);const status=Number(e?.status||500);return send(status>=400&&status<600?status:500,{ok:false,code:String(e?.message||'SERVER_ERROR')})}

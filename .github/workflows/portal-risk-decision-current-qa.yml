@@ -15,6 +15,9 @@ on:
       - 'tests/client-preview-company-switch.test.mjs'
       - 'scripts/qa-agent-people-visual.py'
       - 'scripts/qa-admin-risk-review-browser.mjs'
+      - 'scripts/qa-current-price-retirement-v1.mjs'
+      - 'tests/fresh-price-interim-gate-v1.test.mjs'
+      - 'supabase/migrations/*fresh_price_book*'
       - 'scripts/qa-role-cooperation-lock-browser.mjs'
       - 'scripts/qa-client-companies-visual.mjs'
       - '.github/workflows/portal-risk-decision-current-qa.yml'
@@ -51,6 +54,10 @@ jobs:
           tests/risk-monitor-acceptance-v5.test.mjs tests/risk-monitor/new-business-error.test.mjs
       - name: Exact linked agent current contract metadata (isolated SQL and gateway)
         run: node --test --test-concurrency=1 tests/agent-current-directory-projection.test.mjs tests/agent-client-contract-directory.test.mjs
+      - name: Fresh price book interim server guard (isolated SQL and current routes)
+        run: |
+          node --test --test-concurrency=1 tests/fresh-price-interim-gate-v1.test.mjs
+          node scripts/qa-current-price-retirement-v1.mjs
       - name: Owner manual resume and active-only group scope SQL regression
         run: node --test --test-concurrency=1 tests/risk-monitor-owner-resume-v6.test.mjs
       - name: Owner manual suspension independent of risk or KYC (isolated SQL and gateway)
