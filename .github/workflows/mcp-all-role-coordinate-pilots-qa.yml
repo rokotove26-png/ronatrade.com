@@ -58,12 +58,13 @@ jobs:
           grep -Fq "identity_id='AI-COMMERCIAL-DIRECTOR'" supabase/migrations/20260826233503_commercial_director_runtime_cutover_v2.sql
           grep -Fq "where identity_id='AI-MARKET-ANALYST';" supabase/migrations/20260826233503_commercial_director_runtime_cutover_v2.sql
 
-          # Historical migrations are immutable evidence, not deployable runtime.
-          # Enforce the System Admin no-coordinate-pilot invariant against active sources only.
-          if grep -R -Eq "rona-mcp-system-admin-pilot|/system-admin-pilot" functions supabase/functions _routes.json; then
-            echo SYSTEM_ADMIN_COORDINATE_PILOT_FORBIDDEN
-            exit 1
-          fi
+          # The deployed v2 System Admin has a dedicated coordinate pilot, but its
+          # binding and scope are technical-only. No authoritative business mutation.
+          grep -Fq "'rona-mcp-system-admin-pilot':['SYSTEM_ADMIN','AI-SYSTEM-ADMIN']" supabase/functions/rona-mcp-gateway/index.js
+          grep -Fq "SYSTEM_ADMIN:new Set(['TASK','SYSTEM'])" supabase/functions/rona-mcp-gateway/index.js
+          grep -Fq "SYSTEM_ADMIN_BUSINESS_HANDOFF_BLOCKED" supabase/functions/rona-mcp-gateway/index.js
+          grep -Fq "TARGET_OUTSIDE_ROLE_SCOPE" supabase/functions/rona-mcp-gateway/index.js
+          grep -Fq '"/system-admin-pilot/*"' _routes.json
 
           if grep -Eq "name:'(deal_status_write|payment_status_write|accounting_close|shipment_fact_create|rail_movement_fact_create|publication_publish|contract_mutate|document_mutate|client_binding_mutate)'" supabase/functions/rona-mcp-gateway/index.js; then
             echo AUTHORITATIVE_BUSINESS_MUTATION_TOOL_FORBIDDEN
