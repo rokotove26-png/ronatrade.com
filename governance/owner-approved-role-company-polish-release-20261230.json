@@ -3,10 +3,11 @@
   "productionBase": "66df4088359deaac563616e1ef7c28a4e2be2b84",
   "purpose": "Company names and reservoir captions, agent profile fit, remove agent directory summary, aligned spacing; presentation and synthetic tests only",
   "files": {
-    "portal-src/ecosystem-v2/agent.html": "3605fe89e8a280c2434c0ed89f19ef919fbfd384b6aacbda28e47b59b1456ef0",
+    "portal-src/ecosystem-v2/agent.html": "c4138dde5228cb0b8f05f20f4203b02b789a59c0e719606b9a62783b754edbee",
     "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "94823305fe78c586fe7185ac81fd5547712f0bae2e42d9d86d568091387e8990",
     "portal-src/ecosystem-v2/assets/agent-people-visual.css": "c60472c8b0ecb4a41a1d17ed855bd9f1f9f2c0ea8382060dd842fc1f1c8d7e5f",
     "portal-src/ecosystem-v2/assets/client-canonical-live.js": "5f6c8e139f370d2b234e1d4ce55d8527acb5cefcf6ac001873455cefd1a977ea",
+    "portal-src/ecosystem-v2/client.html": "bad0ee238929411f7edf14fcbd66aac6788cdab091e01c092c0d00ff6eebca3d",
     "scripts/qa-agent-people-visual.py": "92db4ca7586b1dacc8b52f6f6f87bc16886d2d200cf4f7ccefbfa937beee2657",
     "scripts/qa-client-companies-visual.mjs": "ea8681543fd6489127e5f01ccaac5756f5cc21be21cb2f4d28ff3b4fd2d68c7e",
     "scripts/qa-owner-approved-release-scope.mjs": "479d02c017bf345d5ba24a201684b3e07ffd35ce19d522682640562462315eae"
