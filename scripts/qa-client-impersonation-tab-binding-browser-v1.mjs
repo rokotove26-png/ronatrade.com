@@ -94,6 +94,7 @@ const server=http.createServer(async(req,res)=>{
       requests.push({path:u.pathname,query:u.search,tab,method:req.method||'GET'});
       if(tab!==SESSION)return send(res,409,{ok:false,code:'IMPERSONATION_TAB_INVALID'});
       if(u.pathname==='/portal/api/v1/client/bootstrap')return send(res,200,bootstrap);
+      if(u.pathname==='/portal/api/v1/client/cooperation-status')return send(res,200,{ok:true,data:{client_id:CLIENT,contract_id:CONTRACT,suspended:false}});
       if(u.pathname==='/portal/api/v1/client/context')return send(res,200,projection);
       if(u.pathname==='/portal/api/v1/client/prices')return send(res,200,{ok:true,client_id:CLIENT,contract_id:CONTRACT,prices:[]});
       if(u.pathname==='/portal/api/v1/client/applications-projection')return send(res,200,{ok:true,data:{client_id:CLIENT,contract_id:CONTRACT,applications:[]}});

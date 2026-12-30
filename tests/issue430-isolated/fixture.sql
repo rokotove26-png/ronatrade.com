@@ -47,3 +47,9 @@ update contracts set current_signed_document_id=qa_id(case client_id when 'QA-A'
 insert into payments(id,payment_id,amount,currency,finance_status,accounting_closure_status) select qa_id(1300+n),'QA-PAY-'||chr(64+n),n*101,'USD','ACTIVE','OPEN' from generate_series(1,3) n;
 insert into payment_allocations(payment_key,client_key,contract_key,deal_key,allocated_amount,allocation_status) select qa_id(1300+n),qa_id(10+n),qa_id(20+n),qa_id(30+n),n*101,'VERIFIED' from generate_series(1,3) n;
 reset search_path;
+
+-- Exact cooperation authority needs a current profile/card and decision event ledger.
+-- Fixture table only, real suspension reader is loaded unchanged from migration v5.
+create table portal_private.client_card_profiles(client_key uuid primary key references portal_private.clients(id));
+insert into portal_private.client_card_profiles select id from portal_private.clients;
+create table portal_private.risk_monitor_suspension_events_v5(kind text not null,card_id uuid not null,decision text not null,decided_at timestamptz not null default now(),event_id uuid primary key default gen_random_uuid());

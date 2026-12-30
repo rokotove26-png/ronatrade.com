@@ -13,6 +13,8 @@ class H(BaseHTTPRequestHandler):
    if state['imp']:data=data.replace(b'<button class="power"',b'<button class="key" type="button" id="ronaReturnAdmin" aria-label="Return to administration">Return to administration</button><button class="power"')
   elif p=='/portal/api/v1/agent/bootstrap':
    data=json.dumps({'ok':True,'data':{'agentPersonId':'QA','displayAlias':'Synthetic agent','directoryStatus':'READY','directoryLegalEntity':None,'directoryClients':[{'clientId':f'Q{i}','name':f'Общество с ограниченной ответственностью «Synthetic Company Long Name {i}»','country':'QA','deals':[]} for i in range(state['num'])]}}).encode();ct='application/json'
+  elif p=='/portal/api/v1/agent/cooperation-status':
+   data=json.dumps({'ok':True,'data':{'agent_person_id':'QA','suspended':False}}).encode();ct='application/json'
   elif p.startswith('/assets/portal-ecosystem-v2/'):
    name=p.split('/assets/portal-ecosystem-v2/')[1];f=base/'assets'/name
    if not f.exists():f=fallback/name

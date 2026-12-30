@@ -738,6 +738,7 @@ const translate=(ru,en,zh)=>({en,zh}[RONA_LANG.lang]||ru),
 const norm=v=>typeof v==='string'?v.trim():'', sec=['home','people','prices','deals','rail','econ','reward','msgs','me'];
 const impTab=new URLSearchParams(location.search).get('impSession')||'';
 let bootstrapFlight=null;
+const cooperation=window.RONA_COOPERATION;
 function headers(){return{accept:'application/json',...(impTab?{'x-rona-impersonation-tab':impTab}:{})};}
 function showState(){if(L.firstElementChild&&!['stats','news'].includes(lens))render(true);}
 function fillDirectory(p){
@@ -751,9 +752,16 @@ function fillDirectory(p){
 }
 async function startBootstrap(){
  if(bootstrapFlight)return bootstrapFlight;
+ cooperation.reset();
  CO.length=DIRECTORY_DEALS.length=DIRECTORY_APPS.length=0;ME.n=ME.id=ME.who='';X.people.reset();
  for(const k of sec)STATE[k]='load';showState();
- bootstrapFlight=(async()=>{try{const r=await fetch('/portal/api/v1/agent/bootstrap',{credentials:'same-origin',cache:'no-store',headers:headers()});if(!r.ok){const e=Error('AGENT_HTTP_'+r.status);e.denied=[401,403,404,409].includes(r.status);throw e;}const j=await r.json();if(j?.ok!==true||!j.data)throw Error('AGENT_API_INVALID');fillDirectory(j.data);STATE.people=CO.length?null:'empty';STATE.me=null;STATE.deals=STATE.home=STATE.rail='empty';STATE.prices=STATE.econ=STATE.reward=STATE.msgs='unwired';showState();}catch(e){CO.length=DIRECTORY_DEALS.length=DIRECTORY_APPS.length=0;ME.n=ME.id=ME.who='';for(const k of sec)STATE[k]=e.denied?'denied':'error';showState();}finally{bootstrapFlight=null;}})();return bootstrapFlight;
+ bootstrapFlight=(async()=>{try{const r=await fetch('/portal/api/v1/agent/bootstrap',{credentials:'same-origin',cache:'no-store',headers:headers()});if(!r.ok){const e=Error('AGENT_HTTP_'+r.status);e.denied=[401,403,404,409].includes(r.status);throw e;}const j=await r.json();if(j?.ok!==true||!j.data)throw Error('AGENT_API_INVALID');fillDirectory(j.data);const id=ME.id;const ready=()=>{STATE.people=CO.length?null:'empty';STATE.me=null;STATE.deals=STATE.home=STATE.rail='empty';STATE.prices=STATE.econ=STATE.reward=STATE.msgs='unwired';showState();};
+  const active=await cooperation.enter({url:'/portal/api/v1/agent/cooperation-status',headers:headers(),matches:d=>d.agent_person_id===id},(next,event)=>{
+    if(ME.id!==id)return;
+    if(next==='active'){if(!event.initial)ready();return;}
+    for(const k of sec)STATE[k]=next==='suspended'?'denied':'error';
+    $('#box')?.close?.();inside=false;trail.length=0;go('home',undefined,false,true);
+  });if(active)ready();}catch(e){cooperation.reset('error',e.denied?null:startBootstrap);CO.length=DIRECTORY_DEALS.length=DIRECTORY_APPS.length=0;ME.n=ME.id=ME.who='';for(const k of sec)STATE[k]=e.denied?'denied':'error';showState();}finally{bootstrapFlight=null;}})();return bootstrapFlight;
 }
 window.RONA_RETRY=startBootstrap;
 D.addEventListener('DOMContentLoaded',()=>{const r=$('#ronaReturnAdmin');if(r)r.title=r.getAttribute('aria-label')||r.textContent;},{once:true});

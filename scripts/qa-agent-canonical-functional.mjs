@@ -9,6 +9,7 @@ const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://127.0.0.1');
  if(u.pathname==='/portal/agent'){res.setHeader('content-type','text/html');return res.end(await fs.readFile('dist/portal/agent.html'))}
  if(u.pathname==='/portal/api/v1/agent/bootstrap'){seen.push({path:u.pathname,method:req.method,imp:req.headers['x-rona-impersonation-tab']});res.setHeader('content-type','application/json');if(mode==='denied')res.statusCode=403;return res.end(JSON.stringify({ok:mode!=='denied',data:mode==='missing'?{...fixture,directoryStatus:'NOT_AVAILABLE'}:mode==='empty'?{...fixture,directoryClients:[]}:fixture}));}
+ if(u.pathname==='/portal/api/v1/agent/cooperation-status'){seen.push({path:u.pathname,method:req.method,imp:req.headers['x-rona-impersonation-tab']});return res.end(JSON.stringify({ok:true,data:{agent_person_id:fixture.agentPersonId,suspended:false}}));}
  if(u.pathname.startsWith('/assets/portal-ecosystem-v2/')){try{const file='dist'+u.pathname,types={'.js':'text/javascript','.css':'text/css','.webp':'image/webp','.woff2':'font/woff2'};res.setHeader('content-type',types[path.extname(file)]||'application/octet-stream');return res.end(await fs.readFile(file));}catch{}}
  res.statusCode=404;res.end('{}');
 });
@@ -23,7 +24,7 @@ try{
  assert.match(await p.locator('#R').textContent(),/CLIENT-QA/);assert.match(await p.locator('#R').textContent(),/Сведения недоступны/);
  await p.locator('#L [data-x="open:1"]').click();assert.match(await p.locator('#R').textContent(),/CLIENT-QB/);
  for(const tab of ['docs','work','log','info']){await p.locator('#R [data-x="tab:'+tab+'"]').click();assert.doesNotMatch(await p.locator('#R').textContent(),/OLD-DEAL|Legacy-only/);}
- assert.deepEqual(seen,[{path:'/portal/api/v1/agent/bootstrap',method:'GET',imp:TAB}]);
+ assert.deepEqual(seen,[{path:'/portal/api/v1/agent/bootstrap',method:'GET',imp:TAB},{path:'/portal/api/v1/agent/cooperation-status',method:'GET',imp:TAB}]);
  for(const section of ['home','deals','prices','rail','econ','reward','msgs','stats','news','people']){await p.locator('#N [data-go="'+section+'"]').click();await wait(()=>p.locator('body').getAttribute('data-lens').then(v=>v===section));assert.doesNotMatch(await p.locator('main').textContent(),/DEMO-|Legacy-only|OLD-DEAL|Раздел подготовлен|Рабочее пространство агента/);}
  await p.locator('.firm').click();await wait(()=>p.locator('body').getAttribute('data-lens').then(v=>v==='me'));assert.match(await p.locator('#R').textContent(),/AGENT-QA/);assert.match(await p.locator('#R').textContent(),/Synthetic Legal/);
  assert.equal(errors.length,0,errors.join('\n'));await p.close();
