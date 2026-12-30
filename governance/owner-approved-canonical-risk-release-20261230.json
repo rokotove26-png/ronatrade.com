@@ -37,6 +37,7 @@
     "scripts/qa-client-canonical-functional.mjs": "2ca56f66ff4bf5e97b22f0b96f3af61a468ec1077d520550b1909fc4f4481c6a",
     "scripts/qa-client-deal-passport-authoritative-economics-v1.mjs": "7601a8e6dbd401c0a984f4140c901d2927b2ec8ed3309c1b7c431d0c95ceee7c",
     "scripts/qa-client-home-live-refresh-v1.mjs": "94cfff87ad42df44a4a80db3f5228fd0d6093df719c5f89f5fdd54c6dc00f6b3",
+    "scripts/qa-client-portal-visual-freeze.mjs": "7c7dc71140a7c9911b42a6653b8b87becec5136bc9257582bac38162a6bf3e0e",
     "scripts/qa-home-inline-auth-browser.mjs": "ab9d617de6b245f33e3258d05c9feece8430915bf55238cd26dbe92856b189c5",
     "scripts/qa-issue430-resource-company-browser-v1.mjs": "2c01706cf897cca15c5f23e85a993e40ae2fe1da8de3c0690d9b14f6e6674b82",
     "scripts/qa-owner-approved-release-scope.mjs": "f9276cefc2561c2f15cda5fe5a228a714f0e6bd3ef730350ba1fb7f2b1ed5309",

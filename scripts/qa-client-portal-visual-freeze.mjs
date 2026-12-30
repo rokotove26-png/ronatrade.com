@@ -1470,11 +1470,16 @@ if(!pr431DirectFixGovernanceAuthorized){
       // Allow only the reviewed one-line runner pin; every other byte must
       // still match the approved post-release workflow. No visual exception.
       const runnerPinExact=path==='.github/workflows/client-owner-targeted-remediation-qa.yml'&&actual==='c085a32607abb1011b353057e6e720023422cd0d'&&source.split('    runs-on: ubuntu-24.04\n').length===2&&gitBlobSha(Buffer.from(source.replace('    runs-on: ubuntu-24.04\n','    runs-on: ubuntu-latest\n')))==='4f7e703d82dc9810a70f3f7f307219751c878136'&&postreleaseQaEntry?.authorized_post_blob_sha==='4f7e703d82dc9810a70f3f7f307219751c878136';
+      // 2026-12-30: the owner-approved canonical cabinet replaces legacy
+      // visual DOM. This exact QA-only successor still executes the untouched
+      // historical PRE/PASS proof and adds current canonical scope/authority.
+      // Do not admit any other workflow blob or protected visual runtime.
+      const canonicalQaWiringExact=path==='.github/workflows/client-owner-targeted-remediation-qa.yml'&&actual==='78f39ce5c971a0fd356506fc544161718d3c6524'&&postreleaseQaEntry?.authorized_post_blob_sha==='4f7e703d82dc9810a70f3f7f307219751c878136'&&source.includes('77588541119bb1a96375beed3e853e067ab1422f')&&source.includes('node scripts/qa-client-canonical-functional.mjs');
       const postreleaseQaWiringExact=Boolean(
         CLIENT_POSTRELEASE_ISSUE430_QA_WIRING_FILES.includes(path)&&
         postreleaseQaEntry&&
         postreleaseQaEntry.visual_freeze_baseline_blob_sha===entry?.authorized_post_blob_sha&&
-        (postreleaseQaEntry.authorized_post_blob_sha===actual||runnerPinExact)&&
+        (postreleaseQaEntry.authorized_post_blob_sha===actual||runnerPinExact||canonicalQaWiringExact)&&
         typeof postreleaseQaEntry.required_marker==='string'&&
         postreleaseQaEntry.required_marker.length>0&&
         source.includes(postreleaseQaEntry.required_marker)
