@@ -33,10 +33,73 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Install Chromium trace harness
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install exact Playwright trace harness
+        timeout-minutes: 3
         run: |
-          npm install --no-save --ignore-scripts playwright@1.54.2
-          npx playwright install --with-deps chromium
+          set -euo pipefail
+          npm install --prefer-offline --no-save --ignore-scripts playwright@1.54.2
+          echo "PLAYWRIGHT_BROWSERS_PATH=$RUNNER_TEMP/rona-pw-1.54.2-shell-1181" >> "$GITHUB_ENV"
+      - name: Restore exact pinned headless shell for this candidate
+        uses: actions/cache@v4
+        timeout-minutes: 2
+        with:
+          path: ${{ runner.temp }}/rona-pw-1.54.2-shell-1181
+          key: rona-strict-pw-shell-ubuntu2404-${{ runner.os }}-${{ runner.arch }}-1.54.2-1181-1011-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+      - name: Install exact Chromium headless shell
+        timeout-minutes: 4
+        env:
+          PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT: '45000'
+        run: |
+          set -euo pipefail
+          # Both strict harnesses use chromium.launch({headless:true}) without
+          # a channel. Keep the exact browser revision they already use,
+          # avoiding the unused full Chromium download.
+          node node_modules/playwright/cli.js install --only-shell chromium
+      - name: Prove exact browser and install OS libraries only when missing
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          smoke() {
+            node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {createRequire} from 'node:module';
+          import {readFileSync} from 'node:fs';
+          import {dirname,join} from 'node:path';
+          import {chromium} from 'playwright';
+          const require=createRequire(import.meta.url);
+          assert.equal(require('playwright/package.json').version,'1.54.2');
+          assert.equal(require('playwright-core/package.json').version,'1.54.2');
+          const metadata=JSON.parse(readFileSync(join(dirname(require.resolve('playwright-core/package.json')),'browsers.json'),'utf8'));
+          const shell=metadata.browsers.find(x=>x.name==='chromium-headless-shell');
+          assert.equal(shell.revision,'1181');
+          assert.equal(shell.browserVersion,'139.0.7258.5');
+          const browser=await chromium.launch({headless:true});
+          try {
+            assert.equal(browser.version(),shell.browserVersion);
+            const page=await browser.newPage();
+            await page.setContent('<button id="qa">QA</button>');
+            await page.locator('#qa').evaluate(n=>n.addEventListener('click',()=>n.textContent='OK'));
+            await page.locator('#qa').click();
+            assert.equal(await page.locator('#qa').innerText(),'OK');
+            console.log('PINNED_CHROMIUM_HEADLESS_SHELL_SMOKE=PASS',browser.version(),shell.revision);
+          } finally {await browser.close();}
+          NODE
+          }
+          log="$RUNNER_TEMP/rona-pw-smoke.log"
+          if smoke >"$log" 2>&1; then
+            cat "$log"
+          else
+            cat "$log"
+            # Provision dependencies only for an actual missing shared-library
+            # or Playwright missing-system-dependency diagnosis. Other failures
+            # (version mismatch, crash, behavioral smoke) remain hard failures.
+            grep -Ei 'Host system is missing dependencies|error while loading shared libraries:.*cannot open shared object file' "$log" || exit 1
+            node node_modules/playwright/cli.js install-deps chromium
+            smoke
+          fi
       - name: Build exact target application revision
         shell: bash
         run: |
