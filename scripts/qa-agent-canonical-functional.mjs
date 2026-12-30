@@ -10,6 +10,7 @@ const server=createServer(async(req,res)=>{
  if(u.pathname==='/portal/agent'){res.setHeader('content-type','text/html');return res.end(await fs.readFile('dist/portal/agent.html'))}
  if(u.pathname==='/portal/api/v1/agent/bootstrap'){seen.push({path:u.pathname,method:req.method,imp:req.headers['x-rona-impersonation-tab']});res.setHeader('content-type','application/json');if(mode==='denied')res.statusCode=403;return res.end(JSON.stringify({ok:mode!=='denied',data:mode==='missing'?{...fixture,directoryStatus:'NOT_AVAILABLE'}:mode==='empty'?{...fixture,directoryClients:[]}:fixture}));}
  if(u.pathname==='/portal/api/v1/agent/cooperation-status'){seen.push({path:u.pathname,method:req.method,imp:req.headers['x-rona-impersonation-tab']});return res.end(JSON.stringify({ok:true,data:{agent_person_id:fixture.agentPersonId,suspended:false}}));}
+ if(u.pathname==='/portal/api/v1/agent/published-prices'){seen.push({path:u.pathname,method:req.method,imp:req.headers['x-rona-impersonation-tab']});return res.end(JSON.stringify({ok:true,data:{source:'FORMULA_PRICE_PUBLICATION_V1',asOf:'2030-01-01',publishedAt:null,items:[]}}));}
  if(u.pathname.startsWith('/assets/portal-ecosystem-v2/')){try{const file='dist'+u.pathname,types={'.js':'text/javascript','.css':'text/css','.webp':'image/webp','.woff2':'font/woff2'};res.setHeader('content-type',types[path.extname(file)]||'application/octet-stream');return res.end(await fs.readFile(file));}catch{}}
  res.statusCode=404;res.end('{}');
 });
@@ -17,7 +18,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/tmp/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--disable-webgl']});
 const wait=async(fn)=>{for(let i=0;i<100;i++){if(await fn())return;await new Promise(r=>setTimeout(r,60));}throw Error('TIMEOUT');};
 try{
- const p=await browser.newPage({reducedMotion:'reduce'});p.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
+ const p=await browser.newPage({reducedMotion:'reduce'});await p.routeWebSocket('**/*',ws=>ws.close());p.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
  await p.goto(base+'/portal/agent?impSession='+TAB+'&page=clients');
  await p.waitForSelector('#L .deal',{timeout:15000});
  assert.equal(await p.locator('#L .deal').count(),2);assert.match(await p.locator('#L').textContent(),/Synthetic <client>/);assert.equal(await p.locator('#L img').count(),0);
@@ -28,6 +29,6 @@ try{
  for(const section of ['home','deals','prices','rail','econ','reward','msgs','stats','news','people']){await p.locator('#N [data-go="'+section+'"]').click();await wait(()=>p.locator('body').getAttribute('data-lens').then(v=>v===section));assert.doesNotMatch(await p.locator('main').textContent(),/DEMO-|Legacy-only|OLD-DEAL|Раздел подготовлен|Рабочее пространство агента/);}
  await p.locator('.firm').click();await wait(()=>p.locator('body').getAttribute('data-lens').then(v=>v==='me'));assert.match(await p.locator('#R').textContent(),/AGENT-QA/);assert.match(await p.locator('#R').textContent(),/Synthetic Legal/);
  assert.equal(errors.length,0,errors.join('\n'));await p.close();
- for(const [m,want] of [['empty','empty'],['missing','error'],['denied','denied']]){mode=m;const b=await browser.newPage({reducedMotion:'reduce'});b.on('pageerror',e=>errors.push(String(e)));await b.goto(base+'/portal/agent?page=people');await wait(()=>b.locator('body').getAttribute('data-state').then(v=>v===want));assert.equal(await b.locator('#L .deal').count(),0);await b.close();}
+ for(const [m,want] of [['empty','empty'],['missing','error'],['denied','denied']]){mode=m;const b=await browser.newPage({reducedMotion:'reduce'});await b.routeWebSocket('**/*',ws=>ws.close());b.on('pageerror',e=>errors.push(String(e)));await b.goto(base+'/portal/agent?page=people');await wait(()=>b.locator('body').getAttribute('data-state').then(v=>v===want));assert.equal(await b.locator('#L .deal').count(),0);await b.close();}
  assert.equal(errors.length,0,errors.join('\n'));console.log('AGENT_CANONICAL_FUNCTIONAL=PASS');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

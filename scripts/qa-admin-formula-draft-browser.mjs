@@ -33,9 +33,16 @@ try {
   await page.locator('.offers tbody button').waitFor();
   assert.equal(await page.locator('.offers tbody tr').count(),1);
   assert.match(await page.locator('.offers').innerText(),/QA_INDEX1 \+ 23\.456789/);
-  assert.match(await page.locator('.terms').innerText(),/QA INTERNAL <script>NOT HTML<\/script>/);
-  assert.equal(await page.locator('.terms script').count(),0);
-  assert.match(await page.locator('.terms').innerText(),/12\.345678/);
+  assert.doesNotMatch(await page.locator('.terms').innerText(),/QA INTERNAL|12\.345678/);
+  const procurement=page.locator('[data-price-internal]');
+  assert.equal(await procurement.evaluate(el=>el.open),false);
+  await procurement.locator('summary').click();
+  assert.match(await procurement.innerText(),/QA INTERNAL <script>NOT HTML<\/script>/);
+  assert.equal(await procurement.locator('script').count(),0);
+  assert.match(await procurement.innerText(),/12\.345678/);
+  await procurement.locator('summary').click();
+  assert.notEqual(await page.locator('.price-value-period').evaluate(el=>getComputedStyle(el).color),await page.locator('.price-value-publication').evaluate(el=>getComputedStyle(el).color));
+  assert.match(await page.locator('[data-price-passport]').evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);
   assert.match(await page.locator('.terms').innerText(),/2030-01-01 — 2030-01-31/);
   assert.match(await page.locator('.terms').innerText(),/20\/80/);
   assert.equal(await page.locator('[data-price-publish]').isDisabled(),true);
@@ -50,7 +57,7 @@ try {
   responseMode='empty';await page.locator('#N [data-go="prices"]').click();await page.locator('.price-unbound').filter({hasText:/Черновиков пока нет|No drafts yet|暂无草稿/}).waitFor();assert.equal(await page.locator('[data-price-publish]').isDisabled(),true);
   await page.locator('#N [data-go="apps"]').click();responseMode='error';await page.locator('#N [data-go="prices"]').click();await page.locator('.price-unbound').filter({hasText:/Не удалось обновить|Unable to refresh|无法刷新/}).waitFor();
   await page.locator('#N [data-go="apps"]').click();responseMode='delay';await page.locator('#N [data-go="prices"]').click();await page.locator('#N [data-go="apps"]').click();await page.waitForTimeout(420);assert.equal(await page.locator('.offers').count(),0);assert.equal(await page.locator('.hold').count(),1);
-  assert.ok(calls.slice(before).every(x=>x.path==='/portal/admin-authority/prices/formula-monitor'&&x.method==='GET'),JSON.stringify(calls.slice(before)));assert.deepEqual(errors,[]);
+  assert.ok(calls.slice(before).every(x=>['/portal/admin-authority/prices/formula-monitor','/portal/admin-authority/prices/publication-preview'].includes(x.path)&&x.method==='GET'),JSON.stringify(calls.slice(before)));assert.deepEqual(errors,[]);
   await page.close();console.log('ADMIN_PRIVATE_FORMULA_DRAFT_BROWSER_PASS',width,height,lang);
  }
 }finally{await browser.close();await new Promise(r=>server.close(r));}

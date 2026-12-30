@@ -38,13 +38,13 @@ const headline = (t, s, more = '') => `<div class="head"><span class="badge"><sv
 /* Exact owner-approved client card-index backdrop (no data or demo dependencies). */
 function drawClientsBackdrop(t, age) { if (phone()) return; const n = 20, u = clamp(age / 1.1), c = rgb(SEC.people), run9 = calm ? .4 : t * .05 % 1; for (let i = 0; i < n; i++) { const z = (i + 1) / n, y = H * (.20 + .86 * Math.pow(z, 1.5)) + (1 - u) * 60 * z, w = W * (.26 + .42 * z), x = W * .52 - w, x1 = W * .52 + w, tw = w * .20, tx = x + (i * 5 % 9) / 9 * (2 * w - tw), th = 5 + 13 * z, d = Math.abs(((z - run9) % 1 + 1.5) % 1 - .5), a = u * (.05 + .10 * z + .30 * Math.exp(-d * d * 260)), q = f.createLinearGradient(0, y - th, 0, y + 58 * z + 8); q.addColorStop(0, `rgba(${c},${a * .55})`); q.addColorStop(1, `rgba(${c},0)`); f.beginPath(); f.moveTo(x, y + 58 * z + 8); f.lineTo(x, y); f.lineTo(tx, y); f.lineTo(tx + th * .7, y - th); f.lineTo(tx + tw - th * .7, y - th); f.lineTo(tx + tw, y); f.lineTo(x1, y); f.lineTo(x1, y + 58 * z + 8); f.closePath(); f.fillStyle = q; f.fill(); f.beginPath(); f.moveTo(x, y); f.lineTo(tx, y); f.lineTo(tx + th * .7, y - th); f.lineTo(tx + tw - th * .7, y - th); f.lineTo(tx + tw, y); f.lineTo(x1, y); f.strokeStyle = `rgba(226,212,255,${a})`; f.lineWidth = 1; f.stroke(); } }
 /* Owner-approved Demo Prices terminal: exact component classes and transport icon paths.
-   Owner-only private draft read; no write, publication or legacy snapshot binding.
+   Owner-only private drafts and exact owner-confirmed publication; no legacy binding.
    Never import demo offers, prices or generated history. */
 const priceIcons={rail:'<rect x="3" y="4" width="40" height="9" rx="4.500"/><path d="M19 4V2h8v2M1 14.500h44"/><circle cx="10" cy="17" r="1.700"/><circle cx="15.500" cy="17" r="1.700"/><circle cx="30.500" cy="17" r="1.700"/><circle cx="36" cy="17" r="1.700"/>',oil:'<rect x="1" y="4" width="30" height="9" rx="1.500"/><path d="M8.500 4v9M16 4v9M23.500 4v9M3 2h26M4 14.500h41M34 14V5h5.500l4 5v4.500"/><circle cx="7" cy="17" r="1.700"/><circle cx="12.500" cy="17" r="1.700"/><circle cx="38.500" cy="17" r="1.700"/>'};
 const priceSetup=({ru:'Данные пока не подключены',en:'Data not connected yet',zh:'数据尚未接入'})[locale]||'Данные пока не подключены';
 const priceDisabled=label=>'<button class="key" type="button" disabled aria-pressed="false">'+label+'</button>';
 const priceKeys=(labels,cls='')=>'<div class="seg '+cls+'">'+labels.map(priceDisabled).join('')+'</div>';
-/* ADMIN PRIVATE pricing draft adapter; no other role and no historic series. */
+/* ADMIN PRIVATE pricing and explicit owner publication. */
 let priceDraftAbort=null,priceDraftGeneration=0;
 const priceText=({ru:{loading:'Загрузка черновиков…',empty:'Черновиков пока нет',error:'Не удалось получить черновики',status:'Черновик · не опубликовано',history:'История котировок не подключена',allProducts:'Все продукты',allCountries:'Все страны',route:'Базис / доставка',formula:'Цена USD/т',deadline:'Срок оплаты',bankingDays:'банк. дн.',fixed:'фиксированная цена',payment:'Оплата',period:'Действует',published:'Опубликовано',audience:'Видят',owner:'Только владелец',no:'Нет',supplier:'Поставщик',purchase:'Формула закупки',buyer:'Оплата покупателя',supplierPay:'Оплата поставщика',unknown:'Условие остатка не указано',shipment:'на дату отгрузки',minimum:'Мин. вагонов',sale:'Формула продажи'},
 en:{loading:'Loading drafts…',empty:'No drafts yet',error:'Unable to load drafts',status:'Draft · unpublished',history:'No quotation history connected',allProducts:'All products',allCountries:'All countries',route:'Basis / delivery',formula:'Price USD/t',deadline:'Payment deadline',bankingDays:'banking days',fixed:'fixed price',payment:'Payment',period:'Valid',published:'Published',audience:'Visible to',owner:'Owner only',no:'No',supplier:'Supplier',purchase:'Purchase formula',buyer:'Buyer payment',supplierPay:'Supplier payment',unknown:'Balance trigger not specified',shipment:'on shipment date',minimum:'Min. wagons',sale:'Sale formula'},
@@ -66,6 +66,26 @@ function selectPricePassport(row){
   }catch{passportLoad=null;passportSelection=null;button.title=priceText.error;}
  };
 }
+let publicationModule=null,publicationModuleLoad=null,publicationState=null;
+function applyPublicationState(state){
+ publicationState=state;if(!monitorVisible())return;
+ const button=L.querySelector('[data-price-publish]'),status=L.querySelector('[data-price-publication-status]');
+ if(button){button.disabled=!state?.enabled;button.onclick=e=>publicationModule?.openPricePublication(e);}
+ if(status)status.textContent=state?.message||'';
+ const terms=L.querySelector('.terms'),row=priceSelectedRow,selectedPublished=publicationModule?.isPublishedPriceRow(row,state?.publishedRows);
+ if(terms&&row){const dd=terms.querySelectorAll('dd');if(dd.length>2){dd[1].textContent=selectedPublished?state.publishedAt:priceText.no;dd[1].classList.toggle('is-published',!!selectedPublished);dd[2].textContent=selectedPublished?state.audience:priceText.owner;dd[2].classList.toggle('is-published',!!selectedPublished);}}
+ const tick=C.querySelector('.tick span');if(tick&&row)tick.title=priceCountryName(row.originCountryCode)+' · '+row.producer+' · '+(selectedPublished?priceText.published:priceText.status);
+}
+function invalidatePublication(){publicationModule?.invalidatePricePublication();publicationState=null;applyPublicationState(null);}
+async function refreshPublication(items){
+ const g=priceDraftGeneration;
+ try{
+  publicationModuleLoad??=import(new URL('./price-publication.js?v=59a1b252abbce3f1',location.origin+'/assets/portal-ecosystem-v2/ecosystem-stage.js').href);
+  publicationModule=await publicationModuleLoad;
+  if(g!==priceDraftGeneration||!monitorVisible()||priceEventPending)return;
+  await publicationModule.refreshPricePublication(items,{locale,isCurrent:()=>g===priceDraftGeneration&&monitorVisible()&&!priceEventPending,onState:applyPublicationState,onPublished:()=>{if(g===priceDraftGeneration&&monitorVisible()){priceLastRead=-Infinity;setTimeout(()=>{if(g===priceDraftGeneration&&monitorVisible())void loadPriceDrafts();},0);}}});
+ }catch{publicationModuleLoad=null;if(g===priceDraftGeneration&&monitorVisible())invalidatePublication();}
+}
 function cancelPriceDrafts(){closePricePassport();stopPriceEvents();priceMonitorData=null;priceSelectedRow=null;priceSelectedMonitor=null;priceLastPayload='';priceLastRead=-Infinity;priceMouse=null;}
 function pricePremiumText(code,premium){return code+(premium.startsWith('-')?' − '+premium.slice(1):' + '+premium);}
 function priceSaleText(row){return row.formula?pricePremiumText(row.formula.indexCode,row.formula.salePremium):row.fixedPrice;}
@@ -78,12 +98,12 @@ function priceDraftShape(row){
  if(!row)return false;const formula=row.formula;const validPrice=(formula===null?typeof row.fixedPrice==='string'&&priceDecimal.test(row.fixedPrice)&&Number(row.fixedPrice)>0:formula&&row.fixedPrice===null&&string(formula.indexCode)&&typeof formula.purchasePremium==='string'&&priceDecimal.test(formula.purchasePremium)&&typeof formula.salePremium==='string'&&priceDecimal.test(formula.salePremium)&&formula.pricingDateBasis==='SHIPMENT_DATE');
  return row&&row.status==='DRAFT'&&row.revision===1&&string(row.id)&&['product','producer','originCountryCode','destinationCountryCode','destination','basis','validFrom','validTo'].every(k=>string(row[k]))&&['supplier','border'].every(k=>row[k]===null||string(row[k]))&&row.currency==='USD'&&row.unit==='TONNE'&&['RAIL','ROAD'].includes(row.transport)&&(row.transport==='RAIL'?Number.isInteger(row.minimumWagons)&&row.minimumWagons>=1:row.minimumWagons===null)&&validPrice&&Array.isArray(row.buyerPayments)&&row.buyerPayments.length>0&&row.buyerPayments.every(p=>payment(p)&&p.balanceTrigger!==null)&&(row.supplierPayment===null||payment(row.supplierPayment))&&(row.paymentDeadlineBankingDays===null||Number.isInteger(row.paymentDeadlineBankingDays)&&row.paymentDeadlineBankingDays>0);
 }
-function pricePaymentText(p,detailed=false){const pct=p.advancePercent+'/'+p.balancePercent; if(!detailed)return pct;const tr=({DAP_DELIVERY:locale==='ru'?'при поставке DAP':'DAP delivery',BORDER_CROSSING:locale==='ru'?'при пересечении границы':'border crossing',SHIPMENT_DATE:priceText.shipment,DELIVERY:locale==='ru'?'при поставке':'delivery',DOCUMENTS_RECEIVED:locale==='ru'?'по получении документов':'receipt of documents',PREPAYMENT:locale==='ru'?'предоплата':'prepayment'})[p.balanceTrigger];return pct+' · '+(tr||priceText.unknown);}
+function pricePaymentText(p,detailed=false,row=null){const pct=p.advancePercent+'/'+p.balancePercent; if(!detailed)return pct;const tr=({DAP_DELIVERY:(locale==='ru'?'при поставке ':locale==='zh'?'交付时 ':'on delivery ')+(row?.destination?(/^DAP(?:\s|$)/i.test(row.destination)?row.destination:'DAP '+row.destination):'DAP'),BORDER_CROSSING:locale==='ru'?'при пересечении границы':'border crossing',SHIPMENT_DATE:priceText.shipment,DELIVERY:locale==='ru'?'при поставке':'delivery',DOCUMENTS_RECEIVED:locale==='ru'?'по получении документов':'receipt of documents',PREPAYMENT:locale==='ru'?'предоплата':'prepayment'})[p.balanceTrigger];return pct+' · '+(tr||priceText.unknown);}
 function priceDraftStatus(text){const body=L.querySelector('.offers tbody');if(!body)return;const tr=priceNode('tr'),td=priceNode('td'),p=priceNode('p',text,'sub price-unbound');td.colSpan=4;p.setAttribute('role','status');td.append(p);tr.append(td);body.replaceChildren(tr);const tick=C.querySelector('.tick span');if(tick)tick.textContent=text;}
 /* Private admin monitor: real daily assessments only; no generated price history. */
-const monitorText=({ru:{formula:'Иллюстративная формула по историческим котировкам · не цены продаж RONA',fixed:'Текущий фиксированный уровень черновика · истории нет',missing:'Нет подтверждённых котировок для этого индекса / базиса',empty:'Нет наблюдений в выбранном периоде',average:'Среднее за 20 наблюдений',change:'К пред. наблюдению',last:'Расчёт на',refresh:'Обновление по событию',unavailable:'Не удалось обновить монитор',noOHLC:'OHLC отсутствует: доступны дневные оценки',level:'Фиксированный уровень',benchmark:'Platts'},
-en:{formula:'Illustrative formula on historical quotes · not RONA sales prices',fixed:'Current fixed draft level · no history',missing:'No confirmed quotes for this benchmark / basis',empty:'No observations in this period',average:'20-observation average',change:'Change vs previous quote',last:'Calculated on',refresh:'Event-driven refresh',unavailable:'Unable to refresh monitor',noOHLC:'No OHLC: daily assessments only',level:'Fixed level',benchmark:'Platts'},
-zh:{formula:'历史报价公式示意 · 非 RONA 历史销售价格',fixed:'当前草稿固定价格 · 无历史记录',missing:'该指数 / 基准无已确认报价',empty:'所选期间无观测',average:'20次观测均值',change:'较前次报价变动',last:'计算日期',refresh:'事件驱动更新',unavailable:'无法刷新监测',noOHLC:'无 OHLC：仅日度评估',level:'固定价格',benchmark:'Platts'}})[locale];
+const monitorText=({ru:{formula:'Иллюстративная формула по историческим котировкам · не цены продаж RONA',fixed:'Уровень предложения — не история',missing:'Нет подтверждённых котировок для этого индекса / базиса',empty:'Нет наблюдений в выбранном периоде',average:'Среднее за 20 наблюдений',change:'К пред. наблюдению',last:'Расчёт на',refresh:'Обновление по событию',unavailable:'Не удалось обновить монитор',noOHLC:'OHLC отсутствует: доступны дневные оценки',level:'Фиксированный уровень',benchmark:'Platts'},
+en:{formula:'Illustrative formula on historical quotes · not RONA sales prices',fixed:'Offer level — not history',missing:'No confirmed quotes for this benchmark / basis',empty:'No observations in this period',average:'20-observation average',change:'Change vs previous quote',last:'Calculated on',refresh:'Event-driven refresh',unavailable:'Unable to refresh monitor',noOHLC:'No OHLC: daily assessments only',level:'Fixed level',benchmark:'Platts'},
+zh:{formula:'历史报价公式示意 · 非 RONA 历史销售价格',fixed:'当前报价水平 · 非历史价格',missing:'该指数 / 基准无已确认报价',empty:'所选期间无观测',average:'20次观测均值',change:'较前次报价变动',last:'计算日期',refresh:'事件驱动更新',unavailable:'无法刷新监测',noOHLC:'无 OHLC：仅日度评估',level:'固定价格',benchmark:'Platts'}})[locale];
 let priceMonitorData=null,priceSelectedMonitor=null,priceSelectedRow=null,priceSpan=1,priceMonitorBorn=0,priceMouse=null,priceEventDebounce=null,priceEventPending=false,priceConnection=null,priceConnectionLoad=null,priceFirstReadTimer=null,priceLastPayload='',priceLastRead=-Infinity,priceSelection={};
 const monitorDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'));
 const monitorAmount=v=>typeof v==='string'&&/^-?\d+(?:\.\d+)?$/.test(v)&&Number.isFinite(Number(v));
@@ -100,9 +120,10 @@ function monitorStart(asOf,months){
  const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(min(day,last));return d.toISOString().slice(0,10);
 }
 function monitorVisible(){return role==='admin'&&lens==='prices'&&!D.hidden;}
-function stopPriceEvents(){if(priceEventDebounce!==null)clearTimeout(priceEventDebounce);if(priceFirstReadTimer!==null)clearTimeout(priceFirstReadTimer);priceEventDebounce=null;priceFirstReadTimer=null;priceEventPending=false;priceConnection?.stop();priceDraftAbort?.abort();priceDraftAbort=null;priceDraftGeneration++;}
+function stopPriceEvents(){invalidatePublication();if(priceEventDebounce!==null)clearTimeout(priceEventDebounce);if(priceFirstReadTimer!==null)clearTimeout(priceFirstReadTimer);priceEventDebounce=null;priceFirstReadTimer=null;priceEventPending=false;priceConnection?.stop();priceDraftAbort?.abort();priceDraftAbort=null;priceDraftGeneration++;}
 function queuePriceEvent(){
  if(!monitorVisible())return;
+ invalidatePublication();
  // A received action signal causes one read, not a periodic refresh.
  priceEventPending=true;if(priceDraftAbort||priceEventDebounce!==null)return;
  priceEventDebounce=setTimeout(()=>{priceEventDebounce=null;if(!monitorVisible()||priceDraftAbort)return;priceEventPending=false;priceLastRead=-Infinity;void loadPriceDrafts();},150);
@@ -184,11 +205,16 @@ function renderPriceDrafts(items){
  let mode=available.includes(priceSelection.mode)?priceSelection.mode:available[0]||null,product=priceSelection.product||null,country=priceSelection.country||null,selected=priceSelection.selected||null;
  const tick=C.querySelector('.tick span'),tickName=C.querySelector('.tick h2'),last=C.querySelector('.last b');
  const details=row=>{
-  const data=row?[[priceText.period,row.validFrom+' — '+row.validTo],[priceText.published,priceText.no],[priceText.audience,priceText.owner],[priceText.buyer,row.buyerPayments.map(p=>pricePaymentText(p,true)).join(' / ')],...(row.paymentDeadlineBankingDays?[[priceText.deadline,String(row.paymentDeadlineBankingDays)+' '+priceText.bankingDays]]:[]),...(row.formula?[[priceText.purchase,pricePremiumText(row.formula.indexCode,row.formula.purchasePremium)+' · '+priceText.shipment]]:[]),...(row.supplier?[[priceText.supplier,row.supplier]]:[]),...(row.supplierPayment?[[priceText.supplierPay,pricePaymentText(row.supplierPayment,true)]]:[]),...(row.transport==='RAIL'?[[priceText.minimum,String(row.minimumWagons)]]:[])]:[[priceText.period,'—'],[priceText.published,priceText.no],[priceText.audience,priceText.owner]];
-  terms.replaceChildren(...data.flatMap(([k,v])=>[priceNode('dt',k),priceNode('dd',v)]));
+  const data=row?[[priceText.period,row.validFrom+' — '+row.validTo],[priceText.published,priceText.no],[priceText.audience,priceText.owner],[priceText.buyer,row.buyerPayments.map(p=>pricePaymentText(p,true,row)).join(' / ')],...(row.paymentDeadlineBankingDays?[[priceText.deadline,String(row.paymentDeadlineBankingDays)+' '+priceText.bankingDays]]:[]),...(row.transport==='RAIL'?[[priceText.minimum,String(row.minimumWagons)]]:[])]:[[priceText.period,'—'],[priceText.published,priceText.no],[priceText.audience,priceText.owner]];
+  const tone=k=>k===priceText.period?'period':k===priceText.published?'publication':k===priceText.audience?'audience':k===priceText.buyer?'payment':k===priceText.deadline?'deadline':'quantity';
+  terms.replaceChildren(...data.flatMap(([k,v])=>[priceNode('dt',k),priceNode('dd',v,'price-value price-value-'+tone(k))]));
+  const privateDetails=L.querySelector('[data-price-internal]'),privateTerms=privateDetails?.querySelector('dl');
+  if(privateDetails&&privateTerms){const privateData=row?[...(row.formula?[[priceText.purchase,pricePremiumText(row.formula.indexCode,row.formula.purchasePremium)+' · '+priceText.shipment]]:[]),...(row.supplier?[[priceText.supplier,row.supplier]]:[]),...(row.supplierPayment?[[priceText.supplierPay,pricePaymentText(row.supplierPayment,true,row)]]:[])]:[];
+   privateDetails.open=false;privateDetails.hidden=!privateData.length;privateTerms.replaceChildren(...privateData.flatMap(([k,v])=>[priceNode('dt',k),priceNode('dd',v)]));}
+
   if(tickName)tickName.textContent=row?.product||titles.prices;
   if(tick)tick.textContent=row?priceCountryName(row.originCountryCode)+' · '+row.producer+' · '+priceText.status:priceText.empty;
-  showPriceMonitor(row);
+  showPriceMonitor(row);applyPublicationState(publicationState);
  };
  const filters=(node,list,active,all,choose,label)=>{node.replaceChildren(...(all===null?list:[null,...list]).map(v=>{const b=priceNode('button',v===null?all:label(v),'key');b.type='button';b.disabled=!list.length;b.setAttribute('aria-pressed',String(v===active));b.onclick=()=>choose(v);return b;}));};
  const routeKey=r=>r.basis+' '+r.destination;
@@ -207,7 +233,7 @@ function renderPriceDrafts(items){
   body.replaceChildren(...rows.map(row=>{
    const tr=priceNode('tr'),th=priceNode('th');
    tr.classList.toggle('on',row.id===selected);th.scope='row';th.append(priceNode('b',priceCountryName(row.originCountryCode)),priceNode('small',row.producer));
-   tr.append(th,...routes.map(route=>{const td=priceNode('td');if(route===routeKey(row)){const b=priceNode('button');b.type='button';b.setAttribute('aria-pressed',String(row.id===selected));b.append(priceNode('span',priceSaleText(row)),priceNode('small','USD/t · '+(row.formula?priceText.shipment:priceText.fixed)));b.style.whiteSpace='normal';b.style.overflowWrap='anywhere';b.onclick=()=>{selected=row.id;display();};td.append(b);}else td.append(priceNode('span','—','no'));return td;}));return tr;
+   tr.append(th,...routes.map(route=>{const td=priceNode('td');if(route===routeKey(row)){const b=priceNode('button');b.type='button';b.setAttribute('aria-pressed',String(row.id===selected));b.append(priceNode('span',priceSaleText(row)),priceNode('small','USD/t'+(row.formula?' · '+priceText.shipment:'')));b.style.whiteSpace='normal';b.style.overflowWrap='anywhere';b.onclick=()=>{selected=row.id;display();};td.append(b);}else td.append(priceNode('span','—','no'));return td;}));return tr;
   }));
   priceSelection={mode,product,country,selected};details(rows.find(x=>x.id===selected)||null);
   if(!rows.length)priceDraftStatus(priceText.empty);
@@ -224,9 +250,9 @@ async function loadPriceDrafts(){
   const result=await response.json();
   if(generation!==priceDraftGeneration||!monitorVisible())return;
   if(!response.ok||result?.ok!==true||!monitorShape(result.data))throw Error('FORMULA_PRICE_MONITOR_UNAVAILABLE');
-  const fingerprint=JSON.stringify(result.data);if(fingerprint===priceLastPayload)return;
-  priceLastPayload=fingerprint;priceMonitorData=result.data;renderPriceDrafts(result.data.items);
- }catch(e){if(!controller.signal.aborted&&generation===priceDraftGeneration&&monitorVisible()){priceLastPayload='';priceMonitorData=null;priceSelectedMonitor=null;priceSelectedRow=null;priceDraftStatus(monitorText.unavailable);showPriceMonitor(null);}}
+  const fingerprint=JSON.stringify(result.data);if(fingerprint!==priceLastPayload){priceLastPayload=fingerprint;priceMonitorData=result.data;renderPriceDrafts(result.data.items);}
+  if(result.data.items.length){if(!priceEventPending)void refreshPublication(result.data.items);}else if(!priceEventPending)invalidatePublication();
+ }catch(e){if(!controller.signal.aborted&&generation===priceDraftGeneration&&monitorVisible()){priceLastPayload='';priceMonitorData=null;priceSelectedMonitor=null;priceSelectedRow=null;priceDraftStatus(monitorText.unavailable);showPriceMonitor(null);invalidatePublication();}}
  finally{if(priceDraftAbort===controller){priceDraftAbort=null;if(priceEventPending&&generation===priceDraftGeneration&&monitorVisible())queuePriceEvent();}}
 }
 
@@ -236,7 +262,7 @@ function adminPricesVisual(){
  const products=priceKeys([priceText.allProducts],'goods');
  const countries=priceKeys([_t("Все страны")],'lands');
  const offers='<table class="offers"><thead><tr><th>'+_t("Откуда")+'</th><th>—</th><th>—</th><th>—</th></tr></thead><tbody><tr><td colspan="4"><p class="sub price-unbound" role="status">'+priceSetup+'</p></td></tr></tbody></table>';
- const terms='<dl class="facts terms">'+['Действует','Опубликовано','Видят'].map(x=>'<dt>'+_t(x)+'</dt><dd>—</dd>').join('')+'</dl><div class="keys price-passport-actions" style="margin-top:4px;padding:0;gap:8px;align-items:center"><button class="key r act" type="button" data-price-publish disabled title="'+_t("Подключение в следующем этапе")+'">'+_t("Опубликовать новые")+'</button><button class="key act" type="button" data-price-passport disabled>'+passportButtonText+'</button></div>';
+ const terms='<dl class="facts terms">'+['Действует','Опубликовано','Видят'].map(x=>'<dt>'+_t(x)+'</dt><dd>—</dd>').join('')+'</dl><details data-price-internal hidden><summary>'+({ru:'Закупка · только владельцу',en:'Procurement · owner only',zh:'采购 · 仅所有者'}[locale]||'Закупка')+'</summary><dl class="facts price-internal-terms"></dl></details><div class="keys price-passport-actions" style="margin-top:4px;padding:0;gap:8px;align-items:center"><button class="key r act" type="button" data-price-publish disabled>'+_t("Опубликовать новые")+'</button><button class="key act" type="button" data-price-passport disabled>'+passportButtonText+'</button></div><p class="sub" role="status" data-price-publication-status style="margin:4px 0 0;overflow-wrap:anywhere"></p>';
  put(L,headline(titles.prices,adminSub.prices,transport)+'<div class="market">'+products+countries+offers+'</div>'+terms);
  const thead='<div class="thead"><div class="tick"><h2>'+titles.prices+'</h2><span>'+priceSetup+'</span></div><div class="last"><b>—</b></div><dl><dt>'+_t("Ниже всего")+'</dt><dd>—</dd><dt>'+_t("Выше всего")+'</dt><dd>—</dd></dl>'+priceKeys(['1 мес','3 мес','6 мес'].map(x=>_t(x)))+'</div>';
  const cmp='<div class="cmp">'+priceKeys([_t("Страны на CPT"),_t("Все базисы:")])+'<span class="avg">'+_t("Среднее за 20 дней")+'</span>'+priceKeys(['Свечи','Линия'].map(x=>_t(x)))+'</div>';

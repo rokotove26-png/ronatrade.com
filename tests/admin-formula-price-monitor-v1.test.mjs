@@ -103,5 +103,12 @@ test('technical websocket only sends PRICES event, no duplicate event, only acti
  heartbeats[0]();assert.equal(ws.sent.at(-1).event,'heartbeat');assert.equal(changes,1);
  visible=false;message('PRICES',3);assert.equal(changes,1);c.stop();assert.equal(ws.closed,true);
  const stage=file('portal-src/ecosystem-v2/assets/ecosystem-stage.js');const section=stage.slice(stage.indexOf('/* Private admin monitor:'),stage.indexOf('function adminPricesVisual()'));
- assert.doesNotMatch(section,/setInterval\(/);assert.match(section,/priceLastPayload=fingerprint/);assert.match(section,/if\(fingerprint===priceLastPayload\)return/);
+ assert.doesNotMatch(section,/setInterval\(/);assert.match(section,/priceLastPayload=fingerprint/);
+ // The previous equal-fingerprint early return is now the equivalent positive
+ // guard on the ONLY draft DOM repaint. Publication status can refresh separately
+ // without repainting unchanged monitor rows or triggering any API timer.
+ const load=section.slice(section.indexOf('async function loadPriceDrafts()'));
+ assert.match(load,/if\(fingerprint!==priceLastPayload\)\{priceLastPayload=fingerprint;priceMonitorData=result\.data;renderPriceDrafts\(result\.data\.items\);\}/);
+ assert.equal((load.match(/renderPriceDrafts\(result\.data\.items\)/g)||[]).length,1);
+ assert.match(load,/if\(!priceEventPending\)void refreshPublication\(result\.data\.items\);/);
 });
