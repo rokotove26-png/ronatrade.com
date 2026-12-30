@@ -1,0 +1,70 @@
+name: Current canonical portals and risk-decision QA
+on:
+  pull_request:
+    paths:
+      - 'portal-src/ecosystem-v2/**'
+      - 'functions/portal/**'
+      - 'supabase/functions/rona-portal-api/**'
+      - 'supabase/functions/rona-admin-control-plane/**'
+      - 'supabase/functions/rona-owner-acceptance/**'
+      - 'supabase/functions/_shared/client-application-business-v2/**'
+      - 'supabase/migrations/*risk_monitor*'
+      - 'tests/risk-monitor*'
+      - 'tests/risk-monitor/**'
+      - 'tests/client-ecosystem-canon-fit.test.mjs'
+      - 'tests/client-preview-company-switch.test.mjs'
+      - 'scripts/qa-agent-people-visual.py'
+      - '.github/workflows/portal-risk-decision-current-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  current-canonical-risk-and-authorization:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Install pinned isolated PostgreSQL test runtime
+        run: |
+          npm install --prefix "$RUNNER_TEMP/risk-pg" --no-save --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.6.4
+          ln -s "$RUNNER_TEMP/risk-pg/node_modules/@electric-sql" node_modules/@electric-sql
+      - name: Build current canonical production artifact
+        run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
+      - name: Current portal and authorization regression
+        run: >-
+          node --test tests/client-ecosystem-canon-fit.test.mjs tests/client-preview-company-switch.test.mjs
+          tests/ecosystem-v2-stage.test.mjs tests/ecosystem-analytics-canonical-visual.test.mjs
+          tests/admin-client-impersonation-early-bridge.test.mjs tests/admin-client-impersonation-static-shell.test.mjs
+          tests/admin-impersonation-json-handoff.test.mjs tests/browser-api-impersonation-gateway-functional.test.mjs
+          tests/browser-api-impersonation-gateway.test.mjs tests/client-applications-impersonation-authority.test.mjs
+          tests/client-context-universal-modules-v1.test.mjs tests/client-market-impersonation-authority.test.mjs
+          tests/specific-client-route-impersonation.test.mjs tests/admin-risk-monitor-ui.test.mjs
+          tests/risk-monitor-acceptance-v5.test.mjs tests/risk-monitor/new-business-error.test.mjs
+      - name: Execute actual SQL gate and existing intake/registration functions in isolated fixture
+        run: |
+          node tests/risk-monitor/new-business-gate-qa.mjs
+          node tests/road-transport-v1/pg/atomic-materialize-qa.mjs
+          node tests/road-transport-v1/pg/atomic-standard-qa.mjs
+      - uses: denoland/setup-deno@v2
+      - name: Type check changed Edge entrypoint authorities
+        run: |
+          deno check --node-modules-dir=auto --config supabase/functions/rona-portal-api/deno.json supabase/functions/rona-portal-api/payments-v8-production-hardening.ts
+          deno check --node-modules-dir=auto --config supabase/functions/rona-admin-control-plane/deno.json supabase/functions/rona-admin-control-plane/owner-auth-fallback-wrapper.ts
+          deno check --node-modules-dir=auto --config supabase/functions/rona-owner-acceptance/deno.json supabase/functions/rona-owner-acceptance/index.ts
+      - name: Synthetic admin risk decision browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/risk-browser" --no-save --ignore-scripts --no-audit --no-fund playwright@1.54.2
+          ln -s "$RUNNER_TEMP/risk-browser/node_modules/playwright" node_modules/playwright
+          ln -s "$RUNNER_TEMP/risk-browser/node_modules/playwright-core" node_modules/playwright-core
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-risk-review-browser.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Synthetic browser checks (no live credentials or records)
+        run: |
+          python -m pip install playwright==1.54.0
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" python scripts/qa-agent-people-visual.py
