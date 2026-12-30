@@ -157,6 +157,7 @@ function openRiskDetails(kind,onlyId){if(!['client','agent'].includes(kind))retu
  const contents=detail.length?detail.map(x=>'<article class="risk-detail-item '+(effectiveRiskStatus(x)==='RISK'?'risk-detail-alert':'')+'"><h3><button type="button" class="risk-card-open-button" data-risk-open-kind="'+esc(kind)+'" data-risk-open-id="'+esc(x.id)+'">'+esc(names.get(x.id)||x.id)+'</button></h3>'+riskDetailsBody(x)+(detail.length>1?riskAcceptButton(x):'')+'</article>').join(''):'<p class="sub">'+esc(riskStatusLabel(summary.status))+'</p>';
  const dlg=D.createElement('dialog');dlg.id='risk-monitor-dialog';dlg.className='risk-detail-dialog';dlg.dataset.riskDialogKind=kind;dlg.dataset.riskDialogId=onlyId||'';dlg.setAttribute('aria-labelledby','risk-dialog-title');dlg.innerHTML='<header><h2 id="risk-dialog-title">'+esc(title)+'</h2><p class="sub">Последняя проверка · '+esc(riskDate(summary.checkedAt))+'</p><p class="sub risk-detail-scope">Ежедневный экспресс-поиск по открытым источникам: суды (ответчик) и исполнительные производства. Не заменяет полную юридическую проверку.</p></header><div class="risk-detail-results">'+contents+'</div><footer><button type="button" class="key" data-risk-close>'+esc(pwText('Закрыть','Close','关闭'))+'</button>'+(detail.length===1?riskAcceptButton(detail[0]):'')+'</footer>';D.body.append(dlg);dlg.querySelector('[data-risk-close]').addEventListener('click',()=>dlg.close());dlg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dlg.close();}});dlg.addEventListener('cancel',e=>{e.preventDefault();e.stopPropagation();dlg.close();});dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal();dlg.querySelector('[data-risk-close]').focus();
 }
+function refreshOpenRiskDialog(){const dlg=D.querySelector('#risk-monitor-dialog');if(!dlg?.open)return;const kind=dlg.dataset.riskDialogKind,id=dlg.dataset.riskDialogId;dlg.remove();openRiskDetails(kind,id||undefined);}
 let riskAcceptBusy=false;
 async function acceptRiskClick(button){
  const {riskAcceptKind:kind,riskAcceptId:id,riskAcceptFingerprint:fp,riskAction:action}=button.dataset,x=riskEntry(kind,id);
@@ -183,7 +184,7 @@ async function loadRiskMonitor(){
    riskItems=bound;riskScopes=Object.fromEntries(Object.entries(projection.scopes).filter(([kind])=>ready.has(kind)));riskCheckedAt=projection.checkedAt;
   }riskAvailability=projection.availability;
  }catch{if(serial!==riskRequest||revision!==riskIdentityRevision)return;riskAvailability='unavailable';}
- finally{clearTimeout(timer);if(serial===riskRequest&&active()&&['list','card','agent-card'].includes(mode))render();}
+ finally{clearTimeout(timer);if(serial===riskRequest&&revision===riskIdentityRevision&&active()&&['list','card','agent-card'].includes(mode)){render();refreshOpenRiskDialog();}}
 }
 
 const chosen=()=>rows.find(x=>x.client_id===selected);

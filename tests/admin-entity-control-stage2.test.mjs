@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {verifyOwnerApprovedReleaseScope} from '../scripts/qa-owner-approved-release-scope.mjs';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {impersonationEnterPostAllowed} from '../functions/portal/admin-authority/[[path]].js';
@@ -275,7 +276,11 @@ assertIncludes(shell,"tabSession!==String(impersonation.data?.id||'')",'tab URL 
 assertIncludes(shell,"upstreamPath==='/impersonation/end'&&UUID_RE.test(tabId)",'return requires tab id');
 
 // Stage 2 must not modify forbidden subsystem sources.
-const changed=git('diff','--name-only',BASE,'HEAD').split('\n').filter(Boolean);
+const historicalHead='99b956171fb803963dfa92e1452095be4e2cd15f';
+assert.equal(git('merge-base',historicalHead,releaseBase),historicalHead,'current production must contain accepted Stage 2 release');
+const changed=git('diff','--name-only',BASE,historicalHead).split('\n').filter(Boolean);
+verifyOwnerApprovedReleaseScope(releaseBase,head);
+const currentChanged=git('diff','--name-only',releaseBase,head).split('\n').filter(Boolean);
 const allowedStage2EntrypointBridges=new Set([
   'supabase/functions/rona-portal-api/payments-v8-production-hardening.ts',
 ]);
@@ -287,7 +292,7 @@ const forbidden=[
   /^supabase\/migrations\/.*finance/i,
   /^supabase\/migrations\/.*payments/i,
 ];
-for(const p of changed){
+for(const p of [...changed,...currentChanged]){
   if(allowedStage2EntrypointBridges.has(p))continue;
   for(const re of forbidden)assert.ok(!re.test(p),`forbidden subsystem modified: ${p}`);
 }

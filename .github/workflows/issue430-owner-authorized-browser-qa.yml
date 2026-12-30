@@ -81,7 +81,7 @@ jobs:
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/issue430-qa" --no-save --ignore-scripts --no-audit --no-fund postgres@3.4.7 @supabase/supabase-js@2.109.0 playwright@1.54.2
           for p in postgres @supabase playwright playwright-core; do ln -s "$RUNNER_TEMP/issue430-qa/node_modules/$p" "node_modules/$p"; done
-          npx playwright install --with-deps chromium
+          node "$RUNNER_TEMP/issue430-qa/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Historical resource authority and company geometry proof (local synthetic)
         shell: bash
         run: |
