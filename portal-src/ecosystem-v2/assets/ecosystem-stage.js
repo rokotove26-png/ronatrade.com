@@ -73,7 +73,7 @@ function applyPublicationState(state){
  if(button){button.disabled=!state?.enabled;button.onclick=e=>publicationModule?.openPricePublication(e);}
  if(status)status.textContent=state?.message||'';
  const terms=L.querySelector('.terms'),row=priceSelectedRow,selectedPublished=publicationModule?.isPublishedPriceRow(row,state?.publishedRows);
- if(terms&&row){const dd=terms.querySelectorAll('dd');if(dd.length>2){dd[1].textContent=selectedPublished?state.publishedAt:priceText.no;dd[2].textContent=selectedPublished?state.audience:priceText.owner;}}
+ if(terms&&row){const dd=terms.querySelectorAll('dd');if(dd.length>2){dd[1].textContent=selectedPublished?state.publishedAt:priceText.no;dd[1].classList.toggle('is-published',!!selectedPublished);dd[2].textContent=selectedPublished?state.audience:priceText.owner;dd[2].classList.toggle('is-published',!!selectedPublished);}}
  const tick=C.querySelector('.tick span');if(tick&&row)tick.title=priceCountryName(row.originCountryCode)+' · '+row.producer+' · '+(selectedPublished?priceText.published:priceText.status);
 }
 function invalidatePublication(){publicationModule?.invalidatePricePublication();publicationState=null;applyPublicationState(null);}
@@ -205,8 +205,13 @@ function renderPriceDrafts(items){
  let mode=available.includes(priceSelection.mode)?priceSelection.mode:available[0]||null,product=priceSelection.product||null,country=priceSelection.country||null,selected=priceSelection.selected||null;
  const tick=C.querySelector('.tick span'),tickName=C.querySelector('.tick h2'),last=C.querySelector('.last b');
  const details=row=>{
-  const data=row?[[priceText.period,row.validFrom+' — '+row.validTo],[priceText.published,priceText.no],[priceText.audience,priceText.owner],[priceText.buyer,row.buyerPayments.map(p=>pricePaymentText(p,true,row)).join(' / ')],...(row.paymentDeadlineBankingDays?[[priceText.deadline,String(row.paymentDeadlineBankingDays)+' '+priceText.bankingDays]]:[]),...(row.formula?[[priceText.purchase,pricePremiumText(row.formula.indexCode,row.formula.purchasePremium)+' · '+priceText.shipment]]:[]),...(row.supplier?[[priceText.supplier,row.supplier]]:[]),...(row.supplierPayment?[[priceText.supplierPay,pricePaymentText(row.supplierPayment,true,row)]]:[]),...(row.transport==='RAIL'?[[priceText.minimum,String(row.minimumWagons)]]:[])]:[[priceText.period,'—'],[priceText.published,priceText.no],[priceText.audience,priceText.owner]];
-  terms.replaceChildren(...data.flatMap(([k,v])=>[priceNode('dt',k),priceNode('dd',v)]));
+  const data=row?[[priceText.period,row.validFrom+' — '+row.validTo],[priceText.published,priceText.no],[priceText.audience,priceText.owner],[priceText.buyer,row.buyerPayments.map(p=>pricePaymentText(p,true,row)).join(' / ')],...(row.paymentDeadlineBankingDays?[[priceText.deadline,String(row.paymentDeadlineBankingDays)+' '+priceText.bankingDays]]:[]),...(row.transport==='RAIL'?[[priceText.minimum,String(row.minimumWagons)]]:[])]:[[priceText.period,'—'],[priceText.published,priceText.no],[priceText.audience,priceText.owner]];
+  const tone=k=>k===priceText.period?'period':k===priceText.published?'publication':k===priceText.audience?'audience':k===priceText.buyer?'payment':k===priceText.deadline?'deadline':'quantity';
+  terms.replaceChildren(...data.flatMap(([k,v])=>[priceNode('dt',k),priceNode('dd',v,'price-value price-value-'+tone(k))]));
+  const privateDetails=L.querySelector('[data-price-internal]'),privateTerms=privateDetails?.querySelector('dl');
+  if(privateDetails&&privateTerms){const privateData=row?[...(row.formula?[[priceText.purchase,pricePremiumText(row.formula.indexCode,row.formula.purchasePremium)+' · '+priceText.shipment]]:[]),...(row.supplier?[[priceText.supplier,row.supplier]]:[]),...(row.supplierPayment?[[priceText.supplierPay,pricePaymentText(row.supplierPayment,true,row)]]:[])]:[];
+   privateDetails.open=false;privateDetails.hidden=!privateData.length;privateTerms.replaceChildren(...privateData.flatMap(([k,v])=>[priceNode('dt',k),priceNode('dd',v)]));}
+
   if(tickName)tickName.textContent=row?.product||titles.prices;
   if(tick)tick.textContent=row?priceCountryName(row.originCountryCode)+' · '+row.producer+' · '+priceText.status:priceText.empty;
   showPriceMonitor(row);applyPublicationState(publicationState);
@@ -246,7 +251,7 @@ async function loadPriceDrafts(){
   if(generation!==priceDraftGeneration||!monitorVisible())return;
   if(!response.ok||result?.ok!==true||!monitorShape(result.data))throw Error('FORMULA_PRICE_MONITOR_UNAVAILABLE');
   const fingerprint=JSON.stringify(result.data);if(fingerprint!==priceLastPayload){priceLastPayload=fingerprint;priceMonitorData=result.data;renderPriceDrafts(result.data.items);}
-  if(!priceEventPending)void refreshPublication(result.data.items);
+  if(!priceEventPending){if(result.data.items.length)void refreshPublication(result.data.items);else invalidatePublication();}
  }catch(e){if(!controller.signal.aborted&&generation===priceDraftGeneration&&monitorVisible()){priceLastPayload='';priceMonitorData=null;priceSelectedMonitor=null;priceSelectedRow=null;priceDraftStatus(monitorText.unavailable);showPriceMonitor(null);invalidatePublication();}}
  finally{if(priceDraftAbort===controller){priceDraftAbort=null;if(priceEventPending&&generation===priceDraftGeneration&&monitorVisible())queuePriceEvent();}}
 }
@@ -257,7 +262,7 @@ function adminPricesVisual(){
  const products=priceKeys([priceText.allProducts],'goods');
  const countries=priceKeys([_t("Все страны")],'lands');
  const offers='<table class="offers"><thead><tr><th>'+_t("Откуда")+'</th><th>—</th><th>—</th><th>—</th></tr></thead><tbody><tr><td colspan="4"><p class="sub price-unbound" role="status">'+priceSetup+'</p></td></tr></tbody></table>';
- const terms='<dl class="facts terms">'+['Действует','Опубликовано','Видят'].map(x=>'<dt>'+_t(x)+'</dt><dd>—</dd>').join('')+'</dl><div class="keys price-passport-actions" style="margin-top:4px;padding:0;gap:8px;align-items:center"><button class="key r act" type="button" data-price-publish disabled>'+_t("Опубликовать новые")+'</button><button class="key act" type="button" data-price-passport disabled>'+passportButtonText+'</button></div><p class="sub" role="status" data-price-publication-status style="margin:4px 0 0;overflow-wrap:anywhere"></p>';
+ const terms='<dl class="facts terms">'+['Действует','Опубликовано','Видят'].map(x=>'<dt>'+_t(x)+'</dt><dd>—</dd>').join('')+'</dl><details data-price-internal hidden><summary>'+({ru:'Закупка · только владельцу',en:'Procurement · owner only',zh:'采购 · 仅所有者'}[locale]||'Закупка')+'</summary><dl class="facts price-internal-terms"></dl></details><div class="keys price-passport-actions" style="margin-top:4px;padding:0;gap:8px;align-items:center"><button class="key r act" type="button" data-price-publish disabled>'+_t("Опубликовать новые")+'</button><button class="key act" type="button" data-price-passport disabled>'+passportButtonText+'</button></div><p class="sub" role="status" data-price-publication-status style="margin:4px 0 0;overflow-wrap:anywhere"></p>';
  put(L,headline(titles.prices,adminSub.prices,transport)+'<div class="market">'+products+countries+offers+'</div>'+terms);
  const thead='<div class="thead"><div class="tick"><h2>'+titles.prices+'</h2><span>'+priceSetup+'</span></div><div class="last"><b>—</b></div><dl><dt>'+_t("Ниже всего")+'</dt><dd>—</dd><dt>'+_t("Выше всего")+'</dt><dd>—</dd></dl>'+priceKeys(['1 мес','3 мес','6 мес'].map(x=>_t(x)))+'</div>';
  const cmp='<div class="cmp">'+priceKeys([_t("Страны на CPT"),_t("Все базисы:")])+'<span class="avg">'+_t("Среднее за 20 дней")+'</span>'+priceKeys(['Свечи','Линия'].map(x=>_t(x)))+'</div>';
