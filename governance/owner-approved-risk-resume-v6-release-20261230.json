@@ -1,0 +1,17 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "6cb7d6cf97bb4cea86e693758bfb249698f5e7fd",
+  "purpose": "Owner-requested round EXCOMMUNICADO stamp, explicit guarded resume independent of raw risk, active-only aggregate with retained individual risk; aligned footer actions without redundant text; synthetic QA and exact prior-release continuity. No changes to financial, deal, permission or real business data.",
+  "files": {
+    ".github/workflows/portal-risk-decision-current-qa.yml": "a16e53f6589e6aeaf1a55cac2f03e0d6e03e1a7b8ed80d3bbca018a6fde20b02",
+    "portal-src/ecosystem-v2/admin.html": "bb092575c9839084bebadaa432ed7eb36fa17451835a70f75d8feca4edf9fdff",
+    "portal-src/ecosystem-v2/assets/admin-client-glass.css": "fb5706588fde786f5a71627709fda0ccb822fc98183f51d2a1ecd51e92fb1538",
+    "portal-src/ecosystem-v2/assets/admin-clients.js": "3c474068d3e18a8357271605afeb4a2a953dde2e36a6b58924570754f736caf5",
+    "portal-src/ecosystem-v2/assets/agent-register-ui.js": "998373faef7eff0baec889e9b1c9286ceb1277b99a9c1c2f798f8f61f8e64b2a",
+    "scripts/qa-admin-risk-review-browser.mjs": "dd6dcf99bbd78bbfc0eeef767d46cdb163ee75a8276152e7e62f136b6b0739c7",
+    "scripts/qa-owner-approved-release-scope.mjs": "3df835477209e1424bda6ef8d6a7aabaec912e34d542642cc6345ff75f0a4cf9",
+    "supabase/migrations/20261230153500_risk_monitor_owner_resume_scope_v6.sql": "78c14ad6ff7b969e079fe22d89f76826a5b92def30b2937c9cb2a1ca3f7bfac2",
+    "tests/admin-risk-monitor-ui.test.mjs": "0d43db87d65e2e63991745a4869f4638369ec72b87df2765081ab4d9415e6902",
+    "tests/risk-monitor-owner-resume-v6.test.mjs": "21c0f0adeda8638a71742de8d72163cccbac9f1956292cb1ce60d236f5f80a5f"
+  }
+}

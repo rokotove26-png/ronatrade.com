@@ -9,6 +9,8 @@ export const APPROVAL_FILE='governance/owner-approved-canonical-risk-release-202
 const ACCEPTED_CANONICAL_BASE='088687ad9811748aaa650c9c91963f29449954ec';
 const ACCEPTED_CANONICAL_HEAD='ce9cff47523b2730cdb06ca4bb76a17d35a32fa8';
 const CONTACT_APPROVAL_FILE='governance/owner-approved-public-contact-phone-release-20261230.json';
+const ACCEPTED_CONTACT_HEAD='6cb7d6cf97bb4cea86e693758bfb249698f5e7fd';
+const RISK_OWNER_APPROVAL_FILE='governance/owner-approved-risk-resume-v6-release-20261230.json';
 // Each release has its own exact manifest. An accepted historical release is
 // evaluated at its immutable committed endpoint, never against later website
 // edits. The new release is verified independently against its exact base.
@@ -29,12 +31,15 @@ function verifyExact(base,head,approvalFile){
  return {base,head,files:actual.length,approval:approvalFile};
 }
 export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD')){
- assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD].includes(base),'unknown release base outside exact approved chain');
+ assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,ACCEPTED_CONTACT_HEAD].includes(base),'unknown release base outside exact approved chain');
  const historic=verifyExact(ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD,APPROVAL_FILE);
  // The old release's original proof stays independently reproducible.
  if(head===ACCEPTED_CANONICAL_HEAD){assert.equal(base,ACCEPTED_CANONICAL_BASE);return historic;}
  assert.equal(digest(blob(head,APPROVAL_FILE)),digest(blob(ACCEPTED_CANONICAL_HEAD,APPROVAL_FILE)),'historical approval manifest must remain byte-identical');
- const current=verifyExact(ACCEPTED_CANONICAL_HEAD,head,CONTACT_APPROVAL_FILE);
- return {...current,requestedBase:base,historical:historic};
+ const contact=verifyExact(ACCEPTED_CANONICAL_HEAD,ACCEPTED_CONTACT_HEAD,CONTACT_APPROVAL_FILE);
+ if(head===ACCEPTED_CONTACT_HEAD){assert.ok([ACCEPTED_CANONICAL_BASE,ACCEPTED_CANONICAL_HEAD].includes(base));return {...contact,requestedBase:base,historical:historic};}
+ assert.equal(digest(blob(head,CONTACT_APPROVAL_FILE)),digest(blob(ACCEPTED_CONTACT_HEAD,CONTACT_APPROVAL_FILE)),'accepted contact approval manifest must remain byte-identical');
+ const current=verifyExact(ACCEPTED_CONTACT_HEAD,head,RISK_OWNER_APPROVAL_FILE);
+ return {...current,requestedBase:base,historical:historic,contact};
 }
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){const proof=verifyOwnerApprovedReleaseScope(process.argv[2],process.argv[3]||undefined);console.log('OWNER_APPROVED_EXACT_RELEASE_DELTA=PASS',JSON.stringify(proof));}

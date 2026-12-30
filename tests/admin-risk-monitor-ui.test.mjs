@@ -31,9 +31,9 @@ test('review metadata highlights incomplete, shows actual category reason, accep
  f.installRisk(projection([item],'INCOMPLETE'));assert.equal(f.riskCardClass('client','a'),' risk-incomplete');
  assert.match(f.riskDossierBlock('client','a'),/противоречат друг другу/);assert.match(f.riskDossierBlock('client','a'),/точная причина не записана/);assert.match(f.riskDossierBlock('client','a'),/Принять риски/);
  f.installRisk(projection([{...item,acceptance:{acceptedAt:now,issueFingerprint:fp}}],'INCOMPLETE'));assert.equal(f.riskEntry('client','a').status,'INCOMPLETE');assert.equal(f.riskCardClass('client','a'),' risk-accepted');assert.match(f.riskPanelMarkup('client',[{id:'a'}],true),/Риски приняты/);assert.doesNotMatch(f.riskPanelMarkup('client',[{id:'a'}],true),/Явных рисков не найдено/);
- f.installRisk(projection([{...item,suspension:{state:'SUSPENDED',decidedAt:now}}],'INCOMPLETE'));assert.equal(f.riskCardClass('client','a'),' risk-suspended');assert.match(f.riskDossierBlock('client','a'),/ЭКСКОМЬЮНИКАДО/);assert.match(f.riskPanelMarkup('client',[{id:'a'}],true),/Сотрудничество приостановлено/);
+ f.installRisk(projection([{...item,suspension:{state:'SUSPENDED',decidedAt:now}}],'INCOMPLETE'));assert.equal(f.riskCardClass('client','a'),' risk-suspended');assert.match(f.riskDossierBlock('client','a'),/RONA TRADE/);assert.match(f.riskDossierBlock('client','a'),/EXCOMMUNICADO/);assert.match(f.riskDossierBlock('client','a'),/viewBox="0 0 500 500"/);assert.match(f.riskFooterResume('client','a'),/disabled/);assert.doesNotMatch(f.riskPanelMarkup('client',[{id:'a'}],true),/Сотрудничество приостановлено/);assert.match(f.riskDossierBlock('client','a'),/Сотрудничество приостановлено/);
  const clear={...company('a','CLEAR'),review:{...item.review,status:'CLEAR'},suspension:{state:'SUSPENDED',decidedAt:now},resumeFingerprint:'b'.repeat(64)};
- f.installRisk(projection([clear],'CLEAR'));assert.equal(f.riskCardClass('client','a'),' risk-suspended');assert.match(f.riskDossierBlock('client','a'),/Снять приостановку/);
+ f.installRisk(projection([clear],'CLEAR'));assert.equal(f.riskCardClass('client','a'),' risk-suspended');assert.match(f.riskAcceptButton(f.riskEntry('client','a')),/Снять приостановку/);assert.match(f.riskFooterResume('client','a'),/Снять санкции/);assert.match(f.riskFooterResume('client','a'),/data-risk-action="resume"/);assert.doesNotMatch(f.riskFooterResume('client','a'),/disabled/);
  assert.match(src,/if\(e\.isTrusted\)void acceptRiskClick/);
 });
 test('dossier and side registry indicators use independent risk state; multiple cards retain separate action targets',()=>{
@@ -43,4 +43,32 @@ test('dossier and side registry indicators use independent risk state; multiple 
  assert.match(f.riskHeaderBadge('client','a'),/risk-header-incomplete/);assert.match(f.riskSideBadge('client','b'),/risk-side-incomplete/);
  f.installRisk(projection([{...item('a',a),acceptance:{acceptedAt:now,issueFingerprint:a}},{...item('b',b),suspension:{decidedAt:now,state:'SUSPENDED'}}],'INCOMPLETE'));
  assert.match(f.riskHeaderBadge('client','a'),/risk-header-accepted/);assert.match(f.riskSideBadge('client','b'),/risk-side-suspended/);assert.equal(f.riskEntry('client','a').status,'INCOMPLETE');assert.equal(f.riskEntry('client','b').status,'INCOMPLETE');
+});
+
+test('owner resume footer is explicit, guarded by current suspension fingerprint rather than risk clearance or acceptance',()=>{
+ const f=fixture(),fp='a'.repeat(64),resume='b'.repeat(64),checks={ENFORCEMENT:{status:'CONFIRMED_ACTIVE',sourceUrl:'https://example.com/public',coverage:'FULL',identityMatch:'EXACT',observedAt:now},DEFENDANT_CASE:{status:'NOT_CHECKED',sourceUrl:null,coverage:'NONE',identityMatch:'NONE',observedAt:now}};
+ for(const status of ['RISK','INCOMPLETE','CLEAR']){
+  const item={...company('a',status,now,status==='RISK'?[finding]:[]),issueFingerprint:fp,review:{status,fresh:true,identityState:'CURRENT',checks},suspension:{state:'SUSPENDED',decidedAt:now},resumeFingerprint:resume};
+  f.installRisk(projection([item],status));
+  const html=f.riskFooterResume('client','a');assert.match(html,/Снять санкции/);assert.match(html,new RegExp(resume));assert.match(html,/data-risk-action="resume"/);assert.doesNotMatch(html,/disabled/);assert.equal(f.riskEntry('client','a').status,status);assert.equal(f.riskAccepted(f.riskEntry('client','a')),false);
+  assert.equal(f.riskFooterResume('client','other'),'');
+  f.installRisk(projection([{...item,suspension:null,resumeFingerprint:null}],status));assert.equal(f.riskFooterResume('client','a'),'');
+  f.installRisk(projection([{...item,resumeFingerprint:'invalid'}],status));assert.match(f.riskFooterResume('client','a'),/disabled/);assert.doesNotMatch(f.riskFooterResume('client','a'),/data-risk-action/);
+ }
+ assert.match(src,/if\(e\.isTrusted\)void acceptRiskClick/);
+});
+
+test('groups exclude suspended cards while preserving individual risk and exact active counts',()=>{
+ const f=fixture(),clean=Array.from({length:5},(_,i)=>company('c'+i,'CLEAR')),records=[...clean.map(x=>({id:x.id})),{id:'s'}];
+ const checks={ENFORCEMENT:{status:'CONFIRMED_ACTIVE',sourceUrl:'https://example.com/public',coverage:'FULL',identityMatch:'EXACT',observedAt:now},DEFENDANT_CASE:{status:'NOT_CHECKED',sourceUrl:null,coverage:'NONE',identityMatch:'NONE',observedAt:now}};
+ const suspended={...company('s','RISK',now,[finding]),review:{status:'RISK',fresh:true,identityState:'CURRENT',checks},suspension:{state:'SUSPENDED',decidedAt:now},resumeFingerprint:'f'.repeat(64)};
+ const group=(items,status,activeTotal,suspendedTotal,checkedAt=now)=>({...projection(items,status),companies:{status,activeTotal,suspendedTotal,checkedAt}});
+ f.installRisk(group([...clean,suspended],'CLEAR',5,1));let s=f.riskSummary('client',records,true);assert.equal(s.status,'CLEAR');assert.equal(s.total,5);assert.equal(s.processed,5);assert.equal(s.suspended,1);assert.equal(s.items.length,6);assert.equal(f.riskEntry('client','s').status,'RISK');assert.match(f.riskDossierBlock('client','s'),/EXCOMMUNICADO/);assert.match(f.riskPanelMarkup('client',records,true),/5 \/ 5/);assert.doesNotMatch(f.riskPanelMarkup('client',records,true),/Сотрудничество приостановлено/);
+ f.installRisk(group([suspended],'NO_ACTIVE',0,1,null));s=f.riskSummary('client',[{id:'s'}],true);assert.equal(s.status,'NO_ACTIVE');assert.equal(s.total,0);assert.equal(s.processed,0);assert.equal(s.checkedAt,null);assert.match(f.riskPanelMarkup('client',[{id:'s'}],true),/Нет активных контрагентов/);
+ f.installRisk(group([company('c0','RISK',now,[finding]),suspended],'RISK',1,1));assert.equal(f.riskSummary('client',[{id:'c0'},{id:'s'}],true).status,'RISK');
+ f.installRisk(group([company('c0','INCOMPLETE'),suspended],'INCOMPLETE',1,1));assert.equal(f.riskSummary('client',[{id:'c0'},{id:'s'}],true).status,'INCOMPLETE');
+ f.installRisk(group([company('c0','CLEAR'),suspended],'CLEAR',2,1));assert.equal(f.riskSummary('client',[{id:'c0'},{id:'s'}],true).status,'INCOMPLETE');
+});
+test('resume footer is not loaded by external Client or Agent portal shells',()=>{
+ for(const r of ['client','agent']){const shell=readFileSync(new URL('../portal-src/ecosystem-v2/'+r+'.html',import.meta.url),'utf8');const live=readFileSync(new URL('../portal-src/ecosystem-v2/assets/'+r+'-canonical-live.js',import.meta.url),'utf8');assert.doesNotMatch(shell,/admin-clients\.js|agent-register-ui\.js/);assert.doesNotMatch(live,/risk-footer-resume|risk-monitor\/resume/);}
 });

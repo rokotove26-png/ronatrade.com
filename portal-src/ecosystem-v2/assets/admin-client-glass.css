@@ -830,8 +830,20 @@ body[data-role="admin"][data-lens="people"] .company-logo.logo-ready.logo-paper 
 .risk-suspend-button{color:#ffd2d4!important;border-color:#ef8791!important;background:#8b223a9c!important}
 .risk-dossier-block{margin:8px 0;padding:12px;min-width:0}.risk-decision-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .dossier-card:has(.risk-excommunicado-stamp){position:relative}
-.risk-excommunicado-stamp{position:absolute;inset:30% auto auto 50%;transform:translate(-50%,-50%) rotate(-24deg);z-index:6;pointer-events:none;white-space:nowrap;max-width:95%;font-weight:800;font-size:clamp(20px,5vw,72px);line-height:1.2;letter-spacing:.04em;color:#e749598c;border:5px solid #e749598c;padding:.15em .3em;text-shadow:0 0 1px #fff3;opacity:.82}
-@media(max-width:600px){.risk-check-grid{grid-template-columns:1fr}.risk-detail-dialog{padding:10px}.risk-excommunicado-stamp{font-size:clamp(16px,5vw,40px);border-width:3px}}
+/* Large circular engraved seal. Transparent ink, never an opaque card
+   cover: the dossier facts remain visible and interactive. */
+.risk-excommunicado-stamp{position:absolute;inset:clamp(245px,44vh,355px) auto auto 50%;transform:translate(-50%,-50%) rotate(-18deg);z-index:6;pointer-events:none;user-select:none;display:block;width:min(87%,560px);height:auto;aspect-ratio:1;overflow:visible;color:#f2384c;opacity:.47;mix-blend-mode:screen}
+.risk-excommunicado-stamp :is(.stamp-rim,.stamp-rim-inner,.stamp-inner,.stamp-rule){fill:none;stroke:currentColor}
+.risk-excommunicado-stamp .stamp-rim{stroke-width:9;stroke-dasharray:84 1.8 38 1.2}
+.risk-excommunicado-stamp .stamp-rim-inner{stroke-width:2.7;stroke-dasharray:42 1.4 28 1}
+.risk-excommunicado-stamp .stamp-inner{stroke-width:3}
+.risk-excommunicado-stamp .stamp-rule{stroke-width:3.6;stroke-linecap:round}
+.risk-excommunicado-stamp text{font-family:Geologica,Arial,sans-serif;font-weight:800;fill:currentColor}
+.risk-excommunicado-stamp .stamp-round-title{font-size:35px;letter-spacing:3.5px}
+.risk-excommunicado-stamp .stamp-main-title{font-size:45px}
+.risk-excommunicado-stamp .stamp-star{fill:currentColor}
+.dossier-card:has(.risk-excommunicado-stamp)>.dh,.dossier-card:has(.risk-excommunicado-stamp) :is(.risk-decision-actions,.counterparty-card-footer){position:relative;z-index:7}
+@media(max-width:600px){.risk-check-grid{grid-template-columns:1fr}.risk-detail-dialog{padding:10px}.risk-excommunicado-stamp{width:min(90%,420px);inset:clamp(220px,40vh,280px) auto auto 50%}}
 .risk-card-open-button{color:#eaf5ff;border:0;background:none;font:inherit;text-align:left;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 /* Risk decisions are parallel to, not replacements for, lifecycle and KYC. */
 .r8.risk-suspended,.r8.risk-alert{border-color:#ed6b79!important;background:linear-gradient(120deg,#682b3b90,#38243b55)!important}
@@ -850,5 +862,8 @@ body[data-role="admin"][data-lens="people"] .dossier-card>.dh p>.risk-header-ris
 body[data-role="admin"][data-lens="people"] .dossier-card>.dh p>.risk-header-incomplete{color:#ffe0a2;background:#76572c99;border:1px solid #dcb467}
 body[data-role="admin"][data-lens="people"] .dossier-card>.dh p>.risk-header-accepted{color:#b4ffcf;background:#275f478c;border:1px solid #68bc91}
 body[data-role="admin"][data-lens="people"] .dossier-card>.dh p>.risk-header-state>.lamp{background:currentColor;box-shadow:0 0 6px currentColor;width:7px;height:7px;margin:0}
-.risk-excommunicado-stamp{inset:clamp(160px,35vh,280px) auto auto 50%;font-size:clamp(20px,4.5vw,66px)}
-@media(max-width:600px){.risk-excommunicado-stamp{font-size:clamp(16px,5vw,40px)}}
+
+
+.counterparty-card-footer:has(.risk-footer-resume){flex-wrap:wrap;gap:12px;align-items:center}
+.counterparty-card-footer:has(.risk-footer-resume) :is(.risk-footer-resume,.counterparty-delete){width:auto;height:37px;min-height:37px;padding:8px 14px;white-space:nowrap;line-height:1.2;align-self:center;box-sizing:border-box}
+.risk-footer-resume:disabled{opacity:.55;cursor:not-allowed}
