@@ -86,3 +86,27 @@ body[data-role="agent"][data-lens="people"] .right .seg .key{
 @media(min-width:901px) and (max-width:1250px), (max-width:420px){
  body[data-role="agent"][data-lens="people"] .right .seg{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Agent Prices & КП visual-only setup. Native terminal/component colors,
+   typography, controls and sizes remain sourced from app.css/agent.css.
+   The canvas fill is the native quotes() rgb/alpha stops; no fake plot. */
+body[data-role="agent"][data-lens="prices"][data-state="unwired"][data-cooperation="active"]{--side:clamp(326px,30vw,470px)!important}
+body[data-role="agent"][data-lens="prices"][data-state="unwired"][data-cooperation="active"] .term{background:linear-gradient(90deg,var(--sec),transparent 60%) 0 0/100% 2px no-repeat,linear-gradient(160deg,rgba(40,56,88,.78),rgba(14,22,38,.88) 45%,rgba(8,13,23,.93))}
+body[data-role="agent"][data-lens="prices"][data-state="unwired"][data-cooperation="active"] .plot{display:flex;align-items:center;justify-content:center;min-height:0}
+body[data-role="agent"][data-lens="prices"][data-state="unwired"][data-cooperation="active"] .agent-price-empty{text-align:center;color:var(--mu);display:grid;justify-items:center;gap:12px;padding:24px 12px;max-width:100%}
+body[data-role="agent"][data-lens="prices"][data-state="unwired"][data-cooperation="active"] .agent-price-empty .glyph{width:clamp(100px,17vw,220px);height:auto;aspect-ratio:1}
+body[data-role="agent"][data-lens="prices"][data-state="unwired"][data-cooperation="active"] .agent-price-empty h2{color:var(--figure);font:var(--w-title) clamp(17px,2vw,24px)/1.2 var(--d)}
+body[data-role="agent"][data-lens="prices"][data-state="unwired"][data-cooperation="active"] .agent-price-empty p{font-size:14px;max-width:32em;line-height:1.4}
+@media(min-width:901px){
+ body[data-role="agent"][data-lens="prices"][data-state="unwired"][data-cooperation="active"]>main{grid-template-columns:var(--side) minmax(0,1fr)!important}
+ body[data-role="agent"][data-lens="prices"][data-state="unwired"][data-cooperation="active"]>main>:is(.left,.mid){margin-top:24px;max-height:calc(100% - 24px)}
+}
+@media(max-width:900px){
+ body[data-role="agent"][data-lens="prices"][data-state="unwired"][data-cooperation="active"]>main>.mid{order:-1}
+ body[data-role="agent"][data-lens="prices"][data-state="unwired"][data-cooperation="active"] .plot{order:-1;min-height:200px}
+}
+
+@media(max-width:900px){
+ body[data-role="agent"][data-lens="prices"][data-state="unwired"][data-cooperation="active"]>.firm{position:relative;right:auto;bottom:auto;margin:12px 16px 16px auto;width:fit-content;max-width:calc(100% - 32px);display:flex!important}
+}
+body[data-role="agent"][data-lens="prices"][data-state="unwired"][data-cooperation="active"] .keys.two .key{white-space:normal;min-width:0;line-height:1.15}

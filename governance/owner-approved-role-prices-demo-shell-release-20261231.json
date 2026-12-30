@@ -1,0 +1,17 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "e196b67fe8e556a201976ddd8c6c5b1b9ec9c36a",
+  "purpose": "Owner-requested visual native Demo Prices terminal shell in Agent and Client. No published or invented prices/history, direct business actions, backend, access change, draft data or actual publication. Preserve held conditions, role and cooperation authority. Synthetic browser checks added to existing profile, prior assertions and exact manifests preserved.",
+  "files": {
+    ".github/workflows/portal-admin-risk-monitor-browser-qa.yml": "ae0f70358b00369d3643291f96cecfa3f1c0947062a94053eb5f9dff99793dec",
+    "portal-src/ecosystem-v2/agent.html": "4ff22ec197b9498c030b28f0fd044eeb76c74e2198bfd41bfc5018695699574d",
+    "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "e2a97ff5d25cc5935e594b44421ca6901d6c8dac02336bd99e119d2257ef9f36",
+    "portal-src/ecosystem-v2/assets/agent-people-visual.css": "93d51c4218d0f9e7fa7a806a633407ebf07222561d778ff82414246a364082f2",
+    "portal-src/ecosystem-v2/assets/client-canonical-live.js": "cdeb26c590c7930b0596ede5c985d7227b921f5c68e2dd04cd983b415c13c14c",
+    "portal-src/ecosystem-v2/assets/client-live-fit.css": "d12aa2ec9df9800ab2b7da0239fd0531d2a491461c1cd429a6f2378859b9e5d3",
+    "portal-src/ecosystem-v2/client.html": "896b18ee1a0eee9817675c93b567d8f11199a1e7db939fdb7ba1e719915aaa5d",
+    "scripts/qa-agent-prices-shell-browser.mjs": "39a4d25ea4828052d7a06e04fb4f1c25230864dcd8990d895566d789b4a7eab3",
+    "scripts/qa-client-canonical-functional.mjs": "932d772f1f992ba7f8a5c0e984b126d43878d48789a4533fc336411c3c02b988",
+    "scripts/qa-owner-approved-release-scope.mjs": "0ee6a5f476b782b4f48bc09c44f8ee898eb302080f8d1cec9e14aeab441dfa63"
+  }
+}

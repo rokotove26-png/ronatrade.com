@@ -73,6 +73,14 @@ try {
    await p.locator('#N [data-go="'+section+'"]').click();
    await p.waitForFunction(k=>document.body.dataset.lens===k,section);
    assert.doesNotMatch(await p.locator('main').textContent(),/DEMO-\d|Компания А|Раздел подготовлен|Завод 1/);
+   if(section==='prices'){
+     await p.locator('body[data-cooperation="active"][data-state="price-empty"]').waitFor({state:'attached'});
+     for(const sel of ['.market .offers tbody tr','.term>.thead','.term>.cmp','.term>.plot'])assert.equal(await p.locator(sel).count(),1,sel);
+     assert.deepEqual(await p.locator('.terms dd').allTextContents(),['—','—','—']);
+     assert.equal(await p.locator('.market button:enabled,.via button:enabled,.term button:enabled,.terms+.act:enabled').count(),0);
+     assert.equal(await p.locator('#pins .pin,.hold').count(),0);
+     assert.match(await p.locator('.price-unbound').textContent(),/Прайс ещё не опубликован/);
+   }
  }
  assert.equal(errors.length,0,errors.join('\n'));
  await p.close();

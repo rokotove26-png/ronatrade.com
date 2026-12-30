@@ -13,6 +13,9 @@ on:
       - 'scripts/qa-counterparty-retirement-browser.mjs'
       - 'scripts/qa-client-canonical-functional.mjs'
       - 'scripts/qa-agent-canonical-functional.mjs'
+      - 'scripts/qa-agent-prices-shell-browser.mjs'
+      - 'portal-src/ecosystem-v2/assets/agent-people-visual.css'
+      - 'portal-src/ecosystem-v2/assets/client-live-fit.css'
       - 'scripts/qa-role-cooperation-lock-browser.mjs'
       - 'portal-src/ecosystem-v2/assets/cooperation-lock.js'
       - 'portal-src/ecosystem-v2/assets/cooperation-lock.css'
@@ -80,4 +83,5 @@ jobs:
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-portal-top-navigation-browser.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-client-canonical-functional.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-agent-canonical-functional.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-agent-prices-shell-browser.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-cooperation-lock-browser.mjs
