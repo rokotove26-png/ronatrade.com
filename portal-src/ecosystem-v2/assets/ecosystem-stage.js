@@ -251,7 +251,7 @@ async function loadPriceDrafts(){
   if(generation!==priceDraftGeneration||!monitorVisible())return;
   if(!response.ok||result?.ok!==true||!monitorShape(result.data))throw Error('FORMULA_PRICE_MONITOR_UNAVAILABLE');
   const fingerprint=JSON.stringify(result.data);if(fingerprint!==priceLastPayload){priceLastPayload=fingerprint;priceMonitorData=result.data;renderPriceDrafts(result.data.items);}
-  if(!priceEventPending){if(result.data.items.length)void refreshPublication(result.data.items);else invalidatePublication();}
+  if(result.data.items.length){if(!priceEventPending)void refreshPublication(result.data.items);}else if(!priceEventPending)invalidatePublication();
  }catch(e){if(!controller.signal.aborted&&generation===priceDraftGeneration&&monitorVisible()){priceLastPayload='';priceMonitorData=null;priceSelectedMonitor=null;priceSelectedRow=null;priceDraftStatus(monitorText.unavailable);showPriceMonitor(null);invalidatePublication();}}
  finally{if(priceDraftAbort===controller){priceDraftAbort=null;if(priceEventPending&&generation===priceDraftGeneration&&monitorVisible())queuePriceEvent();}}
 }
