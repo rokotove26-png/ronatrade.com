@@ -21,11 +21,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Install locked runtime dependencies
+        run: npm ci
       - name: Build current public artifact
         run: npm run build
       - name: Install Chromium runtime
         run: |
           npm install --no-save --ignore-scripts playwright@1.54.2
           npx playwright install --with-deps chromium
-      - name: Exercise direct compact-page inline login
+      - name: Exercise real public entry animation and canonical login
         run: node scripts/qa-home-inline-auth-browser.mjs
