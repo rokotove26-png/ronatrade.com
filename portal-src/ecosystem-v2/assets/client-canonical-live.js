@@ -802,5 +802,5 @@ let priceScrollFrame=0;
 addEventListener('scroll',()=>{if(!calm||D.body.dataset.lens!=='prices'||priceScrollFrame)return;priceScrollFrame=requestAnimationFrame(now=>{priceScrollFrame=0;frame(now);});},{passive:true});
 addEventListener('resize', () => { size(); if (isHeld()) return aim(); lanes(); aim(); if (lens === 'rail' && G3) Object.assign(G3.cam, goal(view || 'route')); }); L.addEventListener('scroll', lanes);
 const Q = new URLSearchParams(location.search), first = Q.get('page') || RONA_LANG.back(); if (idx(Q.get('deal')) >= 0) sel = idx(Q.get('deal')); D.fonts.ready.then(() => { L.firstElementChild ? render() : go(TITLE[first] ? first : 'home'); startBootstrap(); /* a section pressed before the fonts came stays open */ if (calm) frame(performance.now()); else requestAnimationFrame(frame); setTimeout(prepare, 1800); });
-if (calm) { const once = () => requestAnimationFrame(() => frame(performance.now())); for (const e of ['click', 'keydown', 'pointermove']) D.addEventListener(e, once); addEventListener('resize', once); setTimeout(once, 400); }
+if (calm) { const once = () => requestAnimationFrame(() => frame(performance.now())); for (const e of ['click', 'keydown', 'pointermove']) D.addEventListener(e, once); addEventListener('resize', once); addEventListener('rona-idle-resume', once); setTimeout(once, 400); }
 })();

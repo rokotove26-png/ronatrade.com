@@ -27,6 +27,7 @@ const expectState=async(p,on)=>{assert.equal(await state(p),on);};
 async function setup(role,viewport,touch=false){
  suspended=false;
  const p=await browser.newPage({viewport,hasTouch:touch,isMobile:touch,reducedMotion:webgl?'no-preference':'reduce'});p.on('pageerror',e=>errors.push(String(e)));
+ await p.addInitScript(()=>{window.__idleBackdropDraws=0;const clear=CanvasRenderingContext2D.prototype.clearRect;CanvasRenderingContext2D.prototype.clearRect=function(...args){if(this.canvas.id==='fx')window.__idleBackdropDraws++;return clear.apply(this,args);};});
  await p.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
  await p.clock.install();await p.goto(origin+'/portal/'+role+'?idle=1&lang='+(role==='agent'?'zh':role==='client'?'en':'ru'));
  await until(p,role=>!!window.RONA_IDLE&&(role==='admin'||document.body.dataset.cooperation==='active'),role);
@@ -58,11 +59,15 @@ try{
   assert.match(await p.locator('.rona-idle').getAttribute('aria-label'),role==='admin'?/Кабинет ждёт/:role==='client'?/Your cabinet/:/系统正在等候/);
   const c=await p.evaluate(()=>window.__under),box=await p.locator('#qa-under').boundingBox();await p.mouse.click(box.x+box.width/2,box.y+box.height/2);
   assert.equal(await p.evaluate(()=>window.__under),c,'wake click must never activate underlying control');await advance(p,500);await expectState(p,0);assert.equal(await p.locator('body').getAttribute('data-lens'),lens);
-  await sleeping(p);await p.keyboard.press('Escape');await advance(p,500);await expectState(p,0);
+  await sleeping(p);if(role==='admin'){await p.setViewportSize({width:1400,height:840});await advance(p,200);}
+  const beforeEscape=await p.evaluate(()=>window.__idleBackdropDraws);await p.keyboard.press('Escape');await advance(p,500);await expectState(p,0);
+  if(role==='admin')assert.ok(await p.evaluate(()=>window.__idleBackdropDraws)>beforeEscape,'reduced-motion backdrop repaints on Escape after idle resize');
   await sleeping(p);if(touch)await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);else{await p.mouse.move(300,300);await p.mouse.move(330,330);}await advance(p,500);await expectState(p,0);
-  await sleeping(p);if(role==='admin'){await p.evaluate(()=>{const n=document.createElement('div');n.setAttribute('role','alert');n.textContent='Synthetic important event';document.body.append(n);});}
+  await sleeping(p);if(role==='admin'){await p.setViewportSize({width:1440,height:900});await advance(p,200);}
+  const beforeAttention=await p.evaluate(()=>window.__idleBackdropDraws);
+  if(role==='admin'){await p.evaluate(()=>{const n=document.createElement('div');n.setAttribute('role','alert');n.textContent='Synthetic important event';document.body.append(n);});}
   else {await p.evaluate(()=>{RONA_EVENT({id:'routine',sec:'deals',text:'Routine data update',read:true,act:false,hot:false});});await expectState(p,1);await p.evaluate(()=>{RONA_EVENT({id:'attention',sec:'deals',text:'Synthetic action required',read:false,act:true,hot:false});});}
-  await expectState(p,0);
+  await expectState(p,0);if(role==='admin'){await advance(p,200);assert.ok(await p.evaluate(()=>window.__idleBackdropDraws)>beforeAttention,'reduced-motion backdrop repaints on attention after idle resize');}
   if(role!=='admin'){await sleeping(p);await p.evaluate(()=>RONA_EVENTS([{id:'attention',sec:'deals',text:'Synthetic action required',read:false,act:true,hot:false}]));await expectState(p,1);await p.evaluate(()=>RONA_IDLE.attention());}
   // Explicit hold during user work (even after five minutes) and new idle period after ending.
   await p.evaluate(()=>RONA_IDLE.hold(true));await advance(p,350000);await expectState(p,0);await p.evaluate(()=>RONA_IDLE.hold(false));await advance(p,299000);await expectState(p,0);

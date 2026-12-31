@@ -67,7 +67,10 @@ void main(){
   function draw(t, lv) { const p = place(Math.max(0, t - FILL * .72)); gl.uniform2f(U.R, cv.width, cv.height); gl.uniform1f(U.T, (t + 40) % 3600); gl.uniform1f(U.LV, lv); gl.uniform1f(U.UP, p.up); gl.uniform1f(U.DIM, .55 * sm(0, .9, lv)); gl.uniform4f(U.BOX, ...p.box); gl.uniform2f(U.TX, p.j[0] * .8, .5 - .07 - 62 / innerHeight - p.j[1] * .8); gl.drawArrays(gl.TRIANGLES, 0, 3); box.style.setProperty('--rx', (p.j[0] * innerHeight * .8).toFixed(0) + 'px'); box.style.setProperty('--ry', (-p.j[1] * innerHeight * .8).toFixed(0) + 'px'); }
   // Pause only the explicit cabinet visual loops. Never replace global RAF:
   // notification rendering, authorization and business requests must continue.
-  const freeze = v => { if (v) D.body.dataset.ronaIdle = 'on'; else delete D.body.dataset.ronaIdle; };
+  const freeze = v => {
+    if (v) D.body.dataset.ronaIdle = 'on';
+    else if (D.body.dataset.ronaIdle === 'on') { delete D.body.dataset.ronaIdle; window.dispatchEvent(new Event('rona-idle-resume')); }
+  };
   function tick(now) { if (!on) return; if (!P) return; id = raf0(tick); if (now - prev < 30 && on === 1 && seen > FILL) return; const dt = now - prev; prev = now; const t = (now - T0) / 1000; seen = t;
     if (on === 2) { const k = (now - Tout) / 1000 / DRAIN; if (k >= 1) return gone(); size(); return draw(t, lvl0 * (1 - k * k * (3 - 2 * k))); }
     const lv = calm.matches ? 1 : Math.min(1, t / FILL), l = lv < 1 ? lv * lv * (3 - 2 * lv) * .55 + lv * .45 : 1; size(); if (calm.matches) { if (now - (tick.s || 0) > 60000 || t < 8) { tick.s = now; draw(FILL + 20, 1); } } else draw(t, l); if (lv >= 1) { if (t > (calm.matches ? 1 : FILL + 4.2)) box.classList.add('ri-lit'); if (t > FILL + 1 && dt < 400) { slow = slow * .95 + dt * .05; if (slow > 52 && scale > .5) { scale = Math.max(.5, scale - .125); slow = 33; } } } }
