@@ -1,0 +1,11 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "25940cd5a4cf37c54c3d36623695fa7cbaf1d3f4",
+  "purpose": "Observed authenticated live V2 CBU 11/11 and XAUS fresh but direct EIA Brent restricted HTTP403. Add unused protected backward-compatible V3 read-only route with independent Federal Reserve FRED republication of exact EIA public-domain daily DCOILBRENTEU, DCOILWTICO, DHHNGSP (FRED terms expressly permit internal commercial use/client reports with attribution). Use standard direct FRED Table Data pages only, no EIA direct retry or restriction evasion; strict series/source/frequency/unit/date and observation metadata, FRED sourceUpdatedOn, no invented EIA publication date; explicit EIA via FRED provenance with exact series IDs. V1/V2/UI/auth/ACL/price/business data unchanged. Synthetic regression and historical exact scope retained, real authenticated V3 production readback required before UI activation. FRED-only 15s bound, bounded recent-tail parsing, one-hour valid daily cache and 120s honest unavailable backoff preserve repeated FX/XAU refresh.",
+  "files": {
+    "functions/portal/market-terminal-v1.js": "c21f3c6440ecbbb94b62bb7b21fa88b0302c9df8cd6a55e6165b53bb9e1d1aef",
+    "functions/portal/market-terminal-v3.js": "e69f14ef57382a2e0b16df108de631213b2d9dbd69c01ecb484054df0d4763d3",
+    "scripts/qa-owner-approved-release-scope.mjs": "a403a07405f44093372367eb620bd70c23e895a52fd7aedc06cfb02122338497",
+    "tests/market-terminal-v1.test.mjs": "5584a8787c67d72a01eb02b1658395b1f4b9401e17759d4a9676d7f0b69ba81e"
+  }
+}

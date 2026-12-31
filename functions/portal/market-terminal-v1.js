@@ -8,6 +8,14 @@ const ENERGY=Object.freeze({
   WTI:{url:'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=pet&s=rwtc&f=d',title:/Cushing, OK WTI Spot Price FOB/i,unit:'USD/bbl'},
   GAS:{url:'https://www.eia.gov/dnav/ng/hist/rngwhhdd.htm',title:/Henry Hub Natural Gas Spot Price/i,unit:'USD/MMBtu'}
 });
+// FRED redistributes these original EIA series under Public Domain: Citation
+// Requested. Use its standard Table Data URLs and attribute EIA via FRED.
+// Direct EIA responds 403 in production, so V3 never retries or bypasses it.
+const FRED_ENERGY=Object.freeze({
+  BRENT:{seriesId:'DCOILBRENTEU',unit:'USD/bbl',units:'Dollars per Barrel',url:'https://fred.stlouisfed.org/data/DCOILBRENTEU'},
+  WTI:{seriesId:'DCOILWTICO',unit:'USD/bbl',units:'Dollars per Barrel',url:'https://fred.stlouisfed.org/data/DCOILWTICO'},
+  GAS:{seriesId:'DHHNGSP',unit:'USD/MMBtu',units:'Dollars per Million BTU',url:'https://fred.stlouisfed.org/data/DHHNGSP'}
+});
 const FX_CODES=Object.freeze(['USD','RUB','EUR','KZT','KGS','UZS','TJS','TMT','BYN','AED','CNY']);
 const DAY=86400000;
 const positive=v=>Number.isFinite(v)&&v>0;
@@ -79,6 +87,34 @@ export function parseEia(html,symbol,now=Date.now()){
   const current=points.get(last),prior=prev&&Date.parse(last)-Date.parse(prev)<=14*DAY?points.get(prev):null;
   return {symbol,unit:s.unit,source:'EIA',state:Date.parse(isoDay(now))-Date.parse(last)>10*DAY?'STALE':'DAILY_CLOSE',value:current,asOf:last,publishedOn:pub,change:delta(current,prior),ageSeconds:null,market:'NOT_PROVIDED'};
 }
+/* Strict FRED table-data parser: exact series/source/frequency/unit metadata,
+   exact dated observations from the visible table and its supplied continuation.
+   FRED Last Updated is mirror metadata, never an invented EIA release date. */
+const missingFred=(id,s)=>({...missingQuote(id,s.unit,'FRED_EIA'),seriesId:s.seriesId,sourceUpdatedOn:null,previousAsOf:null});
+export function parseFredEia(html,symbol,now=Date.now()){
+  const s=FRED_ENERGY[symbol];if(!s||typeof html!=='string'||html.length>1200000)throw Error('FRED_WRONG_SERIES');
+  const metadata=label=>clean(html.match(new RegExp('<th[^>]*>\\s*'+label+'\\s*</th>\\s*<td[^>]*>([^<]*)</td>','i'))?.[1]||'');
+  if(metadata('Series ID')!==s.seriesId||metadata('Source')!=='U.S. Energy Information Administration'||metadata('Frequency')!=='Daily'||metadata('Units')!==s.units)throw Error('FRED_WRONG_SERIES');
+  const range=metadata('Date Range').match(/^(\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})$/),updated=metadata('Last Updated').match(/^(\d{4}-\d{2}-\d{2}) \d{1,2}:\d{2} [AP]M (?:CST|CDT)$/),today=tzDay(now,'America/Chicago');
+  const first=date(range?.[1]),lastRange=date(range?.[2]),sourceUpdatedOn=date(updated?.[1]);
+  if(!first||!lastRange||!sourceUpdatedOn||first>lastRange||lastRange>sourceUpdatedOn||sourceUpdatedOn>today||Date.parse(today)-Date.parse(sourceUpdatedOn)>45*DAY)throw Error('FRED_VINTAGE');
+  const table=html.match(/<table\b[^>]*\bid\s*=\s*["']data-table-observations["'][^>]*>([\s\S]*?)<\/table\s*>/i)?.[1];if(!table)throw Error('FRED_NO_TABLE');
+  const points=new Map(),observedDates=new Set();let lastSeen=null;
+  const add=(rawDate,rawValue)=>{const d=date(rawDate),value=String(rawValue).trim();if(!d||d<first||d>lastRange||lastSeen&&d<=lastSeen)throw Error('FRED_OBSERVATION_DATE');lastSeen=d;observedDates.add(d);if(value==='.'||value==='')return;const v=boundedNumber(value);if(v===null||Math.abs(v)>1000000)throw Error('FRED_OBSERVATION_VALUE');points.set(d,v);};
+  const rowPattern=/<tr\b[^>]*>\s*<th\b[^>]*>\s*(\d{4}-\d{2}-\d{2})\s*<\/th>\s*<td\b[^>]*>([^<]*)<\/td>\s*<\/tr>/gi;
+  const firstTable=table.match(/<tr\b[^>]*>\s*<th\b[^>]*>\s*(\d{4}-\d{2}-\d{2})\s*<\/th>/i)?.[1];if(firstTable!==first)throw Error('FRED_INCOMPLETE_RANGE');
+  const extra=html.match(/<div\b[^>]*\bid\s*=\s*["']extra-rows["'][^>]*>([\s\S]*?)<\/div\s*>/i)?.[1];
+  // The official table contains older rows first, then its chronological text
+  // continuation. Only the recent tail is needed for current/prior observations.
+  // Bound the parse workload even if the historical series spans decades.
+  if(extra&&extra.length>16000){let tail=extra.slice(-16000);tail=tail.slice(tail.indexOf('\n')+1);for(const line of tail.trim().split(/\r?\n/)){const row=line.trim().match(/^#(\d{4}-\d{2}-\d{2})\|\s*([.\-0-9]*)$/);if(!row)throw Error('FRED_CONTINUATION');add(row[1],row[2]);}}
+  else{for(const row of table.matchAll(rowPattern))add(row[1],row[2]);if(extra)for(const line of extra.trim().split(/\r?\n/)){const row=line.trim().match(/^#(\d{4}-\d{2}-\d{2})\|\s*([.\-0-9]*)$/);if(!row)throw Error('FRED_CONTINUATION');add(row[1],row[2]);}}
+  if(lastSeen!==lastRange)throw Error('FRED_INCOMPLETE_RANGE');
+  const dates=[...points.keys()].sort(),asOf=dates.at(-1),previousAsOf=dates.at(-2)||null;
+  if(!asOf||Date.parse(today)-Date.parse(asOf)>45*DAY)return missingFred(symbol,s);
+  const comparable=previousAsOf&&Date.parse(asOf)-Date.parse(previousAsOf)<=14*DAY?points.get(previousAsOf):null;
+  return {symbol,unit:s.unit,source:'FRED_EIA',seriesId:s.seriesId,state:Date.parse(today)-Date.parse(asOf)>10*DAY?'STALE':'DAILY_CLOSE',value:points.get(asOf),asOf,publishedOn:null,sourceUpdatedOn,previousAsOf,change:delta(points.get(asOf),comparable),ageSeconds:null,market:'NOT_PROVIDED'};
+}
 /* XAUS feed is indicative spot, not an exchange execution price. Freshness
    describes the source's timestamp, not whether an exchange session is open. */
 export function parseGold(raw,now=Date.now()){
@@ -100,8 +136,8 @@ async function limited(response,max){
   if(new TextEncoder().encode(body).byteLength>max)throw sourceException('UPSTREAM_RESPONSE_LIMIT');
   return body;
 }
-async function provider(fetcher,url,max,accept){
-  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),8000);
+async function provider(fetcher,url,max,accept,timeoutMs=8000){
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),timeoutMs);
   try{
    // Only the fixed public URL and Accept header. No portal headers, cookies,
    // session credentials or browser-only fetch options. Redirect is never followed.
@@ -130,18 +166,20 @@ function authorityError(err,signal){
   return 'AUTHORITY_PROXY_EXCEPTION';
 }
 export function createMarketTerminalHandler({fetcher=nativeFetch,authorityRequester=canonicalAuthorityRequester,now=Date.now,edgeCache=()=>globalThis.caches?.default,version=1}={}){
- const marketEnergy=version===2?{BRENT:ENERGY.BRENT}:ENERGY;
- const sourceFailure=r=>{const e=r?.reason;const code=e?.sourceCode;const allowed=new Set(['UPSTREAM_TIMEOUT','UPSTREAM_REDIRECT','UPSTREAM_HTTP','UPSTREAM_RESPONSE_LIMIT','UPSTREAM_RESPONSE_READ','UPSTREAM_FETCH_INVOCATION','UPSTREAM_FETCH_NETWORK','UPSTREAM_FETCH_EXCEPTION']);const reason=allowed.has(code)?code:e?.name==='SyntaxError'?'UPSTREAM_PARSE_JSON':/^(CBU_|FX_|GOLD_|EIA_)/.test(String(e?.message||''))?'UPSTREAM_DATA_MISSING':'UPSTREAM_PROCESSING';return {reason,...(Number.isInteger(e?.providerStatus)&&e.providerStatus>=100&&e.providerStatus<=599?{providerStatus:e.providerStatus}:{})};};
- const mem=new Map();
- async function cached(id,ttl,load){
+ const marketEnergy=version===3?FRED_ENERGY:version===2?{BRENT:ENERGY.BRENT}:ENERGY;
+ const sourceFailure=r=>{const e=r?.reason;const code=e?.sourceCode;const allowed=new Set(['UPSTREAM_TIMEOUT','UPSTREAM_REDIRECT','UPSTREAM_HTTP','UPSTREAM_RESPONSE_LIMIT','UPSTREAM_RESPONSE_READ','UPSTREAM_FETCH_INVOCATION','UPSTREAM_FETCH_NETWORK','UPSTREAM_FETCH_EXCEPTION','UPSTREAM_PARSE_JSON','UPSTREAM_DATA_MISSING','UPSTREAM_PROCESSING']);const reason=allowed.has(code)?code:e?.name==='SyntaxError'?'UPSTREAM_PARSE_JSON':/^(CBU_|FX_|GOLD_|EIA_|FRED_)/.test(String(e?.message||''))?'UPSTREAM_DATA_MISSING':'UPSTREAM_PROCESSING';return {reason,...(Number.isInteger(e?.providerStatus)&&e.providerStatus>=100&&e.providerStatus<=599?{providerStatus:e.providerStatus}:{})};};
+ const mem=new Map(),negative=new Map();
+ async function cached(id,ttl,load,failureTtl=0){
    const t=now(),local=mem.get(id);if(local&&local.until>t)return local.payload;
+   const fail=negative.get(id);if(fail?.until>t)throw sourceException(fail.reason,fail.providerStatus);
    // Cache API is optional in Pages deployment. Its getter, key construction,
    // match and JSON decoding can all throw. None may suppress a real source read.
    let cache=null,key=null;
    try{cache=edgeCache();if(cache){key=new Request('https://ronaoil.com/__market_terminal_public_source_cache_v2/'+id);const r=await cache.match(key);if(r?.ok){const x=await r.json();if(x?.until>t&&x.until<=t+ttl){mem.set(id,x);return x.payload;}}}}catch{cache=null;key=null;}
    // No shared in-flight promises: Cloudflare I/O is request-context bound.
    // Only validated pure JSON is reused across requests for a bounded TTL.
-   const payload=await load(),envelope={until:now()+ttl,payload};mem.set(id,envelope);
+   let payload;try{payload=await load();}catch(e){if(failureTtl>0)negative.set(id,{...sourceFailure({reason:e}),until:now()+failureTtl});throw e;}
+   negative.delete(id);const envelope={until:now()+ttl,payload};mem.set(id,envelope);
    try{if(cache&&key)await cache.put(key,new Response(JSON.stringify(envelope),{headers:{'content-type':'application/json','cache-control':'public, max-age='+Math.floor(ttl/1000)}}));}catch{}
    return payload;
  }
@@ -172,7 +210,7 @@ export function createMarketTerminalHandler({fetcher=nativeFetch,authorityReques
  async function fx(){
    const today=tzDay(now(),'Asia/Tashkent'),yesterday=isoDay(Date.parse(today)-DAY);
    let current,previous=null;
-   if(version===2){
+   if(version>=2){
     const [main,prior]=await Promise.allSettled([provider(fetcher,CBU,160000,'application/json'),provider(fetcher,CBU+'all/'+yesterday+'/',160000,'application/json')]);
     if(main.status==='rejected')throw main.reason;current=parseCbu(JSON.parse(main.value));
     if(prior.status==='fulfilled')try{previous=parseCbu(JSON.parse(prior.value));}catch{}
@@ -189,13 +227,13 @@ export function createMarketTerminalHandler({fetcher=nativeFetch,authorityReques
    const url=new URL(request.url);if(request.method!=='GET')return json({ok:false,code:'METHOD_NOT_ALLOWED'},405);
    if(url.search||request.headers.get('sec-fetch-site')==='cross-site')return json({ok:false,code:'MARKET_REQUEST_DENIED'},400);
    const auth=await authenticate(request);if(auth.status!==200)return json({ok:false,code:auth.status===503?'SESSION_UNAVAILABLE':'PORTAL_ACCESS_DENIED',...(auth.status===503?{reason:auth.reason}:{})},auth.status);
-   const fixed=async(id,s)=>cached('EIA-'+id,3600000,async()=>{const v=parseEia(await provider(fetcher,s.url,1200000,'text/html'),id,now());if(v.state==='UNAVAILABLE')throw Error('EIA_MISSING');return v;});
+   const fixed=async(id,s)=>cached((version===3?'FRED-':'EIA-')+id,3600000,async()=>{const html=await provider(fetcher,s.url,1200000,'text/html',version===3?15000:8000),v=version===3?parseFredEia(html,id,now()):parseEia(html,id,now());if(v.state==='UNAVAILABLE')throw Error(version===3?'FRED_MISSING':'EIA_MISSING');return v;},version===3?120000:0);
    const [f,g,...e]=await Promise.allSettled([cached('CBU-v'+version,900000,fx),cached('XAUS',30000,async()=>{const v=parseGold(JSON.parse(await provider(fetcher,XAUS,65536,'application/json')),now());if(v.state==='UNAVAILABLE')throw Error('GOLD_MISSING');return v;}),...Object.entries(marketEnergy).map(([id,s])=>fixed(id,s))]);
    // Re-evaluate the exact provider quote time even if just read from cache.
    let gold=g.status==='fulfilled'?{...g.value}:{...missingQuote('GOLD','USD/oz','XAUS'),...sourceFailure(g)};
    if(gold.asOf){gold.ageSeconds=Math.max(gold.ageSeconds,Math.floor((now()-Date.parse(gold.asOf))/1000));if(gold.ageSeconds>120)gold.state='STALE';}
-   const commodities=[gold,...Object.entries(marketEnergy).map(([id,s],i)=>e[i].status==='fulfilled'?e[i].value:({...missingQuote(id,s.unit,'EIA'),...sourceFailure(e[i])}))];
-   return json({ok:true,schema:version===2?'RONA_MARKET_TERMINAL_V2':'RONA_MARKET_TERMINAL_V1',checkedAt:new Date(now()).toISOString(),fx:f.status==='fulfilled'?f.value:({...missingFx(),...sourceFailure(f)}),commodities});
+   const commodities=[gold,...Object.entries(marketEnergy).map(([id,s],i)=>e[i].status==='fulfilled'?e[i].value:({...(version===3?missingFred(id,s):missingQuote(id,s.unit,'EIA')),...sourceFailure(e[i])}))];
+   return json({ok:true,schema:version===3?'RONA_MARKET_TERMINAL_V3':version===2?'RONA_MARKET_TERMINAL_V2':'RONA_MARKET_TERMINAL_V1',checkedAt:new Date(now()).toISOString(),fx:f.status==='fulfilled'?f.value:({...missingFx(),...sourceFailure(f)}),commodities});
  };
 }
 const handle=createMarketTerminalHandler();
