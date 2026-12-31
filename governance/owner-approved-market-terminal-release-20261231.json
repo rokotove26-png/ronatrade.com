@@ -1,0 +1,19 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "e868c8672f9f14c6765f7b1357bafae3db721a9d",
+  "purpose": "Owner-requested read-only premium market terminal beneath existing Prices plaque for all three authorized cabinet roles. Source-backed official/reference currency and indicative gold/daily energy data with explicit source dates, delay/freshness and unavailable status, fixed provider URLs; no change to RONA pricing, business records, existing access grants, controls, or financial operations. Synthetic desktop/mobile browser and backend QA only, without business data. Historical exact release chain retained.",
+  "files": {
+    "functions/portal/market-terminal-v1.js": "ee3dd31001b379d62d57749d126cbb0febb8e07bf406459236ecb1e3d18363e7",
+    "portal-src/ecosystem-v2/admin.html": "b1953dbc967955fc4273d880757db33282cc87342760edecc7e496273c42ee60",
+    "portal-src/ecosystem-v2/agent.html": "f904b8297f11b0a2d59c74a3253383bc76a515cf26151b65673436d853ceaa92",
+    "portal-src/ecosystem-v2/assets/market-terminal-v1.css": "e0fc822efe0186545028b67c9f0ae0f836f633a281a685e37d3c388f37056a03",
+    "portal-src/ecosystem-v2/assets/market-terminal-v1.js": "163f0e611d15b1323d1dfaa65dd4925b7621a3ea9ca804c88428092623575e25",
+    "portal-src/ecosystem-v2/client.html": "08661498523ec1e0d6e66de967954e7185a2813b2748990469f40ff36cef7441",
+    "scripts/build-ecosystem-v2-stage.mjs": "7d454f7cba034bc407bf3d45b991fec7aedf66d288abc8039af417b235891ba3",
+    "scripts/qa-admin-prices-canonical-visual.mjs": "7dd1823b5fc76dcc523bbd309a4c93a4d37e6d88b211fd6d33f72a4f11061737",
+    "scripts/qa-owner-approved-release-scope.mjs": "06870664c82efb07518b7fcd6fe2ca11b8cf0254093b909df2dc2e4a20a175e7",
+    "scripts/qa-role-published-prices-browser.mjs": "932ba4e9c3c6fe57d7a5bdec133c6fa452a4627ffa86c4f783ba4fe0f5befaff",
+    "tests/fixtures/market-terminal-synthetic-v1.mjs": "a8fb3d175be43199e5b080c866e43f4cec4cdd865e37883b2b7b7077840bc736",
+    "tests/market-terminal-v1.test.mjs": "0cc399c1b1555b8d050be3a7e5edcbad2cb1bc235bbd84ecfcfc80f91621dc09"
+  }
+}
