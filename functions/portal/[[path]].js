@@ -397,7 +397,10 @@ async function serveStaticProtected(context, session, kind) {
     const transformed=rewriter.transform(response);
     const headers=new Headers(transformed.headers);
     headers.set('x-rona-visual-canon','ecosystem-v2');
-    return secureResponse(new Response(transformed.body,{status:transformed.status,statusText:transformed.statusText,headers}),session.setCookies,true);
+    const secured=secureResponse(new Response(transformed.body,{status:transformed.status,statusText:transformed.statusText,headers}),session.setCookies,true);
+    const exactRoleCsp=secured.headers.get('content-security-policy');
+    if((kind==='client'||kind==='agent')&&exactRoleCsp===CSP)secured.headers.set('content-security-policy',CSP.replace("connect-src 'self';","connect-src 'self' wss://sxawrwzeobaqwwmlkzws.supabase.co;"));
+    return secured;
   }
 
   if (kind === 'admin') {

@@ -23,7 +23,9 @@ const srv=createServer(async(req,res)=>{
    const c=[A,B].find(c=>c.client_id===u.searchParams.get('clientId')&&c.contract_id===u.searchParams.get('contractId'));
    return send(res,{ok:true,data:{projection_contract:'ADMIN_CLIENT_SERVER_V1',contract:c,applications:[],deals:[],documents:[],payments:[],prices:[]}});
   }
-  if(u.pathname.endsWith('/published-prices'))return send(res,{ok:true,data:{source:'FORMULA_PRICE_PUBLICATION_V1',asOf:'2030-01-01',publishedAt:null,items:[]}});
+  if(u.pathname.endsWith('/published-prices-versions'))return send(res,{ok:true,data:{publications:1,assets:1}});
+    if(u.pathname.endsWith('/published-prices-monitor'))return send(res,{ok:true,data:{source:'FORMULA_PRICE_PUBLISHED_MONITOR_V1',asOf:'2030-01-01',publishedAt:null,items:[],versions:{publications:1,assets:1}}});
+    if(u.pathname.endsWith('/published-prices'))return send(res,{ok:true,data:{source:'FORMULA_PRICE_PUBLICATION_V1',asOf:'2030-01-01',publishedAt:null,items:[]}});
   if(u.pathname.endsWith('/agent/bootstrap'))return send(res,{ok:true,data:{agentPersonId:'AGENT-QA',displayAlias:'Synthetic agent',directoryStatus:'READY',directoryClients:[]}});
   if(u.pathname.endsWith('/agent/cooperation-status'))return send(res,{ok:true,data:{agent_person_id:invalid?'FOREIGN':'AGENT-QA',suspended:status.agent}});
   return send(res,{ok:false},404);

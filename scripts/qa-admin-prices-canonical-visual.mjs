@@ -9,9 +9,11 @@ const csp=readFileSync(process.env.QA_ADMIN_ROUTER||'functions/portal/admin.js',
 const override=process.env.QA_ASSET_OVERRIDE?resolve(process.env.QA_ASSET_OVERRIDE):null;
 const mime={'.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.woff':'font/woff','.woff2':'font/woff2','.json':'application/json','.wasm':'application/wasm'};
 let api=0;
+let qaVersion=1,qaPubVersion=1;
 const server=createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');
  if(u.pathname==='/portal/admin'){res.writeHead(200,{'Content-Type':'text/html','Content-Security-Policy':csp});return res.end(html);}
  if(u.pathname.startsWith(prefix)){const rel=u.pathname.slice(prefix.length),p0=override?resolve(override,rel):null,p=p0&&p0.startsWith(override+sep)&&existsSync(p0)&&statSync(p0).isFile()?p0:resolve(root,rel);if((p.startsWith(root+sep)||(override&&p.startsWith(override+sep)))&&existsSync(p)&&statSync(p).isFile()){res.writeHead(200,{'Content-Type':mime[extname(p)]||'application/octet-stream'});return res.end(readFileSync(p));}}
+ if(u.pathname==='/portal/admin-authority/prices/versions'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,data:{source:'FORMULA_PRICE_VERSIONS_V1',prices:{version:qaVersion,updatedAt:'2030-01-01T00:00:00Z'},publications:{version:qaPubVersion,updatedAt:'2030-01-01T00:00:00Z'}}}));}
  if(u.pathname==='/portal/admin-authority/prices/formula-monitor'&&req.method==='GET'){api++;res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true,data:{source:'FORMULA_DRAFT_MONITOR_V1',asOf:'2030-07-01',items:[],monitors:{}}}));}
  if(u.pathname.startsWith('/portal/'))throw Error('UNEXPECTED_BUSINESS_ROUTE '+u.pathname);
  res.writeHead(404);res.end();
@@ -37,12 +39,12 @@ try {
   assert.match(a.all,/Черновиков пока нет|No drafts yet|暂无草稿/);assert.doesNotMatch(a.all,/\b\d{3,}\b|Завод [1-4]|DEMO-|QA-SOURCE/);assert.equal(await page.locator('#pins .pin').count(),0);
   if(width>900){assert.ok(a.l.top>=a.n.bottom&&Math.abs(a.l.top-a.c.top)<3,JSON.stringify(a));assert.ok(a.plot.width>100&&a.plot.height>100,JSON.stringify(a));}
   else {assert.ok(a.pad>=a.n.bottom+245,JSON.stringify(a));assert.ok(a.fx.height>=a.pad-2,JSON.stringify(a));}
-  assert.deepEqual(errors,[]);assert.equal(requests.length,1);assert.ok(requests[0].endsWith('/portal/admin-authority/prices/formula-monitor'));
+  assert.deepEqual(errors,[]);assert.equal(requests.length,2);assert.ok(requests[0].endsWith('/portal/admin-authority/prices/versions'));assert.ok(requests[1].endsWith('/portal/admin-authority/prices/formula-monitor'));
   if(process.env.QA_SCREENSHOT_DIR){mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:resolve(process.env.QA_SCREENSHOT_DIR,'prices-'+width+'.png')});}
   await page.locator('#N [data-go="apps"]').click();await page.locator('.hold').waitFor();assert.equal(await page.locator('.term').count(),0);assert.ok(await page.locator('body').evaluate(n=>n.classList.contains('held')));
-  await page.locator('#N [data-go="prices"]').click();await page.locator('.term').waitFor({state:'attached'});await page.locator('.price-unbound').filter({hasText:/Черновиков пока нет|No drafts yet|暂无草稿/}).waitFor();assert.equal(await page.locator('main button:not(:disabled)').count(),0);assert.deepEqual(errors,[]);
+  await page.locator('#N [data-go="prices"]').click();await page.locator('.term').waitFor({state:'attached'});await page.locator('.price-unbound').filter({hasText:/Черновиков пока нет|No drafts yet|暂无草稿/}).waitFor();assert.equal(await page.locator('main button:not(:disabled)').count(),0);assert.equal(requests.length,2);assert.deepEqual(errors,[]);
   await page.close();
   console.log('ADMIN_PRICES_CANONICAL_VISUAL_PASS',width,height,lang);
  }
- assert.equal(api,6);
+ assert.equal(api,3);
 } finally {await browser.close();await new Promise(r=>server.close(r));}

@@ -96,7 +96,7 @@ test('PRICES marker only on substantive exact visible draft/quote changes; no ot
 test('technical websocket only sends PRICES event, no duplicate event, only active view, transport heartbeat not GET',async()=>{
  const {makePriceMonitorEvents}=await import('../portal-src/ecosystem-v2/assets/price-monitor-events.js');let visible=true,ws,joins=0,changes=0,heartbeats=[];
  const c=makePriceMonitorEvents({socketFactory:()=>ws={readyState:1,sent:[],send(x){this.sent.push(JSON.parse(x));},close(){this.closed=true;}},isVisible:()=>visible,joined:()=>joins++,changed:()=>changes++,interval:fn=>{heartbeats.push(fn);return 1},clearEvery:()=>{},later:()=>1,cancel:()=>{}});
- c.connect();ws.onopen();const join=ws.sent[0];assert.equal(join.payload.config.postgres_changes[0].filter,'domain=eq.PRICES');
+ c.connect();ws.onopen();const join=ws.sent[0];assert.deepEqual(join.payload.config.postgres_changes.map(x=>x.filter),['domain=eq.PRICES','domain=eq.PRICE_PUBLICATIONS']);
  const message=(domain,version)=>ws.onmessage({data:JSON.stringify({topic:join.topic,event:'postgres_changes',payload:{data:{record:{domain,version}}}})});
  ws.onmessage({data:JSON.stringify({topic:join.topic,event:'phx_reply',ref:join.ref,payload:{status:'ok'}})});assert.equal(joins,1);
  message('REGISTRY',100);message('PRICES',2);message('PRICES',2);message('PRICES',1);assert.equal(changes,1);
@@ -108,7 +108,7 @@ test('technical websocket only sends PRICES event, no duplicate event, only acti
  // guard on the ONLY draft DOM repaint. Publication status can refresh separately
  // without repainting unchanged monitor rows or triggering any API timer.
  const load=section.slice(section.indexOf('async function loadPriceDrafts()'));
- assert.match(load,/if\(fingerprint!==priceLastPayload\)\{priceLastPayload=fingerprint;priceMonitorData=result\.data;renderPriceDrafts\(result\.data\.items\);\}/);
+ assert.match(load,/if\(fingerprint!==priceLastPayload\)\{priceLastPayload=fingerprint;priceMonitorData=result\.data;if\(monitorVisible\(\)\)renderPriceDrafts\(result\.data\.items\);\}/);
  assert.equal((load.match(/renderPriceDrafts\(result\.data\.items\)/g)||[]).length,1);
- assert.match(load,/if\(!priceEventPending\)void refreshPublication\(result\.data\.items\);/);
+ assert.match(load,/if\(itemsChanged\)\{pricePubPending=true;invalidatePublication\(\);\}/);assert.match(section,/priceSessionLive\(\)/);assert.doesNotMatch(stage,/window\.addEventListener\('focus',[^\n]*loadPriceDrafts/);
 });

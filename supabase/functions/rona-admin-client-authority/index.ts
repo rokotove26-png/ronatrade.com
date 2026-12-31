@@ -795,7 +795,12 @@ Deno.serve(async req => {
       }
       catch(e: any){const status=Number(e?.status||500),code=String(e?.message||"");return send(status>=400&&status<600?status:500,{ok:false,code:/^AI_[A-Z_]{1,60}$|^(?:ADMIN_SESSION_REQUIRED|METHOD_NOT_ALLOWED)$/.test(code)?code:"AI_INTAKE_FAILED"});}
     }
-    if(path==="/companies/external-check"&&req.method==="POST")return send(202,{ok:true,data:await externalCompanyCheck(ctx,req)});
+    if(path==="/companies/external-check"&&req.method==="POST"){
+      const data=await externalCompanyCheck(ctx,req);
+      const waitUntil=typeof globalThis.EdgeRuntime?.waitUntil==="function"?globalThis.EdgeRuntime.waitUntil.bind(globalThis.EdgeRuntime):undefined;
+      scheduleDocumentAiWake({sql,projectUrl:SUPA_URL,path,method:req.method,data,waitUntil} as Parameters<typeof scheduleDocumentAiWake>[0]);
+      return send(202,{ok:true,data});
+    }
     const external=path.match(/^\/companies\/external-check\/([0-9a-f-]+)$/i);if(external&&req.method==="GET")return send(200,{ok:true,data:await externalCompanyCheck(ctx,req,external[1])});
     const logo=path.match(/^\/companies\/([^/]+)\/logo$/);if(logo)return await companyLogo(ctx,req,decodeURIComponent(logo[1]));
     if(req.method==="GET"&&path==="/companies/register")return send(200,{ok:true,data:{clients:await companyRegister()}});
