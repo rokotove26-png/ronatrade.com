@@ -1,0 +1,9 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "d41cb712f706c2dff61745490d149e0df81bca67",
+  "purpose": "Owner explicitly confirmed publication of the supplied ChatGPT Business domain verification tag on ronaoil.com on 31 December 2026. Single static meta element in public index.html; extend exact immutable approval-chain verification to the already released tape-fit endpoint, then independently verify the new exact path and SHA manifest and prove no other homepage byte changed. All historical proof and mismatch failures preserved. No other UI, data, access, financial or runtime changes.",
+  "files": {
+    "index.html": "6d7808001f2dc1162aa4827500052397248104c0f6e9c29512dfdab652afc6b0",
+    "scripts/qa-owner-approved-release-scope.mjs": "77e5c687afb8812e9c34a66c66c8814fc00596aaaa95444b0fba743660c811a7"
+  }
+}
