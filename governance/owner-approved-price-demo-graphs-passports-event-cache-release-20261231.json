@@ -20,7 +20,7 @@
     "portal-src/ecosystem-v2/assets/published-price-view.js": "f5e9a1fbc5aba468630b3ad4397a8382baca72829bd3f5ae598fcb1752546de5",
     "portal-src/ecosystem-v2/client.html": "c3fe80e3f7764eb5be4508aef665fcad230579c44685f36890845051305aa4eb",
     "scripts/build-ecosystem-v2-stage.mjs": "17a311e0222a21648b62c39f004e9fd3e88c6d9b9c141c1a0974a84106a49c25",
-    "scripts/qa-admin-formula-draft-browser.mjs": "be1aa11f2c7d545681dc9dba22adc37cbe1ffc4b885f5a16d756dab255ac4071",
+    "scripts/qa-admin-formula-draft-browser.mjs": "508473f0468b5bf79e189dd2973e86eff0ca28ef65fd46a12e360518b6528d55",
     "scripts/qa-admin-formula-monitor-browser.mjs": "badaf33f61d2e0e86c34067b42f565c984c95ca03ff53fd0c0575d06868894f3",
     "scripts/qa-admin-formula-passport-browser.mjs": "2b67ef77b5fba83b312d2030bebe1a83eb432611bef97849e017a08a5cfbbd7b",
     "scripts/qa-admin-formula-publication-browser.mjs": "62e5d10030ad40a0cac0e91e0de329a702586dd747375b5bec7b8d24a5e49374",
