@@ -24,6 +24,15 @@ for(const role of roles){
 }
 
 
+// Both role consumers share the same passport/proposal PDF viewer; its
+// dynamic import URL must track the actual bytes, even though only Agent
+// may open a commercial proposal.
+for(const role of ['client','agent']){
+ const source=fs.readFileSync(dest+'/'+role+'-canonical-live.js','utf8');
+ const imports=[...source.matchAll(/published-price-passport[.]js[?]v=([a-f0-9]+)/g)];
+ const expected=sha(dest+'/published-price-passport.js').slice(0,16);
+ if(!imports.length||imports.some(m=>m[1]!==expected))throw new Error('Canonical shared PDF viewer version mismatch '+role);
+}
 // Local-only client document extraction. Exact npm versions and integrity are in package-lock.json.
 // No CDN fallback, all workers and language data are hosted at the same origin.
 const ocr=dest+'/ocr';
