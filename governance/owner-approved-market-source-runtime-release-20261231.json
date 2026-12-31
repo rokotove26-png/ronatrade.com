@@ -1,0 +1,10 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "273c74eb513357926ab3d006960773115af5ecec",
+  "purpose": "Observed live authenticated market V2 now returns ok:true but all external sources immediately UNAVAILABLE. Fix reproduced common optional cache pre-provider exception: getter/key/match/put strictly best-effort; raw source always proceeds, only validated pure JSON TTL cache, no cross-request I/O promises. Native bounded text reader, fixed public URLs and Accept header only, no browser-only credentials option, reject redirects, source-specific safe error/status classifications and deployment marker. No auth, ACL, UI, chart, price records, provider selection, payments or business changes; synthetic regression and historical exact scope retained, real authenticated production provider readback required.",
+  "files": {
+    "functions/portal/market-terminal-v1.js": "baf16c7bdf52cdd7746a2792fa5a6770bf282ad75fe0f67da367965f09a7db46",
+    "scripts/qa-owner-approved-release-scope.mjs": "d140b24d01939bf03d0deb685982cd47356c1a74ca06f549c958d5d87e1e1d0b",
+    "tests/market-terminal-v1.test.mjs": "401de64ac92367c4ad2ef1858244c76228ea554210d294583a07f9dc74775dbe"
+  }
+}

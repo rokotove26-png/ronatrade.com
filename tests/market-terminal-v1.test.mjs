@@ -48,7 +48,7 @@ function setup(roles=['CLIENT'],version=1){
  let now=NOW,fail=false;const seen=[];
  const mock=async(url,opt)=>{
   seen.push({url,opt});if(url.includes('/session/authority'))return json({ok:true,authority:'PORTAL_SESSION_AUTHORITY_V1',user:{roles}});
-  assert.equal(opt.method,'GET');assert.equal(opt.headers.authorization,undefined);assert.equal(opt.headers.cookie,undefined);assert.equal(opt.credentials,'omit');assert.equal(opt.redirect,'error');
+  assert.equal(opt.method,'GET');assert.equal(opt.headers.get('authorization'),null);assert.equal(opt.headers.get('cookie'),null);assert.equal(opt.credentials,undefined);assert.equal(opt.redirect,'manual');assert.deepEqual([...opt.headers.keys()],['accept']);
   if(url.includes('cbu.uz'))return json(url.includes('/all/')?prior:today);
   if(url.includes('xaus.com'))return fail?new Response('no',{status:503}):json(gold);
   if(url.includes('RBRTED.htm'))return new Response(energy(title.BRENT));
@@ -73,7 +73,7 @@ test('all three authorized roles receive public-only projection; no business or 
 });
 test('source cache avoids repeated provider requests; a failed refresh goes unavailable, not fabricated or mislabeled',async()=>{
  const x=setup(),r=req('rona_portal_at=foo.bar.baz');
- await Promise.all([x.handle(r),x.handle(r)]);assert.equal(x.seen.filter(a=>!a.url.includes('/session/authority')).length,6);
+ await x.handle(r);assert.equal(x.seen.filter(a=>!a.url.includes('/session/authority')).length,6);
  await x.handle(r);assert.equal(x.seen.filter(a=>!a.url.includes('/session/authority')).length,6);
  x.advance(31000);x.fail();const d=await(await x.handle(r)).json();assert.equal(d.commodities[0].state,'UNAVAILABLE');assert.equal(d.commodities[0].value,null);assert.equal(d.fx.state,'DAILY_REFERENCE');assert.equal(d.commodities[1].state,'DAILY_CLOSE');
 });
@@ -108,4 +108,16 @@ test('authority denies 401/403 immediately; malformed, capped or transient respo
   {status:503,reason:'AUTHORITY_PROXY_NETWORK',make:()=>{throw TypeError('fetch failed private sentinel');},attempts:2}
  ];
  for(const c of cases){let n=0;const h=createMarketTerminalHandler({version:2,edgeCache:()=>null,authorityRequester:async()=>{n++;return c.make();},fetcher:async()=>{throw Error('providers must never run');}});const r=await h(req('rona_portal_at=foo.bar.baz')),body=await r.text();assert.equal(r.status,c.status);assert.equal(n,c.attempts);assert.doesNotMatch(body,/private sentinel|foo\.bar\.baz/);if(c.reason)assert.equal(JSON.parse(body).reason,c.reason);}
+});
+
+test('optional Cloudflare cache getter, match and put failures never stop public source requests; pure validated memory cache remains',async()=>{
+ for(const edgeCache of [()=>{throw Error('cache getter unavailable');},()=>({match:async()=>{throw Error('cache read unavailable');},put:async()=>{throw Error('cache write unavailable');}}),()=>({match:async()=>null,put:async()=>{throw Error('cache write unavailable');}})]){
+  let requests=0;const h=createMarketTerminalHandler({version:2,edgeCache,now:()=>NOW,authorityRequester:async()=>validAuthority(['CLIENT']),fetcher:async(url,opt)=>{requests++;assert.deepEqual([...opt.headers.keys()],['accept']);assert.equal(opt.redirect,'manual');assert.equal(opt.credentials,undefined);const raw=publicOnly(url);return {ok:true,status:200,headers:raw.headers,get body(){throw Error('legacy stream unavailable');},text:()=>raw.text()};}});
+  const r=await h(req('rona_portal_at=foo.bar.baz')),d=await r.json();assert.equal(r.status,200);assert.equal(r.headers.get('x-rona-market-terminal'),'v2-source-runtime');assert.equal(d.fx.rows.filter(q=>q.usd!==null&&q.rub!==null).length,11);assert.ok(d.commodities.every(q=>q.value>0));assert.equal(requests,4);await h(req('rona_portal_at=foo.bar.baz'));assert.equal(requests,4);
+ }
+});
+test('source-specific safe reasons classify redirect, network, response-limit and malformed data independently, no raw error or credentials',async()=>{
+ const h=createMarketTerminalHandler({version:2,edgeCache:()=>{throw Error('cache unavailable');},now:()=>NOW,authorityRequester:async()=>validAuthority(['ADMIN']),fetcher:async url=>{if(url.includes('cbu.uz'))return new Response('',{status:302,headers:{location:'https://example.invalid/untrusted'}});if(url.includes('xaus.com'))throw TypeError('fetch failed private-sentinel');return new Response('body',{headers:{'content-length':'1200001'}});}});
+ const res=await h(req('rona_portal_at=foo.bar.baz')),raw=await res.text(),d=JSON.parse(raw);assert.equal(res.status,200);assert.equal(d.fx.reason,'UPSTREAM_REDIRECT');assert.equal(d.fx.providerStatus,302);assert.equal(d.commodities[0].reason,'UPSTREAM_FETCH_NETWORK');assert.equal(d.commodities[1].reason,'UPSTREAM_RESPONSE_LIMIT');assert.doesNotMatch(raw,/private-sentinel|foo\.bar\.baz|example\.invalid/);assert.ok(d.commodities.every(q=>q.value===null));
+ const malformed=createMarketTerminalHandler({version:2,edgeCache:()=>null,now:()=>NOW,authorityRequester:async()=>validAuthority(['ADMIN']),fetcher:async url=>url.includes('cbu.uz')?new Response('not json'):url.includes('xaus.com')?json({source:'xaus.com'}):new Response('<html></html>')});const data=await(await malformed(req('rona_portal_at=foo.bar.baz'))).json();assert.equal(data.fx.reason,'UPSTREAM_PARSE_JSON');assert.equal(data.commodities[0].reason,'UPSTREAM_DATA_MISSING');assert.equal(data.commodities[1].reason,'UPSTREAM_DATA_MISSING');
 });

@@ -90,18 +90,26 @@ export function parseGold(raw,now=Date.now()){
 }
 function access(request){const c=String(request.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('rona_portal_at='));
   if(c.length!==1)return '';const t=c[0].slice('rona_portal_at='.length);return /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(t)&&t.length<=8192?t:'';}
+const sourceException=(code,providerStatus)=>Object.assign(new Error(code),{sourceCode:code,...(Number.isInteger(providerStatus)&&providerStatus>=100&&providerStatus<=599?{providerStatus}:{})});
 async function limited(response,max){
-  if(!response.ok)throw Error('UPSTREAM_STATUS');
-  const length=Number(response.headers.get('content-length'));if(length>max)throw Error('UPSTREAM_LENGTH');
-  const reader=response.body?.getReader();if(!reader)throw Error('UPSTREAM_BODY');
-  const dec=new TextDecoder();let n=0,s='';
-  try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max)throw Error('UPSTREAM_LENGTH');s+=dec.decode(value,{stream:true});}return s+dec.decode();}finally{try{await reader.cancel();}catch{}}
+  if(response.status>=300&&response.status<400)throw sourceException('UPSTREAM_REDIRECT',response.status);
+  if(!response.ok)throw sourceException('UPSTREAM_HTTP',response.status);
+  const length=Number(response.headers.get('content-length'));if(length>max)throw sourceException('UPSTREAM_RESPONSE_LIMIT');
+  let body;try{body=await response.text();}catch{throw sourceException('UPSTREAM_RESPONSE_READ');}
+  if(typeof body!=='string')throw sourceException('UPSTREAM_RESPONSE_READ');
+  if(new TextEncoder().encode(body).byteLength>max)throw sourceException('UPSTREAM_RESPONSE_LIMIT');
+  return body;
 }
 async function provider(fetcher,url,max,accept){
-  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),6500);
-  try{return await limited(await fetcher(url,{method:'GET',headers:{accept},redirect:'error',signal:ac.signal,credentials:'omit'}),max);}catch(e){if(ac.signal.aborted)throw Error('UPSTREAM_TIMEOUT');throw e;}finally{clearTimeout(timer);}
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),8000);
+  try{
+   // Only the fixed public URL and Accept header. No portal headers, cookies,
+   // session credentials or browser-only fetch options. Redirect is never followed.
+   const response=await fetcher(url,{method:'GET',headers:new Headers({accept}),redirect:'manual',signal:ac.signal});
+   return await limited(response,max);
+  }catch(e){if(ac.signal.aborted||e?.name==='AbortError')throw sourceException('UPSTREAM_TIMEOUT');if(e?.sourceCode)throw e;const message=String(e?.message||'').toLowerCase();if(message.includes('illegal invocation'))throw sourceException('UPSTREAM_FETCH_INVOCATION');if(message.includes('redirect'))throw sourceException('UPSTREAM_REDIRECT');if(e?.name==='TypeError'||/network|fetch failed|failed to fetch|connection|dns|socket/.test(message))throw sourceException('UPSTREAM_FETCH_NETWORK');throw sourceException('UPSTREAM_FETCH_EXCEPTION');}finally{clearTimeout(timer);}
 }
-function json(body,status=200){return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'private, no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff','cross-origin-resource-policy':'same-origin','x-frame-options':'DENY','x-rona-market-terminal':'v1'}});}
+function json(body,status=200){return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'private, no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff','cross-origin-resource-policy':'same-origin','x-frame-options':'DENY','x-rona-market-terminal':'v2-source-runtime'}});}
 // Keep the Workers native receiver. Never capture the runtime's bare global fetch.
 const nativeFetch=(input,init)=>globalThis.fetch(input,init);
 const AUTHORITY_TIMEOUTS=Object.freeze([5000,4000]);
@@ -123,20 +131,19 @@ function authorityError(err,signal){
 }
 export function createMarketTerminalHandler({fetcher=nativeFetch,authorityRequester=canonicalAuthorityRequester,now=Date.now,edgeCache=()=>globalThis.caches?.default,version=1}={}){
  const marketEnergy=version===2?{BRENT:ENERGY.BRENT}:ENERGY;
- const sourceError=r=>r?.reason?.message==='UPSTREAM_TIMEOUT'?'UPSTREAM_TIMEOUT':r?.reason?.message==='UPSTREAM_STATUS'?'UPSTREAM_HTTP':'UPSTREAM_UNAVAILABLE';
- const mem=new Map(),flights=new Map();
+ const sourceFailure=r=>{const e=r?.reason;const code=e?.sourceCode;const allowed=new Set(['UPSTREAM_TIMEOUT','UPSTREAM_REDIRECT','UPSTREAM_HTTP','UPSTREAM_RESPONSE_LIMIT','UPSTREAM_RESPONSE_READ','UPSTREAM_FETCH_INVOCATION','UPSTREAM_FETCH_NETWORK','UPSTREAM_FETCH_EXCEPTION']);const reason=allowed.has(code)?code:e?.name==='SyntaxError'?'UPSTREAM_PARSE_JSON':/^(CBU_|FX_|GOLD_|EIA_)/.test(String(e?.message||''))?'UPSTREAM_DATA_MISSING':'UPSTREAM_PROCESSING';return {reason,...(Number.isInteger(e?.providerStatus)&&e.providerStatus>=100&&e.providerStatus<=599?{providerStatus:e.providerStatus}:{})};};
+ const mem=new Map();
  async function cached(id,ttl,load){
    const t=now(),local=mem.get(id);if(local&&local.until>t)return local.payload;
-   if(flights.has(id))return flights.get(id);
-   const p=(async()=>{
-    // Only public observations, fixed internal cache key; neither roles nor tokens.
-    const cache=edgeCache(),key=new Request('https://ronaoil.com/__market_terminal_public_source_cache_v1/'+id);
-    try{const r=await cache?.match(key);if(r?.ok){const x=await r.json();if(x?.until>t&&x.until<=t+ttl){mem.set(id,x);return x.payload;}}}catch{}
-    const payload=await load(),envelope={until:now()+ttl,payload};
-    mem.set(id,envelope);
-    try{await cache?.put(key,new Response(JSON.stringify(envelope),{headers:{'content-type':'application/json','cache-control':'public, max-age='+Math.floor(ttl/1000)}}));}catch{}
-    return payload;
-   })();flights.set(id,p);try{return await p;}finally{flights.delete(id);}
+   // Cache API is optional in Pages deployment. Its getter, key construction,
+   // match and JSON decoding can all throw. None may suppress a real source read.
+   let cache=null,key=null;
+   try{cache=edgeCache();if(cache){key=new Request('https://ronaoil.com/__market_terminal_public_source_cache_v2/'+id);const r=await cache.match(key);if(r?.ok){const x=await r.json();if(x?.until>t&&x.until<=t+ttl){mem.set(id,x);return x.payload;}}}}catch{cache=null;key=null;}
+   // No shared in-flight promises: Cloudflare I/O is request-context bound.
+   // Only validated pure JSON is reused across requests for a bounded TTL.
+   const payload=await load(),envelope={until:now()+ttl,payload};mem.set(id,envelope);
+   try{if(cache&&key)await cache.put(key,new Response(JSON.stringify(envelope),{headers:{'content-type':'application/json','cache-control':'public, max-age='+Math.floor(ttl/1000)}}));}catch{}
+   return payload;
  }
  async function authenticate(request){
    const token=access(request);if(!token)return {status:401};
@@ -185,10 +192,10 @@ export function createMarketTerminalHandler({fetcher=nativeFetch,authorityReques
    const fixed=async(id,s)=>cached('EIA-'+id,3600000,async()=>{const v=parseEia(await provider(fetcher,s.url,1200000,'text/html'),id,now());if(v.state==='UNAVAILABLE')throw Error('EIA_MISSING');return v;});
    const [f,g,...e]=await Promise.allSettled([cached('CBU-v'+version,900000,fx),cached('XAUS',30000,async()=>{const v=parseGold(JSON.parse(await provider(fetcher,XAUS,65536,'application/json')),now());if(v.state==='UNAVAILABLE')throw Error('GOLD_MISSING');return v;}),...Object.entries(marketEnergy).map(([id,s])=>fixed(id,s))]);
    // Re-evaluate the exact provider quote time even if just read from cache.
-   let gold=g.status==='fulfilled'?{...g.value}:{...missingQuote('GOLD','USD/oz','XAUS'),reason:sourceError(g)};
+   let gold=g.status==='fulfilled'?{...g.value}:{...missingQuote('GOLD','USD/oz','XAUS'),...sourceFailure(g)};
    if(gold.asOf){gold.ageSeconds=Math.max(gold.ageSeconds,Math.floor((now()-Date.parse(gold.asOf))/1000));if(gold.ageSeconds>120)gold.state='STALE';}
-   const commodities=[gold,...Object.entries(marketEnergy).map(([id,s],i)=>e[i].status==='fulfilled'?e[i].value:({...missingQuote(id,s.unit,'EIA'),reason:sourceError(e[i])}))];
-   return json({ok:true,schema:version===2?'RONA_MARKET_TERMINAL_V2':'RONA_MARKET_TERMINAL_V1',checkedAt:new Date(now()).toISOString(),fx:f.status==='fulfilled'?f.value:({...missingFx(),reason:sourceError(f)}),commodities});
+   const commodities=[gold,...Object.entries(marketEnergy).map(([id,s],i)=>e[i].status==='fulfilled'?e[i].value:({...missingQuote(id,s.unit,'EIA'),...sourceFailure(e[i])}))];
+   return json({ok:true,schema:version===2?'RONA_MARKET_TERMINAL_V2':'RONA_MARKET_TERMINAL_V1',checkedAt:new Date(now()).toISOString(),fx:f.status==='fulfilled'?f.value:({...missingFx(),...sourceFailure(f)}),commodities});
  };
 }
 const handle=createMarketTerminalHandler();
