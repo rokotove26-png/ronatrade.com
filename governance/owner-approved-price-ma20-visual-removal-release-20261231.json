@@ -1,0 +1,19 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "c5c3a70546b7939ee02f3bc4438b25b3ccfa921d",
+  "purpose": "Owner-requested visual-only removal of the gold 20-observation moving-average line and its localized legend from Prices in Admin, Client and Agent. Preserve actual price observations, red line, changes bars, navigator, fixed offer level, access/transport, pricing and other market graphs. Synthetic Canvas instrument proves absence of the removed stroke and presence of actual line/navigator/change strip. Retain all historical exact release manifests, no backend nor business data change.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "a92be9158f3334af4cfa3754d1d00f26c582abea24f6c10b2750ed2a952da89a",
+    "portal-src/ecosystem-v2/agent.html": "2ca2c1f3eacb851b8205670c8ac60b6aac7ff431a50ee73e1637428328371ec9",
+    "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "e2fc2d8a8b245de18b5d4e9a726ef6517a730f43248dff4868efa163531536b7",
+    "portal-src/ecosystem-v2/assets/client-canonical-live.js": "07a5b8d84af61a9924ce93a9c3a248b96dafaefef96ef0f0f31fd0b85e76596b",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "9d9e637d89287852d5ca407cef1497d1c8bbcd3def7ac1d685c2b5e6fa683a36",
+    "portal-src/ecosystem-v2/assets/published-price-chart.js": "e161c546be1aa81fe8d5403fc2d21cb75e2cbd8a757cee68d361cd15130b532e",
+    "portal-src/ecosystem-v2/assets/published-price-view.js": "e7cccbe8194ce6517a23dc7fc91112296e0bfb45eb332ce9b303e180158701d0",
+    "portal-src/ecosystem-v2/client.html": "416dd1a98c4dafda3c39b826569a0144c3c08adc48b8ce469d4647423bc08c69",
+    "scripts/qa-admin-formula-monitor-browser.mjs": "95d67d670287276bf77536a50ddc0be0f0290bc549ec045192f7b9fe28568c07",
+    "scripts/qa-owner-approved-release-scope.mjs": "ec8c0c1953f19e0517978a17bf2fd350f7a80a5a35c4dc5b10f105af94756921",
+    "scripts/qa-role-published-prices-browser.mjs": "b549de169f4374d5c0be61f415bb67a3e3f0bfc87fc9b70f30ba081913cdf6c5",
+    "tests/published-price-view.test.mjs": "c797b50cd30e540b87ab78d7ea954af189aae05c1a44aced459f926c719b5a0d"
+  }
+}
