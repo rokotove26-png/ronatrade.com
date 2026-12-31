@@ -58,7 +58,8 @@ test('live queues are independent while production stages remain serial',()=>{
  const orchestrator=flow(names[3]);
  for(const [a,b] of [['owner-acceptance-live','public-home-auth-boundary'],['g82-real-browser-qa','owner-acceptance-live'],['final-production-activation','g82-real-browser-qa']])assert.ok(orchestrator.includes('  '+a+':\n    needs: '+b));
  const owner=flow('client-owner-targeted-remediation-qa');
- assert.equal(sha(Buffer.from(owner)),'d97608a40a90abebf28f2d4ee12cd41e584e65adbc6e7142f43d246051ed9255','frozen owner-targeted QA workflow must remain exact');
+ assert.equal(sha(Buffer.from(owner)),'04ac4d64aaf4c4bd94d5d449a4f1488cbd13578adc35adf6f072031a3521c066','owner-approved current-only QA workflow must remain exact');
  assert.match(owner,/CF_PAGES=1 CF_PAGES_BRANCH=release\/public-go-live-v1\.1 npm run build/);
- for(const sha of ['4e07ad9f2591c6135e6de651bdaa06bb80a82e78','d2a4bd75400cfb5f1f095ee997def21b936bceb2','0d205bcf32ea7910ce8be5f30718399cc725f910','77588541119bb1a96375beed3e853e067ab1422f'])assert.ok(owner.includes(sha));
+ for(const sha of ['4e07ad9f2591c6135e6de651bdaa06bb80a82e78','d2a4bd75400cfb5f1f095ee997def21b936bceb2','0d205bcf32ea7910ce8be5f30718399cc725f910','77588541119bb1a96375beed3e853e067ab1422f'])assert.ok(!owner.includes(sha),'historical fixed revision must not be built automatically');
+ assert.match(owner,/node scripts\/qa-client-canonical-functional\.mjs/);assert.match(owner,/tests\/current-portal-ci-no-legacy-browser\.test\.mjs/);
 });
