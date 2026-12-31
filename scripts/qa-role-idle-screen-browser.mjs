@@ -34,6 +34,12 @@ async function setup(role,viewport,touch=false){
  await p.waitForTimeout(300);
  await p.evaluate(()=>{window.__under=0;const b=document.createElement('button');b.id='qa-under';b.style.cssText='position:fixed;left:20px;bottom:15px;z-index:10000';b.textContent='Synthetic control';b.onclick=()=>window.__under++;document.body.append(b);});
  await p.clock.pauseAt(new Date(await p.evaluate(()=>Date.now()+1000)));
+ // Actual elapsed inactivity must be independent of wall-clock rollover or a clock correction.
+ const wall=await p.evaluate(()=>Date.now()),mono=await p.evaluate(()=>performance.now());
+ await p.clock.setSystemTime(new Date(wall+86400000));
+ await advance(p,1000);assert.equal(await p.evaluate(()=>performance.now())-mono,1000);await expectState(p,0);
+ await p.clock.setSystemTime(new Date(wall-86400000));await advance(p,1000);await expectState(p,0);
+
  return p;
 }
 async function advance(p,ms){await p.clock.fastForward(ms);}

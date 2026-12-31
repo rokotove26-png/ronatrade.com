@@ -7,7 +7,7 @@
   const D = document, WAIT = 300000; // Production: no URL or debug override.
   const lang = window.RONA_LANG?.lang || 'ru', loc = { ru: 'ru-RU', en: 'en-GB', zh: 'zh-CN' }[lang] || 'ru-RU', HINT = { ru: 'Кабинет ждёт вас', en: 'Your cabinet is waiting for you', zh: '系统正在等候您' }[lang], calm = matchMedia('(prefers-reduced-motion:reduce)');
   const FILL = 4.2, DRAIN = .85, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-  let last = Date.now(), held = 0, on = 0 /* 0 off, 1 on, 2 leaving */, box, cv, gl, P, U = {}, T0 = 0, Tout = 0, lvl0 = 1, raf0 = window.requestAnimationFrame.bind(window), scale = 1, slow = 0, seen = 0, prev = 0, mx = null, my = 0, clock, broken = false, id = 0, mind = null, generation = 0, wakeTimer = 0, buildFlight = null;
+  let last = performance.now(), held = 0, on = 0 /* 0 off, 1 on, 2 leaving */, box, cv, gl, P, U = {}, T0 = 0, Tout = 0, lvl0 = 1, raf0 = window.requestAnimationFrame.bind(window), scale = 1, slow = 0, seen = 0, prev = 0, mx = null, my = 0, clock, broken = false, id = 0, mind = null, generation = 0, wakeTimer = 0, buildFlight = null;
 
   const FS = `#version 300 es
 precision highp float;
@@ -104,13 +104,13 @@ void main(){
   }
   function gone(restore = true) {
     ++generation; clearTimeout(wakeTimer); cancelAnimationFrame(id); freeze(false);
-    on=0; box?.remove(); last=Date.now();
+    on=0; box?.remove(); last=performance.now();
     const focus=mind; mind=null;
     if (restore && focus?.isConnected && !focus.closest('[inert]') && permitted() &&
         !D.querySelector('dialog[open]') && D.activeElement !== focus) focus.focus?.({preventScroll:true});
   }
   function hide() {
-    if (on !== 1) return; on = 2; last = Date.now(); freeze(false);
+    if (on !== 1) return; on = 2; last = performance.now(); freeze(false);
     box.classList.add('ri-out'); Tout=performance.now();
     const t=Math.max(0,(Tout-T0)/1000),v=Math.min(1,t/FILL);
     lvl0=calm.matches?1:v<1?v*v*(3-2*v)*.55+v*.45:1;
@@ -118,7 +118,7 @@ void main(){
   }
   // Existing authenticated UI events can wake immediately. No artificial business event or
   // request is created, and no focus is restored across a cooperation/auth lock.
-  function attention() { last=Date.now(); if(on)gone(false); }
+  function attention() { last=performance.now(); if(on)gone(false); }
   let blockedKey = null, blockedPointer = false, blockedClick = false;
   function consume(e) { if(e.cancelable)e.preventDefault(); e.stopImmediatePropagation(); }
   function act(e) {
@@ -134,7 +134,7 @@ void main(){
       if(Math.hypot(x-mx,y-my)<6)return;
       mx=x;my=y;
     }
-    last=Date.now(); if(!on)return;
+    last=performance.now(); if(!on)return;
     if(e.type==='keydown')blockedKey=e.code;
     if(e.type==='pointerdown')blockedPointer=true;
     if(e.type==='touchstart')blockedClick=true;
@@ -146,8 +146,8 @@ void main(){
   // cooperation lock/error always wins. Normal polling does not reset idle.
   new MutationObserver(()=>{if(!on)return;const next=alertMarks();if(!permitted()||blocking()||[...next].some(x=>!observedAlerts.has(x)))attention();else observedAlerts=next;})
     .observe(D.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-cooperation','open','hidden','data-risk-busy']});
-  D.addEventListener('visibilitychange',()=>{if(D.hidden){if(on)gone(false);}else{last=Date.now();prev=performance.now();}});
+  D.addEventListener('visibilitychange',()=>{if(D.hidden){if(on)gone(false);}else{last=performance.now();prev=performance.now();}});
   addEventListener('pagehide',()=>{if(on)gone(false);});
-  setInterval(()=>{if(on===1)return watch();if(!on&&!held&&permitted()&&!blocking()&&Date.now()-last>=WAIT)void show();},1000);
-  window.RONA_IDLE=Object.freeze({show,hide,attention,hold(v){held=v?1:0;last=Date.now();if(v)attention();},get state(){return {on,broken,scale,wait:WAIT};}});
+  setInterval(()=>{if(on===1)return watch();if(!on&&!held&&permitted()&&!blocking()&&performance.now()-last>=WAIT)void show();},1000);
+  window.RONA_IDLE=Object.freeze({show,hide,attention,hold(v){held=v?1:0;last=performance.now();if(v)attention();},get state(){return {on,broken,scale,wait:WAIT};}});
 })();
