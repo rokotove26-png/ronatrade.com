@@ -1,0 +1,16 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "3c09e6b4a0ce9ba4984c4b42f6e3ebfcc2517c97",
+  "purpose": "Owner authorized bundled release: display the compact common effective CBU quotation date, without time, at the right of the FX monitor header in all three role cabinets; preserve all rate values, sources, gold/CFD view and unchanged heights. Restore Admin publish-new-prices action to native Demo red style, preserving authorization, disabled states and blue passport action. Synthetic tests only; no business data or access changes.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "3928df172673f4361f73a45836b18e9de9891d952785f96d77716c578c3c6b07",
+    "portal-src/ecosystem-v2/agent.html": "35c843e029cb8193c05f1c5bd4d03480a4e20c635dcaecb1d12edee2d63eef00",
+    "portal-src/ecosystem-v2/assets/market-terminal-v1.css": "771d5385584aab7baf5759efb6b2d48838412c6819fd826a1941f6b95cf6067e",
+    "portal-src/ecosystem-v2/assets/market-terminal-v1.js": "ceb37c4fb73ce1a68ecef504870f46894c5a74ff816e3c49eb2b6ebdab7e923f",
+    "portal-src/ecosystem-v2/client.html": "eb9f0e6056c2167ce85b280f2c734bd7a4c58a8d7fbcfdbc189f561f0ee7334e",
+    "scripts/qa-admin-formula-publication-browser.mjs": "1a6e73ef5cdf0ecf0aa68d8cc243fa47b2e7b3d37872b2995a83c3f7b9c7b42b",
+    "scripts/qa-owner-approved-release-scope.mjs": "505228055ebe2418e5d3d338153078c1cf469ce99072c83cccc655c2447e16cf",
+    "tests/fixtures/market-terminal-carousel-qa.mjs": "32e2669d54b7d88705993135f18c6ff0e7f0f4e30d0545b4faa07ecc5888b2cf",
+    "tests/fixtures/market-terminal-synthetic-v1.mjs": "e59e108025c5ac7366800f0f9e4fd0bf0b7697a47acc2de6d7f6214d5977bc10"
+  }
+}
