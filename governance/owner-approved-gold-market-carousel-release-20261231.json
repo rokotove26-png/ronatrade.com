@@ -1,0 +1,20 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "7fe7b2036dad8f8f5474bcdd18d771f0115df993",
+  "purpose": "Owner-requested correction of market monitor: premium obsidian metallic gold, separate fixed-height carousel aligns bottom with price chart, three manual and 5-second automatic slides, no inner scrolling, Brent/XAU plus complete CBU FX, source/date/status with reduced-motion and hover/focus pause. Correct verified EIA redirect (direct canonical URL), parallel CBU and bounded network requests, versioned read-only endpoint and clear independent unavailable reason. Preserve all RONA pricing fields, controls, business records and existing authorization, no credentials or financial operations. Historical exact release chain retained.",
+  "files": {
+    "functions/portal/market-terminal-v1.js": "8f9e877f6bb002b74aa2e887da8f933e7da19b34c5e32a67326e648b4dfa8488",
+    "functions/portal/market-terminal-v2.js": "f1ce74c2c0840347d5649144770805b5352ee2ddc732b644ba97b4485f22ca43",
+    "portal-src/ecosystem-v2/admin.html": "0d20b89f9ad30a5aeddee76d5dd9ea7a2d3efd3459d05c5355d74f5cf7f52d97",
+    "portal-src/ecosystem-v2/agent.html": "26304f9cf129a0bf9dedd38af4519d96a3e1282f4e862a9ccf1efdcc92a768b5",
+    "portal-src/ecosystem-v2/assets/market-terminal-v1.css": "0562a6aa644af6d824082f93bc11a2f26b56fa2cb1e8f8de5d3f85e4d5180649",
+    "portal-src/ecosystem-v2/assets/market-terminal-v1.js": "23195268ecdfb2a1229acdad6bb09894851996337a19ef3685beadb08552edb2",
+    "portal-src/ecosystem-v2/client.html": "2306d7a8c556433148105192b9d82a8fe96d50a46512ef39ee72edbc7147a70a",
+    "scripts/qa-admin-prices-canonical-visual.mjs": "0e793b4cb2f2382b52ad78450103ca7efd65f2c33a7089d7d0255919fc15f0fe",
+    "scripts/qa-owner-approved-release-scope.mjs": "a169add2bc1cc308e97801a6aa450ae141fee84204c5e685db534bdb8a402371",
+    "scripts/qa-role-published-prices-browser.mjs": "00382abc9cfb8fa42f2107d4c2ec01fb70b5bcf7a4261c2af4b27f0bc973b1a0",
+    "tests/fixtures/market-terminal-carousel-qa.mjs": "8ead88576100ac650916731b2036d3db4ea2084d886021c61f3d14962874aefc",
+    "tests/fixtures/market-terminal-synthetic-v1.mjs": "cd088f51559053606391adcbba75fbeb0a2606d02a27ff1c024b88f0aa1c8a42",
+    "tests/market-terminal-v1.test.mjs": "0f52d7be10bf70f4d3b1432e6d32b60908817dd47bced0aa57dace2a006c02ff"
+  }
+}

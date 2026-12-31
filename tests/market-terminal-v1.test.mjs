@@ -44,19 +44,19 @@ test('XAUS exact indicative data freshness only; no fake prior change/market sta
 });
 const json=x=>new Response(JSON.stringify(x),{headers:{'content-type':'application/json'}});
 const req=(cookie='',params='',method='GET',site='same-origin')=>new Request('https://ronaoil.com/portal/market-terminal-v1'+params,{method,headers:{cookie,'sec-fetch-site':site}});
-function setup(roles=['CLIENT']){
+function setup(roles=['CLIENT'],version=1){
  let now=NOW,fail=false;const seen=[];
  const mock=async(url,opt)=>{
   seen.push({url,opt});if(url.includes('/session/authority'))return json({ok:true,authority:'PORTAL_SESSION_AUTHORITY_V1',user:{roles}});
   assert.equal(opt.method,'GET');assert.equal(opt.headers.authorization,undefined);assert.equal(opt.headers.cookie,undefined);assert.equal(opt.credentials,'omit');assert.equal(opt.redirect,'error');
   if(url.includes('cbu.uz'))return json(url.includes('/all/')?prior:today);
   if(url.includes('xaus.com'))return fail?new Response('no',{status:503}):json(gold);
-  if(url.includes('rbrte'))return new Response(energy(title.BRENT));
+  if(url.includes('RBRTED.htm'))return new Response(energy(title.BRENT));
   if(url.includes('rwtc'))return new Response(energy(title.WTI));
   if(url.includes('rngwhhd'))return new Response(energy(title.GAS));
   throw Error('unexpected upstream');
  };
- const handle=createMarketTerminalHandler({fetcher:mock,now:()=>now,edgeCache:()=>null});
+ const handle=createMarketTerminalHandler({fetcher:mock,now:()=>now,edgeCache:()=>null,version});
  return {handle,seen,advance:ms=>{now+=ms},fail:()=>{fail=true}};
 }
 test('protected GET denies anonymous, malformed cross-site and non-cabinet role before external reads',async()=>{
@@ -77,3 +77,5 @@ test('source cache avoids repeated provider requests; a failed refresh goes unav
  await x.handle(r);assert.equal(x.seen.filter(a=>!a.url.includes('/session/authority')).length,6);
  x.advance(31000);x.fail();const d=await(await x.handle(r)).json();assert.equal(d.commodities[0].state,'UNAVAILABLE');assert.equal(d.commodities[0].value,null);assert.equal(d.fx.state,'DAILY_REFERENCE');assert.equal(d.commodities[1].state,'DAILY_CLOSE');
 });
+
+test('v2 canonical Brent URL without redirects, two commodities and independent public sources',async()=>{const x=setup(['ADMIN'],2),r=await x.handle(req('rona_portal_at=foo.bar.baz')),d=await r.json();assert.equal(r.status,200);assert.equal(d.schema,'RONA_MARKET_TERMINAL_V2');assert.deepEqual(d.commodities.map(x=>x.symbol),['GOLD','BRENT']);assert.equal(d.fx.rows.length,11);assert.ok(d.commodities.every(x=>x.value!==null));assert.equal(x.seen.filter(a=>a.url.includes('eia.gov')).length,1);assert.ok(x.seen.some(a=>a.url==='https://www.eia.gov/dnav/pet/hist/RBRTED.htm'));x.advance(31000);x.fail();const fail=await (await x.handle(req('rona_portal_at=foo.bar.baz'))).json();assert.equal(fail.commodities[0].state,'UNAVAILABLE');assert.equal(fail.commodities[0].reason,'UPSTREAM_HTTP');assert.ok(fail.commodities[1].value>0);assert.ok(fail.fx.rows[0].rub>0);});
