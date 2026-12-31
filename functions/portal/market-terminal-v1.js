@@ -3,7 +3,7 @@
 const CBU='https://cbu.uz/ru/arkhiv-kursov-valyut/json/';
 const XAUS='https://xaus.com/api/v1/spot?compact=1';
 const ENERGY=Object.freeze({
-  BRENT:{url:'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=pet&s=rbrte&f=d',title:/Europe Brent Spot Price FOB/i,unit:'USD/bbl'},
+  BRENT:{url:'https://www.eia.gov/dnav/pet/hist/RBRTED.htm',title:/Europe Brent Spot Price FOB/i,unit:'USD/bbl'},
   WTI:{url:'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=pet&s=rwtc&f=d',title:/Cushing, OK WTI Spot Price FOB/i,unit:'USD/bbl'},
   GAS:{url:'https://www.eia.gov/dnav/ng/hist/rngwhhdd.htm',title:/Henry Hub Natural Gas Spot Price/i,unit:'USD/MMBtu'}
 });
@@ -99,11 +99,13 @@ async function limited(response,max){
   try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max)throw Error('UPSTREAM_LENGTH');s+=dec.decode(value,{stream:true});}return s+dec.decode();}finally{try{await reader.cancel();}catch{}}
 }
 async function provider(fetcher,url,max,accept){
-  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),10000);
-  try{return await limited(await fetcher(url,{method:'GET',headers:{accept},redirect:'error',signal:ac.signal,credentials:'omit'}),max);}finally{clearTimeout(timer);}
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),6500);
+  try{return await limited(await fetcher(url,{method:'GET',headers:{accept},redirect:'error',signal:ac.signal,credentials:'omit'}),max);}catch(e){if(ac.signal.aborted)throw Error('UPSTREAM_TIMEOUT');throw e;}finally{clearTimeout(timer);}
 }
 function json(body,status=200){return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'private, no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff','cross-origin-resource-policy':'same-origin','x-frame-options':'DENY','x-rona-market-terminal':'v1'}});}
-export function createMarketTerminalHandler({fetcher=globalThis.fetch,now=Date.now,edgeCache=()=>globalThis.caches?.default}={}){
+export function createMarketTerminalHandler({fetcher=globalThis.fetch,now=Date.now,edgeCache=()=>globalThis.caches?.default,version=1}={}){
+ const marketEnergy=version===2?{BRENT:ENERGY.BRENT}:ENERGY;
+ const sourceError=r=>r?.reason?.message==='UPSTREAM_TIMEOUT'?'UPSTREAM_TIMEOUT':r?.reason?.message==='UPSTREAM_STATUS'?'UPSTREAM_HTTP':'UPSTREAM_UNAVAILABLE';
  const mem=new Map(),flights=new Map();
  async function cached(id,ttl,load){
    const t=now(),local=mem.get(id);if(local&&local.until>t)return local.payload;
@@ -124,11 +126,19 @@ export function createMarketTerminalHandler({fetcher=globalThis.fetch,now=Date.n
    try{const r=await fetcher(BASE+'/functions/v1/rona-portal-api/session/authority',{method:'GET',headers:{apikey:KEY,authorization:'Bearer '+token,accept:'application/json'},redirect:'error',signal:ac.signal});if(r.status===401||r.status===403)return r.status;if(!r.ok)return 503;const j=JSON.parse(await limited(r,65536));return j?.ok===true&&j.authority==='PORTAL_SESSION_AUTHORITY_V1'&&Array.isArray(j.user?.roles)&&j.user.roles.some(x=>['ADMIN','CLIENT','AGENT'].includes(x))?200:403;}catch{return 503;}finally{clearTimeout(timer);}
  }
  async function fx(){
-   let current=parseCbu(JSON.parse(await provider(fetcher,CBU,160000,'application/json')));
-   // The effective date returned by the source governs; do not label a future rate live.
-   if(current.date>tzDay(now(),'Asia/Tashkent'))current=parseCbu(JSON.parse(await provider(fetcher,CBU+'all/'+tzDay(now(),'Asia/Tashkent')+'/',160000,'application/json')));
-   let previous=null;
-   try{previous=parseCbu(JSON.parse(await provider(fetcher,CBU+'all/'+isoDay(Date.parse(current.date)-DAY)+'/',160000,'application/json')));}catch{}
+   const today=tzDay(now(),'Asia/Tashkent'),yesterday=isoDay(Date.parse(today)-DAY);
+   let current,previous=null;
+   if(version===2){
+    const [main,prior]=await Promise.allSettled([provider(fetcher,CBU,160000,'application/json'),provider(fetcher,CBU+'all/'+yesterday+'/',160000,'application/json')]);
+    if(main.status==='rejected')throw main.reason;current=parseCbu(JSON.parse(main.value));
+    if(prior.status==='fulfilled')try{previous=parseCbu(JSON.parse(prior.value));}catch{}
+    if(current.date>today)current=parseCbu(JSON.parse(await provider(fetcher,CBU+'all/'+today+'/',160000,'application/json')));
+    if(previous?.date!==isoDay(Date.parse(current.date)-DAY)){previous=null;/* A valid current reference is more useful than delaying all sections for an optional historical comparison. */}
+   }else{
+    current=parseCbu(JSON.parse(await provider(fetcher,CBU,160000,'application/json')));
+    if(current.date>today)current=parseCbu(JSON.parse(await provider(fetcher,CBU+'all/'+today+'/',160000,'application/json')));
+    try{previous=parseCbu(JSON.parse(await provider(fetcher,CBU+'all/'+isoDay(Date.parse(current.date)-DAY)+'/',160000,'application/json')));}catch{}
+   }
    const x=normalizeFx(current,previous,now());if(x.state==='UNAVAILABLE')throw Error('FX_MISSING');return x;
  }
  return async request=>{
@@ -136,12 +146,12 @@ export function createMarketTerminalHandler({fetcher=globalThis.fetch,now=Date.n
    if(url.search||request.headers.get('sec-fetch-site')==='cross-site')return json({ok:false,code:'MARKET_REQUEST_DENIED'},400);
    const status=await authenticate(request);if(status!==200)return json({ok:false,code:status===503?'SESSION_UNAVAILABLE':'PORTAL_ACCESS_DENIED'},status);
    const fixed=async(id,s)=>cached('EIA-'+id,3600000,async()=>{const v=parseEia(await provider(fetcher,s.url,1200000,'text/html'),id,now());if(v.state==='UNAVAILABLE')throw Error('EIA_MISSING');return v;});
-   const [f,g,...e]=await Promise.allSettled([cached('CBU',900000,fx),cached('XAUS',30000,async()=>{const v=parseGold(JSON.parse(await provider(fetcher,XAUS,65536,'application/json')),now());if(v.state==='UNAVAILABLE')throw Error('GOLD_MISSING');return v;}),...Object.entries(ENERGY).map(([id,s])=>fixed(id,s))]);
+   const [f,g,...e]=await Promise.allSettled([cached('CBU-v'+version,900000,fx),cached('XAUS',30000,async()=>{const v=parseGold(JSON.parse(await provider(fetcher,XAUS,65536,'application/json')),now());if(v.state==='UNAVAILABLE')throw Error('GOLD_MISSING');return v;}),...Object.entries(marketEnergy).map(([id,s])=>fixed(id,s))]);
    // Re-evaluate the exact provider quote time even if just read from cache.
-   let gold=g.status==='fulfilled'?{...g.value}:missingQuote('GOLD','USD/oz','XAUS');
+   let gold=g.status==='fulfilled'?{...g.value}:{...missingQuote('GOLD','USD/oz','XAUS'),reason:sourceError(g)};
    if(gold.asOf){gold.ageSeconds=Math.max(gold.ageSeconds,Math.floor((now()-Date.parse(gold.asOf))/1000));if(gold.ageSeconds>120)gold.state='STALE';}
-   const commodities=[gold,...Object.entries(ENERGY).map(([id,s],i)=>e[i].status==='fulfilled'?e[i].value:missingQuote(id,s.unit,'EIA'))];
-   return json({ok:true,schema:'RONA_MARKET_TERMINAL_V1',checkedAt:new Date(now()).toISOString(),fx:f.status==='fulfilled'?f.value:missingFx(),commodities});
+   const commodities=[gold,...Object.entries(marketEnergy).map(([id,s],i)=>e[i].status==='fulfilled'?e[i].value:({...missingQuote(id,s.unit,'EIA'),reason:sourceError(e[i])}))];
+   return json({ok:true,schema:version===2?'RONA_MARKET_TERMINAL_V2':'RONA_MARKET_TERMINAL_V1',checkedAt:new Date(now()).toISOString(),fx:f.status==='fulfilled'?f.value:({...missingFx(),reason:sourceError(f)}),commodities});
  };
 }
 const handle=createMarketTerminalHandler();
