@@ -9,8 +9,9 @@
     "portal-src/ecosystem-v2/assets/market-terminal-v1.js": "ceb37c4fb73ce1a68ecef504870f46894c5a74ff816e3c49eb2b6ebdab7e923f",
     "portal-src/ecosystem-v2/client.html": "eb9f0e6056c2167ce85b280f2c734bd7a4c58a8d7fbcfdbc189f561f0ee7334e",
     "scripts/qa-admin-formula-publication-browser.mjs": "1a6e73ef5cdf0ecf0aa68d8cc243fa47b2e7b3d37872b2995a83c3f7b9c7b42b",
+    "scripts/qa-admin-prices-canonical-visual.mjs": "7ae378d0c9de18aa9983b460ac22e282ce7931ae760ae18c90018cb116184ac1",
     "scripts/qa-owner-approved-release-scope.mjs": "505228055ebe2418e5d3d338153078c1cf469ce99072c83cccc655c2447e16cf",
-    "tests/fixtures/market-terminal-carousel-qa.mjs": "32e2669d54b7d88705993135f18c6ff0e7f0f4e30d0545b4faa07ecc5888b2cf",
+    "tests/fixtures/market-terminal-carousel-qa.mjs": "1aa85cbce422e8f92a19d2f2aa0a103ca4ecafc11fbebf4478c7832c6557ff05",
     "tests/fixtures/market-terminal-synthetic-v1.mjs": "e59e108025c5ac7366800f0f9e4fd0bf0b7697a47acc2de6d7f6214d5977bc10"
   }
 }
