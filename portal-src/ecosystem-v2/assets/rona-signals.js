@@ -66,6 +66,8 @@
   let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(pace, 160); }); calm.addEventListener('change', line); D.fonts?.ready.then(pace);
   D.addEventListener('visibilitychange', () => { tape.classList.toggle('stop', stopped || D.hidden); });
 
-  window.RONA_BOARD = a => { board = a.slice(); line(); }; window.RONA_EVENTS = a => { events = a.map(e => ({ ...e })); paint(); }; window.RONA_EVENT = e => { events = [{ ...e }, ...events.filter(x => x.id !== e.id)]; paint(e.id); }; window.RONA_EVENT_DONE = id => { const e = events.find(x => x.id === id); if (e) { e.act = e.hot = e.task = false; e.read = true; paint(); } };
+  const actionMarks = () => new Map(my().filter(e => e.act === true || e.hot === true).map(e => [e.id, JSON.stringify([e.sec,e.ref,e.text,e.firm,e.act,e.hot])]));
+  function attentionFor(before) { const after=actionMarks(); if([...after].some(([id,mark])=>before.get(id)!==mark))window.RONA_IDLE?.attention(); }
+  window.RONA_BOARD = a => { board = a.slice(); line(); }; window.RONA_EVENTS = a => { const before=actionMarks(); events = a.map(e => ({ ...e })); paint(); attentionFor(before); }; window.RONA_EVENT = e => { const before=actionMarks(); events = [{ ...e }, ...events.filter(x => x.id !== e.id)]; paint(e.id); attentionFor(before); }; window.RONA_EVENT_DONE = id => { const e = events.find(x => x.id === id); if (e) { e.act = e.hot = e.task = false; e.read = true; paint(); } };
   line(); paint();
 })();

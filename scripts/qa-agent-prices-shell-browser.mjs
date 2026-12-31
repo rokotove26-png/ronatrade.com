@@ -1,3 +1,4 @@
+import {assertAgentPriceActionCanon} from './qa-agent-price-action-canon.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -30,7 +31,8 @@ try{
   assert.equal(await p.locator('#box[open]').count(),0);
   assert.match(await p.locator('#C .tick h2').textContent(),{ru:/СУГ/,en:/LPG/,zh:/液化气/}[lang]);
   assert.match(await p.locator('#L .keys.two').textContent(),{ru:/Подготовить КП/,en:/Prepare an offer/,zh:/编制报价/}[lang]);
-  if(width<=900){const b=await p.evaluate(()=>({firm:document.querySelector('.firm').getBoundingClientRect().top,left:document.querySelector('#L').getBoundingClientRect().bottom}));assert.ok(b.firm>=b.left,JSON.stringify(b));}
+  const canon=await assertAgentPriceActionCanon(p);console.log('DEMO_AGENT_EMPTY_PRICE_ACTIONS_EXACT_PASS',lang,width,height,JSON.stringify(canon.actual));
+  if(width<=900){const b=await p.evaluate(()=>({firmTop:document.querySelector('.firm').getBoundingClientRect().top,firmBottom:document.querySelector('.firm').getBoundingClientRect().bottom,nav:document.querySelector('#N').getBoundingClientRect().bottom,left:document.querySelector('#L').getBoundingClientRect().top}));assert.ok(b.firmTop>=b.nav+7&&b.firmBottom<=b.left-7,JSON.stringify(b));}
   if(process.env.SCREENSHOT_DIR){await fs.mkdir(process.env.SCREENSHOT_DIR,{recursive:true});await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'agent-price-'+lang+'-'+width+'.png'),animations:'disabled',fullPage:true});}
   await p.locator('#N [data-go="home"]').click();await p.locator('body[data-lens=home]').waitFor();assert.equal(await p.locator('.term').count(),0);await p.locator('#N [data-go="prices"]').click();await p.locator('.term').waitFor();await p.evaluate(()=>RONA_STATE('prices','error'));await p.locator('body[data-lens=prices][data-state=error] .hold').waitFor();assert.equal(await p.locator('.term').count(),0);await p.evaluate(()=>RONA_STATE('prices','denied'));await p.locator('body[data-lens=prices][data-state=denied] .hold').waitFor();assert.equal(await p.locator('.term').count(),0);await p.close();console.log('AGENT_PRICE_NATIVE_EMPTY_SHELL_PASS',lang,width,height);
  }

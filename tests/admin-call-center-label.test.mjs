@@ -16,6 +16,8 @@ for(const [locale,expected] of [['ru','Колл-центр'],['en','Call center'
     assert.equal(NAV.filter(([k])=>k==='radio').length,1);
     assert.equal(NAV.find(([k])=>k==='radio')[1],expected);
     assert.equal(NAV.length,12);
+    assert.deepEqual(Array.from(NAV,([key])=>key),['home','people','prices','apps','deals','payments','rail','cash','bonus','radio','stats','news']);
+    assert.equal(NAV[1][1],{ru:'Картотека',en:'Filing cabinet',zh:'档案柜'}[locale]);
     const stage=read(src+'/ecosystem-stage.js');
     assert.match(stage,/radio:'messages'/);
     assert.match(stage,/const titles=Object\.fromEntries\(NAV\.map\(\(\[k,t\]\)=>\[k,t\]\)\)/);

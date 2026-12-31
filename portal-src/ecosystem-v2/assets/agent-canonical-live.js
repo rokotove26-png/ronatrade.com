@@ -149,7 +149,7 @@ function look(v, start) { view = v; C.querySelectorAll('[data-view]').forEach(n 
 const flat = p => [cam.ox + (p[0] - cam.x) * cam.k, cam.oy + (p[1] - cam.y) * cam.k];
 /* ── the living layer ── */
 let last = 0; const ease = t => 1 - Math.pow(1 - clamp(t), 3);
-function frame(now) { if (!calm) requestAnimationFrame(frame); if (D.hidden || !zone) return; const dt = clamp((now - last) / 1000, 0, .1); last = now; const t = calm ? 0 : now / 1000, age = calm ? 9 : max(0, now - born) / 1000; f.setTransform(dp, 0, 0, dp, 0, 0); f.clearRect(0, 0, W, H); f.lineCap = f.lineJoin = 'round'; if (lens !== 'rail' && lens !== 'news' && lens !== 'prices' && !(lens === 'home' && !D.body.classList.contains('ways'))) live(t);
+function frame(now) { if (!calm) requestAnimationFrame(frame); if (D.hidden || !zone || D.body.dataset.ronaIdle==='on') return; const dt = clamp((now - last) / 1000, 0, .1); last = now; const t = calm ? 0 : now / 1000, age = calm ? 9 : max(0, now - born) / 1000; f.setTransform(dp, 0, 0, dp, 0, 0); f.clearRect(0, 0, W, H); f.lineCap = f.lineJoin = 'round'; if (lens !== 'rail' && lens !== 'news' && lens !== 'prices' && !(lens === 'home' && !D.body.classList.contains('ways'))) live(t);
   if(lens==='prices'&&D.body.dataset.state==='price-published'&&agentPriceVisible()){live(t);agentPublishedChart.draw();return;} if (isHeld()) { if (lens === 'rail' || lens === 'news' || lens === 'prices' || lens === 'home') live(t); glyph(t); return; }
   if (['stats','news'].includes(lens)) return; if (X[lens]) { X[lens].draw(t, age, dt); return; }
   if (lens === 'home' && cam) { towns(flat, cam.k); radar(t); DEALS.forEach((d, i) => d.line && route(d, i, t, flat)); }
