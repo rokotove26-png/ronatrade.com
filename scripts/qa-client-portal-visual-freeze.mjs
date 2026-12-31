@@ -1475,6 +1475,11 @@ if(!pr431DirectFixGovernanceAuthorized){
       // historical PRE/PASS proof and adds current canonical scope/authority.
       // Do not admit any other workflow blob or protected visual runtime.
       const canonicalQaWiringExact=path==='.github/workflows/client-owner-targeted-remediation-qa.yml'&&actual==='78f39ce5c971a0fd356506fc544161718d3c6524'&&postreleaseQaEntry?.authorized_post_blob_sha==='4f7e703d82dc9810a70f3f7f307219751c878136'&&source.includes('77588541119bb1a96375beed3e853e067ab1422f')&&source.includes('node scripts/qa-client-canonical-functional.mjs');
+      // 2027-01-01: owner explicitly retired the automatic fixed-revision browser
+      // proof. The one exact successor preserves current canonical browser,
+      // context/authority tests, exact checkout and the new no-legacy routing
+      // contract. All original immutable approval records remain untouched.
+      const currentCiQaWiringExact=path==='.github/workflows/client-owner-targeted-remediation-qa.yml'&&actual==='2a9c1ec2d966e1627a682b6cb809ea5443f1c26a'&&postreleaseQaEntry?.authorized_post_blob_sha==='4f7e703d82dc9810a70f3f7f307219751c878136'&&postreleaseQaEntry.visual_freeze_baseline_blob_sha===entry?.authorized_post_blob_sha&&source.includes('node scripts/qa-client-canonical-functional.mjs')&&source.includes('tests/current-portal-ci-no-legacy-browser.test.mjs')&&!source.includes('git worktree add')&&!source.includes('PRE_D2A4BD7');
       const postreleaseQaWiringExact=Boolean(
         CLIENT_POSTRELEASE_ISSUE430_QA_WIRING_FILES.includes(path)&&
         postreleaseQaEntry&&
@@ -1484,11 +1489,11 @@ if(!pr431DirectFixGovernanceAuthorized){
         postreleaseQaEntry.required_marker.length>0&&
         source.includes(postreleaseQaEntry.required_marker)
       );
-      if(!directFixExact&&!typographyQaWiringExact&&!postreleaseQaWiringExact&&!companyDirectoryEventDrivenExact){
+      if(!directFixExact&&!typographyQaWiringExact&&!postreleaseQaWiringExact&&!currentCiQaWiringExact&&!companyDirectoryEventDrivenExact){
         errors.push(`PR431_DIRECT_FIX_EXACT_BLOB ${path} expected=${entry?.authorized_post_blob_sha||'missing'} actual=${actual}`);
       }else{
         pr431DirectFixExactFiles+=1;
-        if(typographyQaWiringExact||postreleaseQaWiringExact)pr431TypographyQaWiringExactFiles+=1;
+        if(typographyQaWiringExact||postreleaseQaWiringExact||currentCiQaWiringExact)pr431TypographyQaWiringExactFiles+=1;
       }
     }catch(error){errors.push(`PR431_DIRECT_FIX_EXACT_BLOB_MISSING ${path} ${error?.code||error?.message||'READ_ERROR'}`)}
   }
