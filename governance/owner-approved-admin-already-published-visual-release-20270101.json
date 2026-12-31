@@ -1,0 +1,11 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "0166eef4f4bd11b5c7342bf498ad39e4dc9fafd5",
+  "purpose": "Owner reported after release 1419 that the already-published Admin price button remained dark instead of canonical Demo red. Preserve the exact Demo red visual for settled confirmed already-published price books, keeping the native disabled gate, noninteractive cursor and localized already-published tooltip; preserve muted unavailable, empty, loading and unauthorized states and existing passport. No business mutations, auth/access changes or other visuals. Synthetic regression includes actual already-published path and empty/denied gates.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "94bd1f16e58988c4998888ae05d485c2ead4a704ab6b2d7a0c7f8e60220afc93",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "769b6b3dfd0efa5ba14a01fc6f1ded3c90442f095c3143633216886d858276af",
+    "scripts/qa-admin-formula-publication-browser.mjs": "f5b4885d1abe7ad651b0b8ad77178ca452eb37ee6524ace623a977943bbb149a",
+    "scripts/qa-owner-approved-release-scope.mjs": "59a1560896ed2ba53e02653a9782e57fab67e8d5023b52557a6c6e94459dba3f"
+  }
+}
