@@ -25,6 +25,8 @@ body[data-role=admin][data-lens=prices] [data-price-internal] summary{font-size:
 body[data-role=admin][data-lens=prices] .price-internal-terms{margin:8px 0 2px;gap:5px 8px;font-size:11px}
 body[data-role=admin][data-lens=prices] .price-internal-terms dd{color:#e5c597;font-variant-numeric:tabular-nums}
 /* Publication uses the existing Demo .key.r.act tokens. Preserve the passport’s separate blue style and the native disabled gate. */
+/* A settled, already-published book keeps the owner-requested Demo appearance; the native disabled gate and noninteractive cursor remain. Other unavailable states stay muted. */
+body[data-role=admin][data-lens=prices] .price-passport-actions [data-price-publish][data-price-already-published]:disabled{background:var(--k-act);box-shadow:var(--k-act-sh);color:#fff;font-weight:500;cursor:default;translate:none;opacity:1;filter:none}
 body[data-role=admin][data-lens=prices] .price-passport-actions [data-price-passport]:not(:disabled){background:linear-gradient(145deg,#204b69,#15324b);border:1px solid #69c5ed76;color:#c5edff;box-shadow:0 0 12px #63bde320,inset 0 1px #bdeaff2b;font-weight:550}
 body[data-role=admin][data-lens=prices] .price-passport-actions [data-price-passport]:not(:disabled):hover{filter:brightness(1.16)}
 body[data-role=admin][data-lens=prices] .price-passport-actions [data-price-passport]:not(:disabled):focus-visible{outline:2px solid #c2eaff;outline-offset:2px}
@@ -40,7 +42,7 @@ body[data-role=admin][data-lens=prices] .price-passport-actions [data-price-pass
 <nav class="dock" id="N" aria-label="Разделы"></nav>
 <main><section class="left" id="L"></section><section class="mid" id="C"></section><section class="right" id="R"></section></main>
 <div class="note" id="T" role="status"></div>
-<script src="/assets/portal-ecosystem-v2/lang/en.js?v=13b30df4c779ea00"></script><script src="/assets/portal-ecosystem-v2/lang/zh.js?v=be2e9ab7127b7ff9"></script><script src="/assets/portal-ecosystem-v2/lang.js"></script><script src="/assets/portal-ecosystem-v2/rona-map.js"></script><script src="/assets/portal-ecosystem-v2/logo-data.js"></script><script src="/assets/portal-ecosystem-v2/rona-world.js"></script><script src="/assets/portal-ecosystem-v2/world3d.js"></script><script src="/assets/portal-ecosystem-v2/admin-sections.js?v=77f8478b1646"></script><script src="/assets/portal-ecosystem-v2/admin-clients.js?v=76bca74cb8e8144d"></script><script src="/assets/portal-ecosystem-v2/ecosystem-stage.js?v=4388bb7d4dc2ef6c"></script>
+<script src="/assets/portal-ecosystem-v2/lang/en.js?v=13b30df4c779ea00"></script><script src="/assets/portal-ecosystem-v2/lang/zh.js?v=be2e9ab7127b7ff9"></script><script src="/assets/portal-ecosystem-v2/lang.js"></script><script src="/assets/portal-ecosystem-v2/rona-map.js"></script><script src="/assets/portal-ecosystem-v2/logo-data.js"></script><script src="/assets/portal-ecosystem-v2/rona-world.js"></script><script src="/assets/portal-ecosystem-v2/world3d.js"></script><script src="/assets/portal-ecosystem-v2/admin-sections.js?v=77f8478b1646"></script><script src="/assets/portal-ecosystem-v2/admin-clients.js?v=76bca74cb8e8144d"></script><script src="/assets/portal-ecosystem-v2/ecosystem-stage.js?v=769b6b3dfd0efa5b"></script>
 <script src="/assets/portal-ecosystem-v2/market-analytics-live.js?v=4e98a8f7ad7aa9e2"></script>
 <script src="/assets/portal-ecosystem-v2/news-live.js?v=7c6aa45953dfc7f8"></script>
 <script src="/assets/portal-ecosystem-v2/market-terminal-v1.js?v=ceb37c4fb73ce1a6"></script>

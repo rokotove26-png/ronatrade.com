@@ -71,7 +71,7 @@ let priceStarted=false,priceStopped=false,priceMarkerReady=false,priceMarkerFlig
 function applyPublicationState(state){
  publicationState=state;if(!monitorVisible())return;
  const button=L.querySelector('[data-price-publish]'),status=L.querySelector('[data-price-publication-status]');
- if(button){button.disabled=!state?.enabled||!priceMarkerReady||!!priceMarkerFlight||priceEventPending||!!priceDraftAbort||pricePubPending||!!pricePubFlight;button.onclick=e=>publicationModule?.openPricePublication(e);}
+ if(button){const settled=priceMarkerReady&&!priceMarkerFlight&&!priceEventPending&&!priceDraftAbort&&!pricePubPending&&!pricePubFlight;button.disabled=!state?.enabled||!settled;const published=settled&&state?.alreadyPublished===true;button.toggleAttribute('data-price-already-published',published);if(published)button.title=state.message;else button.removeAttribute('title');button.onclick=e=>publicationModule?.openPricePublication(e);}
  if(status){status.textContent=state?.alreadyPublished?'':state?.message||'';status.hidden=!!state?.alreadyPublished;}
  const terms=L.querySelector('.terms'),row=priceSelectedRow,selectedPublished=publicationModule?.isPublishedPriceRow(row,state?.publishedRows);
  if(terms&&row){const dd=terms.querySelectorAll('dd');if(dd.length>2){dd[1].textContent=selectedPublished?publicationModule.businessDate(state.publishedAt):priceText.no;dd[1].classList.toggle('is-published',!!selectedPublished);dd[2].textContent=selectedPublished?state.audience:priceText.owner;dd[2].classList.toggle('is-published',!!selectedPublished);}}
