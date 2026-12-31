@@ -1,0 +1,13 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "8ded366301715426856c9ffb1be747087804e196",
+  "purpose": "Owner-requested navigation only from Client published price offer button to the existing Applications section via normal data-go=apps pathway. Enabled only for a selected offer; empty offer and Agent actions remain disabled. No submission, draft creation, new access, business data, backend or authorization change. Retain the canonical red style and four factual rows, exact prior release proofs and synthetic tests of click/Enter navigation, same company context, zero mutations, no modal and preserved cache.",
+  "files": {
+    "portal-src/ecosystem-v2/assets/published-price-view.js": "28ff1130b4d9799ff98dede741c498104e201299216a243a1d2fe74cf9a197b7",
+    "portal-src/ecosystem-v2/client.html": "9cc256fb5578fff2769de14d7c8af6c7d1478e9d5b9fd48724db1be012608d9f",
+    "portal-src/ecosystem-v2/agent.html": "9e3386e1b97a6ec65c136f8131df86938a11104cc3b9c7ca45e9defef2563cbc",
+    "tests/published-price-view.test.mjs": "1b54fe7bf1d8256660461c28bf33db8a3a06bed516288717840a60d1e8891f2d",
+    "scripts/qa-role-published-prices-browser.mjs": "d02d0f93bf0ec354f8677ade1bcc24024c67f4d44f5eb4cfe8b4f24eb62b9038",
+    "scripts/qa-owner-approved-release-scope.mjs": "2b4c19b138024753396f2f4bd61d0a9a672db7f3625c726e2e9b095e4518c065"
+  }
+}
