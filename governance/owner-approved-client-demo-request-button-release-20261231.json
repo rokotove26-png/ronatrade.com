@@ -1,0 +1,11 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "13186fec3aff67cd35682fbaf02b5c77f3ec19f9",
+  "purpose": "Restore the owner-requested original compact red Demo Client price request button using native .key.r.act tokens. Preserve disabled business gate, passport behavior, Agent layout, price data, access, and all prior release proofs. Add synthetic browser comparison with native Demo markup at desktop and mobile sizes.",
+  "files": {
+    "portal-src/ecosystem-v2/assets/client-live-fit.css": "9ee16c1a186c16eb7caacfc066e302aec1fef18faef4a10d13b714e42f16546a",
+    "portal-src/ecosystem-v2/client.html": "31033ac14902f0c754eae25ab5c7af30f9880b13f5387852cba609ba67567931",
+    "scripts/qa-owner-approved-release-scope.mjs": "761ff3ee6a5e8436edca1b497c870ab36eed20ffc4fb58ad620c71e5728069f7",
+    "scripts/qa-role-published-prices-browser.mjs": "b1b61db298356e634378e5ff736f23e24a932538fd0b45d5a9859b17a243939a"
+  }
+}
