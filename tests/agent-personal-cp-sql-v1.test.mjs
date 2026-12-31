@@ -198,3 +198,42 @@ test('additive admin CP migration preserves already pending direct job, lease, c
  assert.deepEqual(await one(db,'select to_jsonb(p) j from portal_private.agent_cp_policy_v1 p where active'),priorPolicy);assert.deepEqual(await preparation(db,leased),prior);
  await authorize(db,leased,e.unsigned);await stageSigned(db,e);await registerFinal(db,e);await finalize(db,e);assert.equal((await readPersonalAgentCp(sql,c)).items[0].key,requested.key);assert.equal((await publish(db,old.fingerprint)).alreadyPublished,true);
  }finally{await db.close();}});
+
+// A real postgres.js client using the same prepare:false extended protocol as
+// Edge, against an isolated in-memory Postgres. The earlier helper bypasses
+// ParameterDescription/Bind serialization, so it cannot detect OID 1184 loss.
+test('Edge wire preserves all publication microseconds in direct and scoped admin requests; stale within the same ms is denied',async()=>{
+ const [{default:postgres},{PGLiteSocketServer}]=await Promise.all([import('postgres'),import('@electric-sql/pglite-socket')]);
+ const {db}=await setup();let server,sql;
+ try{
+  const exact='2026-12-15T12:31:47.066478+00:00',stale='2026-12-15T12:31:47.066477+00:00',future='2026-12-15T12:31:47.066479+00:00',rounded='2026-12-15T12:31:47.066000+00:00';
+  // Deterministic microsecond timestamp only in this synthetic fixture.
+  await q(db,'update portal_private.formula_price_publications_v1 set published_at=$1::timestamptz',[exact]);
+  await one(db,'select portal_private.agent_cp_set_policy_v1(true,$1::jsonb,4,$2) j',[JSON.stringify(policy),'QA PRIVATE CONFIG']);
+  const impId='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',corr='aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa';
+  await q(db,"insert into portal_private.admin_impersonation_sessions values($1,$2,$3,$4,$2,'AGENT',null,$5,$6,'ACTIVE',now()-interval '1 minute',now()+interval '10 minutes',null,'{\"subjectMode\":\"ADMIN_ENTITY\"}')",[impId,owner,auth,sid,rid(8),corr]);
+  const direct={roles:['AGENT'],user:other,actorUser:other,auth:rid(2),actorAuth:rid(2),sid:rid(6),impersonation:null};
+  const admin={roles:['AGENT'],user:owner,actorUser:owner,actorRoles:['ADMIN'],auth,actorAuth:auth,sid,impersonation:{id:impId,effectiveRole:'AGENT',targetAgentPersonKey:rid(8),targetClientKey:null,effectiveUserId:owner,subjectMode:'ADMIN_ENTITY',readOnly:true}};
+  server=new PGLiteSocketServer({db,host:'127.0.0.1',port:0});await server.start();
+  sql=postgres({host:'127.0.0.1',port:server.port,user:'postgres',database:'postgres',ssl:false,prepare:false,max:1,connect_timeout:3});
+  const [probe]=await sql`select ${exact}::timestamptz=${exact}::text::timestamptz as old_matches, ${exact}::text::timestamptz=${stale}::text::timestamptz as stale_matches`;
+  assert.deepEqual(probe,{old_matches:false,stale_matches:false});
+  const selector='{"product":"QA"}';const [jsonProbe]=await sql`select jsonb_typeof(${selector}::jsonb) as old_type,jsonb_typeof(${selector}::text::jsonb) as fixed_type`;assert.deepEqual(jsonProbe,{old_type:'string',fixed_type:'object'});
+  const [{data:sale}]=await sql`select portal_private.formula_price_published_sales_v1('AGENT') data`;
+  assert.equal(sale.publishedAt,exact);
+  const {availability,...offer}=sale.items[0];assert.equal(availability,'CURRENT');
+  for(const [i,c] of [direct,admin].entries()){
+   assert.equal((await readPersonalAgentCp(sql,c)).publishedAt,sale.publishedAt);
+   const body={company:'ООО «Синтетический тест»',title:'Генеральный директор',name:'Тестов Тест Тестович',requestId:rid(i+1),publishedAt:sale.publishedAt,offer};
+   for(const changed of [stale,future,rounded])await assert.rejects(submitPersonalAgentCp(sql,c,{...body,publishedAt:changed}),/AGENT_CP_STALE_PUBLICATION/);
+   await assert.rejects(submitPersonalAgentCp(sql,c,{...body,offer:{...offer,formula:{...offer.formula,salePremium:'0'}}}),/AGENT_CP_OFFER_UNAVAILABLE/);
+   assert.equal((await sql`select count(*)::int as n from portal_private.agent_cp_jobs_v1`)[0].n,i);
+   const accepted=await submitPersonalAgentCp(sql,c,body);assert.equal(accepted.state,'ACCEPTED');
+   assert.equal((await submitPersonalAgentCp(sql,c,body)).key,accepted.key);
+   const [job]=await sql`select company,recipient_title,recipient_name from portal_private.agent_cp_jobs_v1 where job_key=${accepted.key}`;assert.deepEqual(job,{company:body.company,recipient_title:body.title,recipient_name:body.name});
+  }
+  assert.equal((await sql`select count(*)::int as n from portal_private.agent_cp_jobs_v1`)[0].n,2);
+  assert.equal((await sql`select count(*)::int as n from portal_private.portal_reverse_events`)[0].n,2);
+  assert.equal((await sql`select count(*)::int as n from portal_private.agent_cp_jobs_v1 where request_impersonation_id=${impId}::uuid`)[0].n,1);
+ }finally{if(sql)await sql.end();if(server)await server.stop();await db.close();}
+});
