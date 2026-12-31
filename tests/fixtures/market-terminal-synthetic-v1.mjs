@@ -2,7 +2,7 @@
 export function marketFixture(now=new Date('2030-01-03T10:00:00Z')){
  const checkedAt=now.toISOString(),asOf=checkedAt.slice(0,10),previousAsOf=new Date(now.getTime()-86400000).toISOString().slice(0,10);
  const vals=[['USD',1,81.2345,0,.4],['RUB',1/81.2345,1,-.4,0],['EUR',1.0812,87.8274,-.17,.23],['KZT',.0021,.1706,.26,.66],['KGS',.01123,.9122,.29,.69],['UZS',.00008125,.0066,.08,.48],['TJS',.09302,7.556,.07,.47],['TMT',.28391,23.064,-.09,.31],['BYN',.30478,24.758,-.12,.28],['AED',.2722,22.1114,.02,.42],['CNY',.13819,11.225,-.16,.24]];
- return {ok:true,schema:'RONA_MARKET_TERMINAL_V1',checkedAt,fx:{source:'CBU',state:'DAILY_REFERENCE',asOf,previousAsOf,rows:vals.map(([code,usd,rub,usdChange,rubChange])=>({code,usd,rub,usdChange,rubChange}))},commodities:[
+ return {ok:true,schema:'RONA_MARKET_TERMINAL_V2',checkedAt,fx:{source:'CBU',state:'DAILY_REFERENCE',asOf,previousAsOf,rows:vals.map(([code,usd,rub,usdChange,rubChange])=>({code,usd,rub,usdChange,rubChange}))},commodities:[
  {symbol:'GOLD',unit:'USD/oz',source:'XAUS',state:'FRESH_SPOT',value:2101.12,asOf:checkedAt,publishedOn:null,change:null,ageSeconds:0,market:'NOT_PROVIDED'},
- ...[['BRENT','USD/bbl',83.21,1.22],['WTI','USD/bbl',78.94,-.8],['GAS','USD/MMBtu',2.61,-2.14]].map(([symbol,unit,value,change])=>({symbol,unit,source:'EIA',state:'DAILY_CLOSE',value,asOf:previousAsOf,publishedOn:asOf,change,ageSeconds:null,market:'NOT_PROVIDED'}))]};
+ ...[['BRENT','USD/bbl',83.21,1.22]].map(([symbol,unit,value,change])=>({symbol,unit,source:'EIA',state:'DAILY_CLOSE',value,asOf:previousAsOf,publishedOn:asOf,change,ageSeconds:null,market:'NOT_PROVIDED'}))]};
 }
