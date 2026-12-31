@@ -24,7 +24,7 @@ const server=createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1'
  if(u.pathname==='/portal/admin-authority/prices/formula-monitor'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,data:{source:'FORMULA_DRAFT_MONITOR_V1',asOf:'2030-07-01',items:[draft,other],monitors:{[draft.id]:{kind:'FIXED_LEVEL',currentValue:draft.fixedPrice,points:[]},[other.id]:{kind:'FIXED_LEVEL',currentValue:other.fixedPrice,points:[]}}}}));}
  if(u.pathname.startsWith('/portal/admin-authority/prices/quality-passport/')){const id=u.pathname.split('/').at(-1);calls.push({id,method:req.method,query:u.search});const pdf=docs.get(id);
   if(stale||!pdf){res.writeHead(409,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,code:'QUALITY_PASSPORT_NOT_CURRENT'}));}
-  res.writeHead(200,{'Content-Type':'application/pdf','Content-Disposition':"inline; filename*=UTF-8''QA-passport.pdf",'Cache-Control':'private,no-store','X-Rona-PDF-SHA256':createHash('sha256').update(pdf).digest('hex')});return res.end(pdf);
+  res.writeHead(200,{'Content-Type':'application/pdf','Content-Disposition':"inline; filename*=UTF-8''QA%20Passport%20%28%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F%202%29.PDF",'Cache-Control':'private,no-store','X-Rona-PDF-SHA256':createHash('sha256').update(pdf).digest('hex')});return res.end(pdf);
  }
  res.writeHead(404);res.end();
 });
@@ -41,7 +41,7 @@ try {
   const sample=await modal.locator('canvas').first().evaluate(c=>{const p=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let dark=0;for(let i=0;i<p.length;i+=4)if(p[i]<100&&p[i+1]<100&&p[i+2]<100&&p[i+3])dark++;return dark;});assert.ok(sample>10,'actual local PDF.js page must render visible content');
   assert.equal(await modal.evaluate(d=>getComputedStyle(d,'::backdrop').backdropFilter.includes('blur')),true);
   if(process.env.QA_SCREENSHOT_DIR){mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:resolve(process.env.QA_SCREENSHOT_DIR,'passport-'+width+'.png')});}
-  const download=modal.locator('button.key.r');const event=page.waitForEvent('download');await download.click();const received=await event;assert.equal(received.suggestedFilename(),'QA-passport.pdf');assert.equal(readFileSync(await received.path()).equals(pdfA),true);
+  const download=modal.locator('button.key.r');const event=page.waitForEvent('download');await download.click();const received=await event;assert.equal(received.suggestedFilename(),'QA Passport (версия 2).PDF');assert.equal(readFileSync(await received.path()).equals(pdfA),true);
   assert.deepEqual(calls.slice(before).map(c=>c.id),[draft.id,draft.id]);
   await modal.locator('button.key:not(.r)').click();assert.equal(await modal.count(),0);
   await page.locator('.goods button').filter({hasText:'QA PRODUCT B'}).click();await passport.click();await modal.locator('canvas').nth(2).waitFor();assert.equal(await modal.locator('canvas').count(),3);assert.match(await modal.locator('.sub').first().innerText(),/QA PRODUCT B/);

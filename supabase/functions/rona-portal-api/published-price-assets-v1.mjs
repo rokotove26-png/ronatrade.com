@@ -52,6 +52,7 @@ export async function publishedPassportResponse(data,headers={}){
  const bytes=Uint8Array.from(atob(data.bytes64.replace(/\s/g,'')),ch=>ch.charCodeAt(0));
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
  if(bytes.length!==data.expectedBytes||digest!==data.sha256||new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw Error('QUALITY_PASSPORT_UNAVAILABLE');
- const h=new Headers(headers);h.set('content-type','application/pdf');h.set('content-disposition','inline; filename="RONA-Quality-Passport.pdf"');h.set('cache-control','private,no-store');h.set('x-content-type-options','nosniff');h.set('x-rona-pdf-sha256',digest);
+ const name=data.filename;if(typeof name!=='string'||name!==name.trim()||!/^.+\.pdf$/i.test(name)||/[\x00-\x1f\x7f/\\<>:"|?*]/.test(name)||new TextEncoder().encode(name).length>255||/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(name))throw Error('QUALITY_PASSPORT_UNAVAILABLE');
+ const h=new Headers(headers);h.set('content-type','application/pdf');h.set('content-disposition','inline; filename*=UTF-8\'\''+encodeURIComponent(name).replace(/['()*]/g,ch=>'%'+ch.charCodeAt(0).toString(16).toUpperCase()));h.set('cache-control','private,no-store');h.set('x-content-type-options','nosniff');h.set('x-rona-pdf-sha256',digest);
  return new Response(bytes,{status:200,headers:h});
 }

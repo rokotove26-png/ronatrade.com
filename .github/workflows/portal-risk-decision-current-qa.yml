@@ -34,6 +34,7 @@ on:
       - 'scripts/qa-admin-formula-publication-browser.mjs'
       - 'supabase/migrations/*admin_formula_price_passport*'
       - 'scripts/qa-admin-formula-passport-browser.mjs'
+      - 'scripts/qa-role-published-prices-browser.mjs'
       - 'supabase/migrations/*admin_formula_price_monitor*'
       - 'supabase/migrations/*admin_formula_price_events*'
       - 'scripts/qa-admin-formula-monitor-browser.mjs'
@@ -109,6 +110,7 @@ jobs:
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-draft-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-monitor-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-passport-browser.mjs
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-published-prices-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-publication-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-prices-canonical-visual.mjs
       - uses: actions/setup-python@v5

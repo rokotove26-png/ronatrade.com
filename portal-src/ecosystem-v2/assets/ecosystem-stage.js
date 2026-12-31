@@ -59,7 +59,7 @@ function selectPricePassport(row){
  button.onclick=async()=>{if(role!=='admin'||lens!=='prices'||!row||passportIdentity(priceSelectedRow)!==identity)return;
   passportSelection=identity;
   try{
-   passportLoad??=import(new URL('./price-quality-passport.js?v=11956ec548c8cb2a',location.origin+'/assets/portal-ecosystem-v2/ecosystem-stage.js').href);
+   passportLoad??=import(new URL('./price-quality-passport.js?v=3655282589bab6f8',location.origin+'/assets/portal-ecosystem-v2/ecosystem-stage.js').href);
    passportModule=await passportLoad;
    if(role!=='admin'||lens!=='prices'||passportSelection!==identity||passportIdentity(priceSelectedRow)!==identity)return;
    passportModule.openQualityPassport({row,locale,isCurrent:()=>role==='admin'&&lens==='prices'&&passportSelection===identity&&passportIdentity(priceSelectedRow)===identity});
