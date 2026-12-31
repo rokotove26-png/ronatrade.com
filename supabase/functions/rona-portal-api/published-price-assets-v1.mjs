@@ -11,6 +11,7 @@ function roleScope(c,role){
  if(imp.effectiveRole!==role||!uuid.test(String(bound||''))||!['PORTAL_USER','ADMIN_ENTITY'].includes(imp.subjectMode))return null;
  return {bound,adminEntity:imp.subjectMode==='ADMIN_ENTITY'};
 }
+/** @param {string|null} [key] */
 export async function readClientPublishedPriceAssets(db,c,clientId,contractId,kind,key=null){
  const scope=roleScope(c,'CLIENT');if(!scope||!valid(clientId,80)||!valid(contractId,120)||!validRequest(kind,key))return null;
  const rows=scope.adminEntity?await db`
@@ -37,6 +38,7 @@ export async function readClientPublishedPriceAssets(db,c,clientId,contractId,ki
  if(rows.length!==1||rows[0].client_id!==clientId||rows[0].contract_id!==contractId||rows[0].data?.source!==source(kind))return null;
  return rows[0].data;
 }
+/** @param {string|null} [key] */
 export async function readAgentPublishedPriceAssets(db,c,kind,key=null){
  const scope=roleScope(c,'AGENT');if(!scope||!validRequest(kind,key))return null;
  const rows=await db`select a.agent_person_id,case when not portal_private.risk_monitor_agent_suspended_v1(a.agent_card_id) then case when ${kind}='MONITOR' then portal_private.formula_price_published_monitor_v1('AGENT') when ${kind}='VERSIONS' then portal_private.formula_price_published_versions_v1('AGENT') else portal_private.formula_price_published_passport_v1('AGENT',${key}) end end data

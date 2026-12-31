@@ -72,9 +72,9 @@ function applyPublicationState(state){
  publicationState=state;if(!monitorVisible())return;
  const button=L.querySelector('[data-price-publish]'),status=L.querySelector('[data-price-publication-status]');
  if(button){button.disabled=!state?.enabled||!priceMarkerReady||!!priceMarkerFlight||priceEventPending||!!priceDraftAbort||pricePubPending||!!pricePubFlight;button.onclick=e=>publicationModule?.openPricePublication(e);}
- if(status)status.textContent=state?.message||'';
+ if(status){status.textContent=state?.alreadyPublished?'':state?.message||'';status.hidden=!!state?.alreadyPublished;}
  const terms=L.querySelector('.terms'),row=priceSelectedRow,selectedPublished=publicationModule?.isPublishedPriceRow(row,state?.publishedRows);
- if(terms&&row){const dd=terms.querySelectorAll('dd');if(dd.length>2){dd[1].textContent=selectedPublished?state.publishedAt:priceText.no;dd[1].classList.toggle('is-published',!!selectedPublished);dd[2].textContent=selectedPublished?state.audience:priceText.owner;dd[2].classList.toggle('is-published',!!selectedPublished);}}
+ if(terms&&row){const dd=terms.querySelectorAll('dd');if(dd.length>2){dd[1].textContent=selectedPublished?String(state.publishedAt).slice(0,10):priceText.no;dd[1].classList.toggle('is-published',!!selectedPublished);dd[2].textContent=selectedPublished?state.audience:priceText.owner;dd[2].classList.toggle('is-published',!!selectedPublished);}}
  const tick=C.querySelector('.tick span');if(tick&&row)tick.title=priceCountryName(row.originCountryCode)+' · '+row.producer+' · '+(selectedPublished?priceText.published:priceText.status);
 }
 function invalidatePublication(){publicationModule?.invalidatePricePublication();publicationState=null;applyPublicationState(null);}
