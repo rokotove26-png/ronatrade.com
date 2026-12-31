@@ -1,0 +1,11 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "4b04c37414d8f75899af50cea8044ac0a2c9060f",
+  "purpose": "Observed authenticated live market endpoint SESSION_UNAVAILABLE/AUTHORITY_NETWORK while exact same browser session GET canonical /portal/api/session/authority returned active PORTAL_SESSION_AUTHORITY_V1 with permitted role. Reuse internally the existing canonical API proxy transport for the exact authority route (existing region and header mechanism), only original validated access cookie, no refresh or impersonation cookies, no cross-origin redirect, same fail-closed role check and safe exception classification. External canonical API route behavior unchanged. No layout/market-provider/ACL/business-data/financial changes. Synthetic regression and historical exact scope retained; real authenticated production readback required.",
+  "files": {
+    "functions/portal/api/[[path]].js": "0ebd3da4df5a2ad119944e4df51207985b67c102cfa013d765a9ff17ec4b40b9",
+    "functions/portal/market-terminal-v1.js": "fb6ebc5338c2f2442d93b1ab632387b806f2d25b135da531a59eed4c9b0b7ecd",
+    "scripts/qa-owner-approved-release-scope.mjs": "95f78a11a310095110a725af40487a2f6d1181611032641faf879c40bf762a35",
+    "tests/market-terminal-v1.test.mjs": "0b8a666869710e245ee65b133f7ea137cc81db8f5d8a107b7a8a99d72a1bf00b"
+  }
+}
