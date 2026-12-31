@@ -1,0 +1,15 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "520ac553772a9a75239803dfe3651f951e104dfc",
+  "purpose": "Owner requested removal of only the unnecessary historical-quality-passport UI caption on 31 December 2026 in Client and Agent. Preserve exact registered PDF, original filename, verification and role-bound access; update content hashes and existing synthetic browser regression. Repair obsolete admin draft fixture to serve and allow only the already published read-only market terminal GET (no business mutation, no new production endpoint); preserve all historic release proofs and exact path/hash matching; no changes to login, data, price logic, permissions or homepage.",
+  "files": {
+    "portal-src/ecosystem-v2/agent.html": "e469c19f396a71e83cb4799e55dba111b6b04a6c08fc8683ab61c98a634e7219",
+    "portal-src/ecosystem-v2/client.html": "a35555fba4bf524a43f80cd608febbdf28fbec74239418f7998cd864b9adbbd9",
+    "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "9be4aeb39e9559bdc7a853ac9c7fb3793cd0e5e3def366a66649c5e0cced99ef",
+    "portal-src/ecosystem-v2/assets/client-canonical-live.js": "5a6153b9c77f5a6c04284f2f227d0cd83d0ca680463ea604fbb9d185d0c81e1f",
+    "portal-src/ecosystem-v2/assets/published-price-passport.js": "c1727c57cda6d6d5f3fe0211f06c4b9709de8d1fba666a55d6ee85d4efb090b5",
+    "scripts/qa-role-published-prices-browser.mjs": "4eaac6e9ccf6ff436a32819f5be2d325277cad38e9fda56b086702edee1277ab",
+    "scripts/qa-admin-formula-draft-browser.mjs": "f19dd27c3dba7ee03ebe673169e590486cdc84c5720349138a2901541e4c8f73",
+    "scripts/qa-owner-approved-release-scope.mjs": "00922fff67eac469d4289cc132fc29965b45e9fb8fd5e2fe08b90e5dfb4f5e12"
+  }
+}

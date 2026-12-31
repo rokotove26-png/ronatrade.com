@@ -3,6 +3,7 @@ import {createServer} from 'node:http';
 import {readFileSync,existsSync,statSync,mkdirSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
+import {marketFixture} from '../tests/fixtures/market-terminal-synthetic-v1.mjs';
 const root=resolve(process.env.QA_ASSET_ROOT||'dist/assets/portal-ecosystem-v2'),prefix='/assets/portal-ecosystem-v2/';
 const html=readFileSync(process.env.QA_ADMIN_HTML||'dist/portal/admin.html','utf8');
 const csp=readFileSync(process.env.QA_ADMIN_ROUTER||'functions/portal/admin.js','utf8').match(/const ADMIN_CSP="([^"]+)"/)?.[1];assert.ok(csp);
@@ -18,6 +19,8 @@ const server=createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1'
  if(u.pathname===prefix+'ecosystem-stage.js'&&process.env.QA_STAGE_OVERRIDE){res.writeHead(200,{'Content-Type':'text/javascript'});return res.end(readFileSync(process.env.QA_STAGE_OVERRIDE));}
  if(u.pathname.startsWith(prefix)){const rel=u.pathname.slice(prefix.length),p0=override?resolve(override,rel):null,p=p0&&p0.startsWith(override+sep)&&existsSync(p0)&&statSync(p0).isFile()?p0:resolve(root,rel);if((p.startsWith(root+sep)||(override&&p.startsWith(override+sep)))&&existsSync(p)&&statSync(p).isFile()){res.writeHead(200,{'Content-Type':mime[extname(p)]||'application/octet-stream'});return res.end(readFileSync(p));}}
  if(u.pathname.startsWith('/portal/'))calls.push({path:u.pathname,method:req.method});
+ // The already released market terminal is a read-only public reference source.
+ if(u.pathname==='/portal/market-terminal-v4'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(marketFixture(new Date())));}
  if(u.pathname==='/portal/admin-authority/prices/versions'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,data:{source:'FORMULA_PRICE_VERSIONS_V1',prices:{version:qaVersion,updatedAt:'2030-01-01T00:00:00Z'},publications:{version:qaPubVersion,updatedAt:'2030-01-01T00:00:00Z'}}}));}
  if(u.pathname==='/portal/admin-authority/prices/formula-monitor'){
   const mode=responseMode,send=()=>{res.writeHead(mode==='error'?503:200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(mode==='error'?{ok:false}:{ok:true,data:{source:'FORMULA_DRAFT_MONITOR_V1',asOf:'2030-07-01',items:mode==='empty'?[]:[draft,fixed,road],monitors:mode==='empty'?{}:{[draft.id]:{kind:'NO_INDEX',points:[]},[fixed.id]:{kind:'FIXED_LEVEL',currentValue:fixed.fixedPrice,points:[]},[road.id]:{kind:'NO_INDEX',points:[]}}}}));};
@@ -59,7 +62,7 @@ try {
   responseMode='empty';qaVersion++;await page.evaluate(()=>window.dispatchEvent(new CustomEvent('rona:formula-price-changed')));await page.locator('#N [data-go="prices"]').click();await page.locator('.price-unbound').filter({hasText:/Черновиков пока нет|No drafts yet|暂无草稿/}).waitFor();assert.equal(await page.locator('[data-price-publish]').isDisabled(),true);
   await page.locator('#N [data-go="apps"]').click();responseMode='error';qaVersion++;await page.evaluate(()=>window.dispatchEvent(new CustomEvent('rona:formula-price-changed')));await page.locator('#N [data-go="prices"]').click();await page.locator('.price-unbound').filter({hasText:/Не удалось обновить|Unable to refresh|无法刷新/}).waitFor();
   await page.locator('#N [data-go="apps"]').click();responseMode='delay';qaVersion++;await page.evaluate(()=>window.dispatchEvent(new CustomEvent('rona:formula-price-changed')));await page.locator('#N [data-go="prices"]').click();await page.locator('#N [data-go="apps"]').click();await page.waitForTimeout(420);assert.equal(await page.locator('.offers').count(),0);assert.equal(await page.locator('.hold').count(),1);
-  assert.ok(calls.slice(before).every(x=>['/portal/admin-authority/prices/formula-monitor','/portal/admin-authority/prices/publication-preview','/portal/admin-authority/prices/versions'].includes(x.path)&&x.method==='GET'),JSON.stringify(calls.slice(before)));assert.deepEqual(errors,[]);
+  assert.ok(calls.slice(before).every(x=>['/portal/admin-authority/prices/formula-monitor','/portal/admin-authority/prices/publication-preview','/portal/admin-authority/prices/versions','/portal/market-terminal-v4'].includes(x.path)&&x.method==='GET'),JSON.stringify(calls.slice(before)));assert.deepEqual(errors,[]);
   await page.close();console.log('ADMIN_PRIVATE_FORMULA_DRAFT_BROWSER_PASS',width,height,lang);
  }
 }finally{await browser.close();await new Promise(r=>server.close(r));}
