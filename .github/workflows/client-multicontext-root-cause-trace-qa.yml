@@ -1,12 +1,8 @@
 name: Client multi-context root-cause trace
 
+# Historical diagnostic retired from automatic releases by the owner.
 on:
-  pull_request:
-    branches:
-      - release/public-go-live-v1.1
-  push:
-    branches:
-      - hotfix/client-load-feedback-loop-v1
+  workflow_dispatch:
 
 permissions:
   contents: read
