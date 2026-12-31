@@ -9,7 +9,7 @@ const strings={
 const keyPattern=/^[0-9a-f]{64}$/;
 const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
 function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
-function filename(header){const m=String(header||'').match(/filename\*=UTF-8''([^;]+)/i);let s='quality-passport.pdf';if(m)try{s=decodeURIComponent(m[1].trim());}catch{};s=s.replace(/[\x00-\x1f\x7f/\\]/g,'_').slice(0,200);return /\.pdf$/i.test(s)?s:'quality-passport.pdf';}
+export function filename(header){const matches=[...String(header||'').matchAll(/(?:^|;)\s*filename\*=UTF-8''([^;]+)/ig)];if(matches.length!==1)throw Error('QUALITY_PASSPORT_UNAVAILABLE');let name;try{name=decodeURIComponent(matches[0][1].trim());}catch{throw Error('QUALITY_PASSPORT_UNAVAILABLE');}if(typeof name!=='string'||name!==name.trim()||!/^.+\.pdf$/i.test(name)||/[\x00-\x1f\x7f/\\<>:"|?*]/.test(name)||new TextEncoder().encode(name).length>255||/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(name))throw Error('QUALITY_PASSPORT_UNAVAILABLE');return name;}
 async function readPdf(key,signal,read){
  if(!keyPattern.test(key)||typeof read!=='function')throw Error('QUALITY_PASSPORT_NOT_CURRENT');
  const response=await read(key,signal);
@@ -31,7 +31,7 @@ export function openQualityPassport({row,key,read,locale='ru',isCurrent=()=>fals
  const h=node('h1',t.title);h.id='quality-passport-title';const sub=node('p',row.product+' · '+row.producer,'sub');const sample=node('p',({ru:'Паспорт качества исторической партии. Не является гарантией характеристик будущей поставки.',en:'Quality passport for a historical lot. Not a guarantee of future shipment specifications.',zh:'历史批次质量证书，不保证未来交货指标。'})[locale]||'Паспорт качества исторической партии. Не является гарантией характеристик будущей поставки.','sub');const status=node('p',t.loading,'sub');status.setAttribute('role','status');
  const preview=node('div',null,'price-quality-passport-preview');preview.setAttribute('role','region');preview.setAttribute('aria-label',t.title);preview.style.cssText='max-height:min(55vh,580px);overflow:auto;margin-top:12px;border-radius:6px;scrollbar-width:thin';
  const keys=node('div',null,'keys');const download=node('button',t.download,'key r'),close=node('button',t.close,'key');download.type=close.type='button';download.disabled=true;keys.append(download,close);dialog.append(h,sub,sample,status,preview,keys);
- let closed=false,task=null,renderTask=null,controller=new AbortController(),sha=null,downloadBusy=false,objectUrls=new Set();
+ let closed=false,task=null,renderTask=null,controller=new AbortController(),sha=null,currentName=null,downloadBusy=false,objectUrls=new Set();
  const alive=()=>!closed&&dialog.open&&isCurrent();
  const cleanup=()=>{if(closed)return;closed=true;controller.abort();try{renderTask?.cancel();}catch{};try{void task?.destroy().catch(()=>{});}catch{};task=renderTask=null;sha=null;for(const u of objectUrls)URL.revokeObjectURL(u);objectUrls.clear();preview.replaceChildren();if(dialog.open)dialog.close();dialog.remove();if(current===state)current=null;};
  const state={close:cleanup};current=state;
@@ -42,13 +42,13 @@ export function openQualityPassport({row,key,read,locale='ru',isCurrent=()=>fals
  download.onclick=async()=>{if(!alive()||!sha||downloadBusy)return;downloadBusy=true;download.disabled=true;try{
   // Recheck exact current binding before download, not a stale preview Blob.
   const next=await readPdf(key,controller.signal,read);if(!alive())return;
-  if(next.sha!==sha){status.textContent=t.changed;sha=null;return;}
+  if(next.sha!==sha||next.name!==currentName){status.textContent=t.changed;sha=null;return;}
   const url=URL.createObjectURL(new Blob([next.bytes],{type:'application/pdf'}));objectUrls.add(url);
   const a=node('a');a.href=url;a.download=next.name;document.body.append(a);a.click();a.remove();
   setTimeout(()=>{if(objectUrls.delete(url))URL.revokeObjectURL(url);},1000);
  }catch(e){err(e);}finally{downloadBusy=false;if(alive()&&sha)download.disabled=false;}};
  void(async()=>{try{
-  const verified=await readPdf(key,controller.signal,read);if(!alive())return;sha=verified.sha;status.textContent=t.render;download.disabled=false;
+  const verified=await readPdf(key,controller.signal,read);if(!alive())return;sha=verified.sha;currentName=verified.name;status.textContent=t.render;download.disabled=false;
   try{
    const lib=await import(new URL('./ocr/pdf.min.mjs',BASE).href);if(!alive())return;
    lib.GlobalWorkerOptions.workerSrc=new URL('./ocr/pdf.worker.min.mjs',BASE).href;

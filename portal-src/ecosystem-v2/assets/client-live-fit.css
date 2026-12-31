@@ -172,3 +172,12 @@ body[data-role="client"][data-lens="prices"][data-state="price-published"][data-
 
 body[data-role="client"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .terms time{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:480px){body[data-role="client"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-role-actions{grid-template-columns:1fr}}
+
+/* Selected published offer actions: exact Admin passport treatment; green request affordance. Existing disabled/publish/role guards remain untouched. */
+body[data-role="client"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] [data-published-passport]:not(:disabled){background:linear-gradient(145deg,#204b69,#15324b);border:1px solid #69c5ed76;color:#c5edff;box-shadow:0 0 12px #63bde320,inset 0 1px #bdeaff2b;font-weight:550}
+body[data-role="client"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-request-action:not(:disabled){background:linear-gradient(145deg,#14664e,#124535);border:1px solid #63f4bca3;color:#d9ffec;box-shadow:0 0 16px #36e5ac4d,inset 0 1px #a5ffe94d;font-weight:550}
+body[data-role="client"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-request-action:disabled{background:linear-gradient(145deg,#174a3d,#122e2b);border:1px solid #5ccaa87a;color:#a6e3cd;box-shadow:0 0 9px #35ce9b20,inset 0 1px #9ff9d31f;opacity:1;cursor:not-allowed;filter:none;translate:none;font-weight:550}
+body[data-role="client"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] :is([data-published-passport],.published-request-action):not(:disabled):hover{filter:brightness(1.16)}
+body[data-role="client"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] [data-published-passport]:not(:disabled):focus-visible{outline:2px solid #c2eaff;outline-offset:2px}
+body[data-role="client"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-request-action:not(:disabled):focus-visible{outline:2px solid #b0ffe1;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){body[data-role="client"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] :is([data-published-passport],.published-request-action){transition:none;animation:none}}
