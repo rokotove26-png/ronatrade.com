@@ -58,7 +58,6 @@ function drawPricesBackdrop() {
  else{const months=new Map();for(let i=i0;i<DAYS;i++){const d=date9(i),p=months.get(d[1])||{sum:0,n:0,code:d[3]};p.sum+=X(i);p.n++;months.set(d[1],p);}for(const p of months.values())if(p.n>9&&p.n*(x1-x0)/win>44)lab(new Intl.DateTimeFormat(locale,{month:ph?'short':'long',timeZone:'UTC'}).format(new Date(p.code+'T00:00:00Z')),p.sum/p.n,yB+15,'center');}
  const segments=(v,from=i0)=>{const result=[];let current=[],previous=-99;for(let i=max(0,from);i<DAYS;i++)if(Number.isFinite(v[i])){if(i-previous>7&&current.length){result.push(current);current=[];}current.push(i);previous=i;}if(current.length)result.push(current);return result;};
  const sharp=(v,rows=segments(v))=>{f.beginPath();for(const rr of rows){f.moveTo(X(rr[0]),Y(v[rr[0]]));for(const i of rr.slice(1))f.lineTo(X(i),Y(v[i]));}};
- const smooth=(v,rows=segments(v))=>{f.beginPath();for(const rr of rows){f.moveTo(X(rr[0]),Y(v[rr[0]]));for(let j=1;j<rr.length;j++){const i=rr[j],iPrev=rr[j-1],p=v[rr[max(0,j-2)]],q=v[iPrev],r=v[i],s=v[rr[min(rr.length-1,j+1)]],h=X(i)-X(iPrev);f.bezierCurveTo(X(iPrev)+h/3,Y(q+(r-p)/6),X(i)-h/3,Y(r-(s-q)/6),X(i),Y(r));}}};
  const line=()=>{if(isFixed){f.beginPath();f.moveTo(x0,Y(fixedValue));f.lineTo(x1,Y(fixedValue));}else sharp(M);};
  f.save();f.beginPath();f.rect(x0-2,y0-16,xs-x0+2,yB-y0+20);f.clip();
  /* Original light under selected series; only real connected observations
@@ -68,7 +67,7 @@ function drawPricesBackdrop() {
  else for(const rr of segments(M))if(rr.length>1){sharp(M,[rr]);f.lineTo(X(rr.at(-1)),y1+8);f.lineTo(X(rr[0]),y1+8);f.closePath();fill();}
  /* Original Demo line mode, never synthesize OHLC from previous close. */
  line();f.strokeStyle=`rgba(${col},.12)`;f.lineWidth=13;f.stroke();f.strokeStyle=`rgba(${col},.28)`;f.lineWidth=6;f.stroke();f.strokeStyle=`rgb(${col})`;f.lineWidth=2.4;f.stroke();if(!isFixed){f.fillStyle=`rgb(${col})`;for(const rr of segments(M))if(rr.length===1){f.beginPath();f.arc(X(rr[0]),Y(M[rr[0]]),3,0,TAU);f.fill();}}
- if(!isFixed){const av=Array(DAYS).fill(null),obs=[...byDay.keys()].sort((a,b)=>a-b);for(let n=19;n<obs.length;n++)av[obs[n]]=obs.slice(n-19,n+1).reduce((q,i)=>q+M[i],0)/20;smooth(av);f.strokeStyle='rgba(255,206,120,.92)';f.lineWidth=1.5;f.stroke();
+ if(!isFixed){const obs=[...byDay.keys()].sort((a,b)=>a-b);
   if(chH){const mid=yB-chH/2,w=max(1.4,(x1-x0)/win*.58),changes=[];for(let n=1;n<obs.length;n++)if(obs[n]>=i0)changes.push({i:obs[n],d:M[obs[n]]-M[obs[n-1]]});const mx=max(.1,...changes.map(q=>abs9(q.d)));for(const q of changes){const d=q.d/mx*chH/2,x=X(q.i);f.fillStyle=`rgba(${d>=0?UP:DN},.68)`;f.fillRect(x-w/2,d>=0?mid-d:mid,w,max(1,abs9(d)));}ln([[x0,mid],[x1,mid]],'rgba(190,214,246,.26)',1);}
  }
  f.restore();
