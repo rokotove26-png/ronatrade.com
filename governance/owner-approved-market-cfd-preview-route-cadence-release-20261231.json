@@ -1,0 +1,12 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "f09dd7fbd926e2d9b4eee17013f7e554fb443818",
+  "purpose": "Activate only isolated public staged CFD reference preview through Pages route include and owner-directed 15 second carousel cadence; source fetch interval, portal CSP, access and business data unchanged. No widget integration yet. Synthetic tests only.",
+  "files": {
+    "_routes.json": "62fd8a919f592efc639ea4bc92961edbcf5e8a3885e7b6772c688620fb79aa1a",
+    "portal-src/ecosystem-v2/assets/market-terminal-v1.js": "1ace41986e0c4328ed831009e0c356605bc0f99cb356c41b1e6e5842944187d0",
+    "scripts/qa-owner-approved-release-scope.mjs": "6ae5f2c804948338a6242beebb13aee210d5d490e3264871f79fdddec9a9b06c",
+    "tests/fixtures/market-terminal-carousel-qa.mjs": "1b1e748789efbd042725967c38b86ed8ad25769c01099309901f3078a6c13d03",
+    "tests/market-cfd-reference-preview.test.mjs": "e3b87b0fe5978811d7a774fcebc76ba191d7a574c75a96e02d11d491806fe9e9"
+  }
+}

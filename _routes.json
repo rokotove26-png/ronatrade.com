@@ -2,6 +2,7 @@
   "version": 1,
   "include": [
     "/portal/*",
+    "/market-cfd-reference/*",
     "/agent/*",
     "/client/*",
     "/staff/*",

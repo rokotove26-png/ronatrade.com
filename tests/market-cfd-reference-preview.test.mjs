@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {onRequest} from '../functions/market-cfd-reference/[[path]].js';
 const request=(path,method='GET',headers={})=>onRequest({request:new Request('https://ronaoil.com/market-cfd-reference/'+path,{method,headers})});
 test('public preview HTML embeds only three fixed opaque sandbox frames, no third-party parent script, no user supplied data',async()=>{
@@ -11,3 +12,5 @@ test('exact child symbols and official components only; restrict all access to f
  }
  assert.equal(request('brent?symbol=OTHER').status,400);assert.equal(request('preview?account=1').status,400);assert.equal(request('constructor').status,404);assert.equal(request('nope').status,404);assert.equal(request('brent','POST').status,405);
 });
+
+test('isolated preview route is explicitly included by Pages without widening portal or assets rules',()=>{const r=JSON.parse(readFileSync(new URL('../_routes.json',import.meta.url)));assert.ok(r.include.includes('/market-cfd-reference/*'));assert.ok(r.exclude.includes('/assets/*'));assert.ok(r.include.includes('/portal/*'));assert.ok(!r.include.includes('/*'));});
