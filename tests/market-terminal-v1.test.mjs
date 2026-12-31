@@ -56,7 +56,7 @@ function setup(roles=['CLIENT'],version=1){
   if(url.includes('rngwhhd'))return new Response(energy(title.GAS));
   throw Error('unexpected upstream');
  };
- const handle=createMarketTerminalHandler({fetcher:mock,now:()=>now,edgeCache:()=>null,version});
+ const handle=createMarketTerminalHandler({fetcher:mock,authorityRequester:(_request,token,signal)=>mock('https://sxawrwzeobaqwwmlkzws.supabase.co/functions/v1/rona-portal-api/session/authority',{method:'GET',headers:{authorization:'Bearer '+token},signal}),now:()=>now,edgeCache:()=>null,version});
  return {handle,seen,advance:ms=>{now+=ms},fail:()=>{fail=true}};
 }
 test('protected GET denies anonymous, malformed cross-site and non-cabinet role before external reads',async()=>{
@@ -82,12 +82,15 @@ test('v2 canonical Brent URL without redirects, two commodities and independent 
 
 const validAuthority=roles=>json({ok:true,authority:'PORTAL_SESSION_AUTHORITY_V1',user:{roles}});
 const publicOnly=(url)=>{if(url.includes('cbu.uz'))return json(url.includes('/all/')?prior:today);if(url.includes('xaus.com'))return json(gold);if(url.includes('RBRTED.htm'))return new Response(energy(title.BRENT));throw Error('unexpected provider');};
-test('native Worker fetch retains global receiver through authority and each public provider',async()=>{
- const previous=globalThis.fetch,seen=[];globalThis.fetch=function(input,init){assert.equal(this,globalThis,'Cloudflare native receiver');seen.push(input);return Promise.resolve(input.includes('/session/authority')?validAuthority(['CLIENT']):publicOnly(input));};
- try{const h=createMarketTerminalHandler({now:()=>NOW,edgeCache:()=>null,version:2});const r=await h(req('rona_portal_at=foo.bar.baz')),d=await r.json();assert.equal(r.status,200);assert.equal(d.fx.rows.length,11);assert.ok(d.commodities.every(x=>x.value>0));assert.equal(seen.length,5);}finally{globalThis.fetch=previous;}
+test('production default uses the same canonical proxy handler, region, exact access cookie, no refresh/impersonation and manual redirect',async()=>{
+ const previous=globalThis.fetch,seen=[];globalThis.fetch=function(input,init){seen.push(input);if(input.includes('/session/authority')){assert.equal(init.method,'GET');assert.equal(init.headers.get('x-region'),'eu-central-1');assert.equal(init.headers.get('authorization'),'Bearer foo.bar.baz');assert.equal(init.headers.get('accept'),'application/json');assert.equal(init.headers.get('cookie'),null);assert.equal(init.headers.get('x-rona-admin-impersonation-token'),null);assert.equal(init.headers.get('apikey'),null);assert.equal(init.redirect,'manual');assert.ok(init.signal instanceof AbortSignal);return Promise.resolve(validAuthority(['CLIENT']));}assert.equal(this,globalThis,'native Worker provider receiver');return Promise.resolve(publicOnly(input));};
+ try{const h=createMarketTerminalHandler({now:()=>NOW,edgeCache:()=>null,version:2});const r=await h(req('rona_portal_at=foo.bar.baz; rona_portal_rt=synthetic-refresh; rona_admin_imp=synthetic-impersonation')),d=await r.json();assert.equal(r.status,200);assert.equal(d.fx.rows.length,11);assert.ok(d.commodities.every(x=>x.value>0));assert.equal(seen.length,5);}finally{globalThis.fetch=previous;}
+});
+test('canonical proxy never follows a redirect or refreshes an invalid market access cookie',async()=>{
+ const before=globalThis.fetch;for(const testStatus of [302,401,403]){let n=0;globalThis.fetch=function(input,init){n++;assert.match(input,/session\/authority$/);assert.equal(init.redirect,'manual');return Promise.resolve(new Response('',{status:testStatus,headers:testStatus===302?{location:'https://example.invalid/never'}:{}}));};try{const h=createMarketTerminalHandler({edgeCache:()=>null,version:2}),r=await h(req('rona_portal_at=foo.bar.baz; rona_portal_rt=synthetic-refresh'));assert.equal(r.status,testStatus===302?503:testStatus);assert.equal(n,1);if(testStatus===302)assert.equal((await r.json()).reason,'AUTHORITY_REDIRECT');}finally{globalThis.fetch=before;}}
 });
 test('authority uses native JSON reader and retries transient failures without relaxing role gate',async()=>{
- let auth=0,providers=0;const h=createMarketTerminalHandler({version:2,now:()=>NOW,edgeCache:()=>null,fetcher:async(url)=>{if(url.includes('/session/authority')){auth++;if(auth===1)return new Response('retry',{status:429});return {status:200,ok:true,headers:new Headers(),get body(){throw Error('legacy stream unavailable');},json:async()=>({ok:true,authority:'PORTAL_SESSION_AUTHORITY_V1',user:{roles:['ADMIN']}})};}providers++;return publicOnly(url);}});
+ let auth=0,providers=0;const h=createMarketTerminalHandler({version:2,now:()=>NOW,edgeCache:()=>null,authorityRequester:async()=>{auth++;if(auth===1)return new Response('retry',{status:429});return {status:200,ok:true,headers:new Headers(),get body(){throw Error('legacy stream unavailable');},json:async()=>({ok:true,authority:'PORTAL_SESSION_AUTHORITY_V1',user:{roles:['ADMIN']}})};},fetcher:async(url)=>{providers++;return publicOnly(url);}});
  const r=await h(req('rona_portal_at=foo.bar.baz'));assert.equal(r.status,200);assert.equal(auth,2);assert.equal(providers,4);
 });
 test('authority denies 401/403 immediately; malformed, capped or transient responses fail closed with safe reason',async()=>{
@@ -100,7 +103,9 @@ test('authority denies 401/403 immediately; malformed, capped or transient respo
   {status:503,reason:'AUTHORITY_RESPONSE',make:()=>json({ok:true,user:{roles:['ADMIN']},authority:'wrong'}),attempts:2},
   {status:503,reason:'AUTHORITY_RESPONSE_LIMIT',make:()=>new Response('{}',{headers:{'content-length':'65537'}}),attempts:2},
   {status:503,reason:'AUTHORITY_RESPONSE_LIMIT',make:()=>json({ok:true,authority:'PORTAL_SESSION_AUTHORITY_V1',user:{roles:['ADMIN']},private:'x'.repeat(70000)}),attempts:2},
-  {status:503,reason:'AUTHORITY_NETWORK',make:()=>{throw Error('private sentinel');},attempts:2}
+  {status:503,reason:'AUTHORITY_PROXY_EXCEPTION',make:()=>{throw Error('private sentinel');},attempts:2},
+  {status:503,reason:'AUTHORITY_PROXY_INVOCATION',make:()=>{throw TypeError('Illegal invocation private sentinel');},attempts:2},
+  {status:503,reason:'AUTHORITY_PROXY_NETWORK',make:()=>{throw TypeError('fetch failed private sentinel');},attempts:2}
  ];
- for(const c of cases){let n=0;const h=createMarketTerminalHandler({version:2,edgeCache:()=>null,fetcher:async(url)=>{assert.match(url,/\/session\/authority$/);n++;return c.make();}});const r=await h(req('rona_portal_at=foo.bar.baz')),body=await r.text();assert.equal(r.status,c.status);assert.equal(n,c.attempts);assert.doesNotMatch(body,/private sentinel|foo\.bar\.baz/);if(c.reason)assert.equal(JSON.parse(body).reason,c.reason);}
+ for(const c of cases){let n=0;const h=createMarketTerminalHandler({version:2,edgeCache:()=>null,authorityRequester:async()=>{n++;return c.make();},fetcher:async()=>{throw Error('providers must never run');}});const r=await h(req('rona_portal_at=foo.bar.baz')),body=await r.text();assert.equal(r.status,c.status);assert.equal(n,c.attempts);assert.doesNotMatch(body,/private sentinel|foo\.bar\.baz/);if(c.reason)assert.equal(JSON.parse(body).reason,c.reason);}
 });

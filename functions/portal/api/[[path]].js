@@ -152,6 +152,9 @@ export async function onRequest(context){
       if(!h.has('x-correlation-id'))h.set('x-correlation-id',crypto.randomUUID());
     }
     const init={method:request.method,headers:h};
+    // Only the internal market authority call uses this fixed, credential-bearing
+    // canonical proxy transport with no redirect or expired-session refresh.
+    if(context.marketAuthorityOnly===true&&path==='/session/authority'&&request.method==='GET'){init.redirect='manual';init.signal=request.signal;}
     if(uploadParts){
       h.delete('content-type');
       const fd=new FormData();

@@ -1,3 +1,4 @@
+import {onRequest as canonicalPortalApi} from './api/[[path]].js';
 /* Public market observations only. Protected, read-only, cached source adapters.
    No RONA prices, customer data, provider credentials or business writes. */
 const CBU='https://cbu.uz/ru/arkhiv-kursov-valyut/json/';
@@ -87,8 +88,6 @@ export function parseGold(raw,now=Date.now()){
   if(age>7*86400)return missingQuote('GOLD','USD/oz','XAUS');
   return {symbol:'GOLD',unit:'USD/oz',source:'XAUS',state:ds.status==='fresh'&&raw.stale!==true&&age<=120?'FRESH_SPOT':'STALE',value:v,asOf:at,publishedOn:null,change:null,ageSeconds:age,market:'NOT_PROVIDED'};
 }
-const BASE='https://sxawrwzeobaqwwmlkzws.supabase.co';
-const KEY='sb_publishable_W2MxTx00ILiugSyZKp8uyQ_zBzcyorL'; // existing public Supabase anon/publishable key, not a secret
 function access(request){const c=String(request.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('rona_portal_at='));
   if(c.length!==1)return '';const t=c[0].slice('rona_portal_at='.length);return /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(t)&&t.length<=8192?t:'';}
 async function limited(response,max){
@@ -107,7 +106,22 @@ function json(body,status=200){return new Response(JSON.stringify(body),{status,
 const nativeFetch=(input,init)=>globalThis.fetch(input,init);
 const AUTHORITY_TIMEOUTS=Object.freeze([5000,4000]);
 const AUTHORITY_MAX_BYTES=65536;
-export function createMarketTerminalHandler({fetcher=nativeFetch,now=Date.now,edgeCache=()=>globalThis.caches?.default,version=1}={}){
+// Use the SAME already-working Portal API handler internally. No request to a
+// second public URL, no refresh/impersonation cookies or new authorization path.
+export async function canonicalAuthorityRequester(request,token,signal){
+  const url=new URL(request.url);url.pathname='/portal/api/session/authority';url.search='';url.hash='';
+  const internal=new Request(url,{method:'GET',headers:{accept:'application/json',cookie:'rona_portal_at='+token},signal});
+  return canonicalPortalApi({request:internal,marketAuthorityOnly:true});
+}
+function authorityError(err,signal){
+  if(signal.aborted||err?.name==='AbortError')return 'AUTHORITY_TIMEOUT';
+  const message=String(err?.message||'').toLowerCase();
+  if(message.includes('illegal invocation'))return 'AUTHORITY_PROXY_INVOCATION';
+  if(message.includes('redirect'))return 'AUTHORITY_REDIRECT';
+  if(/network|fetch failed|failed to fetch|connection|dns|socket/.test(message))return 'AUTHORITY_PROXY_NETWORK';
+  return 'AUTHORITY_PROXY_EXCEPTION';
+}
+export function createMarketTerminalHandler({fetcher=nativeFetch,authorityRequester=canonicalAuthorityRequester,now=Date.now,edgeCache=()=>globalThis.caches?.default,version=1}={}){
  const marketEnergy=version===2?{BRENT:ENERGY.BRENT}:ENERGY;
  const sourceError=r=>r?.reason?.message==='UPSTREAM_TIMEOUT'?'UPSTREAM_TIMEOUT':r?.reason?.message==='UPSTREAM_STATUS'?'UPSTREAM_HTTP':'UPSTREAM_UNAVAILABLE';
  const mem=new Map(),flights=new Map();
@@ -126,14 +140,14 @@ export function createMarketTerminalHandler({fetcher=nativeFetch,now=Date.now,ed
  }
  async function authenticate(request){
    const token=access(request);if(!token)return {status:401};
-   let reason='AUTHORITY_NETWORK';
+   let reason='AUTHORITY_PROXY_NETWORK';
    for(let i=0;i<AUTHORITY_TIMEOUTS.length;i++){
     if(i)await new Promise(resolve=>setTimeout(resolve,350));
     const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),AUTHORITY_TIMEOUTS[i]);
     try{
-     // Same primary, DB-backed session authority used by the canonical portal.
-     // The fixed target is not user input; never forward credentials on redirect.
-     const r=await fetcher(BASE+'/functions/v1/rona-portal-api/session/authority',{method:'GET',headers:{apikey:KEY,authorization:'Bearer '+token,accept:'application/json'},redirect:'error',signal:ac.signal});
+     // Exact same DB-backed role/session authority via the established proxy.
+     const r=await authorityRequester(request,token,ac.signal);
+     if(r.status>=300&&r.status<400)return {status:503,reason:'AUTHORITY_REDIRECT'};
      if(r.status===401||r.status===403)return {status:r.status};
      if(!r.ok){reason='AUTHORITY_HTTP';if(r.status===429||r.status>=500)continue;return {status:503,reason};}
      // Native Response JSON reader matches the canonical session probe; do not
@@ -143,7 +157,7 @@ export function createMarketTerminalHandler({fetcher=nativeFetch,now=Date.now,ed
      if(new TextEncoder().encode(JSON.stringify(j)).byteLength>AUTHORITY_MAX_BYTES){reason='AUTHORITY_RESPONSE_LIMIT';continue;}
      if(j?.ok!==true||j.authority!=='PORTAL_SESSION_AUTHORITY_V1'||!Array.isArray(j.user?.roles)){reason='AUTHORITY_RESPONSE';continue;}
      return {status:j.user.roles.some(x=>['ADMIN','CLIENT','AGENT'].includes(x))?200:403};
-    }catch{reason=ac.signal.aborted?'AUTHORITY_TIMEOUT':'AUTHORITY_NETWORK';}
+    }catch(e){reason=authorityError(e,ac.signal);}
     finally{clearTimeout(timer);}
    }
    return {status:503,reason};
