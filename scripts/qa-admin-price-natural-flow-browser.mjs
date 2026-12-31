@@ -3,6 +3,7 @@ import {createServer} from 'node:http';
 import {readFileSync,existsSync,statSync,mkdirSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
+import {onRequest as marketTape} from '../functions/market-cfd-reference/[[path]].js';
 import {marketFixture} from '../tests/fixtures/market-terminal-synthetic-v1.mjs';
 import {assertPriceFlow,assertPriceScrollCanvas} from '../tests/fixtures/market-price-flow-qa.mjs';
 import {checkMarketCarousel} from '../tests/fixtures/market-terminal-carousel-qa.mjs';
@@ -21,7 +22,8 @@ const server=createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1'
  if(u.pathname.startsWith(prefix)){const rel=u.pathname.slice(prefix.length),p0=override?resolve(override,rel):null,p=p0&&p0.startsWith(override+sep)&&existsSync(p0)&&statSync(p0).isFile()?p0:resolve(root,rel);if((p.startsWith(root+sep)||(override&&p.startsWith(override+sep)))&&existsSync(p)&&statSync(p).isFile()){res.writeHead(200,{'Content-Type':mime[extname(p)]||'application/octet-stream'});return res.end(readFileSync(p));}}
  if(u.pathname.startsWith('/portal/'))all.push({path:u.pathname,method:req.method});
  if(u.pathname==='/portal/admin-authority/prices/versions'&&req.method==='GET'){markerCalls++;if(markerFails){markerFails=false;res.writeHead(503,{'Content-Type':'application/json'});return res.end('{\"ok\":false}');}res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,data:{source:'FORMULA_PRICE_VERSIONS_V1',prices:{version:qaVersion,updatedAt:'2030-01-01T00:00:00Z'},publications:{version:qaPubVersion,updatedAt:'2030-01-01T00:00:00Z'}}}));}
- if(u.pathname==='/portal/market-terminal-v3'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(marketFixture()));}
+ if(u.pathname==='/market-cfd-reference/tape'){const r=marketTape({request:new Request('https://ronaoil.com'+u.pathname)});res.writeHead(r.status,Object.fromEntries(r.headers));return r.text().then(text=>res.end(text));}
+ if(u.pathname==='/portal/market-terminal-v4'){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(marketFixture()));}
  if(u.pathname==='/portal/admin-authority/prices/formula-monitor'){calls++;if(monitorFails){monitorFails=false;res.writeHead(503,{'Content-Type':'application/json'});return res.end('{\"ok\":false}');}res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,data:{source:'FORMULA_DRAFT_MONITOR_V1',asOf:'2030-07-01',items:[draft,{...fixed,fixedPrice:fixedValue},...(expanded?[...extra,...extraProducts]:[])],monitors:{[draft.id]:{kind:'FORMULA_HISTORY',indexCode:'AAWZA00',pricingDateBasis:'SHIPMENT_DATE',historicalSales:false,ohlc:false,premium:draft.formula.salePremium,points},[fixed.id]:{kind:'FIXED_LEVEL',currentValue:fixedValue,points:[]},...(expanded?Object.fromEntries([...extra,...extraProducts].map(x=>[x.id,{kind:'FIXED_LEVEL',currentValue:x.fixedPrice,points:[]}])):{})}}}));}
  res.writeHead(404);res.end();
 });

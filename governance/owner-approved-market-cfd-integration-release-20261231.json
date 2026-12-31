@@ -1,0 +1,22 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "ec1afb01a5ae5d600fab52a2910e9dee728b9c77",
+  "purpose": "Owner approved integration of independently verified official TradingView OANDA CFD embedded reference tape, same-origin no-script hard-CSP wrapper and sandboxed distinct provider origin, native gold and FX V4 without denied energy requests, three slides 15s, all roles, no portal CSP, credentials, data, price or permissions changes. Synthetic tests only.",
+  "files": {
+    "functions/market-cfd-reference/[[path]].js": "886d70e637198531e7f3d01d2049b994f61d19f1fe8760a766b2699620e42539",
+    "functions/portal/market-terminal-v1.js": "4b181260b06d55908b7c9cb5f61b293f7fab86019f845f8e006f51f2449142c5",
+    "functions/portal/market-terminal-v4.js": "e67c7264503ea2c32c7243b321e33a0701d6e4d1558db1e3c966be8d36f36372",
+    "portal-src/ecosystem-v2/assets/market-terminal-v1.css": "af0a180add317275e3c14e7696ae97f53be8ddb8389eecea5545dc523dbed697",
+    "portal-src/ecosystem-v2/assets/market-terminal-v1.js": "e4aab803d5ac2efd68c3ddc41fe8a18c4abdaced5fec2ca9877b869f30967d0f",
+    "scripts/qa-admin-formula-monitor-browser.mjs": "299a50a324b140a18b15cc91ef5cbe579a06fceabbae7f03994a83fb5a70fbc1",
+    "scripts/qa-admin-price-natural-flow-browser.mjs": "84d93c9b21bafc3a939b6501df5ddb8e107578be8db7deeb97bd240c707b9560",
+    "scripts/qa-admin-prices-canonical-visual.mjs": "e7975bfc19ac09ba9533d6a870359a4d6b5a3db1abffd4d77fd20afb2a13941b",
+    "scripts/qa-market-cfd-reference-preview-browser.mjs": "b4e45b60108d2ac01ada10f9a515044f1c3ed2c768c0fad45d4b5b4a0fbaaa32",
+    "scripts/qa-owner-approved-release-scope.mjs": "dbfae658d1da8962c1365389802f4c68ba6159f7b30eaf3a1d48e60f8915af76",
+    "scripts/qa-role-published-prices-browser.mjs": "7ed7b1a68ff823b54db8bbed97123f4824fed859c32159feba3f58c1db0b3bba",
+    "tests/fixtures/market-terminal-carousel-qa.mjs": "eaafc4a44703127220a178a84836f77d321691822518e08ed9e7bedb16171ba4",
+    "tests/fixtures/market-terminal-synthetic-v1.mjs": "615c8a067f3b0e55b4c02e3d6c1c981d4868353e51f686757e83a16faecf0592",
+    "tests/market-cfd-reference-preview.test.mjs": "f5df5bb920fc5f2481bdc4919e698f16e8bffcf640fa5bce48a5ef2f17086b48",
+    "tests/market-terminal-v1.test.mjs": "3eadfcec07b28c972753ea5caa12bb226d53c4e44a26b32a2f57e8ba7d1c0185"
+  }
+}

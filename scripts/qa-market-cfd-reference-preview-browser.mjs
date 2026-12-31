@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {onRequest} from '../functions/market-cfd-reference/[[path]].js';
 const server=createServer(async(req,res)=>{
+ if(req.url==='/qa-parent'){res.writeHead(200,{'content-type':'text/html','content-security-policy':"default-src 'self'; script-src 'none'; frame-src 'self'"});return res.end('<!doctype html><body><main>QA_PRIVATE_SENTINEL</main><iframe src="/market-cfd-reference/tape" referrerpolicy="no-referrer"></iframe></body>');}
  const r=onRequest({request:new Request('http://127.0.0.1'+req.url,{method:req.method,headers:req.headers})});
  res.writeHead(r.status,Object.fromEntries(r.headers));res.end(await r.text());
 });await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
@@ -30,5 +31,7 @@ try{
   assert.equal(await page.locator('.rm footer a').count(),3);
   console.log('CFD_PROVIDER_IFRAME_SYNTHETIC_ISOLATION_LAYOUT_PASS',size,result);
  }
- assert.equal(requests.length,3);assert.ok(requests.every(r=>r.origin==='https://www.tradingview-widget.com'&&r.referrer===''));
+ assert.equal(requests.length,3);
+ await page.goto(base+'/qa-parent');const tape=page.frameLocator('iframe'),nested=tape.frameLocator('iframe').locator('body');await nested.locator('#qa').waitFor();assert.equal(await nested.getAttribute('data-isolated'),'true');assert.equal(await nested.getAttribute('data-referrer'),'true');assert.equal(await nested.getAttribute('data-vendor'),'true');assert.equal(await tape.locator('script').count(),0);assert.equal(await tape.locator('footer a').innerText(),'by TradingView');assert.equal(requests.length,4);console.log('CFD_TAPE_NESTED_ISOLATION_NO_SCRIPT_NO_PARENT_CSP_CHANGE_PASS');
+assert.ok(requests.every(r=>r.origin==='https://www.tradingview-widget.com'&&r.referrer===''));
 }finally{await browser.close();server.close();}
