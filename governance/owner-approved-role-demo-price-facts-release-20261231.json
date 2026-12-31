@@ -1,0 +1,13 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "a56d80bfb1dbb821927953b4752670ee425c7261",
+  "purpose": "Restore the owner-specified four canonical price card facts in both Client and Agent: price type, actual buyer payment options with exact DAP destination, valid-to formatted date, publication timestamp in Bishkek business time. Presentation only: preserve selling amount/formula in existing table and chart, source values, permissions, disabled request gate, passport, market panel, events and immutable previous release proofs. Synthetic assertions cover both roles, locales, dates, DAP and non-DAP payment triggers.",
+  "files": {
+    "portal-src/ecosystem-v2/assets/published-price-view.js": "4048f13bc7fa47e575e3a49ef0b89d3bb0175662c43e2eec05d54ab45b542f06",
+    "portal-src/ecosystem-v2/client.html": "fbdec7aa4ea8046722b2b1a59b103777354fb9dd6aeb86812a99eac18ce0c1a9",
+    "portal-src/ecosystem-v2/agent.html": "05b6ba534e7f08f76d44c89bf0f6288ee0f8fec67c5103aa3c1df496bcb85d53",
+    "tests/published-price-view.test.mjs": "f572facaf543f89905be072045788e0a9f7340b10e31d4dba32a9e8b20bc43ce",
+    "scripts/qa-role-published-prices-browser.mjs": "6fbe86488db0225c9ba52c3b9548259b7b960b9e84099a463c322bb14d992ec4",
+    "scripts/qa-owner-approved-release-scope.mjs": "f8e59f593722b654eee68552a01047011eb6efa22cc393b3332a00832fa2b4c2"
+  }
+}
