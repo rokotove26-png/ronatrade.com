@@ -1,0 +1,11 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "4004795b673a377e136a08c51a51e2fe3895f149",
+  "purpose": "Owner requested dark premium official CFD tape. Fix only inert wrapper dark CSS and documented provider colorTheme dark / nontransparent configuration. All 3 actual OANDA instruments, visible branding, CSP, sandbox, data, auth, role shells and controls unchanged. Synthetic security/geometry checks.",
+  "files": {
+    "functions/market-cfd-reference/[[path]].js": "dd2133a36116138f9edd48110b9149ed1d61796cd9030315b112b07955c36391",
+    "scripts/qa-market-cfd-reference-preview-browser.mjs": "d7241cd509588c4dbfb8e78424b90e967fe5a4d7f54a11478baf0912d049b9c0",
+    "scripts/qa-owner-approved-release-scope.mjs": "e6efefbc3e1932118e0d6d1fb0e2cf13e252bf82dc791753d46e0323a804ff64",
+    "tests/market-cfd-reference-preview.test.mjs": "ac6e37feac95def18b3e23c00aaefccfdc57143353f274af13303d52de812537"
+  }
+}
