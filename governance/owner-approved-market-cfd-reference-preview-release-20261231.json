@@ -1,0 +1,11 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "18cdc776d74c61c86e1667a00cc466f12697edc0",
+  "purpose": "Owner authorized free TradingView official CFD widgets; stage isolated public-only reference preview for real browser verification before any portal integration. No parent CSP, portal/auth, prices, business data, credentials or customer information; synthetic isolation tests only.",
+  "files": {
+    "functions/market-cfd-reference/[[path]].js": "e1b073a90a450e4f6e7933bce18248a8f29eb02d4837f4851a96ddb5198011db",
+    "scripts/qa-market-cfd-reference-preview-browser.mjs": "6f0a6f3c8ddd10c8238b60cc749f0a32527439af99ff3bbb1543e41913e88579",
+    "scripts/qa-owner-approved-release-scope.mjs": "3badbc6538c2707d4e86b50bcb61f1f3cfcab9776fff4b622fe6cfb761529b07",
+    "tests/market-cfd-reference-preview.test.mjs": "90230b813a342334f2d6411fd3b2a399964d402c519f714c6c2d7ac16967c045"
+  }
+}
