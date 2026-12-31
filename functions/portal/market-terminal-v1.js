@@ -159,6 +159,34 @@ export function parseGold(raw,now=Date.now()){
 function access(request){const c=String(request.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('rona_portal_at='));
   if(c.length!==1)return '';const t=c[0].slice('rona_portal_at='.length);return /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(t)&&t.length<=8192?t:'';}
 const sourceException=(code,providerStatus)=>Object.assign(new Error(code),{sourceCode:code,...(Number.isInteger(providerStatus)&&providerStatus>=100&&providerStatus<=599?{providerStatus}:{})});
+// EIA HTTP 403 diagnostics: public, finite enum only. The API key must be
+// in the official request URL; never disclose that URL or provider messages.
+const EIA_DENIAL_CODES=new Set(['API_KEY_MISSING','API_KEY_INVALID','API_KEY_DISABLED','API_KEY_UNAUTHORIZED','API_KEY_UNVERIFIED']);
+const EIA_DENIAL_FORMATS=new Set(['JSON','HTML','OTHER','UNKNOWN']);
+const EIA_DENIAL_READS=new Set(['READ','NOT_JSON','LIMIT','UNAVAILABLE','INVALID_JSON']);
+function sanitizedDenial(e){
+ const out={};
+ if(EIA_DENIAL_CODES.has(e?.eiaDenialCode))out.eiaDenialCode=e.eiaDenialCode;
+ if(EIA_DENIAL_FORMATS.has(e?.eiaDenialFormat))out.eiaDenialFormat=e.eiaDenialFormat;
+ if(EIA_DENIAL_READS.has(e?.eiaDenialRead))out.eiaDenialRead=e.eiaDenialRead;
+ return out;
+}
+async function eia403(response){
+ const err=sourceException('UPSTREAM_HTTP',403),limit=8192;
+ let format='UNKNOWN';try{const type=(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();format=type==='application/json'||type.endsWith('+json')?'JSON':type==='text/html'||type==='application/xhtml+xml'?'HTML':type?'OTHER':'UNKNOWN';}catch{}
+ err.eiaDenialFormat=format;
+ if(format!=='JSON'){err.eiaDenialRead='NOT_JSON';return err;}
+ let reader;
+ try{
+  if(Number(response.headers.get('content-length'))>limit){err.eiaDenialRead='LIMIT';return err;}
+  reader=response.body?.getReader();if(!reader){err.eiaDenialRead='UNAVAILABLE';return err;}
+  const bytes=new Uint8Array(limit);let n=0;
+  while(true){const {done,value}=await reader.read();if(done)break;if(!(value instanceof Uint8Array)){err.eiaDenialRead='UNAVAILABLE';return err;}if(n+value.byteLength>limit){err.eiaDenialRead='LIMIT';return err;}bytes.set(value,n);n+=value.byteLength;}
+  let j;try{j=JSON.parse(new TextDecoder().decode(bytes.subarray(0,n)));}catch{err.eiaDenialRead='INVALID_JSON';return err;}
+  const code=j?.error?.code;if(EIA_DENIAL_CODES.has(code))err.eiaDenialCode=code;
+  err.eiaDenialRead='READ';return err;
+ }catch{err.eiaDenialRead='UNAVAILABLE';return err;}finally{try{if(reader)void reader.cancel().catch(()=>{});}catch{}}
+}
 async function limited(response,max){
   if(response.status>=300&&response.status<400)throw sourceException('UPSTREAM_REDIRECT',response.status);
   if(!response.ok)throw sourceException('UPSTREAM_HTTP',response.status);
@@ -168,12 +196,13 @@ async function limited(response,max){
   if(new TextEncoder().encode(body).byteLength>max)throw sourceException('UPSTREAM_RESPONSE_LIMIT');
   return body;
 }
-async function provider(fetcher,url,max,accept,timeoutMs=8000){
+async function provider(fetcher,url,max,accept,timeoutMs=8000,eiaDiagnostic=false){
   const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),timeoutMs);
   try{
    // Only the fixed public URL and Accept header. No portal headers, cookies,
    // session credentials or browser-only fetch options. Redirect is never followed.
    const response=await fetcher(url,{method:'GET',headers:new Headers({accept}),redirect:'manual',signal:ac.signal});
+   if(eiaDiagnostic&&response.status===403)throw await eia403(response);
    return await limited(response,max);
   }catch(e){if(ac.signal.aborted||e?.name==='AbortError')throw sourceException('UPSTREAM_TIMEOUT');if(e?.sourceCode)throw e;const message=String(e?.message||'').toLowerCase();if(message.includes('illegal invocation'))throw sourceException('UPSTREAM_FETCH_INVOCATION');if(message.includes('redirect'))throw sourceException('UPSTREAM_REDIRECT');if(e?.name==='TypeError'||/network|fetch failed|failed to fetch|connection|dns|socket/.test(message))throw sourceException('UPSTREAM_FETCH_NETWORK');throw sourceException('UPSTREAM_FETCH_EXCEPTION');}finally{clearTimeout(timer);}
 }
@@ -199,11 +228,11 @@ function authorityError(err,signal){
 }
 export function createMarketTerminalHandler({fetcher=nativeFetch,authorityRequester=canonicalAuthorityRequester,now=Date.now,edgeCache=()=>globalThis.caches?.default,version=1}={}){
  const marketEnergy=version===3?FRED_ENERGY:version===2?{BRENT:ENERGY.BRENT}:ENERGY;
- const sourceFailure=r=>{const e=r?.reason;const code=e?.sourceCode;const allowed=new Set(['UPSTREAM_TIMEOUT','UPSTREAM_REDIRECT','UPSTREAM_HTTP','UPSTREAM_RESPONSE_LIMIT','UPSTREAM_RESPONSE_READ','UPSTREAM_FETCH_INVOCATION','UPSTREAM_FETCH_NETWORK','UPSTREAM_FETCH_EXCEPTION','UPSTREAM_PARSE_JSON','UPSTREAM_DATA_MISSING','UPSTREAM_PROCESSING']);const reason=allowed.has(code)?code:e?.name==='SyntaxError'?'UPSTREAM_PARSE_JSON':/^(CBU_|FX_|GOLD_|EIA_|FRED_)/.test(String(e?.message||''))?'UPSTREAM_DATA_MISSING':'UPSTREAM_PROCESSING';return {reason,...(Number.isInteger(e?.providerStatus)&&e.providerStatus>=100&&e.providerStatus<=599?{providerStatus:e.providerStatus}:{})};};
+ const sourceFailure=r=>{const e=r?.reason;const code=e?.sourceCode;const allowed=new Set(['UPSTREAM_TIMEOUT','UPSTREAM_REDIRECT','UPSTREAM_HTTP','UPSTREAM_RESPONSE_LIMIT','UPSTREAM_RESPONSE_READ','UPSTREAM_FETCH_INVOCATION','UPSTREAM_FETCH_NETWORK','UPSTREAM_FETCH_EXCEPTION','UPSTREAM_PARSE_JSON','UPSTREAM_DATA_MISSING','UPSTREAM_PROCESSING']);const reason=allowed.has(code)?code:e?.name==='SyntaxError'?'UPSTREAM_PARSE_JSON':/^(CBU_|FX_|GOLD_|EIA_|FRED_)/.test(String(e?.message||''))?'UPSTREAM_DATA_MISSING':'UPSTREAM_PROCESSING';return {reason,...(Number.isInteger(e?.providerStatus)&&e.providerStatus>=100&&e.providerStatus<=599?{providerStatus:e.providerStatus}:{}),...sanitizedDenial(e)};};
  const mem=new Map(),negative=new Map();
  async function cached(id,ttl,load,failureTtl=0){
    const t=now(),local=mem.get(id);if(local&&local.until>t)return local.payload;
-   const fail=negative.get(id);if(fail?.until>t)throw sourceException(fail.reason,fail.providerStatus);
+   const fail=negative.get(id);if(fail?.until>t)throw Object.assign(sourceException(fail.reason,fail.providerStatus),sanitizedDenial(fail));
    // Cache API is optional in Pages deployment. Its getter, key construction,
    // match and JSON decoding can all throw. None may suppress a real source read.
    let cache=null,key=null;
@@ -260,7 +289,7 @@ export function createMarketTerminalHandler({fetcher=nativeFetch,authorityReques
    if(url.search||request.headers.get('sec-fetch-site')==='cross-site')return json({ok:false,code:'MARKET_REQUEST_DENIED'},400);
    const auth=await authenticate(request);if(auth.status!==200)return json({ok:false,code:auth.status===503?'SESSION_UNAVAILABLE':'PORTAL_ACCESS_DENIED',...(auth.status===503?{reason:auth.reason}:{})},auth.status);
    const useEiaApi=version===3&&validEiaKey(eiaApiKey),selectedEnergy=useEiaApi?EIA_API_ENERGY:marketEnergy;
-   const fixed=async(id,s)=>useEiaApi?cached('EIA-API-'+id,3600000,async()=>{const v=parseEiaApi(JSON.parse(await provider(fetcher,eiaApiURL(s,eiaApiKey),160000,'application/json',15000)),id,now());if(v.state==='UNAVAILABLE')throw Error('EIA_API_MISSING');return v;},120000):cached((version===3?'FRED-':'EIA-')+id,3600000,async()=>{const html=await provider(fetcher,s.url,1200000,'text/html',version===3?15000:8000),v=version===3?parseFredEia(html,id,now()):parseEia(html,id,now());if(v.state==='UNAVAILABLE')throw Error(version===3?'FRED_MISSING':'EIA_MISSING');return v;},version===3?120000:0);
+   const fixed=async(id,s)=>useEiaApi?cached('EIA-API-'+id,3600000,async()=>{const v=parseEiaApi(JSON.parse(await provider(fetcher,eiaApiURL(s,eiaApiKey),160000,'application/json',15000,true)),id,now());if(v.state==='UNAVAILABLE')throw Error('EIA_API_MISSING');return v;},120000):cached((version===3?'FRED-':'EIA-')+id,3600000,async()=>{const html=await provider(fetcher,s.url,1200000,'text/html',version===3?15000:8000),v=version===3?parseFredEia(html,id,now()):parseEia(html,id,now());if(v.state==='UNAVAILABLE')throw Error(version===3?'FRED_MISSING':'EIA_MISSING');return v;},version===3?120000:0);
    const [f,g,...e]=await Promise.allSettled([cached('CBU-v'+version,900000,fx),cached('XAUS',30000,async()=>{const v=parseGold(JSON.parse(await provider(fetcher,XAUS,65536,'application/json')),now());if(v.state==='UNAVAILABLE')throw Error('GOLD_MISSING');return v;}),...Object.entries(selectedEnergy).map(([id,s])=>fixed(id,s))]);
    // Re-evaluate the exact provider quote time even if just read from cache.
    let gold=g.status==='fulfilled'?{...g.value}:{...missingQuote('GOLD','USD/oz','XAUS'),...sourceFailure(g)};

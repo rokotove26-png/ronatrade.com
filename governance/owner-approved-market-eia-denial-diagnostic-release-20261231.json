@@ -1,0 +1,10 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "fdcd0c4f71f9a842a71268e910c2f6df0ec0efc5",
+  "purpose": "Technical diagnostic-only finite allowlist for observed EIA API HTTP 403, capped JSON read, no raw body, URL, credentials or new requests. Preserve all business values, access, source requests and UI.",
+  "files": {
+    "functions/portal/market-terminal-v1.js": "7c27de8a0d01f3950765992b69df70558392d28cdedd081d1ce1961797b7f69a",
+    "scripts/qa-owner-approved-release-scope.mjs": "c60ea274a76b87daf0c251575441bb6e352bb59e5116e3a76928e8ee53081465",
+    "tests/market-terminal-v1.test.mjs": "16b94325c8c2b254286b51192c63245db17b3ef16c8c2e10dbb2f6eccc4bfcb6"
+  }
+}
