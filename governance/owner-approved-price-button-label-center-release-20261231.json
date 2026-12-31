@@ -1,0 +1,13 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "a82dd7dabbf49aac37589fae857bc97cbf6ee061",
+  "purpose": "Owner-requested visual correction: ordinary button labels in the published Prices block must be centered per visible line, not merely the flex item. Narrow client and agent selectors only; do not modify menus, table rows, colors, glow, dimensions, disabled states, actions, backend, documents or other business data. Synthetic browser geometry validates text center per wrapped line and both roles. Historical exact release chain retained.",
+  "files": {
+    "portal-src/ecosystem-v2/agent.html": "6dd2058449ce90248823624f59b23c0464341b25e799e13a56803945fd8cf0b8",
+    "portal-src/ecosystem-v2/assets/agent-people-visual.css": "165552237818a032718438c19eb14ead3d594eed02c4dd2536a5726619111e58",
+    "portal-src/ecosystem-v2/assets/client-live-fit.css": "5f3747575f9b46e004d495e636fcb04858de8abfe6689e6928b5fe9a8401f922",
+    "portal-src/ecosystem-v2/client.html": "cf67560b512aeb59d3d8c8e83117f8c8a588be33c069ac9a62e0bda28a373a25",
+    "scripts/qa-owner-approved-release-scope.mjs": "24b94df26ff6426f1729c973e4d08089084cf7189903289d0383f2d17ab34364",
+    "scripts/qa-role-published-prices-browser.mjs": "457e11eab3a986c37e2d68d18cdf298b89665925e48b99405476856386db15fc"
+  }
+}

@@ -151,3 +151,6 @@ body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-c
 body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] [data-published-passport]:not(:disabled):focus-visible{outline:2px solid #c2eaff;outline-offset:2px}
 body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-request-action:not(:disabled):focus-visible{outline:2px solid #b0ffe1;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] :is([data-published-passport],.published-request-action){transition:none;animation:none}}
+
+/* Price-panel ordinary controls: center every wrapped line, not just the flex item. Keep table rows, menu entries, sizes and status rules unchanged. */
+body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] :is(.keys .key,[data-published-passport],.market :is(.goods,.lands) .key,.via .key,.thead .key,.cmp .key){text-align:center;justify-content:center}
