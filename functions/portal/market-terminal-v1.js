@@ -227,7 +227,7 @@ function authorityError(err,signal){
   return 'AUTHORITY_PROXY_EXCEPTION';
 }
 export function createMarketTerminalHandler({fetcher=nativeFetch,authorityRequester=canonicalAuthorityRequester,now=Date.now,edgeCache=()=>globalThis.caches?.default,version=1}={}){
- const marketEnergy=version===3?FRED_ENERGY:version===2?{BRENT:ENERGY.BRENT}:ENERGY;
+ const marketEnergy=version===4?{}:version===3?FRED_ENERGY:version===2?{BRENT:ENERGY.BRENT}:ENERGY;
  const sourceFailure=r=>{const e=r?.reason;const code=e?.sourceCode;const allowed=new Set(['UPSTREAM_TIMEOUT','UPSTREAM_REDIRECT','UPSTREAM_HTTP','UPSTREAM_RESPONSE_LIMIT','UPSTREAM_RESPONSE_READ','UPSTREAM_FETCH_INVOCATION','UPSTREAM_FETCH_NETWORK','UPSTREAM_FETCH_EXCEPTION','UPSTREAM_PARSE_JSON','UPSTREAM_DATA_MISSING','UPSTREAM_PROCESSING']);const reason=allowed.has(code)?code:e?.name==='SyntaxError'?'UPSTREAM_PARSE_JSON':/^(CBU_|FX_|GOLD_|EIA_|FRED_)/.test(String(e?.message||''))?'UPSTREAM_DATA_MISSING':'UPSTREAM_PROCESSING';return {reason,...(Number.isInteger(e?.providerStatus)&&e.providerStatus>=100&&e.providerStatus<=599?{providerStatus:e.providerStatus}:{}),...sanitizedDenial(e)};};
  const mem=new Map(),negative=new Map();
  async function cached(id,ttl,load,failureTtl=0){
@@ -295,7 +295,7 @@ export function createMarketTerminalHandler({fetcher=nativeFetch,authorityReques
    let gold=g.status==='fulfilled'?{...g.value}:{...missingQuote('GOLD','USD/oz','XAUS'),...sourceFailure(g)};
    if(gold.asOf){gold.ageSeconds=Math.max(gold.ageSeconds,Math.floor((now()-Date.parse(gold.asOf))/1000));if(gold.ageSeconds>120)gold.state='STALE';}
    const commodities=[gold,...Object.entries(selectedEnergy).map(([id,s],i)=>e[i].status==='fulfilled'?e[i].value:({...(useEiaApi?missingEiaApi(id,s):version===3?missingFred(id,s):missingQuote(id,s.unit,'EIA')),...sourceFailure(e[i])}))];
-   return json({ok:true,schema:version===3?'RONA_MARKET_TERMINAL_V3':version===2?'RONA_MARKET_TERMINAL_V2':'RONA_MARKET_TERMINAL_V1',checkedAt:new Date(now()).toISOString(),fx:f.status==='fulfilled'?f.value:({...missingFx(),...sourceFailure(f)}),commodities});
+   return json({ok:true,schema:version===4?'RONA_MARKET_TERMINAL_V4':version===3?'RONA_MARKET_TERMINAL_V3':version===2?'RONA_MARKET_TERMINAL_V2':'RONA_MARKET_TERMINAL_V1',checkedAt:new Date(now()).toISOString(),fx:f.status==='fulfilled'?f.value:({...missingFx(),...sourceFailure(f)}),commodities});
  };
 }
 const handle=createMarketTerminalHandler();

@@ -89,3 +89,16 @@ body[data-lens="prices"] .rm-shell{background:transparent;box-shadow:none;border
  .rm-shell .rm-fx-table .rm-delta{font-size:8px}
 }
 @media(max-width:365px){.rm-shell .rm-market-price b{font-size:25px}.rm-shell .rm-market-name b{font-size:13px}.rm-shell .rm-market-name small,.rm-shell .rm-market-price small,.rm-shell .rm-market-meta small{font-size:9px}.rm-shell .rm-fx-table .rm-rate{font-size:12px}.rm-shell .rm-fx-table .rm-delta{font-size:8px}}
+
+/* Persistent same-origin inert wrapper in the commodity view only. Its child
+   provider frame is distinct-origin, sandboxed and cannot access portal data. */
+.rm-shell{--rm-cfd-height:72px}
+.rm-shell .rm-render{display:contents}
+.rm-shell .rm-head{grid-area:1/1}
+.rm-shell .rm-view{grid-area:2/1}
+.rm-shell .rm-foot{grid-area:3/1}
+.rm-shell .rm-view[data-slide="0"] .rm-commodity-grid{grid-template-rows:minmax(0,1fr)}
+.rm-shell .rm-cfd-slot{flex:0 0 var(--rm-cfd-height);min-height:0}
+.rm-shell .rm-cfd-frame{grid-area:2/1;align-self:end;width:100%;height:var(--rm-cfd-height);border:0;display:block;min-width:0;background:transparent;z-index:2}
+.rm-shell .rm-cfd-frame[hidden]{display:none!important}
+.rm-shell .rm-pager{grid-template-columns:repeat(3,minmax(0,1fr))}
