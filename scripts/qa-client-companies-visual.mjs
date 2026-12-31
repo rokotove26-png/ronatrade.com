@@ -75,8 +75,8 @@ try {
   assert.ok(Math.abs(metrics.navCentre-width/2)<3,JSON.stringify(metrics));
   assert.ok(metrics.logoWidth>115);
   assert.ok(metrics.badgeRight<=width-5&&metrics.badgeHeight<=52,JSON.stringify(metrics));
-  if(width>900)assert.ok(metrics.badgeBottom<=height,JSON.stringify(metrics));
-  else assert.ok(metrics.badgeTop>=metrics.rightBottom+12,JSON.stringify(metrics));
+  assert.ok(metrics.badgeBottom<=Math.min(metrics.leftTop,metrics.rightTop)-7,JSON.stringify(metrics));
+  if(width<=900)assert.ok(metrics.badgeTop>=metrics.navBottom+7,JSON.stringify(metrics));
   assert.ok(metrics.nameSize>=15&&metrics.titleSize>=23);
   assert.equal(metrics.overflow.length,0,JSON.stringify(metrics));
   assert.equal(metrics.passCount,2);assert.notEqual(metrics.passTransform,'none');

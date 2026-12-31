@@ -52,3 +52,22 @@ test('all three emitted role HTML market-terminal URLs stamp the exact shipped J
   }
  }
 });
+
+test('owner-supplied idle art ships only on canonical authenticated role shells, cache-bound by asset bytes',()=>{
+ for(const role of ['admin','client','agent']){
+  const html=fs.readFileSync('dist/portal/'+role+'.html','utf8');
+  for(const name of ['rona-idle-logo.js','rona-idle.js']){
+   const expected=sha(dir+'/'+name).slice(0,16);
+   assert.equal(sha(dir+'/'+name),sha(src+'/assets/'+name));
+   assert.equal(html.split('/assets/portal-ecosystem-v2/'+name+'?v='+expected+'"').length,2);
+  }
+  assert.ok(html.indexOf('rona-idle-logo.js')<html.indexOf('rona-idle.js'));
+  assert.ok(html.indexOf('rona-idle.js')<html.indexOf('</body>'));
+ }
+ const js=fs.readFileSync(dir+'/rona-idle.js','utf8');
+ assert.match(js,/WAIT = 300000/);
+ assert.doesNotMatch(js,/URLSearchParams|window\.requestAnimationFrame\s*=|window\.cancelAnimationFrame\s*=|fetch\(|WebSocket|localStorage|sessionStorage/);
+ assert.match(js,/\.attention|function attention/);
+ const loginRoute=fs.readFileSync('functions/portal/[[path]].js','utf8');
+ assert.doesNotMatch(loginRoute.slice(loginRoute.indexOf('function loginPage('),loginRoute.indexOf('function loginPage(')+12000),/rona-idle/);
+});

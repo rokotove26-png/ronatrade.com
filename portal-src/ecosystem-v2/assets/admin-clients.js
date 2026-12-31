@@ -33,6 +33,7 @@ const val=(x,k)=>k==='legal_name'?displayName(x):k==='contract'?contract(x):k===
 // Risk monitoring is a read-only projection of completed server checks. The
 // decorative screen never makes an external check and cannot manufacture CLEAR.
 const RISK_CLEAR_MAX_AGE_MS=36*60*60*1000;
+let idleRiskMarks=new Map();
 let riskItems=new Map(),riskScopes={},riskCheckedAt=null,riskAvailability='pending',riskRequest=0;
 const riskKey=(kind,id)=>JSON.stringify([kind,String(id||'')]);
 // A risk belongs to the exact identity shown by the current saved register, not
@@ -227,7 +228,11 @@ async function loadRiskMonitor(){
    // or changed cards stay pending until their own register and fresh GET.
    const bound=new Map([...riskItems].filter(([key,item])=>!ready.has(item.kind)&&item.identity===snapshot.get(key)));
    for(const [key,item] of projection.items){const identity=snapshot.get(key);if(ready.has(item.kind)&&identity!==undefined&&identity===riskIdentities.get(key))bound.set(key,{...item,identity});}
-   riskItems=bound;riskScopes=Object.fromEntries(Object.entries(projection.scopes).filter(([kind])=>ready.has(kind)));riskCheckedAt=projection.checkedAt;
+   riskItems=bound;
+   const marks=new Map([...idleRiskMarks].filter(([key])=>!ready.has(JSON.parse(key)[0])));
+   for(const [key,item] of bound)if(ready.has(item.kind)&&item.review?.issueFingerprint&&item.review.acceptance?.issueFingerprint!==item.review.issueFingerprint&&!riskSuspended(item)&&['RISK','INCOMPLETE'].includes(effectiveRiskStatus(item)))marks.set(key,item.review.issueFingerprint);
+   if([...marks].some(([key,fp])=>idleRiskMarks.get(key)!==fp))window.RONA_IDLE?.attention();
+   idleRiskMarks=marks;riskScopes=Object.fromEntries(Object.entries(projection.scopes).filter(([kind])=>ready.has(kind)));riskCheckedAt=projection.checkedAt;
   }riskAvailability=projection.availability;
  }catch{if(serial!==riskRequest||revision!==riskIdentityRevision)return;riskAvailability='unavailable';}
  finally{clearTimeout(timer);if(serial===riskRequest&&revision===riskIdentityRevision&&active()&&['list','card','agent-card'].includes(mode)){render();refreshOpenRiskDialog();}}
@@ -630,7 +635,8 @@ function kycDialog(){
  const original=x.profile?.evidence||{},e={...original,kit:[...(original.kit||[]),...(x.contracts?.some(c=>c.signed)?['con']:[])]},passed=kycPassed(x),at=e.controlClosedAt?new Date(e.controlClosedAt).toLocaleDateString(RONA_LANG.lang==='zh'?'zh-CN':RONA_LANG.lang):'';
  dialog('Проверка KYC','<p class="sub '+(passed?'ok':'am')+'"><strong>'+esc(t(kycLabel(x)))+'</strong>'+(passed&&at?' · '+esc(at):'')+'</p>'+records(kitNames.map(([,n])=>n),e)+'<p class="sub">'+esc(t(passed?'Подтверждён администратором':'Подтвердите проверку при сохранении сведений из документов.'))+'</p>',async()=>{beginClientEdit(x,'docs');},'Изменить');
 }
-const post=async(path,body,headers={})=>{const f=body instanceof FormData,r=await fetch('/portal/admin-authority'+path,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json',...(f?{}:{'content-type':'application/json'}),...headers},body:f?body:JSON.stringify(body)});const j=await r.json().catch(()=>null);if(!r.ok||!j?.ok)throw Error(j?.code||'HTTP_'+r.status);return j.data||j;};
+let idlePendingWrites=0;
+const post=async(path,body,headers={})=>{if(++idlePendingWrites===1)window.RONA_IDLE?.hold(true);try{const f=body instanceof FormData,r=await fetch('/portal/admin-authority'+path,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json',...(f?{}:{'content-type':'application/json'}),...headers},body:f?body:JSON.stringify(body)});const j=await r.json().catch(()=>null);if(!r.ok||!j?.ok)throw Error(j?.code||'HTTP_'+r.status);return j.data||j;}finally{if(--idlePendingWrites===0)window.RONA_IDLE?.hold(false);}};
 async function registerContractFor(clientId,file,number,registryNumber=''){
  const attestation={type:'BILATERAL_SIGNED_CONTRACT_ATTESTATION',confirmed:true},path='/companies/'+encodeURIComponent(clientId)+'/contracts/registered';
  if(!file&&registryNumber)return await post(path,{registryNumber,contractNumber:number,adminClaimsBilateralSigned:true,adminAttestation:attestation});

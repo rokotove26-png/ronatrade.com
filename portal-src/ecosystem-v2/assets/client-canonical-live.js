@@ -113,7 +113,7 @@ function look(v, start) { view = v; C.querySelectorAll('[data-view]').forEach(n 
 const flat = p => [cam.ox + (p[0] - cam.x) * cam.k, cam.oy + (p[1] - cam.y) * cam.k];
 /* ── the living layer ── */
 let last = 0; const ease = t => 1 - Math.pow(1 - clamp(t), 3);
-function frame(now) { if (!calm) requestAnimationFrame(frame); if (D.hidden || !zone) return; const dt = clamp((now - last) / 1000, 0, .1); last = now; const t = calm ? 0 : now / 1000, age = calm ? 9 : max(0, now - born) / 1000; f.setTransform(dp, 0, 0, dp, 0, 0); f.clearRect(0, 0, W, H); f.lineCap = f.lineJoin = 'round'; if (lens !== 'rail' && lens !== 'news' && lens !== 'prices' && !(lens === 'home' && !D.body.classList.contains('ways'))) live(t);
+function frame(now) { if (!calm) requestAnimationFrame(frame); if (D.hidden || !zone || D.body.dataset.ronaIdle==='on') return; const dt = clamp((now - last) / 1000, 0, .1); last = now; const t = calm ? 0 : now / 1000, age = calm ? 9 : max(0, now - born) / 1000; f.setTransform(dp, 0, 0, dp, 0, 0); f.clearRect(0, 0, W, H); f.lineCap = f.lineJoin = 'round'; if (lens !== 'rail' && lens !== 'news' && lens !== 'prices' && !(lens === 'home' && !D.body.classList.contains('ways'))) live(t);
   if(lens==='prices'&&D.body.dataset.state==='price-published'&&clientPriceVisible()){live(t);clientPublishedChart.draw();return;} if(lens==='prices'&&D.body.dataset.state==='price-empty'&&cooperation.active()){drawClientPriceEmpty();return;} if (isHeld()) { if (lens === 'rail' || lens === 'news' || lens === 'prices' || lens === 'home') live(t); glyph(t); return; }
   if (['stats','news'].includes(lens)) return; if (X[lens]) { X[lens].draw(t, age, dt); return; }
   if (lens === 'home' && cam) { towns(flat, cam.k); radar(t); DEALS.forEach((d, i) => d.line && route(d, i, t, flat)); }
@@ -802,5 +802,5 @@ let priceScrollFrame=0;
 addEventListener('scroll',()=>{if(!calm||D.body.dataset.lens!=='prices'||priceScrollFrame)return;priceScrollFrame=requestAnimationFrame(now=>{priceScrollFrame=0;frame(now);});},{passive:true});
 addEventListener('resize', () => { size(); if (isHeld()) return aim(); lanes(); aim(); if (lens === 'rail' && G3) Object.assign(G3.cam, goal(view || 'route')); }); L.addEventListener('scroll', lanes);
 const Q = new URLSearchParams(location.search), first = Q.get('page') || RONA_LANG.back(); if (idx(Q.get('deal')) >= 0) sel = idx(Q.get('deal')); D.fonts.ready.then(() => { L.firstElementChild ? render() : go(TITLE[first] ? first : 'home'); startBootstrap(); /* a section pressed before the fonts came stays open */ if (calm) frame(performance.now()); else requestAnimationFrame(frame); setTimeout(prepare, 1800); });
-if (calm) { const once = () => requestAnimationFrame(() => frame(performance.now())); for (const e of ['click', 'keydown', 'pointermove']) D.addEventListener(e, once); addEventListener('resize', once); setTimeout(once, 400); }
+if (calm) { const once = () => requestAnimationFrame(() => frame(performance.now())); for (const e of ['click', 'keydown', 'pointermove']) D.addEventListener(e, once); addEventListener('resize', once); addEventListener('rona-idle-resume', once); setTimeout(once, 400); }
 })();

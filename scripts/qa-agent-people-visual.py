@@ -43,8 +43,8 @@ with sync_playwright() as p:
   print(n,w,h,json.dumps(data),errors,flush=True)
   assert data['width']<=w+1 and data['nav']['b']<h/2 and abs((data['nav']['l']+data['nav']['r'])/2-w/2)<2
   if n:
-   if w>900: assert data['firm']['b']<=h and data['firm']['t']>h-140
-   else: assert data['firm']['t']>=data['main']['b']+8 and data['firm']['r']<=w
+   assert data['firm']['b']<=data['left']['t']-7 and data['firm']['r']<=w
+   if w<=900: assert data['firm']['t']>=data['nav']['b']+7
    if w==1440: assert data['nav']['b']<=data['top']['b']
    if imp:
     assert page.locator('#ronaReturnAdmin').get_attribute('title')=='Return to administration'
