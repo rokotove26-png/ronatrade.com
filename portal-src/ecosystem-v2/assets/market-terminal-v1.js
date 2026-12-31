@@ -62,7 +62,7 @@ function fxNode(i,side){
   box.append(el('span','rm-pair',pair),el('b','rm-hero-value',val(value,i===0?4:6)),change(p));return box;
 }
 function toggleSlide(n,manual=false){slide=(n+4)%4;if(manual)resetSlides();render();}
-function resetSlides(){if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;if(!visible())return;slideTimer=setTimeout(()=>{slideTimer=null;if(!visible())return;const paused=reduce.matches||host?.matches(':hover')||host?.contains(D.activeElement);if(!paused)toggleSlide(slide+1);resetSlides();},5000);}
+function resetSlides(){if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;if(!visible())return;slideTimer=setTimeout(()=>{slideTimer=null;if(!visible())return;const paused=reduce.matches||host?.matches(':hover')||host?.contains(D.activeElement);if(!paused)toggleSlide(slide+1);resetSlides();},15000);}
 function render(){
  if(!host?.isConnected)return;
  const ownFocus=host.contains(D.activeElement)?D.activeElement?.dataset?.marketSlide:null;
