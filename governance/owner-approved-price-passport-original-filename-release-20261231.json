@@ -1,0 +1,26 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "aa8ce82a48797e46be5f816d2c411c18a7c137a0",
+  "purpose": "Owner-requested technical correction: preserve exact original registered passport filename for already approved current role-scoped download, fail closed for absent/invalid name without rewriting, admin browser parser only, exact Admin blue and expressive green role action appearance; original authorization and disabled action states preserved. Verified technical release under standing owner instruction. No business data, documents, credentials, grant changes or private commercial values. Extend the immutable exact release chain with this precise delta and retain every historical approval byte-for-byte.",
+  "files": {
+    ".github/workflows/portal-risk-decision-current-qa.yml": "763892caaeed511ac8d15bcb5e6c4cbd664855f4389faf57200c878159e68105",
+    "portal-src/ecosystem-v2/admin.html": "c9ed70cf506b06c49ce0429747feeda3fd2a31b11cd4a39ab5164a59906faa24",
+    "portal-src/ecosystem-v2/agent.html": "f2723f42c28831e372acb7671313245a345efea839cbb0294c88dde50ac07503",
+    "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "ad9272b9e5bc675918e27d20fdc98bbbfae08937d7e67eea2f30fb0966345567",
+    "portal-src/ecosystem-v2/assets/agent-people-visual.css": "fea47a6c6538c86ec2464a24769b6b87fb6dc2d4611c86f40eb7e0ecccb4ef17",
+    "portal-src/ecosystem-v2/assets/client-canonical-live.js": "6a21912bd40c1dfebc46d055f911bd167f59e08632d2e9716a432b79f0ccc73e",
+    "portal-src/ecosystem-v2/assets/client-live-fit.css": "3a8fc35d2517a47dedd15551f31282b5a5baa6ae50ad8324ee64ed394bc3f769",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "33d23010d16455091780e497c0a248e75ea7655bebec1d7c29ee96357474c299",
+    "portal-src/ecosystem-v2/assets/price-quality-passport.js": "3655282589bab6f83f35024032ed1eba42b63430e633e72d42911d98611586a2",
+    "portal-src/ecosystem-v2/assets/published-price-passport.js": "1bb6c192e9ada5dcfc553191cf9d5ce26e1490422cccbbebfd42f61eab46a61b",
+    "portal-src/ecosystem-v2/assets/published-price-view.js": "7138aef75a7cf0fb42fadc8cdf9fb67c44a52ac9de88ba800a8c2106c3178497",
+    "portal-src/ecosystem-v2/client.html": "9c99e67488b77aa2ab911877742a9eebe553c3e79b1cd2bc449d4fe65fb52aaf",
+    "scripts/qa-admin-formula-passport-browser.mjs": "8f6a073f30f103c25eb6dc403facc440ca9193525dd6f07446414f0368af2e2c",
+    "scripts/qa-owner-approved-release-scope.mjs": "689eaf6e91008b2754e4e0318d9bbb1ba48de8cae1e04351784eeb29d2ba639a",
+    "scripts/qa-role-published-prices-browser.mjs": "427ce7f84e9f7692259422c00b5bd3f73c156e6d0d81b128876fa3088664b580",
+    "supabase/functions/rona-portal-api/published-price-assets-v1.mjs": "12ca1eca9c9013ae3b6e2ad40f46592b45999410a885b9af58c593d79d02bf81",
+    "supabase/migrations/20261231094318_published_price_role_assets_exact_filename_v1.sql": "6e261afda6880d1b3582b40ae94e78aee2eddd435392ddc3819975bbc2388112",
+    "tests/admin-formula-price-passport-v1.test.mjs": "4fa02b30e98e50d3c58181531f418f37e427bf44fa44f5f8208759f8e2de815e",
+    "tests/published-price-role-assets-v1.test.mjs": "96b3b82be2ca08b41dc5f2ac6c49db52578102f602150d9374b98d84eb321b9c"
+  }
+}
