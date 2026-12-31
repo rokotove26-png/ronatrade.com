@@ -1,0 +1,13 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "e4bce78ead7d399a31e90d4203f25ead7d418505",
+  "purpose": "Urgent cache-busting repair for already approved #1409 integrated monitor: all three role HTML references stamp exact shipped JS/CSS digests, build refuses mismatches, synthetic guard; no market code, auth, business data, CSP or rights changes.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "21781cdd905c72f1c440026237ed69f7df68dc01fe5ac16571648b2b63efd82c",
+    "portal-src/ecosystem-v2/client.html": "db1b1520da77b03022e66fd062f24ff236db413ee6723ca273fa33b4ad9e88d1",
+    "portal-src/ecosystem-v2/agent.html": "3da28ea811d5b04abf16ce574ef9119d7c9ed5e906b3c3cd1094c3410d6133fe",
+    "scripts/build-ecosystem-v2-stage.mjs": "13362fcb2bfe08d9f797444b1f329e91432ee444b1366b44a21d7a306671dfa9",
+    "scripts/qa-owner-approved-release-scope.mjs": "6c189ceebd5070ebeb994722405f175aa72649e3d5aac87348f3828da1d3ac9c",
+    "tests/ecosystem-v2-stage.test.mjs": "c08ebad54180810f1a208036206efd757a1296d294f6f65c61623bb526b3f04c"
+  }
+}
