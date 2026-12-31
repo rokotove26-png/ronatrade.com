@@ -4,7 +4,7 @@
 'use strict';
 const D=document,B=D.body,role=B.dataset.role,L=D.getElementById('L');
 if(!L||!['admin','client','agent'].includes(role))return;
-const schema='RONA_MARKET_TERMINAL_V2',FX=['USD','RUB','EUR','KZT','KGS','UZS','TJS','TMT','BYN','AED','CNY'],MARKETS=['GOLD','BRENT'];
+const schema='RONA_MARKET_TERMINAL_V3',FX=['USD','RUB','EUR','KZT','KGS','UZS','TJS','TMT','BYN','AED','CNY'],MARKETS=['GOLD','BRENT','WTI','GAS'];
 const text={
  ru:{head:'Биржевой монитор',tag:'МИРОВЫЕ РЫНКИ',check:'Проверено',loading:'Получаем котировки…',missing:'Нет данных',stale:'Устарело',ref:'Официальные курсы',close:'Дневные цены',spot:'Индикативный spot',gold:'Золото',gas:'Природный газ',fx:'ВАЛЮТЫ',energy:'СЫРЬЁ',unit:'1 ед.',usd:'USD',rub:'RUB',delta:'Изм. к предыдущей сопоставимой котировке',source:'Источники',notice:'Справочно · не цены и не условия RONA',marketUnknown:'Статус торгов не предоставлен',previous:'пред.',seconds:'с',min:'мин',day:'д',dayQuote:'Дата наблюдения',published:'Публикация',fresh:'СВЕЖИЙ SPOT',staleSpot:'ПОСЛЕДНИЙ SPOT',daily:'ДНЕВНЫЕ',actual:'Дата',basis:'База ЦБ Узбекистана (UZS)'},
  en:{head:'Market terminal',tag:'GLOBAL MARKETS',check:'Checked',loading:'Loading quotes…',missing:'Unavailable',stale:'Stale',ref:'Official rates',close:'Daily prices',spot:'Indicative spot',gold:'Gold',gas:'Natural gas',fx:'CURRENCIES',energy:'COMMODITIES',unit:'1 unit',usd:'USD',rub:'RUB',delta:'Change vs previous comparable quote',source:'Sources',notice:'Reference only · not RONA offer prices or terms',marketUnknown:'Trading status not provided',previous:'prev.',seconds:'s',min:'min',day:'d',dayQuote:'Observation date',published:'Published',fresh:'FRESH SPOT',staleSpot:'LAST SPOT',daily:'DAILY',actual:'Date',basis:'CBU source base (UZS)'},
@@ -19,13 +19,14 @@ const stamp=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d
 const clock=s=>stamp(s)?new Date(s).toLocaleTimeString(locale(),{timeZone:'UTC',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+' UTC':'—';
 const shortDate=s=>date(s)?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(2,4):'—';
 const shortClock=s=>stamp(s)?s.slice(11,16)+' UTC':'—';
-const pubShort=()=>({ru:'Публ.',en:'Pub.',zh:'发布'})[lang()];
+const updateShort=()=>({ru:'FRED обн.',en:'FRED upd.',zh:'FRED 更新'})[lang()];
 const el=(tag,cls,s)=>{const e=D.createElement(tag);if(cls)e.className=cls;if(s!==undefined)e.textContent=s;return e;};
 const link=(s,url)=>{const a=el('a','rm-source-link',s);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';return a;};
-const srcs={CBU:'https://cbu.uz/en/arkhiv-kursov-valyut/',XAUS:'https://xaus.com/api/',EIA:'https://www.eia.gov/petroleum/prices/'};
-const priceUnit={GOLD:'USD/oz',BRENT:'USD/bbl'};
+const energySeries={BRENT:'DCOILBRENTEU',WTI:'DCOILWTICO',GAS:'DHHNGSP'},energyURL=s=>'https://fred.stlouisfed.org/series/'+energySeries[s];
+const srcs={CBU:'https://cbu.uz/en/arkhiv-kursov-valyut/',XAUS:'https://xaus.com/api/'};
+const priceUnit={GOLD:'USD/oz',BRENT:'USD/bbl',WTI:'USD/bbl',GAS:'USD/MMBtu'};
 let host=null,layout=null,data=null,flight=null,timer=null,queued=false,wasActive=false,lastRead=0,failed=false,errReason='',slide=0,slideTimer=null,hovered=false,focused=false;
-const reduce=window.matchMedia('(prefers-reduced-motion: reduce)'),slideNames={ru:['Сырьё','Валюты 1/2','Валюты 2/2'],en:['Commodities','Currencies 1/2','Currencies 2/2'],zh:['商品','货币 1/2','货币 2/2']};
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)'),slideNames={ru:['Сырьё 1/2','Сырьё 2/2','Валюты 1/2','Валюты 2/2'],en:['Commodities 1/2','Commodities 2/2','Currencies 1/2','Currencies 2/2'],zh:['商品 1/2','商品 2/2','货币 1/2','货币 2/2']};
 const reasons={ru:{auth:'Сессия истекла · обновите кабинет',authAuthority:'Сервис авторизации недоступен',timeout:'Связь с источником: тайм-аут',network:'Связь с источником недоступна',partial:'Источник не ответил',UPSTREAM_TIMEOUT:'Тайм-аут источника',UPSTREAM_HTTP:'Источник не ответил',UPSTREAM_UNAVAILABLE:'Источник недоступен'},en:{auth:'Session expired · refresh cabinet',authAuthority:'Session authority unavailable',timeout:'Source connection timed out',network:'Source connection unavailable',partial:'Source unavailable',UPSTREAM_TIMEOUT:'Source timed out',UPSTREAM_HTTP:'Source HTTP unavailable',UPSTREAM_UNAVAILABLE:'Source unavailable'},zh:{auth:'会话已过期 · 刷新页面',authAuthority:'会话验证服务不可用',timeout:'来源连接超时',network:'来源连接不可用',partial:'来源不可用',UPSTREAM_TIMEOUT:'来源超时',UPSTREAM_HTTP:'来源不可用',UPSTREAM_UNAVAILABLE:'来源不可用'}};
 const reason=k=>reasons[lang()][k]||reasons[lang()].partial;
 const active=()=>B.dataset.lens==='prices'&&!B.classList.contains('held')&&(role==='admin'||B.dataset.cooperation==='active')&&!!L.querySelector('.market');
@@ -41,10 +42,10 @@ function parse(x){
   });
   const commodities=x.commodities.map((r,i)=>{
     const symbol=MARKETS[i],gold=symbol==='GOLD',statuses=gold?['FRESH_SPOT','STALE','UNAVAILABLE']:['DAILY_CLOSE','STALE','UNAVAILABLE'];
-    if(r?.symbol!==symbol||r.source!==(gold?'XAUS':'EIA')||r.unit!==priceUnit[symbol]||!statuses.includes(r.state))throw Error('MARKET_TERMINAL_COMMODITY');
+    if(r?.symbol!==symbol||r.source!==(gold?'XAUS':'FRED_EIA')||(!gold&&r.seriesId!==energySeries[symbol])||r.unit!==priceUnit[symbol]||!statuses.includes(r.state))throw Error('MARKET_TERMINAL_COMMODITY');
     if(r.state==='UNAVAILABLE')return {symbol,unit:r.unit,source:r.source,state:r.state,value:null,asOf:null,publishedOn:null,change:null,ageSeconds:null,reason:typeof r.reason==='string'?r.reason:'UPSTREAM_UNAVAILABLE'};
-    if(!num(r.value)||!(gold?stamp(r.asOf)&&num(r.ageSeconds):date(r.asOf)&&date(r.publishedOn))||!(r.change===null||num(r.change)))throw Error('MARKET_TERMINAL_VALUE');
-    return {symbol,unit:r.unit,source:r.source,state:r.state,value:r.value,asOf:r.asOf,publishedOn:r.publishedOn,change:r.change,ageSeconds:r.ageSeconds};
+    if(!num(r.value)||!(gold?stamp(r.asOf)&&num(r.ageSeconds):date(r.asOf)&&r.publishedOn===null&&date(r.sourceUpdatedOn)&&(date(r.previousAsOf)||(r.previousAsOf===null&&r.change===null)))||!(r.change===null||num(r.change)))throw Error('MARKET_TERMINAL_VALUE');
+    return {symbol,unit:r.unit,source:r.source,state:r.state,value:r.value,asOf:r.asOf,publishedOn:r.publishedOn,sourceUpdatedOn:gold?null:date(r.sourceUpdatedOn),previousAsOf:gold?null:date(r.previousAsOf),change:r.change,ageSeconds:r.ageSeconds};
   });
   if(x.fx.state!=='UNAVAILABLE'&&!date(x.fx.asOf))throw Error('MARKET_TERMINAL_DATE');
   return {checkedAt:x.checkedAt,fx:{state:x.fx.state,asOf:date(x.fx.asOf),previousAsOf:date(x.fx.previousAsOf),reason:typeof x.fx.reason==='string'?x.fx.reason:'',rows:fx},commodities};
@@ -58,24 +59,25 @@ function fxNode(i,side){
   const box=el('div','rm-hero'),r=data?.fx.rows[i],pair=i===0?'USD/RUB':'RUB/USD',value=side==='rub'?r?.rub:r?.usd,p=side==='rub'?r?.rubChange:r?.usdChange;
   box.append(el('span','rm-pair',pair),el('b','rm-hero-value',val(value,i===0?4:6)),change(p));return box;
 }
-function toggleSlide(n,manual=false){slide=(n+3)%3;if(manual)resetSlides();render();}
+function toggleSlide(n,manual=false){slide=(n+4)%4;if(manual)resetSlides();render();}
 function resetSlides(){if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;if(!visible())return;slideTimer=setTimeout(()=>{slideTimer=null;if(!visible())return;const paused=reduce.matches||host?.matches(':hover')||host?.contains(D.activeElement);if(!paused)toggleSlide(slide+1);resetSlides();},5000);}
 function render(){
  if(!host?.isConnected)return;
  const ownFocus=host.contains(D.activeElement)?D.activeElement?.dataset?.marketSlide:null;
  const d=data,fx=d?.fx,spot=d?.commodities[0],fresh=spot?.state==='FRESH_SPOT'&&!failed&&Date.now()-Date.parse(spot.asOf)<=120000,head=el('header','rm-head'),title=el('div','rm-title');
  title.append(el('span','rm-kicker','RONA · '+tr('tag')),el('h2','rm-name',tr('head')));
- const state=el('span','rm-light '+(fresh&&slide===0?'fresh':failed?'offline':'daily'),failed?tr('missing'):!d?tr('loading'):slide===0?(fresh?'XAU · '+tr('fresh'):spot?.value!=null?'XAU · '+tr('staleSpot'):tr('daily')):fx?.state==='UNAVAILABLE'?tr('missing'):'CBU · '+tr('ref'));
+ const missing=!!d&&(slide<2?d.commodities.slice(slide*2,slide*2+2).every(q=>q.state==='UNAVAILABLE'):fx?.state==='UNAVAILABLE');
+ const state=el('span','rm-light '+(fresh&&slide===0?'fresh':failed||missing?'offline':'daily'),failed||missing?tr('missing'):!d?tr('loading'):slide<2?(slide===1?tr('daily'):fresh?'XAU · '+tr('fresh'):spot?.value!=null?'XAU · '+tr('staleSpot'):tr('daily')):fx?.state==='UNAVAILABLE'?tr('missing'):'CBU · '+tr('ref'));
  head.append(title,state);const wrap=D.createDocumentFragment();wrap.append(head);
  const view=el('div','rm-view');view.dataset.slide=String(slide);view.setAttribute('aria-label',slideNames[lang()][slide]);
- if(slide===0){
+ if(slide<2){
   const markets=el('div','rm-commodity-grid');
-  for(const symbol of ['BRENT','GOLD']){
-   const q=d?.commodities.find(v=>v.symbol===symbol),gold=symbol==='GOLD',card=el('div','rm-market-row'),name=el('div','rm-market-name'),label=gold?'XAU · '+tr('gold'):'BRENT',value=el('div','rm-market-price'),meta=el('div','rm-market-meta');
-   name.append(el('b','',label),el('small','',gold?'XAUS · '+tr('spot'):'EIA · '+tr('close')));
+  for(const symbol of (slide===0?['BRENT','GOLD']:['WTI','GAS'])){
+   const q=d?.commodities.find(v=>v.symbol===symbol),gold=symbol==='GOLD',card=el('div','rm-market-row'),name=el('div','rm-market-name'),label=gold?'XAU · '+tr('gold'):symbol==='GAS'?'HENRY HUB':symbol,value=el('div','rm-market-price'),meta=el('div','rm-market-meta');
+   name.append(el('b','',label),el('small','',gold?'XAUS · '+tr('spot'):'EIA via FRED · '+(symbol==='GAS'?tr('gas'):tr('close'))));
    value.append(el('b','',val(q?.value,2)),el('small','',priceUnit[symbol]));
    meta.append(change(q?.change));
-   if(q?.asOf){const dateText=shortDate(q.asOf.slice(0,10));const time=el('small',q?.state==='STALE'?'rm-held':'',dateText);time.title=q.asOf;meta.append(time);if(gold){const age=Math.max(q.ageSeconds||0,Math.floor((Date.now()-Date.parse(q.asOf))/1000));const t=el('small',!fresh?'rm-held':'',shortClock(q.asOf));t.title=q.asOf+' · '+ageLabel(age)+(fresh?'':' · '+tr('stale'));meta.append(t);if(!fresh)meta.append(el('small','rm-held',tr('stale')));}else if(q.publishedOn){const p=el('small','',pubShort()+' '+shortDate(q.publishedOn));p.title=tr('published')+' '+q.publishedOn;meta.append(p);}if(q.state==='STALE'&&!gold)meta.append(el('small','rm-held',tr('stale')));}
+   if(q?.asOf){const dateText=shortDate(q.asOf.slice(0,10));const time=el('small',q?.state==='STALE'?'rm-held':'',dateText);time.title=q.asOf;meta.append(time);if(gold){const age=Math.max(q.ageSeconds||0,Math.floor((Date.now()-Date.parse(q.asOf))/1000));const t=el('small',!fresh?'rm-held':'',shortClock(q.asOf));t.title=q.asOf+' · '+ageLabel(age)+(fresh?'':' · '+tr('stale'));meta.append(t);if(!fresh)meta.append(el('small','rm-held',tr('stale')));}else if(q.sourceUpdatedOn){const p=el('small','',updateShort()+' '+shortDate(q.sourceUpdatedOn));p.title='FRED · '+q.sourceUpdatedOn;meta.append(p);}if(q.state==='STALE'&&!gold)meta.append(el('small','rm-held',tr('stale')));}
    else meta.append(el('small','rm-held',failed?reason(errReason):!d?tr('loading'):reason(q?.reason)));
    card.append(name,value,meta);markets.append(card);
   }
@@ -83,23 +85,20 @@ function render(){
  }else{
   const hero=el('div','rm-heroes');hero.append(fxNode(0,'rub'),fxNode(1,'usd'));view.append(hero);
   const grid=el('table','rm-fx-table');grid.setAttribute('aria-label',tr('ref')+' · '+tr('basis'));const thead=el('thead'),hr=el('tr');for(const label of [tr('unit'),'USD','RUB'])hr.append(el('th','',label));thead.append(hr);grid.append(thead);const body=el('tbody');
-  for(const code of (slide===1?FX.slice(2,7):FX.slice(7))){const row=fx?.rows.find(r=>r.code===code),r=el('tr');r.append(el('th','',code));for(const axis of ['usd','rub']){const c=el('td'),v=el('span','rm-rate',val(row?.[axis])),cv=change(row?.[axis+'Change']);c.append(v,cv);c.title=tr('delta');r.append(c);}body.append(r);}grid.append(body);view.append(grid);
+  for(const code of (slide===2?FX.slice(2,7):FX.slice(7))){const row=fx?.rows.find(r=>r.code===code),r=el('tr');r.append(el('th','',code));for(const axis of ['usd','rub']){const c=el('td'),v=el('span','rm-rate',val(row?.[axis])),cv=change(row?.[axis+'Change']);c.append(v,cv);c.title=tr('delta');r.append(c);}body.append(r);}grid.append(body);view.append(grid);
   if(!fx||fx.state==='UNAVAILABLE')view.append(el('div','rm-error',failed?reason(errReason):!d?tr('loading'):reason(fx.reason)));
  }
  wrap.append(view);
  const sources=el('footer','rm-foot');const meta=el('div','rm-foot-meta'),sourceLine=el('div','rm-source-line');
- if(slide===0){sourceLine.append(link('U.S. EIA',srcs.EIA),el('span','',' · '),link('XAUS',srcs.XAUS));meta.append(el('span','',tr('marketUnknown')));}
+ if(slide<2){if(slide===0)sourceLine.append(link('EIA via FRED',energyURL('BRENT')),el('span','',' · '),link('XAUS',srcs.XAUS));else sourceLine.append(link('WTI · FRED',energyURL('WTI')),el('span','',' · '),link('Henry Hub · FRED',energyURL('GAS')));meta.append(el('span','',tr('marketUnknown')));}
  else{sourceLine.append(link('CBU',srcs.CBU),el('span','',' · '+(fx?.asOf||'—')+(fx?.state==='STALE'?' · '+tr('stale'):'')));if(fx?.previousAsOf)meta.append(el('span','',tr('previous')+' '+fx.previousAsOf));}
  sourceLine.title=tr('notice');meta.title=tr('delta')+' · '+tr('check')+': '+clock(d?.checkedAt);sources.append(sourceLine,meta);
- const nav=el('nav','rm-pager');nav.setAttribute('aria-label',tr('head'));for(let i=0;i<3;i++){const btn=el('button','rm-page',slideNames[lang()][i]);btn.type='button';btn.dataset.marketSlide=String(i);btn.setAttribute('aria-pressed',String(i===slide));btn.addEventListener('click',()=>toggleSlide(i,true));nav.append(btn);}
+ const nav=el('nav','rm-pager');nav.setAttribute('aria-label',tr('head'));for(let i=0;i<4;i++){const btn=el('button','rm-page',slideNames[lang()][i]);btn.type='button';btn.dataset.marketSlide=String(i);btn.setAttribute('aria-pressed',String(i===slide));btn.addEventListener('click',()=>toggleSlide(i,true));nav.append(btn);}
  sources.append(nav);wrap.append(sources);
  if(!d&&failed)host.dataset.status='unavailable';else host.dataset.status=d?'ready':'loading';host.replaceChildren(wrap);
  if(ownFocus!=null)host.querySelector('[data-market-slide="'+ownFocus+'"]')?.focus({preventScroll:true});
 }
-let railObserver=null;
-function fitRail(){if(!host?.isConnected)return;const graph=D.querySelector('#C .term');if(!graph||innerWidth<=900){L.style.removeProperty('--rm-rail-height');return;}const target=graph.getBoundingClientRect().bottom-L.getBoundingClientRect().top;const h=Math.max(0,Math.round(target*100)/100);if(h>0&&L.style.getPropertyValue('--rm-rail-height')!==h+'px')L.style.setProperty('--rm-rail-height',h+'px');}
 function removeStack(){
-  railObserver?.disconnect();railObserver=null;L.style.removeProperty('--rm-rail-height');
   if(host?.isConnected)host.remove();
   if(layout?.parentNode===L){while(layout.firstChild)L.insertBefore(layout.firstChild,layout);layout.remove();}
   L.removeAttribute('data-market-terminal-stack');host=layout=null;hovered=focused=false;slide=0;if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;
@@ -119,7 +118,7 @@ function mount(){
   L.removeAttribute('data-market-terminal-stack');
   layout=el('div','rm-price-tile');const nodes=[...L.childNodes];layout.append(...nodes);
   host=el('section','rm-shell');host.setAttribute('aria-label',tr('head'));host.addEventListener('pointerenter',()=>{hovered=true;resetSlides();});host.addEventListener('pointerleave',()=>{hovered=false;resetSlides();});host.addEventListener('focusin',()=>{focused=true;resetSlides();});host.addEventListener('focusout',()=>{queueMicrotask(()=>{focused=!!host?.contains(D.activeElement);resetSlides();});});
-  L.append(layout,host);captureTile();render();fitRail();railObserver?.disconnect();railObserver=new ResizeObserver(fitRail);const g=D.querySelector('#C .term');if(g)railObserver.observe(g);railObserver.observe(layout);resetSlides();
+  L.append(layout,host);captureTile();render();resetSlides();
 }
 function cancel(){if(timer!==null)clearTimeout(timer);timer=null;if(flight){flight.abort();flight=null;}if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;}
 function schedule(wait=60000){if(timer!==null)clearTimeout(timer);timer=null;if(!visible())return;timer=setTimeout(()=>{timer=null;void refresh();},wait);}
@@ -127,7 +126,7 @@ async function refresh(){
   if(!visible()||flight)return;const ac=new AbortController();flight=ac;
   const timeout=setTimeout(()=>ac.abort(),32000);
   try{
-    const r=await fetch('/portal/market-terminal-v2',{method:'GET',credentials:'same-origin',cache:'no-store',signal:ac.signal,headers:{accept:'application/json'}});
+    const r=await fetch('/portal/market-terminal-v3',{method:'GET',credentials:'same-origin',cache:'no-store',signal:ac.signal,headers:{accept:'application/json'}});
     if(!r.ok){let code=null;try{code=(await r.json())?.code;}catch{}throw Error(r.status===401||r.status===403?'auth':code==='SESSION_UNAVAILABLE'?'authAuthority':'network');}
     const v=parse(await r.json());if(flight!==ac||!visible())return;data=v;lastRead=Date.now();failed=false;errReason='';render();
   }catch(e){if(flight!==ac||!visible())return;data=null;failed=true;errReason=ac.signal.aborted?'timeout':['auth','authAuthority'].includes(e?.message)?e.message:'network';lastRead=Date.now();render();}
@@ -141,6 +140,6 @@ function sync(){
 function queue(){if(!queued){queued=true;queueMicrotask(sync);}}
 const observer=new MutationObserver(queue);observer.observe(L,{childList:true});
 const bodyObserver=new MutationObserver(queue);bodyObserver.observe(B,{attributes:true,attributeFilter:['data-lens','data-state','data-cooperation','class']});
-reduce.addEventListener?.('change',resetSlides);D.addEventListener('visibilitychange',queue);window.addEventListener('pageshow',queue);window.addEventListener('resize',()=>{if(layout?.isConnected&&active()){captureTile();fitRail();}},{passive:true});
+reduce.addEventListener?.('change',resetSlides);D.addEventListener('visibilitychange',queue);window.addEventListener('pageshow',queue);window.addEventListener('resize',()=>{if(layout?.isConnected&&active()){captureTile();}},{passive:true});
 queue();
 })();

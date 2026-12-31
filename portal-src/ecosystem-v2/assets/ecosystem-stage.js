@@ -196,7 +196,7 @@ function renderPriceDrafts(items){
  let mode=available.includes(priceSelection.mode)?priceSelection.mode:available[0]||null,product=priceSelection.product||null,country=priceSelection.country||null,selected=priceSelection.selected||null;
  const tick=C.querySelector('.tick span'),tickName=C.querySelector('.tick h2'),last=C.querySelector('.last b');
  const details=row=>{
-  const data=row?[[priceText.period,row.validFrom+' — '+row.validTo],[priceText.published,priceText.no],[priceText.audience,priceText.owner],[priceText.buyer,row.buyerPayments.map(p=>pricePaymentText(p,true,row)).join(locale==='ru'?' и ':locale==='zh'?'、':' and ')],...(row.paymentDeadlineBankingDays?[[priceText.deadline,String(row.paymentDeadlineBankingDays)+' '+priceText.bankingDays]]:[]),...(row.transport==='RAIL'?[[priceText.minimum,String(row.minimumWagons)]]:[])]:[[priceText.period,'—'],[priceText.published,priceText.no],[priceText.audience,priceText.owner]];
+  const data=row?[[priceText.period,row.validFrom+' — '+row.validTo],[priceText.published,priceText.no],[priceText.audience,priceText.owner],[priceText.buyer,row.buyerPayments.map(p=>pricePaymentText(p,true,row)).join(locale==='ru'?' и ':locale==='zh'?'、':' and ')]]:[[priceText.period,'—'],[priceText.published,priceText.no],[priceText.audience,priceText.owner]];
   const tone=k=>k===priceText.period?'period':k===priceText.published?'publication':k===priceText.audience?'audience':k===priceText.buyer?'payment':k===priceText.deadline?'deadline':'quantity';
   terms.replaceChildren(...data.flatMap(([k,v])=>[priceNode('dt',k),priceNode('dd',v,'price-value price-value-'+tone(k))]));
   const privateDetails=L.querySelector('[data-price-internal]'),privateTerms=privateDetails?.querySelector('dl');
@@ -325,7 +325,7 @@ function drawPricesBackdrop() {
  const lastIndex=isFixed?DAYS-1:validIndices.at(-1),lastValue=isFixed?fixedValue:M[lastIndex],yN=Y(lastValue);
  if(show>.98&&Number.isFinite(lastValue)){f.setLineDash([4,5]);ln([[x0,yN],[x1,yN]],`rgba(${col},.6)`,1);f.setLineDash([]);nativeQuoteBulb(isFixed?x1:X(lastIndex),yN,col,t,4);}
  const hp=ph?46:50,py=max(yN-hp/2,y0+6),over=py+hp-(ph?y1+10:yB-chH-2);
- if(nativePricePin?.isConnected){nativePricePin.style.transform=`translate(${round(x1+10+fr.left)}px,${round(py-max(0,over)+fr.top)}px)`;nativePricePin.style.opacity=String(clamp((age-.9)/.4));}
+ if(nativePricePin?.isConnected){const pinFrame=nativePricePin.parentElement.getBoundingClientRect();nativePricePin.style.transform=`translate(${round(x1+10+fr.left-pinFrame.left)}px,${round(py-max(0,over)+fr.top-pinFrame.top)}px)`;nativePricePin.style.opacity=String(clamp((age-.9)/.4));}
  /* Original crosshair tags and native .tipc card, rebuilt with textContent.
     The closest real observation is shown, never a synthetic missing day. */
  const mouse=priceMouse,tip=nativePriceTip,hover=!!(mouse&&tip&&!ph&&mouse[0]>x0&&mouse[0]<x1&&mouse[1]>y0-12&&mouse[1]<yB&&age>1.1);if(tip)tip.classList.toggle('on',hover);
@@ -414,6 +414,10 @@ function syncPortalHeader(){
  D.body.dataset.topNavLayout=inline?'inline':'stacked';D.body.style.setProperty('--portal-nav-top',next+'px');D.body.style.setProperty('--portal-header-bottom',headerBottom+'px');D.body.style.setProperty('--portal-nav-height',navHeight+'px');window.dispatchEvent(new Event('resize'));
 }
 syncPortalHeader();if(typeof ResizeObserver==='function'&&portalHeader&&portalNav){const observer=new ResizeObserver(syncPortalHeader);for(const element of [portalHeader,portalNav,portalLogo,portalWho])if(element)observer.observe(element);}D.fonts.ready.then(syncPortalHeader);window.addEventListener('resize',syncPortalHeader);
+// Prices now scroll with the document. Reduced-motion mode has no continuous
+// animation frame, so refresh its existing canvas/pins once per scroll frame.
+let priceScrollFrame=0;
+addEventListener('scroll',()=>{if(!calm||D.body.dataset.lens!=='prices'||priceScrollFrame)return;priceScrollFrame=requestAnimationFrame(now=>{priceScrollFrame=0;frame(now);});},{passive:true});
 const q=new URLSearchParams(location.search),requested=q.get('page')||RONA_LANG.back()||'home';
 const first=Object.hasOwn(routes,requested)?requested:Object.keys(routes).find(k=>routes[k]===requested)||'home';
 go(first);D.fonts.ready.then(()=>{size();glyph(calm?0:performance.now()/1000)});

@@ -86,7 +86,7 @@ function drawPricesBackdrop() {
  const lastIndex=isFixed?DAYS-1:validIndices.at(-1),lastValue=isFixed?fixedValue:M[lastIndex],yN=Y(lastValue);
  if(show>.98&&Number.isFinite(lastValue)){f.setLineDash([4,5]);ln([[x0,yN],[x1,yN]],`rgba(${col},.6)`,1);f.setLineDash([]);nativeQuoteBulb(isFixed?x1:X(lastIndex),yN,col,t,4);}
  const hp=ph?46:50,py=max(yN-hp/2,y0+6),over=py+hp-(ph?y1+10:yB-chH-2);
- if(nativePricePin?.isConnected){nativePricePin.style.transform=`translate(${round(x1+10+fr.left)}px,${round(py-max(0,over)+fr.top)}px)`;nativePricePin.style.opacity=String(clamp((age-.9)/.4));}
+ if(nativePricePin?.isConnected){const pinFrame=nativePricePin.parentElement.getBoundingClientRect();nativePricePin.style.transform=`translate(${round(x1+10+fr.left-pinFrame.left)}px,${round(py-max(0,over)+fr.top-pinFrame.top)}px)`;nativePricePin.style.opacity=String(clamp((age-.9)/.4));}
  /* Original crosshair tags and native .tipc card, rebuilt with textContent.
     The closest real observation is shown, never a synthetic missing day. */
  const mouse=getMouse(),tip=nativePriceTip,hover=!!(mouse&&tip&&!ph&&mouse[0]>x0&&mouse[0]<x1&&mouse[1]>y0-12&&mouse[1]<yB&&age>1.1);if(tip)tip.classList.toggle('on',hover);
