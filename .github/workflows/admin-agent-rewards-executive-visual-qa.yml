@@ -59,6 +59,14 @@ jobs:
             # Reproduce original finance-specific scope on its accepted immutable delta;
             # current finance source is additionally proved unchanged above, and all runtime tests run below.
             git diff --name-only 47cc5fe874f633837e29c2f96834dfa93c3f6bbc 5c5824159d9b54a33d5795c8b4fea4f009a2a526 > /tmp/agent-rewards-ui-files.txt
+          elif test "$BASE_SHA" = 965abcdff7b66f761e5fe467573ba6f643edf8a3 && test -f governance/owner-approved-preview-market-repair-release-20270101.json; then
+            node scripts/qa-owner-approved-release-scope.mjs "$BASE_SHA"
+            test "$(git show "$BASE_SHA":functions/portal/owner-api.js | sha256sum | cut -d' ' -f1)" = '5bdde03ef23118405c348b8beb5f2ca5860216fccfbb49f8d07d0d42060f9a05'
+            test "$(git show HEAD:functions/portal/owner-api.js | sha256sum | cut -d' ' -f1)" = 'aa3013bad8ebaf6d7af7dd89d9b4e8ae98f285053e5e2f9e477ea7e3a32898f8'
+            git diff --exit-code "$BASE_SHA" HEAD -- functions/portal/agent-rewards-v1-ui.js functions/portal/agent-reward-workflow.js functions/portal/agent-reward-act-pdf-engine.js supabase/functions/rona-agent-reward-workflow 'supabase/migrations/*agent_rewards*' 'tests/admin-agent-rewards-*' 'tests/admin-agent-act-*' 'tests/fixtures/agent-rewards-*'
+            node --test tests/admin-preview-expiry-gateway.test.mjs
+            # Exact current finance source is unchanged; retain historical scope proof and current finance tests.
+            git diff --name-only 47cc5fe874f633837e29c2f96834dfa93c3f6bbc 5c5824159d9b54a33d5795c8b4fea4f009a2a526 > /tmp/agent-rewards-ui-files.txt
           else
             git diff --name-only "$BASE_SHA" HEAD > /tmp/agent-rewards-ui-files.txt
           fi

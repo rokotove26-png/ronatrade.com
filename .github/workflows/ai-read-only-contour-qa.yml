@@ -150,7 +150,11 @@ jobs:
           const approvedRoleEventCsp=execFileSync('git',['rev-parse',`origin/${process.env.BASE_REF}`],{encoding:'utf8'}).trim()==='e7395798c00df1ee51c51c53cc03747cea3a7eaa' &&
             sha(base)==='cfb80ecb6936b446e17c196131d843b779b44b854771a2a160c909a799f82fb1' &&
             sha(actual)==='b0688a2a4a6d5ebf4941838938a6aa34fbc661a9dcd45fbbd529a6801799256e';
+          const approvedPreviewExpiry=execFileSync('git',['rev-parse',`origin/${process.env.BASE_REF}`],{encoding:'utf8'}).trim()==='965abcdff7b66f761e5fe467573ba6f643edf8a3' &&
+            sha(base)==='b0688a2a4a6d5ebf4941838938a6aa34fbc661a9dcd45fbbd529a6801799256e' &&
+            sha(actual)==='6d27ecf7ba4e4d908617b41d2b0affd139a8add2f2ecc64f545df75f0adcb347';
           if(approvedRoleEventCsp){verifyOwnerApprovedReleaseScope('e7395798c00df1ee51c51c53cc03747cea3a7eaa');console.log('PORTAL_ROLE_TECHNICAL_EVENT_CSP_EXACT_DELTA=PASS');}
+          else if(approvedPreviewExpiry){verifyOwnerApprovedReleaseScope('965abcdff7b66f761e5fe467573ba6f643edf8a3');execFileSync(process.execPath,['--test','tests/admin-preview-expiry-gateway.test.mjs'],{stdio:'inherit'});console.log('PORTAL_PREVIEW_EXPIRY_FAIL_CLOSED_EXACT_DELTA=PASS');}
           else if(actual!==base&&actual!==expected)throw new Error('PORTAL_AUTH_ROUTER_NONVISUAL_DELTA');
           console.log('PORTAL_AUTH_ROUTER_EXACT_PRESENTATION_DELTA=PASS');
           NODE
