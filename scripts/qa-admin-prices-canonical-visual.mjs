@@ -35,7 +35,7 @@ try {
   await page.goto(origin+'/portal/admin?page=prices&lang='+lang);
   await page.locator('.mid .term .plot').waitFor({state:'attached'});
   await page.evaluate(()=>document.fonts.ready);await page.locator('.price-unbound').filter({hasText:/Черновиков пока нет|No drafts yet|暂无草稿/}).waitFor();
-  await checkMarketCarousel(page,{role:'admin',width,height,dir:process.env.QA_SCREENSHOT_DIR});
+  await checkMarketCarousel(page,{role:'admin',width,height,lang,dir:process.env.QA_SCREENSHOT_DIR});
   const a=await page.evaluate(()=>{const q=s=>document.querySelector(s),box=s=>{const r=q(s).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};return {
    state:document.body.dataset.state,held:document.body.classList.contains('held'),count:document.querySelectorAll('main button').length,
    enabled:document.querySelectorAll('main button:not(:disabled):not(.rm-page)').length,all:document.querySelector('.rm-price-tile').innerText+document.querySelector('#C').innerText,

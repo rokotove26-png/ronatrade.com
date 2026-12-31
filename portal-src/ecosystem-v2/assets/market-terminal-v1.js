@@ -18,6 +18,8 @@ const date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinit
 const stamp=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/.test(v)&&Number.isFinite(Date.parse(v))?v:null;
 const clock=s=>stamp(s)?new Date(s).toLocaleTimeString(locale(),{timeZone:'UTC',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})+' UTC':'—';
 const shortDate=s=>date(s)?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(2,4):'—';
+const noDate=()=>({ru:'дата не указана',en:'date not provided',zh:'日期未提供'})[lang()];
+const quoteDate=s=>date(s)?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4):noDate();
 const shortClock=s=>stamp(s)?s.slice(11,16)+' UTC':'—';
 const updateShort=()=>({ru:'FRED обн.',en:'FRED upd.',zh:'FRED 更新'})[lang()];
 const el=(tag,cls,s)=>{const e=D.createElement(tag);if(cls)e.className=cls;if(s!==undefined)e.textContent=s;return e;};
@@ -57,9 +59,10 @@ const ageLabel=n=>num(n)?n<60?Math.round(n)+tr('seconds'):n<3600?Math.floor(n/60
 function sourceBar(h,name,state){
   const bar=el('div','rm-subhead');bar.append(el('span','rm-subtitle',name),el('span','rm-substate',state));h.append(bar);
 }
+const fxChangeTitle=fx=>tr('delta')+(fx?.previousAsOf?' · '+quoteDate(fx.previousAsOf)+' → '+quoteDate(fx.asOf):'');
 function fxNode(i,side){
   const box=el('div','rm-hero'),r=data?.fx.rows[i],pair=i===0?'USD/RUB':'RUB/USD',value=side==='rub'?r?.rub:r?.usd,p=side==='rub'?r?.rubChange:r?.usdChange;
-  box.append(el('span','rm-pair',pair),el('b','rm-hero-value',val(value,i===0?4:6)),change(p));return box;
+  const delta=change(p);delta.title=fxChangeTitle(data?.fx);box.append(el('span','rm-pair',pair),el('b','rm-hero-value',val(value,i===0?4:6)),delta);return box;
 }
 function toggleSlide(n,manual=false){slide=(n+3)%3;if(manual)resetSlides();render();}
 function resetSlides(){if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;if(!visible())return;slideTimer=setTimeout(()=>{slideTimer=null;if(!visible())return;const paused=reduce.matches||host?.matches(':hover')||host?.contains(D.activeElement);if(!paused)toggleSlide(slide+1);resetSlides();},15000);}
@@ -69,7 +72,8 @@ function render(){
  const d=data,fx=d?.fx,spot=d?.commodities[0],fresh=spot?.state==='FRESH_SPOT'&&!failed&&Date.now()-Date.parse(spot.asOf)<=120000,head=el('header','rm-head'),title=el('div','rm-title');
  title.append(el('span','rm-kicker','RONA · '+tr('tag')),el('h2','rm-name',tr('head')));
  const missing=!!d&&(slide===0?spot?.state==='UNAVAILABLE':fx?.state==='UNAVAILABLE');
- const state=el('span','rm-light '+(fresh&&slide===0?'fresh':failed||missing?'offline':'daily'),failed||missing?tr('missing'):!d?tr('loading'):slide===0?(fresh?'XAU · '+tr('fresh'):spot?.value!=null?'XAU · '+tr('staleSpot'):tr('daily')):fx?.state==='UNAVAILABLE'?tr('missing'):'CBU · '+tr('ref'));
+ const state=el('span','rm-light '+(fresh&&slide===0?'fresh':failed||missing?'offline':'daily'),failed||missing?tr('missing'):!d?tr('loading'):slide===0?(fresh?'XAU · '+tr('fresh'):spot?.value!=null?'XAU · '+tr('staleSpot'):tr('daily')):fx?.state==='UNAVAILABLE'?tr('missing'):'CBU · '+quoteDate(fx?.asOf));
+ if(slide!==0){if(date(fx?.asOf))state.classList.add('rm-quote-date');state.title=tr('ref')+' · '+tr('dayQuote')+': '+quoteDate(fx?.asOf)+' · '+({ru:'Время публикации курса не предоставлено',en:'Rate publication time not provided',zh:'汇率发布时间未提供'})[lang()];}
  head.append(title,state);const wrap=D.createDocumentFragment();wrap.append(head);
  const view=el('div','rm-view');view.dataset.slide=String(slide);view.setAttribute('aria-label',slideNames[lang()][slide]);
  if(slide===0){
@@ -87,14 +91,14 @@ function render(){
  }else{
   const hero=el('div','rm-heroes');hero.append(fxNode(0,'rub'),fxNode(1,'usd'));view.append(hero);
   const grid=el('table','rm-fx-table');grid.setAttribute('aria-label',tr('ref')+' · '+tr('basis'));const thead=el('thead'),hr=el('tr');for(const label of [tr('unit'),'USD','RUB'])hr.append(el('th','',label));thead.append(hr);grid.append(thead);const body=el('tbody');
-  for(const code of (slide===1?FX.slice(2,7):FX.slice(7))){const row=fx?.rows.find(r=>r.code===code),r=el('tr');r.append(el('th','',code));for(const axis of ['usd','rub']){const c=el('td'),v=el('span','rm-rate',val(row?.[axis])),cv=change(row?.[axis+'Change']);c.append(v,cv);c.title=tr('delta');r.append(c);}body.append(r);}grid.append(body);view.append(grid);
+  for(const code of (slide===1?FX.slice(2,7):FX.slice(7))){const row=fx?.rows.find(r=>r.code===code),r=el('tr');r.append(el('th','',code));for(const axis of ['usd','rub']){const c=el('td'),v=el('span','rm-rate',val(row?.[axis])),cv=change(row?.[axis+'Change']);c.append(v,cv);c.title=fxChangeTitle(fx);r.append(c);}body.append(r);}grid.append(body);view.append(grid);
   if(!fx||fx.state==='UNAVAILABLE')view.append(el('div','rm-error',failed?reason(errReason):!d?tr('loading'):reason(fx.reason)));
  }
  wrap.append(view);
  const sources=el('footer','rm-foot');const meta=el('div','rm-foot-meta'),sourceLine=el('div','rm-source-line');
  if(slide===0){sourceLine.append(link('XAUS',srcs.XAUS),el('span','',' · '),link('TradingView','https://www.tradingview.com/markets/'));meta.append(el('span','',({ru:'CFD · справочно, не цена RONA',en:'CFDs · reference, not RONA prices',zh:'CFD · 仅供参考，非 RONA 报价'})[lang()]));}
- else{sourceLine.append(link('CBU',srcs.CBU),el('span','',' · '+(fx?.asOf||'—')+(fx?.state==='STALE'?' · '+tr('stale'):'')));if(fx?.previousAsOf)meta.append(el('span','',tr('previous')+' '+fx.previousAsOf));}
- sourceLine.title=tr('notice');meta.title=tr('delta')+' · '+tr('check')+': '+clock(d?.checkedAt);sources.append(sourceLine,meta);
+ else{sourceLine.append(link('CBU',srcs.CBU),el('span','',' · '+tr('ref')+(fx?.state==='STALE'?' · '+tr('stale'):'')));if(fx?.previousAsOf)meta.append(el('span','',tr('previous')+' '+quoteDate(fx.previousAsOf)));}
+ sourceLine.title=tr('notice');meta.title=(slide===0?tr('delta'):fxChangeTitle(fx))+' · '+tr('check')+': '+clock(d?.checkedAt);sources.append(sourceLine,meta);
  const nav=el('nav','rm-pager');nav.setAttribute('aria-label',tr('head'));for(let i=0;i<3;i++){const btn=el('button','rm-page',slideNames[lang()][i]);btn.type='button';btn.dataset.marketSlide=String(i);btn.setAttribute('aria-pressed',String(i===slide));btn.addEventListener('click',()=>toggleSlide(i,true));nav.append(btn);}
  sources.append(nav);wrap.append(sources);
  if(!d&&failed)host.dataset.status='unavailable';else host.dataset.status=d?'ready':'loading';content.replaceChildren(wrap);tapeFrame.hidden=slide!==0;

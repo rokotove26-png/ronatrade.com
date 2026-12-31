@@ -106,3 +106,7 @@ body[data-lens="prices"] .rm-shell{background:transparent;box-shadow:none;border
 @media(max-width:1180px){
  .rm-shell .rm-view[data-slide="0"] .rm-market-row{grid-template-columns:minmax(0,1.05fr) minmax(0,1.12fr) minmax(0,.82fr)}
 }
+
+/* FX as-of date uses the existing right-hand indicator, in the same compact
+   observation typography as the gold row; no extra layout row or panel. */
+.rm-shell .rm-light.rm-quote-date{font-size:10px;color:#aebed5;font-variant-numeric:tabular-nums}
