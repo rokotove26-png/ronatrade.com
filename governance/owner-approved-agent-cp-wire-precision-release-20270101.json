@@ -1,0 +1,12 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "b3da035199c373e18450c3a463438ae397305f34",
+  "purpose": "Correct two proven postgres.js wire serialization defects in direct Agent and owner-authorized target-bound administrator Agent CP requests only: bind validated publication timestamp and already encoded offer selector as text before PostgreSQL casts, preserving all six fractional-second digits and JSON object identity. Existing precise stale-version/offer equality, authorization, idempotency, job and audit logic unchanged. Exact pinned own in-memory PostgreSQL wire regression plus current browser assertions. No DDL, publication or business-data changes.",
+  "files": {
+    ".github/workflows/portal-risk-decision-current-qa.yml": "fe7404f698810754e9a11346f8f97fb192ad9091fa5f73185627ff2d30d9174f",
+    "scripts/qa-role-published-prices-browser.mjs": "2b0a62461869f6b51417d700c6e29e08e69f232a47c31b63ff9f90f7158917b2",
+    "supabase/functions/rona-portal-api/personal-agent-cp-v1.mjs": "7fe87d245a43159ab0b2dcea584763ee6015b86f65517399dc8fe318d2bf9639",
+    "tests/agent-personal-cp-sql-v1.test.mjs": "d9f45a67de0430a0d6f074d1c7e6b7805e11caced54000c46dbadfbd4f711c25",
+    "scripts/qa-owner-approved-release-scope.mjs": "872ba9608b67d4a0e08dd214a461bdb2a8bdaae77fc2f18e3e80c89b0c365e16"
+  }
+}
