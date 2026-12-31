@@ -60,6 +60,6 @@ test('canonical four facts are localized, publication time is Bishkek and paymen
  }
 });
 
-test('Client price request is navigation only, Agent business actions and empty offers stay disabled',()=>{
- for(const role of ['client','agent']){const v=view({lang:'ru',role,headline:via=>via,transportIcon:()=>''});v.set(parseJoined(joined()));const b=v.render().left.match(/<button[^>]*published-request-action[^>]*>/)[0];if(role==='client'){assert.match(b,/type="button" data-go="apps"/);assert.doesNotMatch(b,/disabled|data-live|data-x|submit/);}else{assert.match(b,/disabled/);assert.doesNotMatch(b,/data-go/);}v.set(parseJoined(joined([])));const empty=v.render().left.match(/<button[^>]*published-request-action[^>]*>/)[0];assert.match(empty,/disabled/);}
+test('Client price request stays navigation only; Agent cannot see/request applications; offer placeholders remain guarded',()=>{
+ for(const role of ['client','agent']){const v=view({lang:'ru',role,headline:via=>via,transportIcon:()=>''});for(const items of [undefined,[]]){v.set(parseJoined(items===undefined?joined():joined(items)));const html=v.render().left,b=html.match(/<button[^>]*published-request-action[^>]*>/)?.[0];if(role==='client'){assert.match(b,/type="button" data-go="apps"/);if(items===undefined)assert.doesNotMatch(b,/disabled|data-live|data-x|submit/);else assert.match(b,/disabled/);}else{assert.equal(b,undefined);assert.doesNotMatch(html,/data-go="apps"|>Заявка<|>Подать заявку</);const actions=html.match(/<div class="keys two">(.*?)<\/div>/)?.[1];assert.ok(actions);assert.equal((actions.match(/<button/g)||[]).length,2);assert.equal((actions.match(/disabled/g)||[]).length,2);assert.match(actions,/Подготовить КП/);assert.match(actions,/Скачать КП/);}}}
 });

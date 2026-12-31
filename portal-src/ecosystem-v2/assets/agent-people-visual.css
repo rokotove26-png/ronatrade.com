@@ -151,3 +151,6 @@ body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-c
 
 /* Price-panel ordinary controls: center every wrapped line, not just the flex item. Keep table rows, menu entries, sizes and status rules unchanged. */
 body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] :is(.keys .key,[data-published-passport],.market :is(.goods,.lands) .key,.via .key,.thead .key,.cmp .key){text-align:center;justify-content:center}
+
+/* Agent cannot submit requests: exactly the two native offer controls, without an empty third track. */
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="agent-price-empty"])[data-cooperation="active"] #L .keys.two{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}

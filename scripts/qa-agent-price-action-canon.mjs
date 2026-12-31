@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 // Compare each real disabled business control against the original Demo
 // markup in the same native grid. The reference has no event handlers and is
 // inserted only synchronously inside synthetic browser QA, never in the app.
-export async function assertAgentPriceActionCanon(page){
+export async function assertAgentPriceActionCanon(page,{published=false,canPrepare=false}={}){
  await page.mouse.move(0,0);
  const proof=await page.evaluate(()=>{
   const row=document.querySelector('#L .keys.two');
@@ -21,18 +21,20 @@ export async function assertAgentPriceActionCanon(page){
   ref.replaceWith(row);
   return {actual,reference,gates};
  });
- assert.equal(proof.actual.length,3);
- assert.deepEqual(proof.actual,proof.reference,'Agent price actions must match the Demo red + two glass controls in the native grid');
+ assert.equal(proof.actual.length,2);
+ assert.deepEqual(proof.actual,proof.reference,'Agent price actions must match the Demo red + glass offer controls in the native grid');
  assert.match(proof.actual[0].background,/rgba\(255, 112, 94, 0.96\).*rgba\(232, 20, 8, 0.92\)/);
  assert.match(proof.actual[1].background,/rgba\(214, 230, 255, 0.24\).*rgba\(140, 170, 224, 0.11\)/);
- assert.deepEqual(proof.actual[1].background,proof.actual[2].background);
- assert.deepEqual(proof.gates,Array.from({length:3},()=>({disabled:true,type:'button',data:[],align:'center',cursor:'not-allowed'})));
+ assert.deepEqual(proof.gates,published?[{disabled:!canPrepare,type:'button',data:['data-agent-cp-prepare'],align:'center',cursor:canPrepare?'pointer':'not-allowed'},{disabled:true,type:'button',data:['data-agent-cp'],align:'center',cursor:'not-allowed'}]:Array.from({length:2},()=>({disabled:true,type:'button',data:[],align:'center',cursor:'not-allowed'})));
+ assert.equal(await page.locator('#L .keys.two').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2,'no empty third track');
+ assert.equal(await page.locator('#L .published-request-action,#L .keys.two [data-go=apps]').count(),0);
+ const labels=await page.locator('#L .keys.two button').allTextContents();assert.ok(labels.every(x=>!/(?:Заявка|Request|申请)/i.test(x)));
  const before=await page.locator('body').getAttribute('data-lens');
  // Native disabled activation must not navigate or open any modal.
  const writes=await page.evaluate(()=>{
   const row=document.querySelector('#L .keys.two');let clicks=0;
   row.addEventListener('click',()=>clicks++);
-  [...row.querySelectorAll('button')].forEach(b=>b.click());return clicks;
+  [...row.querySelectorAll('button:disabled')].forEach(b=>b.click());return clicks;
  });
  assert.equal(writes,0);
  assert.equal(await page.locator('body').getAttribute('data-lens'),before);

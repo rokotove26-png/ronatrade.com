@@ -53,6 +53,15 @@ test('all three emitted role HTML market-terminal and role runtime URLs stamp th
  }
 });
 
+test('shared passport/proposal viewer imports match exact shipped bytes in Client and Agent',()=>{
+ const expected=sha(dir+'/published-price-passport.js').slice(0,16);
+ for(const role of ['client','agent']){
+  const js=fs.readFileSync(dir+'/'+role+'-canonical-live.js','utf8');
+  const imports=[...js.matchAll(/published-price-passport[.]js[?]v=([a-f0-9]+)/g)];
+  assert.ok(imports.length);assert.ok(imports.every(x=>x[1]===expected));
+ }
+});
+
 test('owner-supplied idle art ships only on canonical authenticated role shells, cache-bound by asset bytes',()=>{
  for(const role of ['admin','client','agent']){
   const html=fs.readFileSync('dist/portal/'+role+'.html','utf8');

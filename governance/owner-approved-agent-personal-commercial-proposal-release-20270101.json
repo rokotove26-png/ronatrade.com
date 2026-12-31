@@ -1,0 +1,33 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "218405f905eda9c22b6ee1de3d3c793888d142f3",
+  "purpose": "Owner explicitly approved personal addressed Agent commercial proposals only on Agent click; remove Agent application action, preserve Client request; three recipient fields and automatically bind exact current published selling offer; no generic proposals and NO independent publication gate. Scope limited to Agent/direct current authority, one durable internal job and CD+Assistant tasks, exact owner/worker-only immutable registry reservation and unsigned/signed recovery, registered PDF with authorized sign/seal, private Drive source validation, current offer and revocation independent of price publisher. Protected sale-only snapshot, no supplier secrets, no public document or actual private assets, no private records seeded, no unrelated finance/business mutation. Exact native master renderer and synthetic checks; private approved source/keys/data not included. Existing Client passport preview preserved; only exact shared PDF viewer and runtime asset cache identifiers updated. Retain all current gates and immutable approval manifests, add scoped synthetic SQL and native template proof tests only. Activation of owner-private policy and worker, DDL and Edge deploy are separate verified technical release steps; actual business issuance only on authorized explicit live Agent request.",
+  "files": {
+    ".github/workflows/portal-risk-decision-current-qa.yml": "fa0eba27fdbf6a1776f73de1c398717a4387ef21863903a79a11a1dde660c92b",
+    "ops/agent-personal-commercial-proposal-v1.md": "eae78d7fb99d4a728aff06844a8d17b0b1a0fd1a4c5685fbfb6a3fd75cacf4fd",
+    "portal-src/ecosystem-v2/agent.html": "af2e447212279244d9b3056c261c38199d2caaa5d80e001ac58b295e7f5b67da",
+    "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "8a79c26d8ba46bf0f4a1b9b6fd992c80db20c75bb8d4a0387cf761d99004630b",
+    "portal-src/ecosystem-v2/assets/agent-people-visual.css": "72c5329e8559feb90a90000a52f18bc0e113c0bf65aea2b70f0cbc28b9d01c59",
+    "portal-src/ecosystem-v2/assets/client-canonical-live.js": "066b5caba38aa758f39d8809cff507af068b8a53641a397449cc169d6fa7e27f",
+    "portal-src/ecosystem-v2/assets/published-price-passport.js": "fd53b10eb28341daa6cfb22d600ed24f2285ef1bfd551e77292a2d45480e8672",
+    "portal-src/ecosystem-v2/assets/published-price-view.js": "2e9276c7e5bdb97e5fd18a0e41531d628bee6010cf1eae8a9a55caf868fe8509",
+    "portal-src/ecosystem-v2/client.html": "538681aefaca845e1d2064d09b5d3bc3aa471be37da155983349a5143d49b702",
+    "scripts/build-ecosystem-v2-stage.mjs": "cb3c16972212dacc19c874cc59221f855121aeffd46247639a1ef933c230df00",
+    "scripts/compose-agent-cp-worker-proof-v1.py": "8dc4954cd87485600468876ad503fe587cd567d8a2986dd56c790d888775586f",
+    "scripts/fill-agent-commercial-proposal-master-v1.py": "07873cc4883d1834b85915c284b28f47d4882ceaf89f26de1ccf62afc0aa1e42",
+    "scripts/finish-agent-cp-master-pdf-v1.py": "3d28604a9d1a44357e668ec48adad10fe4be0049a5145fdf9aed2b0f6da0b28c",
+    "scripts/qa-agent-price-action-canon.mjs": "1d905760cac834d45d1f61f4685284fa1adc301524ea76dd4c8e5444c8c307a4",
+    "scripts/qa-agent-prices-shell-browser.mjs": "40584abdc378f12857bd8225c38d81603726cb610ba827f549fdcb8d6dbff7a5",
+    "scripts/qa-owner-approved-release-scope.mjs": "cb420e8737a90b856eb57e2508945e70d5c893295e8e891ec8dc66e689adaec5",
+    "scripts/qa-role-published-prices-browser.mjs": "a44f51c7fb2e8f17adb9d4e3a29b858ae8c13e24506a636198c2dec9afd1997f",
+    "scripts/render-agent-cp-word-v1.ps1": "ad5c086c3734c15e26104aead64259b29de3dc416bd3501c3fddd8b16ae485ad",
+    "scripts/review-agent-cp-native-pdf-v1.py": "bb95d3c99a937d147b10c12a4f9bdc9f6e40e1b67ceb211ee2908c4c500c73e5",
+    "supabase/functions/rona-portal-api/index.ts": "2e0663a9c1e42c5d71e31f83d7c3a499dc0c23553f2225812cb824ca0401d9e0",
+    "supabase/functions/rona-portal-api/personal-agent-cp-v1.mjs": "81f9e400016c61ab49e81d37363849af32bd79f5117b4a9f03bed6fb3ceaa9bf",
+    "supabase/migrations/20261231214800_agent_personal_commercial_proposal_v1.sql": "d828a2f0661f6e5fee0d72945af475964f6a99d61d647b0c81415602f50660d2",
+    "tests/agent-cp-master-synthetic-v1.py": "fe42807056bc7c66c125dfc64904e025115bfec1d72bd278024102b1e6cec3d1",
+    "tests/agent-personal-cp-sql-v1.test.mjs": "a65e6aefb1fa17b1af83e55a579127fc4f7c8643a03b0ba31ebc51864b1df82b",
+    "tests/ecosystem-v2-stage.test.mjs": "6472ee9b4bf6ae25ead2e2c3ca5fa5e4e240d685d9f74333a4d22bc14fe75320",
+    "tests/published-price-view.test.mjs": "ef86a780c57c3b311f45a4229f56de59f790a0cde23fc24ebb9fc47d6ada85b5"
+  }
+}
