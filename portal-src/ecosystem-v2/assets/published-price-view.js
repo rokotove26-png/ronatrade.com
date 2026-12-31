@@ -47,36 +47,48 @@ function parseMonitor(raw){
 const spanStart=(asOf,months)=>{const d=new Date(asOf+'T00:00:00Z'),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-months);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10);};
 const versionShape=v=>exact(v,['publications','assets'])&&Number.isSafeInteger(v.publications)&&v.publications>0&&Number.isSafeInteger(v.assets)&&v.assets>0;
 const versionEqual=(a,b)=>versionShape(a)&&versionShape(b)&&a.publications===b.publications&&a.assets===b.assets;
+// The SQL sales projection evaluates validity in Asia/Bishkek, not UTC.
+const businessFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bishkek',year:'numeric',month:'2-digit',day:'2-digit'});
+const businessDay=ms=>{const parts=Object.fromEntries(businessFormatter.formatToParts(new Date(ms)).map(p=>[p.type,p.value]));return parts.year+'-'+parts.month+'-'+parts.day;};
+// Kyrgyzstan uses UTC+06 year-round; this is a calendar boundary, not a polling interval.
+const untilBusinessMidnight=ms=>Date.parse(businessDay(ms)+'T00:00:00+06:00')+86400000-ms;
 const versionField=d=>d==='PRICE_PUBLICATIONS'?'publications':d==='PRICE_PUBLICATION_ASSETS'?'assets':null;
 /* Only the technical generic marker is read on initial/reconnect catch-up.
- * No price/business GET on a same-version entry, focus or rejoin. */
-function store({scope,visible,read,notify,parser=parseMonitor,readVersions}){
- let generation=0,flight=null,probe=null,value=null,key=null,status='load',known=null,dataVersion=null,synced=false,started=false,cacheable=false,seen={publications:0,assets:0};
- const cancel=()=>{generation++;flight?.abort();probe?.abort();flight=probe=null;};
+ * No price/business GET on a same-version, same-business-day entry, focus or rejoin. */
+function store({scope,visible,read,notify,parser=parseMonitor,readVersions,now=()=>Date.now(),later=setTimeout,cancelLater=clearTimeout}){
+ let generation=0,flight=null,flightDay=null,probe=null,value=null,key=null,status='load',known=null,dataVersion=null,synced=false,started=false,cacheable=false,boundary=null,boundaryDay=null,seen={publications:0,assets:0};
+ const cancelBoundary=()=>{if(boundary!==null)cancelLater(boundary);boundary=boundaryDay=null;};
+ const cancel=()=>{generation++;flight?.abort();probe?.abort();flight=flightDay=probe=null;cancelBoundary();};
+ const fresh=data=>!!data&&data.asOf>=businessDay(now());
+ function armBoundary(){if(!visible()){cancelBoundary();return;}const ms=now(),day=businessDay(ms);if(boundary!==null&&boundaryDay===day)return;cancelBoundary();boundaryDay=day;
+  boundary=later(()=>{boundary=boundaryDay=null;if(!started||scope()!==key||!visible())return;if(!fresh(value))notify('load');if(synced)void refresh();else void verify();},Math.max(1,untilBusinessMidnight(ms)+1));boundary?.unref?.();
+ }
  const reset=()=>{cancel();value=null;key=null;status='load';known=dataVersion=null;synced=started=cacheable=false;seen={publications:0,assets:0};};
- function start(){const k=scope();if(!k)return false;if(key!==k){reset();key=k;}started=true;return true;}
- const current=()=>started&&scope()===key&&visible()&&synced&&versionEqual(dataVersion,known)?value:null;
- function leave(){if(!cacheable&&!flight){value=null;dataVersion=null;}return !!(cacheable||flight);}
+ function start(){const k=scope();if(!k)return false;if(key!==k){reset();key=k;}started=true;armBoundary();return true;}
+ const current=()=>started&&scope()===key&&visible()&&synced&&versionEqual(dataVersion,known)&&fresh(value)?value:null;
+ function leave(){cancelBoundary();if(!cacheable&&!flight){value=null;dataVersion=null;}return !!(cacheable||flight);}
  function unsync(){if(!started)return;cancel();synced=false;if(visible())notify('load');}
  function mergeVersions(v){const next={publications:Math.max(known?.publications||0,v.publications||0,seen.publications),assets:Math.max(known?.assets||0,v.assets||0,seen.assets)};if(versionShape(next))known=next;}
  async function refresh(){if(!start()||!visible()||!synced||!versionShape(known))return;
-  if(value&&versionEqual(dataVersion,known)){notify(status);return;}
-  if(flight)return;const target={...known},id=generation,controller=new AbortController();flight=controller;notify('load');
-  try{const data=parser(await read(controller.signal));if(id!==generation||scope()!==key)return;
+  if(fresh(value)&&versionEqual(dataVersion,known)){notify(status);return;}
+  if(value&&!fresh(value)){value=null;dataVersion=null;cacheable=false;}
+  const day=businessDay(now());if(flight&&flightDay===day)return;if(flight){flight.abort();flight=null;flightDay=null;generation++;probe?.abort();probe=null;}
+  const target={...known},id=generation,controller=new AbortController();flight=controller;flightDay=day;notify('load');
+  try{const data=parser(await read(controller.signal));if(id!==generation||scope()!==key)return;if(!fresh(data))throw Error('PUBLICATION_DAY_STALE');
    if(data.versions){if(data.versions.publications<target.publications||data.versions.assets<target.assets||data.versions.publications<known.publications||data.versions.assets<known.assets)throw Error('PUBLICATION_VERSION_STALE');mergeVersions(data.versions);dataVersion={...data.versions};cacheable=true;}
    else{if(!versionEqual(target,known))return;dataVersion=target;cacheable=false;}
    value=data;status=data.items.length?'published':'empty';if(visible())notify(status);
   }catch(e){if(id!==generation||scope()!==key||e?.name==='AbortError')return;value=null;dataVersion=null;cacheable=false;status=e?.denied?'denied':'error';if(visible())notify(status);}
-  finally{if(id===generation)flight=null;}
+  finally{if(id===generation)flight=flightDay=null;}
  }
  async function verify(){if(!start()||probe)return;const id=generation,c=new AbortController();probe=c;
   try{const versions=await readVersions(c.signal);if(id!==generation||scope()!==key)return;if(!versionShape(versions))throw Error('PUBLICATION_MARKER_INVALID');const old=known;mergeVersions(versions);synced=true;
-   if(old&& !versionEqual(known,old)&&flight){flight.abort();flight=null;generation++;} // an actual version advance, not a tab refresh
+   if(old&& !versionEqual(known,old)&&flight){flight.abort();flight=flightDay=null;generation++;} // an actual version advance, not a tab refresh
    if(visible())void refresh();
   }catch(e){if(id!==generation||scope()!==key||e?.name==='AbortError')return;synced=false;if(e?.denied){value=null;dataVersion=null;cacheable=false;}if(visible())notify(e?.denied?'denied':'error');}
   finally{if(probe===c)probe=null;}
  }
- function changed(domain,version){if(!start())return;const field=versionField(domain);if(!field||!Number.isSafeInteger(version)||version<1||version<=Math.max(known?.[field]||0,seen[field]))return;seen[field]=version;if(!known)return;known={...known,[field]:version};value=null;dataVersion=null;cacheable=false;if(flight){flight.abort();flight=null;generation++;probe?.abort();probe=null;}if(visible()){notify('load');if(synced)void refresh();else void verify();}}
+ function changed(domain,version){if(!start())return;const field=versionField(domain);if(!field||!Number.isSafeInteger(version)||version<1||version<=Math.max(known?.[field]||0,seen[field]))return;seen[field]=version;if(!known)return;known={...known,[field]:version};value=null;dataVersion=null;cacheable=false;if(flight){flight.abort();flight=flightDay=null;generation++;probe?.abort();probe=null;}if(visible()){notify('load');if(synced)void refresh();else void verify();}}
  return Object.freeze({reset,start,leave,unsync,verify,refresh,changed,current,started:()=>started&&scope()===key,synced:()=>synced});
 }
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -86,7 +98,7 @@ const tr=(lang,k)=>words[k][lang==='en'?1:lang==='zh'?2:0];
 const sale=r=>r.formula?r.formula.indexCode+(r.formula.salePremium[0]==='-'?' − '+r.formula.salePremium.slice(1):' + '+r.formula.salePremium):r.fixedPrice;
 const country=(lang,c)=>{try{return new Intl.DisplayNames([lang],{type:'region'}).of(c)||c;}catch{return c;}};
 const label=(lang,r)=>country(lang,r.originCountryCode)+' · '+r.producer;
-const plainDate=t=>t.slice(0,10);
+const plainDate=t=>businessDay(Date.parse(t));
 const unit=lang=>lang==='ru'?'USD/т':lang==='zh'?'USD/吨':'USD/t';
 const amount=(lang,r)=>sale(r)+(r.formula?'':' '+unit(lang));
 const deliveryPoint=r=>r.destination.replace(new RegExp('^'+r.basis+'\\s+','i'),'');
@@ -94,7 +106,7 @@ const deliveryText=r=>r.basis+' '+deliveryPoint(r);
 const buyerText=(lang,r,p)=>{const pct=p.advancePercent+'/'+p.balancePercent;if(p.advancePercent===100&&p.balancePercent===0&&p.balanceTrigger==='PREPAYMENT')return '100% '+tr(lang,'PREPAYMENT');if(p.balanceTrigger==='DAP_DELIVERY'&&r.basis==='DAP')return pct;return pct+' · '+tr(lang,p.balanceTrigger);};
 function view({lang,role,headline,transportIcon}){
  let data=null,transport='RAIL',product='',origin='',selected=null,span=1;
- const day=()=>[data?.asOf||'',new Date().toISOString().slice(0,10)].sort().at(-1),availableNow=r=>r.validTo>=day(),statusFor=r=>r.validFrom<=day()?'CURRENT':'UPCOMING';
+ const day=()=>[data?.asOf||'',businessDay(Date.now())].sort().at(-1),availableNow=r=>r.validTo>=day(),statusFor=r=>r.validFrom<=day()?'CURRENT':'UPCOMING';
  const t=k=>esc(tr(lang,k)),selectedButton=(kind,i,label,on,disabled=false)=>`<button class="key" type="button" data-published-price="${kind}:${i}" aria-pressed="${on}"${disabled?' disabled':''}>${esc(label)}</button>`,inactive=label=>`<button class="key" type="button" disabled>${label}</button>`,group=(html,cls='')=>`<div class="seg ${cls}">${html}</div>`,uniq=a=>[...new Set(a)],available=()=>data?.items.filter(r=>r.transport===transport&&availableNow(r))||[],products=()=>uniq(available().map(r=>r.product)),origins=()=>uniq(available().filter(r=>r.product===product).map(r=>r.originCountryCode)),rows=()=>available().filter(r=>r.product===product&&(!origin||r.originCountryCode===origin));
  function settle(){if(!products().includes(product))product=products()[0]||'';if(origin&&!origins().includes(origin))origin='';const candidates=rows();if(!candidates.includes(selected))selected=candidates.find(r=>statusFor(r)==='CURRENT')||candidates[0]||null;}
  function set(next){if(data!==next){const previous=selected?JSON.stringify(selected):null;data=next;selected=next.items.find(r=>JSON.stringify(r)===previous)||null;if(!available().length)transport=next.items.find(availableNow)?.transport||'RAIL';settle();}}

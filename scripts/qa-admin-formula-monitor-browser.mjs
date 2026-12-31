@@ -12,24 +12,27 @@ const draft={id:'11111111-1111-4111-8111-111111111111',revision:1,status:'DRAFT'
 const fixed={...draft,id:'22222222-2222-4222-8222-222222222222',product:'QA FIXED PRODUCT',formula:null,fixedPrice:'555.123456'};
 const points=Array.from({length:25},(_,i)=>({date:new Date(Date.UTC(2030,0,1+i*7)).toISOString().slice(0,10),indexValue:String(100+i),value:String(123+i)+'.456789'}));
 let fixedValue=fixed.fixedPrice,calls=0,all=[];
-let qaVersion=1,qaPubVersion=1;
+let qaVersion=1,qaPubVersion=1,markerFails=false,monitorFails=false,markerCalls=0;
 const server=createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');
  if(u.pathname==='/portal/admin'){res.writeHead(200,{'Content-Type':'text/html','Content-Security-Policy':csp});return res.end(html);}
  if(u.pathname.startsWith(prefix)){const rel=u.pathname.slice(prefix.length),p0=override?resolve(override,rel):null,p=p0&&p0.startsWith(override+sep)&&existsSync(p0)&&statSync(p0).isFile()?p0:resolve(root,rel);if((p.startsWith(root+sep)||(override&&p.startsWith(override+sep)))&&existsSync(p)&&statSync(p).isFile()){res.writeHead(200,{'Content-Type':mime[extname(p)]||'application/octet-stream'});return res.end(readFileSync(p));}}
  if(u.pathname.startsWith('/portal/'))all.push({path:u.pathname,method:req.method});
- if(u.pathname==='/portal/admin-authority/prices/versions'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,data:{source:'FORMULA_PRICE_VERSIONS_V1',prices:{version:qaVersion,updatedAt:'2030-01-01T00:00:00Z'},publications:{version:qaPubVersion,updatedAt:'2030-01-01T00:00:00Z'}}}));}
- if(u.pathname==='/portal/admin-authority/prices/formula-monitor'){calls++;res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,data:{source:'FORMULA_DRAFT_MONITOR_V1',asOf:'2030-07-01',items:[draft,{...fixed,fixedPrice:fixedValue}],monitors:{[draft.id]:{kind:'FORMULA_HISTORY',indexCode:'AAWZA00',pricingDateBasis:'SHIPMENT_DATE',historicalSales:false,ohlc:false,premium:draft.formula.salePremium,points},[fixed.id]:{kind:'FIXED_LEVEL',currentValue:fixedValue,points:[]}}}}));}
+ if(u.pathname==='/portal/admin-authority/prices/versions'&&req.method==='GET'){markerCalls++;if(markerFails){markerFails=false;res.writeHead(503,{'Content-Type':'application/json'});return res.end('{\"ok\":false}');}res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,data:{source:'FORMULA_PRICE_VERSIONS_V1',prices:{version:qaVersion,updatedAt:'2030-01-01T00:00:00Z'},publications:{version:qaPubVersion,updatedAt:'2030-01-01T00:00:00Z'}}}));}
+ if(u.pathname==='/portal/admin-authority/prices/formula-monitor'){calls++;if(monitorFails){monitorFails=false;res.writeHead(503,{'Content-Type':'application/json'});return res.end('{\"ok\":false}');}res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,data:{source:'FORMULA_DRAFT_MONITOR_V1',asOf:'2030-07-01',items:[draft,{...fixed,fixedPrice:fixedValue}],monitors:{[draft.id]:{kind:'FORMULA_HISTORY',indexCode:'AAWZA00',pricingDateBasis:'SHIPMENT_DATE',historicalSales:false,ohlc:false,premium:draft.formula.salePremium,points},[fixed.id]:{kind:'FIXED_LEVEL',currentValue:fixedValue,points:[]}}}}));}
  res.writeHead(404);res.end();
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{}),headless:true,args:['--no-sandbox']});
 try {
  for(const [width,height,lang] of [[1440,900,'ru'],[1024,768,'en'],[390,844,'zh']]){
-  fixedValue=fixed.fixedPrice;qaVersion=qaPubVersion=1;const before=calls,page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),errors=[];
+  fixedValue=fixed.fixedPrice;qaVersion=qaPubVersion=1;markerFails=true;monitorFails=false;const beforeMarker=markerCalls,before=calls,page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),errors=[];
   await page.addInitScript(()=>{class MockWebSocket{constructor(){this.readyState=1;window.__qaPriceSocket=this;setTimeout(()=>this.onopen?.(),0);}send(x){const m=JSON.parse(x);if(m.event==='phx_join'){this.topic=m.topic;this.filter=m.payload.config.postgres_changes[0].filter;setTimeout(()=>this.onmessage?.({data:JSON.stringify({topic:m.topic,event:'phx_reply',ref:m.ref,payload:{status:'ok'}})}),0);}}close(){this.closed=true;this.readyState=3;}}
    window.WebSocket=MockWebSocket;window.__qaPriceSignal=(domain,version)=>{const w=window.__qaPriceSocket;w?.onmessage?.({data:JSON.stringify({topic:w.topic,event:'postgres_changes',payload:{data:{record:{domain,version}}}})});};});
   page.on('pageerror',e=>errors.push(String(e)));await page.goto(origin+'/portal/admin?page=prices&lang='+lang);
-  await page.locator('.offers tbody button').waitFor();
+  await page.locator('.price-unbound').filter({hasText:/Не удалось обновить монитор|Unable to refresh monitor|无法刷新监测/}).waitFor();
+  assert.equal(markerCalls,beforeMarker+1);assert.equal(calls,before);
+  await page.locator('#N [data-go="apps"]').click();await page.locator('.hold').waitFor();
+  await page.locator('#N [data-go="prices"]').click();await page.locator('.offers tbody button').waitFor();assert.equal(markerCalls,beforeMarker+2);
   await page.locator('.last b').filter({hasText:/^147\.456789$/}).waitFor({state:'visible'});
   assert.equal(calls,before+1);assert.equal(await page.evaluate(()=>window.__qaPriceSocket.filter),'domain=eq.PRICES');
   assert.match(await page.locator('.plot').getAttribute('aria-label'),/не цены продаж RONA|not RONA sales prices|非 RONA/);assert.match(await page.locator('.cmp .seg:first-child button').nth(1).innerText(),/не продажи|not sales|非销售/);
@@ -56,6 +59,11 @@ try {
   await page.locator('#N [data-go="prices"]').click();await page.locator('.last b').filter({hasText:/^556\.123456$/}).waitFor();assert.equal(calls,stable);
   await page.locator('#N [data-go="apps"]').click();fixedValue='557.123456';qaVersion=3;await page.evaluate(()=>window.__qaPriceSignal('PRICES',3));await page.waitForTimeout(400);assert.equal(calls,stable+1);assert.equal(await page.locator('.offers').count(),0);
   await page.locator('#N [data-go="prices"]').click();await page.locator('.last b').filter({hasText:/^557\.123456$/}).waitFor();assert.equal(calls,stable+1);
+  // Monitor failure on an actual version advance; reopening retries even if the socket stays healthy.
+  monitorFails=true;fixedValue='558.123456';qaVersion=4;const beforeRetry=calls;
+  await page.evaluate(()=>window.__qaPriceSignal('PRICES',4));await page.locator('.price-unbound').filter({hasText:/Не удалось обновить монитор|Unable to refresh monitor|无法刷新监测/}).waitFor();assert.equal(calls,beforeRetry+1);
+  await page.locator('#N [data-go="apps"]').click();await page.locator('.hold').waitFor();await page.locator('#N [data-go="prices"]').click();
+  await page.locator('.goods button').filter({hasText:'QA FIXED PRODUCT'}).click();await page.locator('.last b').filter({hasText:/^558\.123456$/}).waitFor();assert.equal(calls,beforeRetry+2);
   assert.deepEqual(errors,[]);await page.close();console.log('ADMIN_PRIVATE_FORMULA_MONITOR_BROWSER_PASS',width,height,lang);
  }
  assert.ok(all.every(x=>['/portal/admin-authority/prices/formula-monitor','/portal/admin-authority/prices/publication-preview','/portal/admin-authority/prices/versions'].includes(x.path)&&x.method==='GET'),JSON.stringify(all));

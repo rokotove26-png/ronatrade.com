@@ -23,7 +23,9 @@ function previewRequest(signal){return fetch('/portal/admin-authority/prices/pub
 let preview=null,drafts=[],current=null,generation=0,flight=null,busy=false,config=null;
 const language=()=>WORDS[config?.locale]||WORDS.ru;
 function alive(){return config?.isCurrent?.()===true;}
-function status(message){const t=language();config?.onState?.({message:message??(preview?(preview.alreadyPublished?t.already+' · '+preview.publishedAt:preview.items.length?t.ready:t.none):t.loading),publishedAt:preview?.alreadyPublished?preview.publishedAt:null,audience:preview?.alreadyPublished?t.audience:null,enabled:!busy&&alive()&&!!preview?.items.length&&!preview.alreadyPublished,alreadyPublished:!!preview?.alreadyPublished,publishedRows:preview?.alreadyPublished?preview.items:[]});}
+const publicationDateFormat=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bishkek',year:'numeric',month:'2-digit',day:'2-digit'});
+export function businessDate(timestamp){const parts=Object.fromEntries(publicationDateFormat.formatToParts(new Date(timestamp)).map(p=>[p.type,p.value]));return parts.year+'-'+parts.month+'-'+parts.day;}
+function status(message){const t=language();config?.onState?.({message:message??(preview?(preview.alreadyPublished?t.already+' · '+businessDate(preview.publishedAt):preview.items.length?t.ready:t.none):t.loading),publishedAt:preview?.alreadyPublished?preview.publishedAt:null,audience:preview?.alreadyPublished?t.audience:null,enabled:!busy&&alive()&&!!preview?.items.length&&!preview.alreadyPublished,alreadyPublished:!!preview?.alreadyPublished,publishedRows:preview?.alreadyPublished?preview.items:[]});}
 function cleanup(){if(!current)return;const d=current.dialog;current=null;try{d.close();}catch{}d.remove();}
 export function closePricePublicationDialog(){cleanup();}
 export function invalidatePricePublication(){generation++;flight?.abort();flight=null;preview=null;drafts=[];cleanup();status(language().loading);}
