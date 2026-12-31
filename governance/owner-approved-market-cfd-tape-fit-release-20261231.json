@@ -1,0 +1,14 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "dd1c1cab78ee5a952319d9dd26f9a04cc7379bff",
+  "purpose": "Owner-approved final 16px increase to compact panel and official tape (236/216/256px, no scroll) to avoid clipping without shrinking gold typography. Prices/geometry unchanged except monitor height, data/source/access/wrapper security and carousel cadence unchanged. Exact CSS asset stamps all roles and synthetic fit tests.",
+  "files": {
+    "portal-src/ecosystem-v2/assets/market-terminal-v1.css": "6db3285dd85dca82a4d869f2816f1021749dbde108aebb95b7f29a02bafaeb73",
+    "portal-src/ecosystem-v2/admin.html": "54c822a08f428e79e5596dc8d5f565d285cc44f207ab123205da2adc1b3b981b",
+    "portal-src/ecosystem-v2/client.html": "ab3ed8e440b1457a1f040058c92325660e7942492bce8c3f62d03125c74bb9c3",
+    "portal-src/ecosystem-v2/agent.html": "ca8672b2ab56a5fd0d9214a1ce18e2b0625bb6035c91383f8df2a832097e1fca",
+    "tests/fixtures/market-terminal-carousel-qa.mjs": "b6c19052fdbb19e57130b5a220c4fd8bd2b017a3e0c8838d6a981c0d73c60566",
+    "scripts/qa-owner-approved-release-scope.mjs": "656c281d918ff3595397d8c1a1f337116346d9546658db87cfc595cb1be2d113",
+    "tests/fixtures/market-price-flow-qa.mjs": "6b3f4d5523b0d0adb1b4d49a80dc4d697a02ae06d19153cfd3cf6f303dbbc272"
+  }
+}

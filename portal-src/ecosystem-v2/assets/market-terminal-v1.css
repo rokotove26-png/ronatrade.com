@@ -36,12 +36,12 @@ body[data-lens="prices"]:has(main>#L[data-market-terminal-stack="true"])>main{po
 body[data-lens="prices"] main>#L[data-market-terminal-stack="true"]{height:auto!important;max-height:none!important;align-self:start!important;gap:12px!important}
 body[data-lens="prices"] .rm-price-tile{overflow:visible}
 body[data-lens="prices"] .rm-price-tile>*{flex-shrink:0}
-body[data-lens="prices"] .rm-shell{box-sizing:border-box;flex:0 0 auto;height:220px}
+body[data-lens="prices"] .rm-shell{box-sizing:border-box;flex:0 0 auto;height:236px}
 @media(min-width:901px){
  body[data-lens="prices"]:has(main>#L[data-market-terminal-stack="true"])>main>#C{height:calc(100dvh - var(--portal-content-top) - var(--portal-content-bottom));min-height:0;max-height:none!important}
 }
-@media(min-width:901px) and (max-height:810px){body[data-lens="prices"] .rm-shell{height:200px}}
-@media(max-width:900px){body[data-lens="prices"] .rm-shell{height:240px}}
+@media(min-width:901px) and (max-height:810px){body[data-lens="prices"] .rm-shell{height:216px}}
+@media(max-width:900px){body[data-lens="prices"] .rm-shell{height:256px}}
 body[data-lens="prices"] .rm-shell{container-type:size}
 @container (max-height:265px){.rm-shell .rm-view{gap:3px}.rm-shell .rm-title{gap:1px}.rm-shell .rm-name{font-size:14px}.rm-shell .rm-hero{padding:4px 6px;row-gap:1px}.rm-shell .rm-hero-value{font-size:21px}.rm-shell .rm-fx-table thead th{padding:1px;font-size:8px}.rm-shell .rm-fx-table tbody td,.rm-shell .rm-fx-table tbody th{padding:1px;line-height:1}.rm-shell .rm-fx-table .rm-rate{font-size:11px}.rm-shell .rm-fx-table .rm-delta{font-size:8px}.rm-shell .rm-foot{gap:3px 6px;padding-top:3px}.rm-shell .rm-page{min-height:17px;font-size:8px;padding:2px 1px}.rm-shell .rm-market-row{padding:5px 7px}.rm-shell .rm-market-price b{font-size:28px}.rm-shell .rm-market-meta small,.rm-shell .rm-market-name small{font-size:8px}}
 @container (max-height:220px){.rm-shell .rm-name{font-size:12px}.rm-shell .rm-kicker{display:none}.rm-shell .rm-hero-value{font-size:17px}.rm-shell .rm-hero{padding:3px 4px;row-gap:1px}.rm-shell .rm-hero .rm-delta{font-size:8px}.rm-shell .rm-pair{font-size:8px}.rm-shell .rm-fx-table tbody th{font-size:9px}.rm-shell .rm-fx-table .rm-rate{font-size:10px}.rm-shell .rm-fx-table .rm-delta{font-size:7px}.rm-shell .rm-market-price b{font-size:22px}.rm-shell .rm-market-name b{font-size:12px}.rm-shell .rm-market-row{padding:3px 5px;gap:3px}.rm-shell .rm-market-name,.rm-shell .rm-market-price,.rm-shell .rm-market-meta{gap:2px}.rm-shell .rm-market-meta small,.rm-shell .rm-market-name small,.rm-shell .rm-market-price small{font-size:7px}}
@@ -92,7 +92,7 @@ body[data-lens="prices"] .rm-shell{background:transparent;box-shadow:none;border
 
 /* Persistent same-origin inert wrapper in the commodity view only. Its child
    provider frame is distinct-origin, sandboxed and cannot access portal data. */
-.rm-shell{--rm-cfd-height:72px}
+.rm-shell{--rm-cfd-height:88px}
 .rm-shell .rm-render{display:contents}
 .rm-shell .rm-head{grid-area:1/1}
 .rm-shell .rm-view{grid-area:2/1}
@@ -102,3 +102,7 @@ body[data-lens="prices"] .rm-shell{background:transparent;box-shadow:none;border
 .rm-shell .rm-cfd-frame{grid-area:2/1;align-self:end;width:100%;height:var(--rm-cfd-height);border:0;display:block;min-width:0;background:transparent;z-index:2}
 .rm-shell .rm-cfd-frame[hidden]{display:none!important}
 .rm-shell .rm-pager{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+@media(max-width:1180px){
+ .rm-shell .rm-view[data-slide="0"] .rm-market-row{grid-template-columns:minmax(0,1.05fr) minmax(0,1.12fr) minmax(0,.82fr)}
+}
