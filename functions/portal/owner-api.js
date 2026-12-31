@@ -60,6 +60,7 @@ export async function onRequest(context){
   const impersonationToken=targetPath?cookieImpersonation:'';
   const tabHeader=String(request.headers.get('x-rona-impersonation-tab')||'').trim();
   const impersonationTab=impersonationToken&&UUID_RE.test(tabHeader)?tabHeader:'';
+  if(targetPath&&tabHeader&&!impersonationToken)return impersonationEnded();
   if(impersonationToken&&!impersonationTab)return impersonationEnded('IMPERSONATION_TAB_INVALID');
   let access=cookies[ACCESS_COOKIE]||'',refresh=cookies[REFRESH_COOKIE]||'',setCookies=[];
   if(!access&&refresh){const next=await authRefresh(refresh);if(next.ok&&next.data?.access_token&&next.data?.refresh_token){access=next.data.access_token;refresh=next.data.refresh_token;setCookies=tokenCookies(next.data)}else return staleSessionResponse(next)}

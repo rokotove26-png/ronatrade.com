@@ -122,6 +122,12 @@ export async function onRequest(context){
   const impersonationToken=targetRoleRoute?String(cookies[IMPERSONATION_COOKIE]||'').trim():'';
   const impersonationTabHeader=String(request.headers.get('x-rona-impersonation-tab')||'').trim();
   const impersonationTab=impersonationToken&&UUID_RE.test(impersonationTabHeader)?impersonationTabHeader:'';
+  // A tab identifier is never an authorization credential. Losing the short-lived
+  // preview cookie must not silently turn a scoped request into a normal role read.
+  if(targetRoleRoute&&impersonationTabHeader&&!impersonationToken){
+    const endedHeaders=secureHeaders(new Headers({'content-type':'application/json; charset=utf-8','x-rona-impersonation-ended':'1'}));
+    return new Response(JSON.stringify({ok:false,code:'IMPERSONATION_SESSION_INVALID',returnTo:'/portal/admin'}),{status:409,headers:endedHeaders});
+  }
   if(impersonationToken&&!impersonationTab)return json({ok:false,code:'IMPERSONATION_TAB_INVALID',returnTo:'/portal/admin'},409);
   let access=cookies[ACCESS_COOKIE]||'',refresh=cookies[REFRESH_COOKIE]||'',setCookies=[];
   if(!access&&refresh){const next=await authRefresh(refresh);if(next.ok&&next.data?.access_token&&next.data?.refresh_token){access=next.data.access_token;refresh=next.data.refresh_token;setCookies=tokenCookies(next.data)}}

@@ -16,8 +16,8 @@ export function readBrowserImpersonation(request,{enabled=true}={}){
   if(!enabled)return{active:false,valid:true,token:'',tab:''};
   const cookies=parseCookies(request.headers.get('cookie'));
   const token=String(cookies[IMPERSONATION_COOKIE]||'').trim();
-  if(!token)return{active:false,valid:true,token:'',tab:''};
   const tab=String(request.headers.get('x-rona-impersonation-tab')||'').trim();
+  if(!token)return{active:false,valid:!tab,token:'',tab:'',ended:!!tab};
   if(!UUID_RE.test(tab))return{active:true,valid:false,token,tab:''};
   return{active:true,valid:true,token,tab};
 }
@@ -32,5 +32,5 @@ export function applyBrowserImpersonation(headers,state){
 }
 
 export function browserImpersonationInvalid(state){
-  return Boolean(state?.active&&!state?.valid);
+  return Boolean(state&&!state.valid);
 }

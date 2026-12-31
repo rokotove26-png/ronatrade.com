@@ -29,7 +29,7 @@ const child=(id)=> HEAD+`<title>${LABELS[id]}</title><style>html,body{margin:0;p
 // Only fixed display configuration and the public preview path are sent.
 const PROVIDER_FRAME='https://www.tradingview-widget.com/embed-widget/ticker-tape/?locale=en#';
 const iframeURL=(id)=>PROVIDER_FRAME+encodeURIComponent(JSON.stringify({
- symbols:(id==='tape'?Object.keys(SYMBOLS):[id]).map(key=>({proName:SYMBOLS[key],title:LABELS[key]})),colorTheme:'dark',largeChartUrl:'',isTransparent:id!=='tape',showSymbolLogo:true,displayMode:'adaptive',width:'100%',height:90,
+ symbols:(id==='tape'?Object.keys(SYMBOLS):[id]).map(key=>({proName:SYMBOLS[key],title:LABELS[key]})),colorTheme:'dark',largeChartUrl:'',isTransparent:id!=='tape',showSymbolLogo:true,displayMode:id==='tape'?'compact':'adaptive',width:'100%',height:90,
  utm_source:'ronaoil.com',utm_medium:'widget_new',utm_campaign:'ticker-tape','page-uri':'ronaoil.com/market-cfd-reference/'+(id==='tape'?'tape':'preview')
 }));
 function sample(id,w,h){

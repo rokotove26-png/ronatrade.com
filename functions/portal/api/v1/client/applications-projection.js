@@ -14,7 +14,7 @@ function refreshCookie(token,maxAge=604800){return `${REFRESH_COOKIE}=${token}; 
 function clearCookies(){return[`${ACCESS_COOKIE}=; Max-Age=0; Path=/portal; Secure; HttpOnly; SameSite=Lax`,`${REFRESH_COOKIE}=; Max-Age=0; Path=/portal; Secure; HttpOnly; SameSite=Lax`]}
 function tokenCookies(t){const e=Math.min(Math.max(Number(t?.expires_in||3600),60),7200);return[accessCookie(t.access_token,e),refreshCookie(t.refresh_token,604800)]}
 function secureHeaders(base=new Headers()){const h=new Headers(base);for(const[k,v]of Object.entries(SECURITY_HEADERS))h.set(k,v);h.delete('access-control-allow-origin');h.delete('access-control-allow-credentials');h.delete('content-length');h.delete('etag');return h}
-function json(body,status=200,cookies=[]){const h=secureHeaders(new Headers({'content-type':'application/json; charset=utf-8','x-rona-client-applications-projection':'effective-client-v1'}));for(const c of cookies)h.append('set-cookie',c);return new Response(JSON.stringify(body),{status,headers:h})}
+function json(body,status=200,cookies=[]){const h=secureHeaders(new Headers({'content-type':'application/json; charset=utf-8','x-rona-client-applications-projection':'effective-client-v1'}));if(status===409&&body.code==='IMPERSONATION_SESSION_INVALID')h.set('x-rona-impersonation-ended','1');for(const c of cookies)h.append('set-cookie',c);return new Response(JSON.stringify(body),{status,headers:h})}
 function sameOrigin(request){const u=new URL(request.url),origin=request.headers.get('origin');if(origin)return origin===u.origin;const ref=request.headers.get('referer');if(!ref)return request.method==='GET';try{return new URL(ref).origin===u.origin}catch{return false}}
 async function authRefresh(refreshToken){const r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'content-type':'application/json'},body:JSON.stringify({refresh_token:refreshToken})});const data=await r.json().catch(()=>({}));return{ok:r.ok,data}}
 async function effectiveProjection(access,request,impersonation,clientId,contractId){
@@ -33,7 +33,7 @@ export async function onRequestGet(context){
   if(!clientId||!contractId)return json({ok:false,code:'CLIENT_CONTRACT_CONTEXT_REQUIRED'},400);
 
   const impersonation=readBrowserImpersonation(request);
-  if(browserImpersonationInvalid(impersonation))return json({ok:false,code:'IMPERSONATION_TAB_INVALID',returnTo:'/portal/admin'},409);
+  if(browserImpersonationInvalid(impersonation))return json({ok:false,code:impersonation.ended?'IMPERSONATION_SESSION_INVALID':'IMPERSONATION_TAB_INVALID',returnTo:'/portal/admin'},409);
 
   const cookies=parseCookies(request.headers.get('cookie'));
   let access=cookies[ACCESS_COOKIE]||'',refresh=cookies[REFRESH_COOKIE]||'',setCookies=[];
