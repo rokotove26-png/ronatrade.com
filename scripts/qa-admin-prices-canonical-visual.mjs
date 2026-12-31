@@ -5,6 +5,7 @@ import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
 import {checkMarketCarousel} from '../tests/fixtures/market-terminal-carousel-qa.mjs';
 import {marketFixture} from '../tests/fixtures/market-terminal-synthetic-v1.mjs';
+import {onRequest as marketTape} from '../functions/market-cfd-reference/[[path]].js';
 const root=resolve(process.env.QA_ASSET_ROOT||'dist/assets/portal-ecosystem-v2'),prefix='/assets/portal-ecosystem-v2/';
 const html=readFileSync(process.env.QA_ADMIN_HTML||'dist/portal/admin.html','utf8');
 const csp=readFileSync(process.env.QA_ADMIN_ROUTER||'functions/portal/admin.js','utf8').match(/const ADMIN_CSP="([^"]+)"/)?.[1];assert.ok(csp);
@@ -12,7 +13,8 @@ const override=process.env.QA_ASSET_OVERRIDE?resolve(process.env.QA_ASSET_OVERRI
 const mime={'.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.woff':'font/woff','.woff2':'font/woff2','.json':'application/json','.wasm':'application/wasm'};
 let api=0;
 let qaVersion=1,qaPubVersion=1;
-const server=createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');
+const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://127.0.0.1');
+ if(u.pathname==='/market-cfd-reference/tape'&&req.method==='GET'){const r=marketTape({request:new Request('https://ronaoil.com'+u.pathname)});res.writeHead(r.status,Object.fromEntries(r.headers));return res.end(await r.text());}
  if(u.pathname==='/portal/admin'){res.writeHead(200,{'Content-Type':'text/html','Content-Security-Policy':csp});return res.end(html);}
  if(u.pathname.startsWith(prefix)){const rel=u.pathname.slice(prefix.length),p0=override?resolve(override,rel):null,p=p0&&p0.startsWith(override+sep)&&existsSync(p0)&&statSync(p0).isFile()?p0:resolve(root,rel);if((p.startsWith(root+sep)||(override&&p.startsWith(override+sep)))&&existsSync(p)&&statSync(p).isFile()){res.writeHead(200,{'Content-Type':mime[extname(p)]||'application/octet-stream'});return res.end(readFileSync(p));}}
  if(u.pathname==='/portal/market-terminal-v4'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(marketFixture(new Date())))}
@@ -27,6 +29,8 @@ try {
  for(const [width,height,lang] of [[1440,900,'ru'],[1024,768,'en'],[390,844,'zh']]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});const errors=[],requests=[];
   await page.addInitScript(()=>{class MockWebSocket{constructor(){this.readyState=1;setTimeout(()=>this.onopen?.(),0);}send(x){const m=JSON.parse(x);if(m.event==='phx_join')setTimeout(()=>this.onmessage?.({data:JSON.stringify({topic:m.topic,event:'phx_reply',ref:m.ref,payload:{status:'ok'}})}),0);}close(){this.readyState=3;}}window.WebSocket=MockWebSocket;});
+  // Serve the production wrapper from the local synthetic fixture, but do not contact the external provider.
+  await page.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());await page.routeWebSocket('**/*',ws=>ws.close());
   page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>{if(r.url().includes('/portal/')&&!r.isNavigationRequest())requests.push(r.url());});
   await page.goto(origin+'/portal/admin?page=prices&lang='+lang);
   await page.locator('.mid .term .plot').waitFor({state:'attached'});
