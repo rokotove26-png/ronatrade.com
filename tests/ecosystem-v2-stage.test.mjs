@@ -62,21 +62,17 @@ test('shared passport/proposal viewer imports match exact shipped bytes in Clien
  }
 });
 
-test('owner-supplied idle art ships only on canonical authenticated role shells, cache-bound by asset bytes',()=>{
+test('retired inactivity overlay and art are absent from every canonical role shell and emitted runtime',()=>{
  for(const role of ['admin','client','agent']){
-  const html=fs.readFileSync('dist/portal/'+role+'.html','utf8');
-  for(const name of ['rona-idle-logo.js','rona-idle.js']){
-   const expected=sha(dir+'/'+name).slice(0,16);
-   assert.equal(sha(dir+'/'+name),sha(src+'/assets/'+name));
-   assert.equal(html.split('/assets/portal-ecosystem-v2/'+name+'?v='+expected+'"').length,2);
-  }
-  assert.ok(html.indexOf('rona-idle-logo.js')<html.indexOf('rona-idle.js'));
-  assert.ok(html.indexOf('rona-idle.js')<html.indexOf('</body>'));
+  const html=fs.readFileSync('dist/portal/'+role+'.html','utf8');assert.doesNotMatch(html,/rona-idle/);
  }
- const js=fs.readFileSync(dir+'/rona-idle.js','utf8');
- assert.match(js,/WAIT = 300000/);
- assert.doesNotMatch(js,/URLSearchParams|window\.requestAnimationFrame\s*=|window\.cancelAnimationFrame\s*=|fetch\(|WebSocket|localStorage|sessionStorage/);
- assert.match(js,/\.attention|function attention/);
+ for(const name of ['rona-idle-logo.js','rona-idle.js']){
+  assert.equal(fs.existsSync(dir+'/'+name),false);assert.equal(fs.existsSync(src+'/assets/'+name),false);
+ }
+ for(const name of ['ecosystem-stage.js','admin-clients.js','client-canonical-live.js','agent-canonical-live.js','rona-signals.js','admin-client-glass.css']){
+  assert.doesNotMatch(fs.readFileSync(dir+'/'+name,'utf8'),/RONA_IDLE|ronaIdle|rona-idle/);
+ }
+ // Retiring a visual layer must not alter login or authority controls.
  const loginRoute=fs.readFileSync('functions/portal/[[path]].js','utf8');
  assert.doesNotMatch(loginRoute.slice(loginRoute.indexOf('function loginPage('),loginRoute.indexOf('function loginPage(')+12000),/rona-idle/);
 });

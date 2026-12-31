@@ -1,0 +1,198 @@
+/* Approved admin financial-center composition. One existing price renderer,
+   one existing market monitor, one existing chart canvas; decorative hall is
+   not a data source. Never applies to client/agent or other sections. */
+body[data-role=admin][data-lens=prices]{
+ --admin-price-top:max(calc(var(--portal-nav-top) + var(--portal-nav-height) + 32px),calc(100dvh * .205 + 18px));
+ --admin-price-bottom:18px;
+ --admin-price-tape:106px;
+ --admin-chart-height:max(360px,calc(100dvh - var(--admin-price-top) - var(--admin-price-tape) - 30px));
+ --admin-price-gap:clamp(20px,3vw,76px);
+ --side:clamp(310px,19.5vw,435px)!important;
+ min-height:100dvh;height:auto;overflow-y:auto;overflow-x:hidden;
+ background:#04070d url(prices-hall-design-v1.webp) center var(--prices-hall-top,0px)/var(--prices-hall-size,cover) fixed no-repeat;
+}
+body[data-role=admin][data-lens=prices]::before{content:"";position:fixed;inset:0 0 auto;height:220px;pointer-events:none;background:radial-gradient(300px 165px at 115px 65px,#04070d 48%,rgba(4,7,13,.83) 66%,transparent),radial-gradient(350px 170px at calc(100% - 130px) 55px,rgba(4,7,13,.96) 44%,rgba(4,7,13,.65) 67%,transparent);z-index:1}
+/* Old map/grid backdrop belongs to other sections, not this price room. */
+body[data-role=admin][data-lens=prices] > :is(#bg,#map,#gl,.veil){display:none}
+body[data-role=admin][data-lens=prices]>#fx{position:fixed;inset:0;width:100%;height:100dvh!important;pointer-events:none}
+body[data-role=admin][data-lens=prices]>#pins{position:fixed;inset:0;height:100dvh;overflow:hidden}
+body[data-role=admin][data-lens=prices]>main{
+ position:relative;inset:auto;min-height:100dvh;display:grid;
+ grid-template-columns:var(--side) minmax(0,1fr);
+ grid-template-rows:var(--admin-chart-height) var(--admin-price-tape);
+ column-gap:var(--admin-price-gap);row-gap:12px;
+ align-items:start;padding:var(--admin-price-top) var(--pad) var(--admin-price-bottom)!important;
+}
+/* Real price list: compact glass, no clipped rows or procurement/actions. */
+body[data-role=admin][data-lens=prices]>main>#L[data-market-terminal-stack="true"]{padding:0!important}
+body[data-role=admin][data-lens=prices]>main>#L{
+ grid-column:1;grid-row:1/3;min-width:0;height:auto!important;max-height:none!important;
+ padding:clamp(13px,1vw,22px)!important;overflow:visible!important;
+ border-radius:clamp(19px,1.3vw,30px);
+ background:radial-gradient(120% 200px at 0 0,rgba(255,122,102,.15),transparent 75%),linear-gradient(160deg,rgba(48,62,94,.88),rgba(14,21,36,.94) 46%,rgba(15,22,39,.95));
+ box-shadow:inset 0 1px 0 rgba(230,235,255,.46),inset 0 0 0 1px rgba(183,204,238,.28),0 12px 30px rgba(0,5,14,.58);
+}
+body[data-role=admin][data-lens=prices] #L .head{align-items:center;gap:10px}
+body[data-role=admin][data-lens=prices] #L .head h1{font-size:clamp(21px,1.28vw,31px)}
+body[data-role=admin][data-lens=prices] #L .head .sub{font-size:clamp(12px,.75vw,16px)}
+body[data-role=admin][data-lens=prices] #L .head .badge{
+ width:clamp(40px,2.5vw,56px);height:clamp(40px,2.5vw,56px);border-radius:16px;
+ background:linear-gradient(150deg,#ffd0c0,rgba(255,122,102,.28) 88%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 0 22px rgba(255,122,102,.26)
+}
+body[data-role=admin][data-lens=prices] #L .head .via{gap:5px}
+body[data-role=admin][data-lens=prices] #L .via .key{min-width:44px;padding:5px 6px}
+body[data-role=admin][data-lens=prices] #L .market .key,
+body[data-role=admin][data-lens=prices] #C .seg .key{background:rgba(12,21,38,.68);box-shadow:inset 0 0 0 1px rgba(178,204,240,.18);border-radius:10px;color:#c5d3e6}
+body[data-role=admin][data-lens=prices] :is(#L,#C) .key[aria-pressed=true]:not(.r){
+ background:linear-gradient(155deg,rgba(235,143,130,.74),rgba(143,57,51,.66));color:#fff;
+ box-shadow:inset 0 1px 0 rgba(255,233,225,.70),inset 0 0 0 1px rgba(255,161,142,.52),0 0 18px #ff8a7330
+}
+body[data-role=admin][data-lens=prices] #L .lands .key[aria-pressed=true]{background:rgba(226,236,252,.92);box-shadow:none;color:#152036}
+body[data-role=admin][data-lens=prices] #L .offers{width:100%;margin:12px 0 0;border-collapse:separate;border-spacing:0 3px;table-layout:auto}
+body[data-role=admin][data-lens=prices] #L .offers th{padding:5px 4px;box-shadow:none;overflow-wrap:anywhere}
+body[data-role=admin][data-lens=prices] #L .offers thead th{padding:4px 3px 4px;font-size:clamp(10px,.69vw,14px)}
+body[data-role=admin][data-lens=prices] #L .offers thead th:first-child{width:36%;text-align:left}
+body[data-role=admin][data-lens=prices] #L .offers tbody tr>*{border-top:0}
+body[data-role=admin][data-lens=prices] #L .offers tbody tr{background:none}
+body[data-role=admin][data-lens=prices] #L .offers tbody th{border-left:2px solid rgba(135,167,210,.48);height:auto;padding:5px 6px}
+body[data-role=admin][data-lens=prices] #L .offers tbody tr.on th{border-left-color:#f8cc84}
+body[data-role=admin][data-lens=prices] #L .offers tbody th b{font-size:clamp(13px,.9vw,17px)}
+body[data-role=admin][data-lens=prices] #L .offers tbody th small{font-size:clamp(11px,.7vw,14px);line-height:1.28}
+body[data-role=admin][data-lens=prices] #L .offers td button{
+ min-height:39px;padding:6px 6px;border-radius:11px;text-align:right;font-size:clamp(13px,.95vw,18px);font-weight:400;line-height:1.15
+}
+body[data-role=admin][data-lens=prices] #L .offers td button small{font-size:clamp(10px,.66vw,13px);line-height:1.15}
+body[data-role=admin][data-lens=prices] #L .offers td button[aria-pressed=true]{
+ background:linear-gradient(100deg,rgba(243,196,120,.18),rgba(243,205,140,.40));color:#fff6e4;
+ box-shadow:inset 1px 1px 0 rgba(255,240,214,.62),inset 0 0 0 1px rgba(243,205,140,.42),0 0 20px #f3c47825
+}
+body[data-role=admin][data-lens=prices] #L .offers td button[aria-pressed=true] small{color:#ffe9c4}
+body[data-role=admin][data-lens=prices] #L .terms{margin:12px 0;padding-top:12px;border-top:1px solid var(--ln);gap:6px 10px;font-size:clamp(12px,.75vw,15px)}
+body[data-role=admin][data-lens=prices] #L .terms dt{color:#a7b9d1}
+body[data-role=admin][data-lens=prices] #L .terms dd{text-align:right;font-weight:500;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;color:#e3edf8}
+body[data-role=admin][data-lens=prices] #L .terms dd.is-published{color:#e3edf8}
+body[data-role=admin][data-lens=prices] #L [data-price-internal]{margin:8px 0 10px;padding:0;border-radius:10px;border:1px solid #d5b16a4a;background:rgba(8,15,28,.76)}
+body[data-role=admin][data-lens=prices] #L [data-price-internal][hidden]{display:none}
+body[data-role=admin][data-lens=prices] #L [data-price-internal] summary{font-size:clamp(12px,.8vw,15px);cursor:pointer;color:#f5d6a0;padding:7px 10px}
+body[data-role=admin][data-lens=prices] #L .price-internal-terms{margin:0;padding:5px 10px 10px;font-size:12px;gap:5px 10px}
+body[data-role=admin][data-lens=prices] #L .price-internal-terms dd{color:#e5c597;overflow-wrap:anywhere}
+body[data-role=admin][data-lens=prices] #L .price-passport-actions{display:flex;flex-wrap:wrap;gap:8px!important;margin-top:8px!important}
+body[data-role=admin][data-lens=prices] #L .price-passport-actions .key{flex:1 1 124px;min-height:40px;padding:0 9px;font-size:clamp(12px,.78vw,16px);text-align:center;justify-content:center;white-space:normal}
+body[data-role=admin][data-lens=prices] #L [data-price-publish][data-price-already-published]:disabled{background:var(--k-act);box-shadow:var(--k-act-sh);color:#fff;font-weight:500;cursor:default;translate:none;opacity:1;filter:none}
+
+/* Real chart is the open center of the trading hall, not an extra panel. */
+body[data-role=admin][data-lens=prices]>main>#C{
+ grid-column:2;grid-row:1;min-width:0;height:var(--admin-chart-height)!important;min-height:0;max-height:none!important
+}
+body[data-role=admin][data-lens=prices] #C .term{
+ padding:0;background:none;box-shadow:none;border:0;border-radius:0;overflow:visible
+}
+body[data-role=admin][data-lens=prices] #C .thead{gap:12px clamp(17px,1.9vw,40px);padding:0 0 9px;border:0;align-items:center}
+body[data-role=admin][data-lens=prices] #C .tick h2{font-size:clamp(22px,1.7vw,33px);font-weight:400}
+body[data-role=admin][data-lens=prices] #C .tick span{font-size:clamp(13px,.9vw,17px)}
+body[data-role=admin][data-lens=prices] #C .last{gap:8px;align-items:baseline}
+body[data-role=admin][data-lens=prices] #C .last b{
+ font:200 clamp(49px,4.35vw,110px)/1 var(--d);letter-spacing:-.04em;
+ color:#f8dfaf;background:linear-gradient(180deg,#fffaf0 12%,#ffe0a8 48%,#e2a552 86%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 0 15px #f9b85f50)
+}
+body[data-role=admin][data-lens=prices] #C .last em{font-size:clamp(13px,.92vw,18px)}
+body[data-role=admin][data-lens=prices] #C .thead dl{font-size:clamp(12px,.8vw,15px)}
+body[data-role=admin][data-lens=prices] #C .cmp{padding:5px 0 8px;gap:8px 14px}
+body[data-role=admin][data-lens=prices] #C .cmp .avg{color:#d8c49b;display:flex}
+body[data-role=admin][data-lens=prices] #C .cmp .avg[hidden]{display:none}
+body[data-role=admin][data-lens=prices] #C .plot{min-height:220px}
+body[data-role=admin][data-lens=prices] #pins .pin.price{background:#121c2dee;border:1px solid #e6bf7d70;box-shadow:0 0 12px #f5cd7a38;color:#fff4db}
+body[data-role=admin][data-lens=prices] #pins .pin.price b{font-size:clamp(15px,1.05vw,22px)}
+
+/* Real monitor, relocated once by its existing role mount. TradingView is
+   the same inert iframe and labels, dates, source links remain intact. */
+body[data-role=admin][data-lens=prices]>main>#R{
+ display:block;grid-column:2;grid-row:2;align-self:start;min-width:0;min-height:0;max-height:none!important;
+ padding:0;background:none;box-shadow:none;border:0;backdrop-filter:none;overflow:visible;border-radius:0;
+}
+body[data-role=admin][data-lens=prices]>main>#R:empty{display:none}
+body[data-role=admin][data-lens=prices] #R .rm-shell{
+ display:grid;grid-template-columns:minmax(140px,.8fr) minmax(140px,1fr) minmax(180px,3.8fr) minmax(240px,1.4fr);
+ grid-template-rows:minmax(0,1fr);gap:0;align-items:stretch;
+ height:var(--admin-price-tape);padding:0;container-type:normal;
+ border:1px solid rgba(183,204,238,.35);border-radius:20px;
+ background:linear-gradient(160deg,rgba(48,62,94,.88),rgba(10,17,31,.94) 65%);box-shadow:var(--rim),0 10px 25px #0007
+}
+body[data-role=admin][data-lens=prices] #R .rm-head{
+ grid-area:1/1;display:grid;align-content:center;justify-items:start;gap:6px;padding:10px 12px;border:0;border-right:1px solid #c1d9fa28
+}
+body[data-role=admin][data-lens=prices] #R .rm-kicker{display:none}
+body[data-role=admin][data-lens=prices] #R .rm-name{font-size:clamp(13px,.92vw,18px);white-space:normal;letter-spacing:0}
+body[data-role=admin][data-lens=prices] #R .rm-light{font-size:11px;max-width:100%;white-space:normal}
+body[data-role=admin][data-lens=prices] #R .rm-view[data-slide="0"]{grid-area:1/2;display:flex;align-items:stretch;justify-content:center;padding:5px 8px;border-right:1px solid #c1d9fa20;overflow:hidden}
+body[data-role=admin][data-lens=prices] #R .rm-commodity-grid{display:block;flex:none}
+body[data-role=admin][data-lens=prices] #R .rm-market-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:3px;padding:0;border:0}
+body[data-role=admin][data-lens=prices] #R .rm-market-name b{font-size:13px;letter-spacing:0}
+body[data-role=admin][data-lens=prices] #R .rm-market-name small{font-size:10px}
+body[data-role=admin][data-lens=prices] #R .rm-market-price{justify-items:start;text-align:left}
+body[data-role=admin][data-lens=prices] #R .rm-market-price b{font-size:clamp(21px,1.65vw,34px);font-weight:300;color:#f5d99e}
+body[data-role=admin][data-lens=prices] #R .rm-market-meta{display:flex;flex-wrap:wrap;gap:4px;justify-content:start;text-align:left}
+body[data-role=admin][data-lens=prices] #R .rm-cfd-slot{display:none}
+body[data-role=admin][data-lens=prices] #R .rm-cfd-frame{grid-area:1/3;width:100%;height:100%;align-self:center;border:0}
+body[data-role=admin][data-lens=prices] #R .rm-view:not([data-slide="0"]){grid-area:1/2/2/4;display:grid;grid-template-columns:minmax(100px,.7fr) minmax(0,1fr);align-content:center;gap:8px;padding:5px 10px;overflow:auto}
+body[data-role=admin][data-lens=prices] #R .rm-heroes{display:grid;grid-template-columns:1fr;gap:3px}
+body[data-role=admin][data-lens=prices] #R .rm-hero{padding:3px 5px}
+body[data-role=admin][data-lens=prices] #R .rm-hero-value{font-size:18px}
+body[data-role=admin][data-lens=prices] #R .rm-fx-table{font-size:10px}
+body[data-role=admin][data-lens=prices] #R .rm-foot{
+ grid-area:1/4;display:grid;grid-template-rows:auto auto auto;align-content:center;align-items:center;gap:5px;
+ padding:5px 9px;border:0;border-left:1px solid #c1d9fa28;font-size:10px;line-height:1.25;color:#bccbe1
+}
+body[data-role=admin][data-lens=prices] #R .rm-foot-meta{white-space:normal;overflow:visible;text-align:left}
+body[data-role=admin][data-lens=prices] #R .rm-pager{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;grid-row:1}
+body[data-role=admin][data-lens=prices] #R .rm-page{font-size:10px;min-height:24px;border-radius:8px}
+body[data-role=admin][data-lens=prices] #R .rm-page[aria-pressed=true]{background:linear-gradient(145deg,#9a5c50,#59372e)!important;border-bottom:1px solid #ffc8a7;color:#fff3e4}
+
+@media(max-width:1100px) and (min-width:901px){
+ body[data-role=admin][data-lens=prices]{--side:305px;--admin-price-tape:192px;--admin-price-gap:20px}
+ body[data-role=admin][data-lens=prices] #R .rm-shell{grid-template-columns:minmax(105px,.8fr) minmax(125px,1fr) minmax(124px,.9fr);grid-template-rows:88px 104px}
+ body[data-role=admin][data-lens=prices] #R .rm-head{grid-area:1/1}
+ body[data-role=admin][data-lens=prices] #R .rm-view[data-slide="0"]{grid-area:1/2}
+ body[data-role=admin][data-lens=prices] #R .rm-cfd-frame{grid-area:2/1/3/3;height:100%}
+ body[data-role=admin][data-lens=prices] #R .rm-foot{grid-area:1/3/3/4;display:flex;flex-direction:column;justify-content:center;align-items:stretch}
+ body[data-role=admin][data-lens=prices] #R .rm-pager{grid-template-columns:1fr}
+ body[data-role=admin][data-lens=prices] #R .rm-view:not([data-slide="0"]){grid-area:1/1/3/3;display:flex;background:#111b2c;z-index:1}
+}
+@media(max-width:900px){
+ body[data-role=admin][data-lens=prices]{
+  --admin-price-top:calc(var(--portal-nav-top) + var(--portal-nav-height) + 108px);
+  --admin-price-hall-offset:max(0px,calc(var(--portal-nav-top) + var(--portal-nav-height) - 48px));
+  --admin-price-tape:310px;
+  background-size:var(--prices-hall-size,auto 62vh);background-position:center var(--prices-hall-top,var(--admin-price-hall-offset));background-attachment:scroll
+ }
+ body[data-role=admin][data-lens=prices]::before{display:none}
+ body[data-role=admin][data-lens=prices][data-state=setup]>main{display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:var(--admin-price-top) 12px 18px!important}
+ body[data-role=admin][data-lens=prices]>main>#L{width:100%;padding:14px!important}
+ body[data-role=admin][data-lens=prices]>main>#C{order:0;width:100%;height:440px!important}
+ body[data-role=admin][data-lens=prices] #C .term{flex:1}
+ body[data-role=admin][data-lens=prices] #C .plot{display:block;flex:1}
+ body[data-role=admin][data-lens=prices] #C .thead{gap:8px 13px}
+ body[data-role=admin][data-lens=prices] #C .thead .seg{margin-left:0}
+ body[data-role=admin][data-lens=prices] #C .cmp{gap:6px}
+ body[data-role=admin][data-lens=prices] #C .cmp .seg:last-child{margin-left:0}
+ body[data-role=admin][data-lens=prices] #C .last b{font-size:54px}
+ body[data-role=admin][data-lens=prices]>main>#R{width:100%}
+ body[data-role=admin][data-lens=prices] #R .rm-shell{height:var(--admin-price-tape);grid-template-columns:1fr;grid-template-rows:52px 83px 96px 79px}
+ body[data-role=admin][data-lens=prices] #R .rm-head{grid-area:1/1;display:flex;justify-content:space-between;align-items:center;border:0;border-bottom:1px solid #c1d9fa28}
+ body[data-role=admin][data-lens=prices] #R .rm-view[data-slide="0"]{grid-area:2/1;display:block;padding:9px 13px;border:0}
+ body[data-role=admin][data-lens=prices] #R .rm-market-row{display:grid;grid-template-columns:1fr 1.2fr 1fr}
+ body[data-role=admin][data-lens=prices] #R .rm-cfd-frame{grid-area:3/1;height:100%}
+ body[data-role=admin][data-lens=prices] #R .rm-view:not([data-slide="0"]){grid-area:2/1/4/2;display:flex;gap:8px}
+ body[data-role=admin][data-lens=prices] #R .rm-heroes{grid-template-columns:1fr 1fr}
+ body[data-role=admin][data-lens=prices] #R .rm-foot{grid-area:4/1;display:grid;grid-template-rows:auto auto auto;align-content:center;border:0;border-top:1px solid #c1d9fa28;padding:5px 10px}
+ body[data-role=admin][data-lens=prices] #R .rm-pager{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+body[data-role=admin][data-lens=prices] .price-passport-actions [data-price-passport]:not(:disabled){background:linear-gradient(145deg,#204b69,#15324b);border:1px solid #69c5ed76;color:#c5edff;box-shadow:0 0 12px #63bde320,inset 0 1px #bdeaff2b;font-weight:550}
+body[data-role=admin][data-lens=prices] .price-passport-actions [data-price-passport]:not(:disabled):hover{filter:brightness(1.16)}
+body[data-role=admin][data-lens=prices] .price-passport-actions [data-price-passport]:not(:disabled):focus-visible{outline:2px solid #c2eaff;outline-offset:2px}
+
+/* Keep real content from showing through the fixed controls when scrolling. */
+body[data-role=admin][data-lens=prices][data-admin-prices-scrolled]::before{display:block;height:calc(var(--portal-nav-top) + var(--portal-nav-height) + 10px);background:linear-gradient(180deg,#04070d 0%,#04070d 91%,transparent 100%);z-index:4}

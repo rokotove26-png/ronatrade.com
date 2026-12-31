@@ -19,9 +19,16 @@ on:
       - 'portal-src/ecosystem-v2/assets/agent-people-visual.css'
       - 'portal-src/ecosystem-v2/assets/client-live-fit.css'
       - 'scripts/qa-role-cooperation-lock-browser.mjs'
-      - 'scripts/qa-role-idle-screen-browser.mjs'
-      - 'portal-src/ecosystem-v2/assets/rona-idle.js'
-      - 'portal-src/ecosystem-v2/assets/rona-idle-logo.js'
+      - 'scripts/qa-role-no-idle-overlay-browser.mjs'
+      - 'scripts/qa-filing-first-frame.mjs'
+      - 'scripts/qa-admin-header-preview-browser.mjs'
+      - 'scripts/qa-admin-prices-design-browser.mjs'
+      - 'portal-src/ecosystem-v2/assets/role-prices-design-v1.css'
+      - 'portal-src/ecosystem-v2/assets/admin-prices-design-v1.css'
+      - 'portal-src/ecosystem-v2/assets/role-prices-design-v1.js'
+      - 'portal-src/ecosystem-v2/assets/prices-hall-design-v1.webp'
+      - 'scripts/build-ecosystem-v2-stage.mjs'
+      - 'portal-src/ecosystem-v2/assets/rona-signals.js'
       - 'portal-src/ecosystem-v2/assets/cooperation-lock.js'
       - 'portal-src/ecosystem-v2/assets/cooperation-lock.css'
       - 'portal-src/ecosystem-v2/assets/client-canonical-live.js'
@@ -94,5 +101,20 @@ jobs:
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-agent-prices-shell-browser.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-published-prices-browser.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-cooperation-lock-browser.mjs
-      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-idle-screen-browser.mjs
-      - run: QA_IDLE_WEBGL=reduce CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-idle-screen-browser.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-no-idle-overlay-browser.mjs
+      - run: QA_NO_IDLE_REDUCED_MOTION=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-no-idle-overlay-browser.mjs
+
+  approved-visual-first-frame:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
+      - run: npm install --no-save --ignore-scripts playwright@1.54.2
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-filing-first-frame.mjs
+      - run: QA_WIDTH=1366 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-prices-design-browser.mjs
+      - run: QA_WIDTH=390 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-prices-design-browser.mjs

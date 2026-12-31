@@ -41,12 +41,12 @@ try {
    enabled:document.querySelectorAll('main button:not(:disabled):not(.rm-page)').length,all:document.querySelector('.rm-price-tile').innerText+document.querySelector('#C').innerText,
    l:box('#L'),c:box('#C'),n:box('#N'),plot:box('.plot'),fx:box('#fx'),overflow:document.documentElement.scrollWidth>innerWidth,
    pad:parseFloat(getComputedStyle(q('main')).paddingTop),right:q('#R').childElementCount,
-   classes:['.via','.goods','.lands','.offers','.facts.terms','.term','.thead','.cmp','.plot'].every(s=>q(s))
+   marketCount:document.querySelectorAll('#R > .rm-shell').length,oldMap:getComputedStyle(q('#bg')).display,oldVeil:getComputedStyle(q('.veil')).display,classes:['.via','.goods','.lands','.offers','.facts.terms','.term','.thead','.cmp','.plot'].every(s=>q(s))
   }});
-  assert.equal(a.state,'setup');assert.equal(a.held,false);assert.equal(a.enabled,0);assert.ok(a.count>=10);assert.ok(a.classes);assert.equal(a.right,0);assert.equal(a.overflow,false);
+  assert.equal(a.state,'setup');assert.equal(a.held,false);assert.equal(a.enabled,0);assert.ok(a.count>=10);assert.ok(a.classes);assert.equal(a.right,1);assert.equal(a.marketCount,1);assert.equal(a.oldMap,'none');assert.equal(a.oldVeil,'none');assert.equal(a.overflow,false);
   assert.match(a.all,/Черновиков пока нет|No drafts yet|暂无草稿/);assert.doesNotMatch(a.all,/\b\d{3,}\b|Завод [1-4]|DEMO-|QA-SOURCE/);assert.equal(await page.locator('#pins .pin').count(),0);
   if(width>900){assert.ok(a.l.top>=a.n.bottom&&Math.abs(a.l.top-a.c.top)<3,JSON.stringify(a));assert.ok(a.plot.width>100&&a.plot.height>100,JSON.stringify(a));}
-  else {assert.ok(a.pad>=a.n.bottom+245,JSON.stringify(a));assert.ok(a.fx.height>=a.pad-2,JSON.stringify(a));}
+  else {assert.ok(a.pad>=a.n.bottom+90,JSON.stringify(a));assert.ok(a.c.top>=a.l.bottom&&a.plot.height>100,JSON.stringify(a));assert.ok(a.fx.height>=height-2,JSON.stringify(a));}
   assert.deepEqual(errors,[]);const businessRequests=requests.filter(u=>!u.endsWith('/portal/market-terminal-v4'));assert.equal(businessRequests.length,2);assert.ok(businessRequests[0].endsWith('/portal/admin-authority/prices/versions'));assert.ok(businessRequests[1].endsWith('/portal/admin-authority/prices/formula-monitor'));assert.equal(requests.filter(u=>u.endsWith('/portal/market-terminal-v4')).length,1);
   if(process.env.QA_SCREENSHOT_DIR){mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:resolve(process.env.QA_SCREENSHOT_DIR,'prices-'+width+'.png')});}
   await page.locator('#N [data-go="apps"]').click();await page.locator('.hold').waitFor();assert.equal(await page.locator('.rm-shell').count(),0);assert.equal(await page.locator('.term').count(),0);assert.ok(await page.locator('body').evaluate(n=>n.classList.contains('held')));
