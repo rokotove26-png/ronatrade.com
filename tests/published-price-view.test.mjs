@@ -59,3 +59,7 @@ test('canonical four facts are localized, publication time is Bishkek and paymen
   v.set(parseJoined(joined([{...row,buyerPayments:[prepaid,row.buyerPayments[1]]}])));assert.match(v.render().left,/<dt>Оплата<\/dt><dd>Опция<\/dd>/);assert.deepEqual(v.render().row.buyerPayments,[prepaid,row.buyerPayments[1]]);
  }
 });
+
+test('Client price request is navigation only, Agent business actions and empty offers stay disabled',()=>{
+ for(const role of ['client','agent']){const v=view({lang:'ru',role,headline:via=>via,transportIcon:()=>''});v.set(parseJoined(joined()));const b=v.render().left.match(/<button[^>]*published-request-action[^>]*>/)[0];if(role==='client'){assert.match(b,/type="button" data-go="apps"/);assert.doesNotMatch(b,/disabled|data-live|data-x|submit/);}else{assert.match(b,/disabled/);assert.doesNotMatch(b,/data-go/);}v.set(parseJoined(joined([])));const empty=v.render().left.match(/<button[^>]*published-request-action[^>]*>/)[0];assert.match(empty,/disabled/);}
+});
