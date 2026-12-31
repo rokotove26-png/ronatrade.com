@@ -79,3 +79,28 @@ test('source cache avoids repeated provider requests; a failed refresh goes unav
 });
 
 test('v2 canonical Brent URL without redirects, two commodities and independent public sources',async()=>{const x=setup(['ADMIN'],2),r=await x.handle(req('rona_portal_at=foo.bar.baz')),d=await r.json();assert.equal(r.status,200);assert.equal(d.schema,'RONA_MARKET_TERMINAL_V2');assert.deepEqual(d.commodities.map(x=>x.symbol),['GOLD','BRENT']);assert.equal(d.fx.rows.length,11);assert.ok(d.commodities.every(x=>x.value!==null));assert.equal(x.seen.filter(a=>a.url.includes('eia.gov')).length,1);assert.ok(x.seen.some(a=>a.url==='https://www.eia.gov/dnav/pet/hist/RBRTED.htm'));x.advance(31000);x.fail();const fail=await (await x.handle(req('rona_portal_at=foo.bar.baz'))).json();assert.equal(fail.commodities[0].state,'UNAVAILABLE');assert.equal(fail.commodities[0].reason,'UPSTREAM_HTTP');assert.ok(fail.commodities[1].value>0);assert.ok(fail.fx.rows[0].rub>0);});
+
+const validAuthority=roles=>json({ok:true,authority:'PORTAL_SESSION_AUTHORITY_V1',user:{roles}});
+const publicOnly=(url)=>{if(url.includes('cbu.uz'))return json(url.includes('/all/')?prior:today);if(url.includes('xaus.com'))return json(gold);if(url.includes('RBRTED.htm'))return new Response(energy(title.BRENT));throw Error('unexpected provider');};
+test('native Worker fetch retains global receiver through authority and each public provider',async()=>{
+ const previous=globalThis.fetch,seen=[];globalThis.fetch=function(input,init){assert.equal(this,globalThis,'Cloudflare native receiver');seen.push(input);return Promise.resolve(input.includes('/session/authority')?validAuthority(['CLIENT']):publicOnly(input));};
+ try{const h=createMarketTerminalHandler({now:()=>NOW,edgeCache:()=>null,version:2});const r=await h(req('rona_portal_at=foo.bar.baz')),d=await r.json();assert.equal(r.status,200);assert.equal(d.fx.rows.length,11);assert.ok(d.commodities.every(x=>x.value>0));assert.equal(seen.length,5);}finally{globalThis.fetch=previous;}
+});
+test('authority uses native JSON reader and retries transient failures without relaxing role gate',async()=>{
+ let auth=0,providers=0;const h=createMarketTerminalHandler({version:2,now:()=>NOW,edgeCache:()=>null,fetcher:async(url)=>{if(url.includes('/session/authority')){auth++;if(auth===1)return new Response('retry',{status:429});return {status:200,ok:true,headers:new Headers(),get body(){throw Error('legacy stream unavailable');},json:async()=>({ok:true,authority:'PORTAL_SESSION_AUTHORITY_V1',user:{roles:['ADMIN']}})};}providers++;return publicOnly(url);}});
+ const r=await h(req('rona_portal_at=foo.bar.baz'));assert.equal(r.status,200);assert.equal(auth,2);assert.equal(providers,4);
+});
+test('authority denies 401/403 immediately; malformed, capped or transient responses fail closed with safe reason',async()=>{
+ const cases=[
+  {status:401,make:()=>new Response('private sentinel',{status:401}),attempts:1},
+  {status:403,make:()=>new Response('private sentinel',{status:403}),attempts:1},
+  {status:403,make:()=>validAuthority(['RONA_OPERATOR']),attempts:1},
+  {status:503,reason:'AUTHORITY_HTTP',make:()=>new Response('private sentinel',{status:503}),attempts:2},
+  {status:503,reason:'AUTHORITY_RESPONSE',make:()=>new Response('non-JSON private sentinel',{status:200}),attempts:2},
+  {status:503,reason:'AUTHORITY_RESPONSE',make:()=>json({ok:true,user:{roles:['ADMIN']},authority:'wrong'}),attempts:2},
+  {status:503,reason:'AUTHORITY_RESPONSE_LIMIT',make:()=>new Response('{}',{headers:{'content-length':'65537'}}),attempts:2},
+  {status:503,reason:'AUTHORITY_RESPONSE_LIMIT',make:()=>json({ok:true,authority:'PORTAL_SESSION_AUTHORITY_V1',user:{roles:['ADMIN']},private:'x'.repeat(70000)}),attempts:2},
+  {status:503,reason:'AUTHORITY_NETWORK',make:()=>{throw Error('private sentinel');},attempts:2}
+ ];
+ for(const c of cases){let n=0;const h=createMarketTerminalHandler({version:2,edgeCache:()=>null,fetcher:async(url)=>{assert.match(url,/\/session\/authority$/);n++;return c.make();}});const r=await h(req('rona_portal_at=foo.bar.baz')),body=await r.text();assert.equal(r.status,c.status);assert.equal(n,c.attempts);assert.doesNotMatch(body,/private sentinel|foo\.bar\.baz/);if(c.reason)assert.equal(JSON.parse(body).reason,c.reason);}
+});
