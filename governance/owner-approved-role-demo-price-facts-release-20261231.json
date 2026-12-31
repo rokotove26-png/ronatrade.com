@@ -1,13 +1,13 @@
 {
   "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
   "productionBase": "a56d80bfb1dbb821927953b4752670ee425c7261",
-  "purpose": "Restore the owner-specified four canonical price card facts in both Client and Agent: price type, actual buyer payment options with exact DAP destination, valid-to formatted date, publication timestamp in Bishkek business time. Presentation only: preserve selling amount/formula in existing table and chart, source values, permissions, disabled request gate, passport, market panel, events and immutable previous release proofs. Synthetic assertions cover both roles, locales, dates, DAP and non-DAP payment triggers.",
+  "purpose": "Restore the owner-corrected four canonical price card facts in both Client and Agent: price type, payment type (100% prepayment only when sole actual conditions are full prepayment, otherwise Option), valid-to formatted date, publication timestamp in Bishkek business time. Presentation only: preserve selling amount/formula in existing table and chart, all actual buyer payment options and source values, permissions, disabled request gate, passport, market panel, events and immutable previous release proofs. Synthetic assertions cover both roles, locales, dates, prepayment, split, deferred and mixed options.",
   "files": {
-    "portal-src/ecosystem-v2/assets/published-price-view.js": "4048f13bc7fa47e575e3a49ef0b89d3bb0175662c43e2eec05d54ab45b542f06",
-    "portal-src/ecosystem-v2/client.html": "fbdec7aa4ea8046722b2b1a59b103777354fb9dd6aeb86812a99eac18ce0c1a9",
-    "portal-src/ecosystem-v2/agent.html": "05b6ba534e7f08f76d44c89bf0f6288ee0f8fec67c5103aa3c1df496bcb85d53",
-    "tests/published-price-view.test.mjs": "f572facaf543f89905be072045788e0a9f7340b10e31d4dba32a9e8b20bc43ce",
-    "scripts/qa-role-published-prices-browser.mjs": "6fbe86488db0225c9ba52c3b9548259b7b960b9e84099a463c322bb14d992ec4",
+    "portal-src/ecosystem-v2/assets/published-price-view.js": "c8de63731c20884d118f3fa9bb3d75d27630980900f35df52ffbc4f41b06ce2f",
+    "portal-src/ecosystem-v2/client.html": "c498e0a90058e597f225c9f176dee71c486b128dd1994241bf779cd8a4471e2c",
+    "portal-src/ecosystem-v2/agent.html": "d8b0b47cbb17d2c05016059113bc469885117286ce9fcf9386c1577c7bd9e994",
+    "tests/published-price-view.test.mjs": "1a597d3b59a84294702bfe6af98540f23f902ab3abf3e63554da41f9275a93e4",
+    "scripts/qa-role-published-prices-browser.mjs": "dc91f72ddaea70f3da8012e077edc39524f28dcb0395c2b21776c8c6ed99ca60",
     "scripts/qa-owner-approved-release-scope.mjs": "f8e59f593722b654eee68552a01047011eb6efa22cc393b3332a00832fa2b4c2"
   }
 }
