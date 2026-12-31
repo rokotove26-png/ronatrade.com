@@ -1,0 +1,15 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "1ff4062b26300e008456cea9028148e49c3c622e",
+  "purpose": "Owner-requested correction after live authenticated market endpoint returned SESSION_UNAVAILABLE: use native global fetch receiver and canonical JSON transport with bounded response and transient retry, preserve exact authority URL, cookie, roles and fail-closed authorization, add safe non-sensitive authority failure reason and accurate existing error label. No visual/layout/source changes, user session data, authentication bypass, access grants, financial operations or business records. Synthetic transport/role QA only; historical exact release scopes retained.",
+  "files": {
+    "functions/portal/market-terminal-v1.js": "d1f174dcfc37166e876ec0ab1d72e75881edde09e554de26ae457b0eefd136aa",
+    "portal-src/ecosystem-v2/admin.html": "d24a901fed989beda3c6ce8dbf0e9df8ad0cac700ce3ae435c8e7e4202286186",
+    "portal-src/ecosystem-v2/agent.html": "61b1439963617ba7bc98e3def4b1f1f9d2414bec4f240fbe0dbc95aa4de93657",
+    "portal-src/ecosystem-v2/assets/market-terminal-v1.js": "f28a76cb0e5382eebaa602256465bc0528e426f446ade510da0d8b62e8326d9e",
+    "portal-src/ecosystem-v2/client.html": "50c2072caec5df185c72bbbb11d76b8a8859ce101a6b7d7113c0453a87c17545",
+    "scripts/qa-owner-approved-release-scope.mjs": "fc1e2c78f8b4513eca597dc3cd793ad39730d078277151533edd33d993df26e6",
+    "scripts/qa-role-published-prices-browser.mjs": "bbf8e16b749d6c6401af687cba416e853c88f4110d363f7c43b9797e2428a4cc",
+    "tests/market-terminal-v1.test.mjs": "fbac0f5782869e027e4b1c65602dd6fe4b5be124d892e01462b6390c2b62e7f5"
+  }
+}

@@ -26,7 +26,7 @@ const srcs={CBU:'https://cbu.uz/en/arkhiv-kursov-valyut/',XAUS:'https://xaus.com
 const priceUnit={GOLD:'USD/oz',BRENT:'USD/bbl'};
 let host=null,layout=null,data=null,flight=null,timer=null,queued=false,wasActive=false,lastRead=0,failed=false,errReason='',slide=0,slideTimer=null,hovered=false,focused=false;
 const reduce=window.matchMedia('(prefers-reduced-motion: reduce)'),slideNames={ru:['Сырьё','Валюты 1/2','Валюты 2/2'],en:['Commodities','Currencies 1/2','Currencies 2/2'],zh:['商品','货币 1/2','货币 2/2']};
-const reasons={ru:{auth:'Сессия истекла · обновите кабинет',timeout:'Связь с источником: тайм-аут',network:'Связь с источником недоступна',partial:'Источник не ответил',UPSTREAM_TIMEOUT:'Тайм-аут источника',UPSTREAM_HTTP:'Источник не ответил',UPSTREAM_UNAVAILABLE:'Источник недоступен'},en:{auth:'Session expired · refresh cabinet',timeout:'Source connection timed out',network:'Source connection unavailable',partial:'Source unavailable',UPSTREAM_TIMEOUT:'Source timed out',UPSTREAM_HTTP:'Source HTTP unavailable',UPSTREAM_UNAVAILABLE:'Source unavailable'},zh:{auth:'会话已过期 · 刷新页面',timeout:'来源连接超时',network:'来源连接不可用',partial:'来源不可用',UPSTREAM_TIMEOUT:'来源超时',UPSTREAM_HTTP:'来源不可用',UPSTREAM_UNAVAILABLE:'来源不可用'}};
+const reasons={ru:{auth:'Сессия истекла · обновите кабинет',authAuthority:'Сервис авторизации недоступен',timeout:'Связь с источником: тайм-аут',network:'Связь с источником недоступна',partial:'Источник не ответил',UPSTREAM_TIMEOUT:'Тайм-аут источника',UPSTREAM_HTTP:'Источник не ответил',UPSTREAM_UNAVAILABLE:'Источник недоступен'},en:{auth:'Session expired · refresh cabinet',authAuthority:'Session authority unavailable',timeout:'Source connection timed out',network:'Source connection unavailable',partial:'Source unavailable',UPSTREAM_TIMEOUT:'Source timed out',UPSTREAM_HTTP:'Source HTTP unavailable',UPSTREAM_UNAVAILABLE:'Source unavailable'},zh:{auth:'会话已过期 · 刷新页面',authAuthority:'会话验证服务不可用',timeout:'来源连接超时',network:'来源连接不可用',partial:'来源不可用',UPSTREAM_TIMEOUT:'来源超时',UPSTREAM_HTTP:'来源不可用',UPSTREAM_UNAVAILABLE:'来源不可用'}};
 const reason=k=>reasons[lang()][k]||reasons[lang()].partial;
 const active=()=>B.dataset.lens==='prices'&&!B.classList.contains('held')&&(role==='admin'||B.dataset.cooperation==='active')&&!!L.querySelector('.market');
 const visible=()=>active()&&D.visibilityState==='visible';
@@ -128,9 +128,9 @@ async function refresh(){
   const timeout=setTimeout(()=>ac.abort(),32000);
   try{
     const r=await fetch('/portal/market-terminal-v2',{method:'GET',credentials:'same-origin',cache:'no-store',signal:ac.signal,headers:{accept:'application/json'}});
-    if(!r.ok)throw Error(r.status===401||r.status===403?'auth':'network');
+    if(!r.ok){let code=null;try{code=(await r.json())?.code;}catch{}throw Error(r.status===401||r.status===403?'auth':code==='SESSION_UNAVAILABLE'?'authAuthority':'network');}
     const v=parse(await r.json());if(flight!==ac||!visible())return;data=v;lastRead=Date.now();failed=false;errReason='';render();
-  }catch(e){if(flight!==ac||!visible())return;data=null;failed=true;errReason=ac.signal.aborted?'timeout':e?.message==='auth'?'auth':'network';lastRead=Date.now();render();}
+  }catch(e){if(flight!==ac||!visible())return;data=null;failed=true;errReason=ac.signal.aborted?'timeout':['auth','authAuthority'].includes(e?.message)?e.message:'network';lastRead=Date.now();render();}
   finally{clearTimeout(timeout);if(flight===ac){flight=null;schedule(failed?120000:60000);}}
 }
 function sync(){
