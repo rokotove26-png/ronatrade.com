@@ -95,3 +95,4 @@ jobs:
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-published-prices-browser.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-cooperation-lock-browser.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-idle-screen-browser.mjs
+      - run: QA_IDLE_WEBGL=reduce CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-idle-screen-browser.mjs

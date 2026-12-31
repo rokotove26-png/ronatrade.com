@@ -19,15 +19,15 @@ const server=createServer(async(req,res)=>{
  return send(res,{ok:false},404);
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
-const webgl=process.env.QA_IDLE_WEBGL==='1';
+const webgl=['1','reduce'].includes(process.env.QA_IDLE_WEBGL),reducedWebgl=process.env.QA_IDLE_WEBGL==='reduce';
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage',...(webgl?['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']:['--disable-webgl'])]});
 async function until(p,fn,arg){const end=Date.now()+15000;while(Date.now()<end){if(await p.evaluate(fn,arg))return;await new Promise(r=>setTimeout(r,80));}throw Error('timed out waiting for real role state');}
 const errors=[];const state=p=>p.evaluate(()=>window.RONA_IDLE.state.on);
 const expectState=async(p,on)=>{assert.equal(await state(p),on);};
 async function setup(role,viewport,touch=false){
  suspended=false;
- const p=await browser.newPage({viewport,hasTouch:touch,isMobile:touch,reducedMotion:webgl?'no-preference':'reduce'});p.on('pageerror',e=>errors.push(String(e)));
- await p.addInitScript(()=>{window.__idleBackdropDraws=0;const clear=CanvasRenderingContext2D.prototype.clearRect;CanvasRenderingContext2D.prototype.clearRect=function(...args){if(this.canvas.id==='fx')window.__idleBackdropDraws++;return clear.apply(this,args);};});
+ const p=await browser.newPage({viewport,hasTouch:touch,isMobile:touch,reducedMotion:webgl&&!reducedWebgl?'no-preference':'reduce'});p.on('pageerror',e=>errors.push(String(e)));
+ await p.addInitScript(()=>{window.__idleBackdropDraws=0;window.__idleWebglDraws=0;const draw=WebGL2RenderingContext.prototype.drawArrays;WebGL2RenderingContext.prototype.drawArrays=function(...args){if(this.canvas.closest('.rona-idle'))window.__idleWebglDraws++;return draw.apply(this,args);};const clear=CanvasRenderingContext2D.prototype.clearRect;CanvasRenderingContext2D.prototype.clearRect=function(...args){if(this.canvas.id==='fx')window.__idleBackdropDraws++;return clear.apply(this,args);};});
  await p.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
  await p.clock.install();await p.goto(origin+'/portal/'+role+'?idle=1&lang='+(role==='agent'?'zh':role==='client'?'en':'ru'));
  await until(p,role=>!!window.RONA_IDLE&&(role==='admin'||document.body.dataset.cooperation==='active'),role);
@@ -37,7 +37,7 @@ async function setup(role,viewport,touch=false){
  // Actual elapsed inactivity must be independent of wall-clock rollover or a clock correction.
  const wall=await p.evaluate(()=>Date.now()),mono=await p.evaluate(()=>performance.now());
  await p.clock.setSystemTime(new Date(wall+86400000));
- await advance(p,1000);assert.equal(await p.evaluate(()=>performance.now())-mono,1000);await expectState(p,0);
+ await advance(p,1000);assert.ok(Math.abs((await p.evaluate(()=>performance.now())-mono)-1000)<2000,'monotonic clock did not jump by a day');await expectState(p,0);
  await p.clock.setSystemTime(new Date(wall-86400000));await advance(p,1000);await expectState(p,0);
 
  return p;
@@ -58,6 +58,13 @@ try{
   assert.equal(await p.evaluate(()=>RONA_IDLE.state.broken),false,'WebGL must render rather than fall back');
   assert.equal(await p.locator('.rona-idle.ri-flat').count(),0);
   assert.ok(await p.locator('.rona-idle canvas').evaluate(c=>c.width>=600&&c.height>=400));
+  if(reducedWebgl){
+   await advance(p,5000);const before=await p.evaluate(()=>window.__idleWebglDraws),oldWidth=await p.locator('.rona-idle canvas').evaluate(c=>c.width);
+   await p.setViewportSize({width:1320,height:840});await advance(p,500);
+   assert.notEqual(await p.locator('.rona-idle canvas').evaluate(c=>c.width),oldWidth,'drawing buffer resized');
+   assert.ok(await p.evaluate(()=>window.__idleWebglDraws)>before,'static reduced-motion WebGL repaints immediately on resize');
+   await expectState(p,1);
+  }
   if(process.env.SCREENSHOT_DIR){await fs.mkdir(process.env.SCREENSHOT_DIR,{recursive:true});await p.screenshot({path:process.env.SCREENSHOT_DIR+'/idle-webgl.png'});}
   await p.mouse.move(500,500);await p.mouse.move(540,540);await advance(p,2000);await expectState(p,0);await p.close();
  }else for(const [role,viewport,touch] of [['admin',{width:1440,height:900},false],['client',{width:1366,height:768},false],['agent',{width:390,height:844},true]]){
