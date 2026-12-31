@@ -39,6 +39,7 @@ on:
       - 'scripts/*agent-cp*'
       - 'scripts/fill-agent-commercial-proposal-master-v1.py'
       - 'supabase/migrations/*agent_personal_commercial_proposal*'
+      - 'supabase/migrations/*agent_cp_scoped_admin_impersonation*'
       - 'supabase/migrations/*admin_formula_price_publication*'
       - 'scripts/qa-admin-formula-publication-browser.mjs'
       - 'supabase/migrations/*admin_formula_price_passport*'

@@ -1,0 +1,17 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "29a5db743c236f3cd728971ab11affb2fd90805b",
+  "purpose": "Owner explicitly authorized full personal commercial proposal request, list and verified PDF access from an authenticated, live, exactly target-bound Agent admin impersonation, as with the direct Agent entry. The scope is CP only, not a broader admin mutation bypass; exact actual admin actor, impersonation session and target Agent recorded, including idempotent committed/replayed audit. Existing direct Agent workflow, pending records, active canonical policy, registered artifacts, current selling price publication and unrelated permissions preserved. No production business records, actual documents, secrets or private configuration included. Additive private SQL functions and provenance only, one narrow Edge POST exception and exact current Agent UI with preserved request drafts/retry. All checks use synthetic data, no actual requests or documents.",
+  "files": {
+    ".github/workflows/portal-risk-decision-current-qa.yml": "3af95495229fd80e3f62ed5703651539a3b6e1f3bb16c955f4a8820a79a8e13b",
+    "ops/agent-personal-commercial-proposal-v1.md": "f60e46a9ef96df338c2b751fb8b93dd9d03a905a905d5edfd3ce82b5bc936ce8",
+    "portal-src/ecosystem-v2/agent.html": "3769cd0df3a8e49354cd4b61abb3b66b0927bf548feb351acfb4207ec0f2b141",
+    "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "e5e18ed2cb32d4ba03fa6bffc8692a03eb699631df1cb1936b8bdef307cf1aba",
+    "scripts/qa-owner-approved-release-scope.mjs": "9ff6459297095761d2b4c05b58af781904166130d8a526bdc072df6bd7f68725",
+    "scripts/qa-role-published-prices-browser.mjs": "35af6fd9d2e5b4261ad4982e77c8ec8b1c4177ed2cb591be220e226519c45ec2",
+    "supabase/functions/rona-portal-api/index.ts": "8ae8926cdff91694cd0cb5fa02c5bd13a7f90d5852bb5627578313c94588b849",
+    "supabase/functions/rona-portal-api/personal-agent-cp-v1.mjs": "845e8b51295081b7bd4873a35a42a2593e5039b0da206b3c849fb8cbebe8e579",
+    "supabase/migrations/20261231223500_agent_cp_scoped_admin_impersonation_v1.sql": "6204f2752e95b80c1925986ccd5de31e1b2c8911399ed6776f7dc6766af8d177",
+    "tests/agent-personal-cp-sql-v1.test.mjs": "691285d2a324161d182731dacb4020998c5f62bfbd6cc59ccdc0d7bc2a9eaf8d"
+  }
+}

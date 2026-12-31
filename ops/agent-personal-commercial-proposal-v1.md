@@ -8,7 +8,12 @@ permission grants. Agent application action removed.
 
 ## Transaction and dispatch
 GET/POST routes under /portal/api/v1/agent/commercial-proposal*. The Edge
-requires a direct live AGENT session (no admin impersonation for read or write).
+requires a direct live AGENT session or the separately owner-approved, live
+target-bound admin impersonation of that exact Agent. The CP-only extension
+never authorizes another impersonated operation. On explicit admin submission
+the actual ADMIN actor/auth IDs, exact target Agent, impersonation session and
+effective identity are immutable in job provenance and reverse event; the
+committed/replayed action is also recorded in the existing impersonation audit.
 The SQL re-resolves the actual authenticated session, exact one active agent
 card and absence of cooperation suspension. The UI provides a sale row as an
 equality selector only; SQL stores the exact current immutable publication
@@ -73,7 +78,9 @@ failure rolls back event/tasks/job together. No automatic external sending.
   verifies current binding, policy/assets, cached unsigned approval, staged
   signed SHA, exact unique v1+v2 lineage, barcode/QA, and one artifact per job.
 - Each worker step rechecks unexpired lease, current published revision and
-  validity, canonical active policy, original Agent binding and suspension.
+  validity, canonical active policy, target Agent binding and suspension. For an explicit admin-created request the
+   original authorized target remains durable after the preview ends; future
+   preview actions require a newly valid correctly bound session.
   Policy changes fail closed without silently modifying the previous request,
   generating new unsigned bytes or creating a duplicate registry entry.
 - Completion is not proven until the real worker, actual approved signing
@@ -81,7 +88,8 @@ failure rolls back event/tasks/job together. No automatic external sending.
   Do not activate production migration or routes solely on synthetic QA.
 
 ## Agent
-Ready list/File queried only within direct requesting agent's current published
+Ready list/File queried only within the requesting Agent's exact live scope
+(direct or valid target-bound admin impersonation) and current published
 offer and validity, exact registered proof, current policy and cooperation.
 No public Drive URLs, raw sources, purchase data or foreign Agent files.
 Download enabled only for ready current selected offer, and choice is shown
