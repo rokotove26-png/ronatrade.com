@@ -421,7 +421,12 @@ let priceScrollFrame=0;
 addEventListener('scroll',()=>{if(!calm||D.body.dataset.lens!=='prices'||priceScrollFrame)return;priceScrollFrame=requestAnimationFrame(now=>{priceScrollFrame=0;frame(now);});},{passive:true});
 const q=new URLSearchParams(location.search),requested=q.get('page')||RONA_LANG.back()||'home';
 const first=Object.hasOwn(routes,requested)?requested:Object.keys(routes).find(k=>routes[k]===requested)||'home';
-go(first);D.fonts.ready.then(()=>{size();glyph(calm?0:performance.now()/1000)});
+go(first);
+if(role==='admin'&&q.get('impersonationEnded')==='1'){
+ const url=new URL(location.href);url.searchParams.delete('impersonationEnded');history.replaceState(history.state,'',url);
+ const n=$('#T');if(n){n.textContent=({ru:'Сеанс просмотра завершён. Откройте кабинет заново из картотеки.',en:'Preview session ended. Reopen the cabinet from the directory.',zh:'预览会话已结束。请从目录重新打开。'}[locale]||'Сеанс просмотра завершён. Откройте кабинет заново из картотеки.');n.classList.add('on');setTimeout(()=>n.classList.remove('on'),7000);}
+}
+D.fonts.ready.then(()=>{size();glyph(calm?0:performance.now()/1000)});
 addEventListener('resize',()=>{size();if(calm)frame(performance.now());});
 requestAnimationFrame(frame);
 })();

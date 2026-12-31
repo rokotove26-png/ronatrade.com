@@ -1,0 +1,27 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "965abcdff7b66f761e5fe467573ba6f643edf8a3",
+  "purpose": "Owner reported repeated energy reference tape dots across all cabinets and delayed cooperation-status error in Admin previews of Client and Agent. Preserve existing TradingView source, compact two-line visual, screen size, cadence and identity; keep iframe mounted with nonzero layout during currency slides. Preview TTL, scope binding and access rights unchanged: stale tab without cookie terminates, no upstream unscoped request; existing return bridge explicitly restores correct Directory tab and displays translated expiry notice, transient service failures remain blocked and retryable. Add current synthetic regression coverage, no historic browser builds, no private records, no pricing or financial operations. Standalone technical release authorization.",
+  "files": {
+    ".github/workflows/portal-risk-decision-current-qa.yml": "60a7ff22c083788579819caa26bec68e7cb768b22fee2fe8ce6e54d82998f057",
+    "functions/market-cfd-reference/[[path]].js": "35414395168488e190bcfe61bc138e594b8e2480a71deb19536d20850a90db36",
+    "functions/portal/[[path]].js": "6d27ecf7ba4e4d908617b41d2b0affd139a8add2f2ecc64f545df75f0adcb347",
+    "functions/portal/api/[[path]].js": "faca5ad14e4ba1b69f637e0598a62e954994b7717e8f0cdcab3994ee1e5cc244",
+    "functions/portal/api/_browser-impersonation.js": "825e5109de025e1bc4f5d13089f2286e155c32155f9b26c34a5f9ad1367178b7",
+    "functions/portal/api/v1/client/applications-projection.js": "66954484822b79b4de2eac62ee991a32fc8de68849d02a16b0ac52306735220d",
+    "functions/portal/api/v1/client/bootstrap.js": "73d75b8cb6403d23be5c72eca060308c0ff33e49113c9c34f59526f50f0ea11d",
+    "functions/portal/api/v1/client/context.js": "c1135ad4fe39f40f7911059177f9d1e4cf02793d96c1385372fddd1d776d8c63",
+    "functions/portal/api/v1/client/market-intelligence.js": "1c1f9037d3854811f4444d403f64e04537af1c0eded52964b930d8e15d342de4",
+    "functions/portal/owner-api.js": "aa3013bad8ebaf6d7af7dd89d9b4e8ae98f285053e5e2f9e477ea7e3a32898f8",
+    "portal-src/ecosystem-v2/admin.html": "977f5af6e7a46540faeb0839225df743ab6439e8a4cfb725f44256e137ea9d57",
+    "portal-src/ecosystem-v2/agent.html": "2ba21ac39792fa2b3cc37595a89cd38a55dcaad1e759f0393d9de3c7df56fa61",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "a44ee17879e23ad91b853c269b798ae48d317f2e5534c30b3d8ce831b0b450e4",
+    "portal-src/ecosystem-v2/assets/market-terminal-v1.css": "84d00016f1737c7077325b1ec35d189a68ff0e694242f4e3533d518af27f1363",
+    "portal-src/ecosystem-v2/client.html": "0026510d6d0076e359a6674e5a4c304e8b8c53d3e7aedee9b13b21719d718c20",
+    "scripts/qa-admin-preview-expiry-browser.mjs": "7e6e255e0cb5982a01a87ad53885e6aac5233442a51dab363e8d88d5090343d4",
+    "scripts/qa-owner-approved-release-scope.mjs": "2b7445d5f2b09ad7ff318acd427ac7bc7332b8afe718fdbf16fcfc9de47c61a5",
+    "tests/admin-preview-expiry-gateway.test.mjs": "e23eaffe927bdb393d3b17e89fb111c0e78da2a4e7f0630d9a47bf2c0b233e5e",
+    "tests/fixtures/market-terminal-carousel-qa.mjs": "c1dae2cc9dae0d18225c7958aee13849a4a6f5ec505b408b7b105aaadbd138f6",
+    "tests/market-cfd-reference-preview.test.mjs": "4201f0d6f1b3100694a2093a5fd4cd8cec10b59026e280c65f3001aff5d927cd"
+  }
+}

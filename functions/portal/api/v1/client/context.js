@@ -79,7 +79,7 @@ export async function onRequest(context){
   const {request}=context;
   if(request.method!=='GET')return secured(new Response(JSON.stringify({ok:false,code:'METHOD_NOT_ALLOWED'}),{status:405,headers:{'content-type':'application/json; charset=utf-8'}}));
   const impersonation=readBrowserImpersonation(request);
-  if(browserImpersonationInvalid(impersonation))return secured(new Response(JSON.stringify({ok:false,code:'IMPERSONATION_TAB_INVALID',returnTo:'/portal/admin'}),{status:409,headers:{'content-type':'application/json; charset=utf-8'}}));
+  if(browserImpersonationInvalid(impersonation))return secured(new Response(JSON.stringify({ok:false,code:impersonation.ended?'IMPERSONATION_SESSION_INVALID':'IMPERSONATION_TAB_INVALID',returnTo:'/portal/admin'}),{status:409,headers:{'content-type':'application/json; charset=utf-8',...(impersonation.ended?{'x-rona-impersonation-ended':'1'}:{})}}));
   const preview=isPr429Preview(request),target=preview?PR429_PREVIEW_CONTEXT_API:MAIN_CONTEXT_API;
   const cookies=parseCookies(request.headers.get('cookie'));
   let access=cookies[ACCESS_COOKIE]||'',refresh=cookies[REFRESH_COOKIE]||'',setCookies=[];
@@ -96,7 +96,7 @@ export async function onRequest(context){
       access=next.data.access_token;setCookies=tokenCookies(next.data);response=await callContext(target,access,request,impersonation);
     }else if(next&&next.status!==429&&Number(next.status||0)<500)setCookies=clearCookies();
   }
-  if(impersonation.active&&response.status===401)return secured(new Response(JSON.stringify({ok:false,code:'IMPERSONATION_SESSION_INVALID',returnTo:'/portal/admin'}),{status:409,headers:{'content-type':'application/json; charset=utf-8'}}),setCookies,preview);
+  if(impersonation.active&&response.status===401)return secured(new Response(JSON.stringify({ok:false,code:'IMPERSONATION_SESSION_INVALID',returnTo:'/portal/admin'}),{status:409,headers:{'content-type':'application/json; charset=utf-8','x-rona-impersonation-ended':'1'}}),setCookies,preview);
   response=await enrichCounterOfferProjection(response,access,request,impersonation);
   return secured(response,setCookies,preview);
 }

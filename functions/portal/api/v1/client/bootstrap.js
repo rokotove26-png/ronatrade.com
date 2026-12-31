@@ -18,7 +18,7 @@ function refreshCookie(token,maxAge=604800){return `${REFRESH_COOKIE}=${token}; 
 function clearCookies(){return[`${ACCESS_COOKIE}=; Max-Age=0; Path=/portal; Secure; HttpOnly; SameSite=Lax`,`${REFRESH_COOKIE}=; Max-Age=0; Path=/portal; Secure; HttpOnly; SameSite=Lax`]}
 function tokenCookies(t){const e=Math.min(Math.max(Number(t?.expires_in||3600),60),7200);return[accessCookie(t.access_token,e),refreshCookie(t.refresh_token,604800)]}
 function secureHeaders(){const h=new Headers({'content-type':'application/json; charset=utf-8'});for(const[k,v]of Object.entries(SECURITY_HEADERS))h.set(k,v);return h}
-function json(body,status=200,cookies=[]){const h=secureHeaders();for(const c of cookies)h.append('set-cookie',c);return new Response(JSON.stringify(body),{status,headers:h})}
+function json(body,status=200,cookies=[]){const h=secureHeaders();if(status===409&&body.code==='IMPERSONATION_SESSION_INVALID')h.set('x-rona-impersonation-ended','1');for(const c of cookies)h.append('set-cookie',c);return new Response(JSON.stringify(body),{status,headers:h})}
 function sameOrigin(request){const u=new URL(request.url),origin=request.headers.get('origin');if(origin)return origin===u.origin;const ref=request.headers.get('referer');if(!ref)return request.method==='GET';try{return new URL(ref).origin===u.origin}catch{return false}}
 async function authRefresh(refreshToken){const r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'content-type':'application/json'},body:JSON.stringify({refresh_token:refreshToken})});const data=await r.json().catch(()=>({}));return{ok:r.ok,status:r.status,data}}
 async function upstream(target,access,request,impersonation){const headers=applyBrowserImpersonation(new Headers({authorization:`Bearer ${access}`,accept:'application/json'}),impersonation);for(const name of ['x-request-id','x-correlation-id','x-rona-client-source']){const value=request?.headers?.get?.(name);if(value)headers.set(name,value)}return fetch(target,{headers,cache:'no-store'})}
@@ -53,7 +53,7 @@ export async function onRequest(context){
   if(request.method!=='GET')return json({ok:false,code:'METHOD_NOT_ALLOWED'},405);
   if(!sameOrigin(request))return json({ok:false,code:'ORIGIN_DENIED'},403);
   const impersonation=readBrowserImpersonation(request);
-  if(browserImpersonationInvalid(impersonation))return json({ok:false,code:'IMPERSONATION_TAB_INVALID',returnTo:'/portal/admin'},409);
+  if(browserImpersonationInvalid(impersonation))return json({ok:false,code:impersonation.ended?'IMPERSONATION_SESSION_INVALID':'IMPERSONATION_TAB_INVALID',returnTo:'/portal/admin'},409);
   const preview=isPr429Preview(request),target=preview?PR429_PREVIEW_BOOTSTRAP_API:MAIN_BOOTSTRAP_API;
   const cookies=parseCookies(request.headers.get('cookie'));let access=cookies[ACCESS_COOKIE]||'',refresh=cookies[REFRESH_COOKIE]||'',setCookies=[];
   if(!access&&refresh){const next=await authRefresh(refresh);if(next.ok&&next.data?.access_token&&next.data?.refresh_token){access=next.data.access_token;setCookies=tokenCookies(next.data)}}

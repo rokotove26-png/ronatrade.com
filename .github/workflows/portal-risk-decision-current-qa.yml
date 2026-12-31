@@ -13,6 +13,10 @@ on:
       - 'tests/risk-monitor/**'
       - 'tests/client-ecosystem-canon-fit.test.mjs'
       - 'tests/client-preview-company-switch.test.mjs'
+      - 'tests/admin-preview-expiry-gateway.test.mjs'
+      - 'tests/market-cfd-reference-preview.test.mjs'
+      - 'functions/market-cfd-reference/**'
+      - 'scripts/qa-admin-preview-expiry-browser.mjs'
       - 'scripts/qa-agent-people-visual.py'
       - 'scripts/qa-admin-risk-review-browser.mjs'
       - 'scripts/qa-current-price-retirement-v1.mjs'
@@ -70,7 +74,8 @@ jobs:
           tests/ecosystem-v2-stage.test.mjs tests/ecosystem-analytics-canonical-visual.test.mjs
           tests/admin-client-impersonation-early-bridge.test.mjs tests/admin-client-impersonation-static-shell.test.mjs
           tests/admin-impersonation-json-handoff.test.mjs tests/browser-api-impersonation-gateway-functional.test.mjs
-          tests/browser-api-impersonation-gateway.test.mjs tests/client-applications-impersonation-authority.test.mjs
+          tests/browser-api-impersonation-gateway.test.mjs tests/admin-preview-expiry-gateway.test.mjs tests/market-cfd-reference-preview.test.mjs
+          tests/client-applications-impersonation-authority.test.mjs
           tests/client-context-universal-modules-v1.test.mjs tests/client-market-impersonation-authority.test.mjs
           tests/specific-client-route-impersonation.test.mjs tests/admin-risk-monitor-ui.test.mjs tests/admin-risk-branded-confirmation.test.mjs
           tests/risk-monitor-acceptance-v5.test.mjs tests/risk-monitor/new-business-error.test.mjs
@@ -106,6 +111,7 @@ jobs:
           ln -s "$RUNNER_TEMP/risk-browser/node_modules/playwright-core" node_modules/playwright-core
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-risk-review-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-cooperation-lock-browser.mjs
+          CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-preview-expiry-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-client-companies-visual.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-draft-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-monitor-browser.mjs

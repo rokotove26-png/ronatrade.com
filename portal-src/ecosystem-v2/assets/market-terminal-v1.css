@@ -100,7 +100,10 @@ body[data-lens="prices"] .rm-shell{background:transparent;box-shadow:none;border
 .rm-shell .rm-view[data-slide="0"] .rm-commodity-grid{grid-template-rows:minmax(0,1fr)}
 .rm-shell .rm-cfd-slot{flex:0 0 var(--rm-cfd-height);min-height:0}
 .rm-shell .rm-cfd-frame{grid-area:2/1;align-self:end;width:100%;height:var(--rm-cfd-height);border:0;display:block;min-width:0;background:transparent;z-index:2}
-.rm-shell .rm-cfd-frame[hidden]{display:none!important}
+/* Keep the provider's viewport and browsing context stable while the FX
+   pages are visible. display:none shrinks the nested adaptive widget to 0×0.
+   The hidden attribute remains for semantics; visibility hides paint/focus. */
+.rm-shell .rm-cfd-frame[hidden]{display:block!important;visibility:hidden;pointer-events:none}
 .rm-shell .rm-pager{grid-template-columns:repeat(3,minmax(0,1fr))}
 
 @media(max-width:1180px){
