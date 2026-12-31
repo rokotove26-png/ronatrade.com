@@ -9,26 +9,26 @@ const server=createServer(async(req,res)=>{
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
  const page=await browser.newPage({viewport:{width:1440,height:900}}),requests=[];
- await page.route('https://widgets.tradingview-widget.com/w/en/tv-single-ticker.js',async route=>{
-  requests.push(new URL(route.request().url()).origin);
-  // Synthetic component only: no market prices or source values in tests.
-  await route.fulfill({status:200,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:`customElements.define('tv-single-ticker',class extends HTMLElement{connectedCallback(){let isolated=false;try{window.parent.document.body}catch(e){isolated=e.name==='SecurityError'}this.innerHTML='<div style="font:14px system-ui;height:68px;padding:8px;color:#e8c98c">QA WIDGET · '+this.getAttribute('symbol')+'<br>TradingView</div>';this.dataset.isolated=String(isolated);this.dataset.referrer=String(document.referrer==='');fetch('/portal/api/session/authority').then(()=>{this.dataset.blocked='false'}).catch(()=>{this.dataset.blocked='true'})}})`});
+ await page.route('https://www.tradingview-widget.com/embed-widget/ticker-tape/**',async route=>{
+  requests.push({origin:new URL(route.request().url()).origin,referrer:route.request().headers().referer||''});
+  // Synthetic only: verifies isolated origin, no access to parent and geometry;
+  // no provider data obtained, reconstructed or recorded in test.
+  await route.fulfill({status:200,contentType:'text/html',body:`<!doctype html><meta charset="utf-8"><body style="margin:0;color:#e8c98c;font:14px system-ui"><div id="qa">QA WIDGET · TradingView</div><script>let isolated=false;try{window.parent.document.body}catch(e){isolated=e.name==='SecurityError'};document.body.dataset.isolated=String(isolated);document.body.dataset.referrer=String(document.referrer==='');document.body.dataset.vendor=String(location.origin==='https://www.tradingview-widget.com')</script></body>`});
  });
- let forbidden=false;await page.route('**/portal/api/session/authority',r=>{forbidden=true;return r.abort()});
  await page.goto(base+'/market-cfd-reference/preview');
  for(const size of [[1440,900],[390,844]]){
   await page.setViewportSize({width:size[0],height:size[1]});
   const result=await page.locator('.rm').evaluateAll(nodes=>nodes.map(e=>({h:e.clientHeight,scroll:e.scrollHeight,w:e.clientWidth,scrollw:e.scrollWidth,frame:e.querySelector('iframe').getBoundingClientRect().height})));
   assert.deepEqual(result.map(e=>e.h),[220,200,240]);assert.ok(result.every(e=>e.scroll<=e.h&&e.scrollw<=e.w&&e.frame>=100),JSON.stringify(result));
-  for(const name of ['brent','wti','gas']){
-   const child=page.frameLocator('iframe[src$="/'+name+'"]').locator('tv-single-ticker');
-   await child.waitFor();await page.waitForFunction(()=>document.querySelectorAll('iframe').length===3);
-   await child.locator('div').waitFor();
+  for(let i=0;i<3;i++){
+   const outer=page.locator('iframe').nth(i);assert.equal(await outer.getAttribute('sandbox'),'allow-scripts allow-same-origin');assert.equal(await outer.getAttribute('referrerpolicy'),'no-referrer');const child=page.frameLocator('iframe').nth(i).locator('body');
+   await child.locator('#qa').waitFor();
    assert.equal(await child.getAttribute('data-isolated'),'true');
    assert.equal(await child.getAttribute('data-referrer'),'true');
-   await child.waitFor();assert.equal(await child.getAttribute('data-blocked'),'true');
+   assert.equal(await child.getAttribute('data-vendor'),'true');
   }
-  console.log('CFD_REFERENCE_SYNTHETIC_ISOLATION_LAYOUT_PASS',size,result);
+  assert.equal(await page.locator('.rm footer a').count(),3);
+  console.log('CFD_PROVIDER_IFRAME_SYNTHETIC_ISOLATION_LAYOUT_PASS',size,result);
  }
- assert.equal(forbidden,false,'child cannot send parent app requests');assert.equal(requests.length,3);
+ assert.equal(requests.length,3);assert.ok(requests.every(r=>r.origin==='https://www.tradingview-widget.com'&&r.referrer===''));
 }finally{await browser.close();server.close();}

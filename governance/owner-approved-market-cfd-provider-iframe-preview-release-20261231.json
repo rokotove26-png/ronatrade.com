@@ -1,0 +1,11 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "96b2587b34c9b62bb25d5429dc56862f86f61950",
+  "purpose": "Final approved staged direct official provider-hosted iframe preview with fixed OANDA CFD symbols, different-origin sandbox, no-referrer, attribution and exact external frame path. No privileged portal integration, parent CSP, access, source fetch, business data or cadence changes. Synthetic isolation tests only.",
+  "files": {
+    "functions/market-cfd-reference/[[path]].js": "db6ada67232c56ee262301f29176734e03579153b3e02ff77cd65e2b205814b4",
+    "scripts/qa-market-cfd-reference-preview-browser.mjs": "e843db4997df64d2990015c34f9623cb6fd7d555714d2ebb0eacc9b98e8ea770",
+    "scripts/qa-owner-approved-release-scope.mjs": "f43eee6a85e44bab79c3f507322f0f0278acdafa40933b27aa68a4b58a498a95",
+    "tests/market-cfd-reference-preview.test.mjs": "6a13d063a395646cda854bc3fb8ae2ec22c3eccac48f26df809448dbb3a33c5b"
+  }
+}
