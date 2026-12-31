@@ -1,0 +1,148 @@
+/* Public market observations only. Protected, read-only, cached source adapters.
+   No RONA prices, customer data, provider credentials or business writes. */
+const CBU='https://cbu.uz/ru/arkhiv-kursov-valyut/json/';
+const XAUS='https://xaus.com/api/v1/spot?compact=1';
+const ENERGY=Object.freeze({
+  BRENT:{url:'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=pet&s=rbrte&f=d',title:/Europe Brent Spot Price FOB/i,unit:'USD/bbl'},
+  WTI:{url:'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=pet&s=rwtc&f=d',title:/Cushing, OK WTI Spot Price FOB/i,unit:'USD/bbl'},
+  GAS:{url:'https://www.eia.gov/dnav/ng/hist/rngwhhdd.htm',title:/Henry Hub Natural Gas Spot Price/i,unit:'USD/MMBtu'}
+});
+const FX_CODES=Object.freeze(['USD','RUB','EUR','KZT','KGS','UZS','TJS','TMT','BYN','AED','CNY']);
+const DAY=86400000;
+const positive=v=>Number.isFinite(v)&&v>0;
+const boundedNumber=v=>typeof v==='string'&&/^-?\d{1,12}(?:\.\d{1,10})?$/.test(v)&&Number.isFinite(Number(v))?Number(v):null;
+const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s?s:null;
+const isoDay=ms=>new Date(ms).toISOString().slice(0,10);
+const tzDay=(ms,tz)=>{const a=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(ms)).map(x=>[x.type,x.value]));return a.year+'-'+a.month+'-'+a.day;};
+const fromDmy=s=>typeof s==='string'&&/^\d{2}\.\d{2}\.\d{4}$/.test(s)?date(s.slice(6)+'-'+s.slice(3,5)+'-'+s.slice(0,2)):null;
+const stamp=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?Z$/.test(s)&&date(s.slice(0,10))&&Number.isFinite(Date.parse(s))?s:null;
+const delta=(a,b)=>{if(!positive(a)||!positive(b))return null;const p=(a/b-1)*100;return Math.abs(p)<1e-9?0:p;};
+const missingFx=()=>({source:'CBU',state:'UNAVAILABLE',asOf:null,previousAsOf:null,rows:FX_CODES.map(code=>({code,usd:null,rub:null,usdChange:null,rubChange:null}))});
+const missingQuote=(symbol,unit,source)=>({symbol,unit,source,state:'UNAVAILABLE',value:null,asOf:null,publishedOn:null,change:null,ageSeconds:null,market:'UNKNOWN'});
+const finiteRatio=(x,y)=>positive(x)&&positive(y)&&positive(x/y)?x/y:null;
+/* Rates are UZS per Nominal foreign units. Never combine effective dates. */
+export function parseCbu(raw){
+  if(!Array.isArray(raw)||raw.length>300)throw Error('CBU_SHAPE');
+  const rates=new Map();
+  for(const row of raw){
+    const code=row?.Ccy;if(!FX_CODES.includes(code)||code==='UZS')continue;
+    if(rates.has(code))throw Error('CBU_DUPLICATE');
+    const d=fromDmy(row.Date),n=boundedNumber(row.Nominal),r=boundedNumber(row.Rate);
+    if(!d||!positive(n)||!Number.isInteger(n)||!positive(r))continue;
+    rates.set(code,{date:d,value:r/n});
+  }
+  const usd=rates.get('USD'),rub=rates.get('RUB');if(!usd||!rub||usd.date!==rub.date)throw Error('CBU_BASE_DATE');
+  rates.set('UZS',{date:usd.date,value:1});
+  return {date:usd.date,rates};
+}
+export function normalizeFx(current,previous,now=Date.now()){
+  const today=tzDay(now,'Asia/Tashkent'),day=current?.date,currentAge=(Date.parse(today)-Date.parse(day))/DAY;
+  if(!date(day)||!current?.rates||currentAge<0||currentAge>30)return missingFx();
+  const prior=previous?.date&&previous.date<day&&Date.parse(day)-Date.parse(previous.date)<=14*DAY?previous:null;
+  const val=(data,code)=>{const x=data?.rates?.get(code);return x&&x.date===data?.date&&positive(x.value)?x.value:null;};
+  const u=val(current,'USD'),r=val(current,'RUB'),pu=val(prior,'USD'),pr=val(prior,'RUB');
+  return {source:'CBU',state:currentAge>4?'STALE':'DAILY_REFERENCE',asOf:day,previousAsOf:prior?.date||null,rows:FX_CODES.map(code=>{
+    const v=val(current,code),old=val(prior,code),usd=finiteRatio(v,u),rub=finiteRatio(v,r);
+    return {code,usd,rub,usdChange:delta(usd,finiteRatio(old,pu)),rubChange:delta(rub,finiteRatio(old,pr))};
+  })};
+}
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const clean=s=>String(s).replace(/&nbsp;|&#160;/g,' ').replace(/<[^>]*>/g,'').trim();
+const mdy=s=>{const m=String(s).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?date(m[3]+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0')):null;};
+/* EIA daily history: five weekday slots in each week; blanks are NO OBSERVATION.
+   Verify the named series and week endpoints; never infer or fill a missing day. */
+export function parseEia(html,symbol,now=Date.now()){
+  const s=ENERGY[symbol];if(!s||typeof html!=='string'||html.length>1200000||!s.title.test(html))throw Error('EIA_WRONG_SERIES');
+  const pub=mdy(html.match(/>\s*Release Date:\s*([0-9/]+)\s*</i)?.[1]);
+  if(!pub||pub>isoDay(now)||Date.parse(isoDay(now))-Date.parse(pub)>45*DAY)throw Error('EIA_PUBLICATION_DATE');
+  const points=new Map();let weeks=0;
+  for(const match of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi)){
+    const row=match[1],label=row.match(/<td\b[^>]*\bclass\s*=\s*['"]B6['"][^>]*>([\s\S]*?)<\/td\s*>/i);
+    if(!label)continue;
+    const week=clean(label[1]).match(/^(\d{4})\s+([A-Za-z]{3})-\s*(\d{1,2})\s+to\s+([A-Za-z]{3})-\s*(\d{1,2})$/);
+    if(!week)continue;
+    const mo=MONTHS.indexOf(week[2]),endMo=MONTHS.indexOf(week[4]),y=Number(week[1]),d=Number(week[3]),endD=Number(week[5]);
+    const start=Date.UTC(y,mo,d),finish=new Date(start+4*DAY),sd=new Date(start);
+    if(mo<0||endMo<0||sd.getUTCMonth()!==mo||sd.getUTCDate()!==d||sd.getUTCDay()!==1||finish.getUTCMonth()!==endMo||finish.getUTCDate()!==endD)continue;
+    const cells=[...row.matchAll(/<td\b[^>]*\bclass\s*=\s*['"]B3['"][^>]*>([\s\S]*?)<\/td\s*>/gi)].map(x=>clean(x[1]));
+    if(cells.length!==5)continue;weeks++;
+    for(let i=0;i<5;i++){
+      const v=boundedNumber(cells[i]),d=isoDay(start+i*DAY);if(v===null||d>pub)continue;
+      if(points.has(d)&&points.get(d)!==v)throw Error('EIA_CONFLICT');
+      points.set(d,v);
+    }
+  }
+  if(!weeks)throw Error('EIA_NO_WEEKS');
+  const dates=[...points.keys()].sort(),last=dates.at(-1),prev=dates.at(-2);
+  if(!last||Date.parse(isoDay(now))-Date.parse(last)>45*DAY)return missingQuote(symbol,s.unit,'EIA');
+  const current=points.get(last),prior=prev&&Date.parse(last)-Date.parse(prev)<=14*DAY?points.get(prev):null;
+  return {symbol,unit:s.unit,source:'EIA',state:Date.parse(isoDay(now))-Date.parse(last)>10*DAY?'STALE':'DAILY_CLOSE',value:current,asOf:last,publishedOn:pub,change:delta(current,prior),ageSeconds:null,market:'NOT_PROVIDED'};
+}
+/* XAUS feed is indicative spot, not an exchange execution price. Freshness
+   describes the source's timestamp, not whether an exchange session is open. */
+export function parseGold(raw,now=Date.now()){
+  const x=raw?.xau,ds=raw?.data_state,at=stamp(ds?.as_of),v=raw?.spot_usd_oz;
+  if(raw?.source!=='xaus.com'||x?.currency!=='USD'||x?.unit!=='troy_oz'||!positive(v)||!positive(x.price)||Math.abs(v-x.price)>.02||!at||!['fresh','stale'].includes(ds.status)||!['upstream','cache','archive'].includes(ds.source)||!Number.isFinite(ds.age_seconds)||ds.age_seconds<0||Date.parse(at)>now+15000)return missingQuote('GOLD','USD/oz','XAUS');
+  const age=Math.max(0,Math.floor((now-Date.parse(at))/1000),Math.ceil(ds.age_seconds));
+  if(age>7*86400)return missingQuote('GOLD','USD/oz','XAUS');
+  return {symbol:'GOLD',unit:'USD/oz',source:'XAUS',state:ds.status==='fresh'&&raw.stale!==true&&age<=120?'FRESH_SPOT':'STALE',value:v,asOf:at,publishedOn:null,change:null,ageSeconds:age,market:'NOT_PROVIDED'};
+}
+const BASE='https://sxawrwzeobaqwwmlkzws.supabase.co';
+const KEY='sb_publishable_W2MxTx00ILiugSyZKp8uyQ_zBzcyorL'; // existing public Supabase anon/publishable key, not a secret
+function access(request){const c=String(request.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('rona_portal_at='));
+  if(c.length!==1)return '';const t=c[0].slice('rona_portal_at='.length);return /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(t)&&t.length<=8192?t:'';}
+async function limited(response,max){
+  if(!response.ok)throw Error('UPSTREAM_STATUS');
+  const length=Number(response.headers.get('content-length'));if(length>max)throw Error('UPSTREAM_LENGTH');
+  const reader=response.body?.getReader();if(!reader)throw Error('UPSTREAM_BODY');
+  const dec=new TextDecoder();let n=0,s='';
+  try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max)throw Error('UPSTREAM_LENGTH');s+=dec.decode(value,{stream:true});}return s+dec.decode();}finally{try{await reader.cancel();}catch{}}
+}
+async function provider(fetcher,url,max,accept){
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),10000);
+  try{return await limited(await fetcher(url,{method:'GET',headers:{accept},redirect:'error',signal:ac.signal,credentials:'omit'}),max);}finally{clearTimeout(timer);}
+}
+function json(body,status=200){return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'private, no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff','cross-origin-resource-policy':'same-origin','x-frame-options':'DENY','x-rona-market-terminal':'v1'}});}
+export function createMarketTerminalHandler({fetcher=globalThis.fetch,now=Date.now,edgeCache=()=>globalThis.caches?.default}={}){
+ const mem=new Map(),flights=new Map();
+ async function cached(id,ttl,load){
+   const t=now(),local=mem.get(id);if(local&&local.until>t)return local.payload;
+   if(flights.has(id))return flights.get(id);
+   const p=(async()=>{
+    // Only public observations, fixed internal cache key; neither roles nor tokens.
+    const cache=edgeCache(),key=new Request('https://ronaoil.com/__market_terminal_public_source_cache_v1/'+id);
+    try{const r=await cache?.match(key);if(r?.ok){const x=await r.json();if(x?.until>t&&x.until<=t+ttl){mem.set(id,x);return x.payload;}}}catch{}
+    const payload=await load(),envelope={until:now()+ttl,payload};
+    mem.set(id,envelope);
+    try{await cache?.put(key,new Response(JSON.stringify(envelope),{headers:{'content-type':'application/json','cache-control':'public, max-age='+Math.floor(ttl/1000)}}));}catch{}
+    return payload;
+   })();flights.set(id,p);try{return await p;}finally{flights.delete(id);}
+ }
+ async function authenticate(request){
+   const token=access(request);if(!token)return 401;
+   const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),5000);
+   try{const r=await fetcher(BASE+'/functions/v1/rona-portal-api/session/authority',{method:'GET',headers:{apikey:KEY,authorization:'Bearer '+token,accept:'application/json'},redirect:'error',signal:ac.signal});if(r.status===401||r.status===403)return r.status;if(!r.ok)return 503;const j=JSON.parse(await limited(r,65536));return j?.ok===true&&j.authority==='PORTAL_SESSION_AUTHORITY_V1'&&Array.isArray(j.user?.roles)&&j.user.roles.some(x=>['ADMIN','CLIENT','AGENT'].includes(x))?200:403;}catch{return 503;}finally{clearTimeout(timer);}
+ }
+ async function fx(){
+   let current=parseCbu(JSON.parse(await provider(fetcher,CBU,160000,'application/json')));
+   // The effective date returned by the source governs; do not label a future rate live.
+   if(current.date>tzDay(now(),'Asia/Tashkent'))current=parseCbu(JSON.parse(await provider(fetcher,CBU+'all/'+tzDay(now(),'Asia/Tashkent')+'/',160000,'application/json')));
+   let previous=null;
+   try{previous=parseCbu(JSON.parse(await provider(fetcher,CBU+'all/'+isoDay(Date.parse(current.date)-DAY)+'/',160000,'application/json')));}catch{}
+   const x=normalizeFx(current,previous,now());if(x.state==='UNAVAILABLE')throw Error('FX_MISSING');return x;
+ }
+ return async request=>{
+   const url=new URL(request.url);if(request.method!=='GET')return json({ok:false,code:'METHOD_NOT_ALLOWED'},405);
+   if(url.search||request.headers.get('sec-fetch-site')==='cross-site')return json({ok:false,code:'MARKET_REQUEST_DENIED'},400);
+   const status=await authenticate(request);if(status!==200)return json({ok:false,code:status===503?'SESSION_UNAVAILABLE':'PORTAL_ACCESS_DENIED'},status);
+   const fixed=async(id,s)=>cached('EIA-'+id,3600000,async()=>{const v=parseEia(await provider(fetcher,s.url,1200000,'text/html'),id,now());if(v.state==='UNAVAILABLE')throw Error('EIA_MISSING');return v;});
+   const [f,g,...e]=await Promise.allSettled([cached('CBU',900000,fx),cached('XAUS',30000,async()=>{const v=parseGold(JSON.parse(await provider(fetcher,XAUS,65536,'application/json')),now());if(v.state==='UNAVAILABLE')throw Error('GOLD_MISSING');return v;}),...Object.entries(ENERGY).map(([id,s])=>fixed(id,s))]);
+   // Re-evaluate the exact provider quote time even if just read from cache.
+   let gold=g.status==='fulfilled'?{...g.value}:missingQuote('GOLD','USD/oz','XAUS');
+   if(gold.asOf){gold.ageSeconds=Math.max(gold.ageSeconds,Math.floor((now()-Date.parse(gold.asOf))/1000));if(gold.ageSeconds>120)gold.state='STALE';}
+   const commodities=[gold,...Object.entries(ENERGY).map(([id,s],i)=>e[i].status==='fulfilled'?e[i].value:missingQuote(id,s.unit,'EIA'))];
+   return json({ok:true,schema:'RONA_MARKET_TERMINAL_V1',checkedAt:new Date(now()).toISOString(),fx:f.status==='fulfilled'?f.value:missingFx(),commodities});
+ };
+}
+const handle=createMarketTerminalHandler();
+export const onRequest=context=>handle(context.request);
