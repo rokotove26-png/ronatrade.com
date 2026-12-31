@@ -1,0 +1,26 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "5ad09af9fd6f57269e3afe9563224a60eb55da6d",
+  "purpose": "Owner-requested technical-only UI natural Price card layout, independent compact transparent market monitor, four V3 screens and data provenance, omit two presentation rows only; no business data or backend changes; scoped synthetic tests under standing permission.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "f9573e8741170b20cbe1c9167fe1307b2a252c53020dff33b1ec6da4584611b9",
+    "portal-src/ecosystem-v2/agent.html": "afe57d8491298d4c8b879b049eed8b0b8e1ecd46d6b74ae6c8bab498b7d4b799",
+    "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "f69e921263905587378cbe286d88d50f3095dfa14f2c68afc41abdc8af9ae05b",
+    "portal-src/ecosystem-v2/assets/client-canonical-live.js": "90d3121643b4dbdb3b653216348ca40ee36f5bf18f28a5654c87b100d5a0cb76",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "99e0e501212f5b7a792f5e3e13a5a156a95b57b5531b455b11d1a01b4b22c917",
+    "portal-src/ecosystem-v2/assets/market-terminal-v1.css": "9a173d298ebc6db657ea11658ad47bb573119435ecb3a4e0c3d7fcdef7f9e781",
+    "portal-src/ecosystem-v2/assets/market-terminal-v1.js": "9a56bb010d33c2b3b187738d4582820914992a8936919a725efc5a101d8cbfe9",
+    "portal-src/ecosystem-v2/assets/published-price-chart.js": "d4ba90d7f11dad5cbddd6bd745fdd1d76b276774a47046b1c3ddc4027b3d73f6",
+    "portal-src/ecosystem-v2/assets/published-price-view.js": "c7dc7717b798dbf6f34b225548696c1726530b348173e5026f8026a4c5530fb8",
+    "portal-src/ecosystem-v2/client.html": "e9f0a08e886d472dc758c35481528d210ce6e9e59d5a786cbe2e06009cd99eb2",
+    "scripts/qa-admin-formula-monitor-browser.mjs": "30693fae6b7bd22e5428a3acd3906d0362bb3b2629e03a000cd3e6af2e2dddb6",
+    "scripts/qa-admin-price-natural-flow-browser.mjs": "b3f30f3e2af626a5cad396e5b5d58bb888e7d247a860d42483f7d0339b4a65af",
+    "scripts/qa-admin-prices-canonical-visual.mjs": "01e9ec1ce5c83d18ab06d228736bbb40539c8a7f54355e22a53ebb2031e2ffc3",
+    "scripts/qa-owner-approved-release-scope.mjs": "54263fc126d76edb0fc889160c3d8766a2b79114e889ad267747f2555a39b6f5",
+    "scripts/qa-role-published-prices-browser.mjs": "cdba72dee95d222478756042d39a76d6541685c2b4125785ea6df473c63e5029",
+    "tests/fixtures/market-price-flow-qa.mjs": "6c496e213e3552deeb7be6680dbf50f8745ad58b95d98e0177f79fd4b655e0e5",
+    "tests/fixtures/market-terminal-carousel-qa.mjs": "196a38a3907bf647713144cd68f7ceca6ae8812b34c0626a6bf0942dc2b76444",
+    "tests/fixtures/market-terminal-synthetic-v1.mjs": "ea71fa8338c1d57ef4aa1154ab07cb1dcf34c1631c253282866a4b65ac7cd844",
+    "tests/published-price-view.test.mjs": "00b3584de687929cc492f593662992e22930b4b2e3ec5597afadf4ff465eaf52"
+  }
+}
