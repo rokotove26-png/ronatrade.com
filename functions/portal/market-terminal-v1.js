@@ -16,6 +16,19 @@ const FRED_ENERGY=Object.freeze({
   WTI:{seriesId:'DCOILWTICO',unit:'USD/bbl',units:'Dollars per Barrel',url:'https://fred.stlouisfed.org/data/DCOILWTICO'},
   GAS:{seriesId:'DHHNGSP',unit:'USD/MMBtu',units:'Dollars per Million BTU',url:'https://fred.stlouisfed.org/data/DHHNGSP'}
 });
+// EIA official registered API: exact documented daily spot series; no direct
+// website fetching, no redirect, and no secret in response, cache ID or UI.
+const EIA_API_ENERGY=Object.freeze({
+ BRENT:{seriesId:'RBRTE',unit:'USD/bbl',units:'$/BBL',description:'Europe Brent Spot Price FOB (Dollars per Barrel)',route:'petroleum/pri/spt'},
+ WTI:{seriesId:'RWTC',unit:'USD/bbl',units:'$/BBL',description:'Cushing, OK WTI Spot Price FOB (Dollars per Barrel)',route:'petroleum/pri/spt'},
+ GAS:{seriesId:'RNGWHHD',unit:'USD/MMBtu',units:'$/MMBTU',description:'Henry Hub Natural Gas Spot Price (Dollars per Million Btu)',route:'natural-gas/pri/fut'}
+});
+const validEiaKey=k=>typeof k==='string'&&/^[A-Za-z0-9]{40}$/.test(k);
+function eiaApiURL(s,key){
+ const url=new URL('https://api.eia.gov/v2/'+s.route+'/data/');
+ for(const [k,v] of Object.entries({frequency:'daily','data[0]':'value','facets[series][]':s.seriesId,'sort[0][column]':'period','sort[0][direction]':'desc',offset:'0',length:'40',api_key:key}))url.searchParams.set(k,v);
+ return url.toString();
+}
 const FX_CODES=Object.freeze(['USD','RUB','EUR','KZT','KGS','UZS','TJS','TMT','BYN','AED','CNY']);
 const DAY=86400000;
 const positive=v=>Number.isFinite(v)&&v>0;
@@ -114,6 +127,25 @@ export function parseFredEia(html,symbol,now=Date.now()){
   if(!asOf||Date.parse(today)-Date.parse(asOf)>45*DAY)return missingFred(symbol,s);
   const comparable=previousAsOf&&Date.parse(asOf)-Date.parse(previousAsOf)<=14*DAY?points.get(previousAsOf):null;
   return {symbol,unit:s.unit,source:'FRED_EIA',seriesId:s.seriesId,state:Date.parse(today)-Date.parse(asOf)>10*DAY?'STALE':'DAILY_CLOSE',value:points.get(asOf),asOf,publishedOn:null,sourceUpdatedOn,previousAsOf,change:delta(points.get(asOf),comparable),ageSeconds:null,market:'NOT_PROVIDED'};
+}
+const missingEiaApi=(id,s)=>({...missingQuote(id,s.unit,'EIA_API'),seriesId:s.seriesId,sourceUpdatedOn:null,previousAsOf:null});
+export function parseEiaApi(raw,symbol,now=Date.now()){
+ const s=EIA_API_ENERGY[symbol],r=raw?.response,today=isoDay(now);
+ if(!s||raw?.error||r?.frequency!=='daily'||!Array.isArray(r.data)||!r.data.length||r.data.length>40)throw Error('EIA_API_SHAPE');
+ const points=new Map(),seen=new Set();let last=null;
+ for(const row of r.data){
+  const d=date(row?.period);
+  if(!d||d>today||seen.has(d)||last&&d>=last||row.series!==s.seriesId||row.units!==s.units||row['series-description']!==s.description)throw Error('EIA_API_SERIES');
+  seen.add(d);last=d;if(row.value===null||row.value==='')continue;
+  const v=typeof row.value==='number'?row.value:boundedNumber(row.value);
+  if(v===null||!Number.isFinite(v)||Math.abs(v)>1000000)throw Error('EIA_API_VALUE');
+  points.set(d,v);
+ }
+ const [asOf,previousAsOf=null]=points.keys();
+ if(!asOf||Date.parse(today)-Date.parse(asOf)>45*DAY)return missingEiaApi(symbol,s);
+ const comparable=previousAsOf&&Date.parse(asOf)-Date.parse(previousAsOf)<=14*DAY?points.get(previousAsOf):null;
+ // API's request/retrieval metadata is not the publication date.
+ return {symbol,unit:s.unit,source:'EIA_API',seriesId:s.seriesId,state:Date.parse(today)-Date.parse(asOf)>10*DAY?'STALE':'DAILY_CLOSE',value:points.get(asOf),asOf,publishedOn:null,sourceUpdatedOn:null,previousAsOf,change:delta(points.get(asOf),comparable),ageSeconds:null,market:'NOT_PROVIDED'};
 }
 /* XAUS feed is indicative spot, not an exchange execution price. Freshness
    describes the source's timestamp, not whether an exchange session is open. */
@@ -223,16 +255,17 @@ export function createMarketTerminalHandler({fetcher=nativeFetch,authorityReques
    }
    const x=normalizeFx(current,previous,now());if(x.state==='UNAVAILABLE')throw Error('FX_MISSING');return x;
  }
- return async request=>{
+ return async (request,{eiaApiKey}={})=>{
    const url=new URL(request.url);if(request.method!=='GET')return json({ok:false,code:'METHOD_NOT_ALLOWED'},405);
    if(url.search||request.headers.get('sec-fetch-site')==='cross-site')return json({ok:false,code:'MARKET_REQUEST_DENIED'},400);
    const auth=await authenticate(request);if(auth.status!==200)return json({ok:false,code:auth.status===503?'SESSION_UNAVAILABLE':'PORTAL_ACCESS_DENIED',...(auth.status===503?{reason:auth.reason}:{})},auth.status);
-   const fixed=async(id,s)=>cached((version===3?'FRED-':'EIA-')+id,3600000,async()=>{const html=await provider(fetcher,s.url,1200000,'text/html',version===3?15000:8000),v=version===3?parseFredEia(html,id,now()):parseEia(html,id,now());if(v.state==='UNAVAILABLE')throw Error(version===3?'FRED_MISSING':'EIA_MISSING');return v;},version===3?120000:0);
-   const [f,g,...e]=await Promise.allSettled([cached('CBU-v'+version,900000,fx),cached('XAUS',30000,async()=>{const v=parseGold(JSON.parse(await provider(fetcher,XAUS,65536,'application/json')),now());if(v.state==='UNAVAILABLE')throw Error('GOLD_MISSING');return v;}),...Object.entries(marketEnergy).map(([id,s])=>fixed(id,s))]);
+   const useEiaApi=version===3&&validEiaKey(eiaApiKey),selectedEnergy=useEiaApi?EIA_API_ENERGY:marketEnergy;
+   const fixed=async(id,s)=>useEiaApi?cached('EIA-API-'+id,3600000,async()=>{const v=parseEiaApi(JSON.parse(await provider(fetcher,eiaApiURL(s,eiaApiKey),160000,'application/json',15000)),id,now());if(v.state==='UNAVAILABLE')throw Error('EIA_API_MISSING');return v;},120000):cached((version===3?'FRED-':'EIA-')+id,3600000,async()=>{const html=await provider(fetcher,s.url,1200000,'text/html',version===3?15000:8000),v=version===3?parseFredEia(html,id,now()):parseEia(html,id,now());if(v.state==='UNAVAILABLE')throw Error(version===3?'FRED_MISSING':'EIA_MISSING');return v;},version===3?120000:0);
+   const [f,g,...e]=await Promise.allSettled([cached('CBU-v'+version,900000,fx),cached('XAUS',30000,async()=>{const v=parseGold(JSON.parse(await provider(fetcher,XAUS,65536,'application/json')),now());if(v.state==='UNAVAILABLE')throw Error('GOLD_MISSING');return v;}),...Object.entries(selectedEnergy).map(([id,s])=>fixed(id,s))]);
    // Re-evaluate the exact provider quote time even if just read from cache.
    let gold=g.status==='fulfilled'?{...g.value}:{...missingQuote('GOLD','USD/oz','XAUS'),...sourceFailure(g)};
    if(gold.asOf){gold.ageSeconds=Math.max(gold.ageSeconds,Math.floor((now()-Date.parse(gold.asOf))/1000));if(gold.ageSeconds>120)gold.state='STALE';}
-   const commodities=[gold,...Object.entries(marketEnergy).map(([id,s],i)=>e[i].status==='fulfilled'?e[i].value:({...(version===3?missingFred(id,s):missingQuote(id,s.unit,'EIA')),...sourceFailure(e[i])}))];
+   const commodities=[gold,...Object.entries(selectedEnergy).map(([id,s],i)=>e[i].status==='fulfilled'?e[i].value:({...(useEiaApi?missingEiaApi(id,s):version===3?missingFred(id,s):missingQuote(id,s.unit,'EIA')),...sourceFailure(e[i])}))];
    return json({ok:true,schema:version===3?'RONA_MARKET_TERMINAL_V3':version===2?'RONA_MARKET_TERMINAL_V2':'RONA_MARKET_TERMINAL_V1',checkedAt:new Date(now()).toISOString(),fx:f.status==='fulfilled'?f.value:({...missingFx(),...sourceFailure(f)}),commodities});
  };
 }

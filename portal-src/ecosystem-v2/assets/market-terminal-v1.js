@@ -22,7 +22,9 @@ const shortClock=s=>stamp(s)?s.slice(11,16)+' UTC':'—';
 const updateShort=()=>({ru:'FRED обн.',en:'FRED upd.',zh:'FRED 更新'})[lang()];
 const el=(tag,cls,s)=>{const e=D.createElement(tag);if(cls)e.className=cls;if(s!==undefined)e.textContent=s;return e;};
 const link=(s,url)=>{const a=el('a','rm-source-link',s);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';return a;};
-const energySeries={BRENT:'DCOILBRENTEU',WTI:'DCOILWTICO',GAS:'DHHNGSP'},energyURL=s=>'https://fred.stlouisfed.org/series/'+energySeries[s];
+const energySeries={BRENT:'DCOILBRENTEU',WTI:'DCOILWTICO',GAS:'DHHNGSP'},energyApiSeries={BRENT:'RBRTE',WTI:'RWTC',GAS:'RNGWHHD'};
+const energySource=q=>q?.source==='EIA_API'?'EIA':'EIA via FRED';
+const energyURL=(s,q)=>q?.source==='EIA_API'?({BRENT:'https://www.eia.gov/dnav/pet/hist/RBRTED.htm',WTI:'https://www.eia.gov/dnav/pet/hist/RWTCD.htm',GAS:'https://www.eia.gov/dnav/ng/hist/RNGWHHDD.htm'})[s]:'https://fred.stlouisfed.org/series/'+energySeries[s];
 const srcs={CBU:'https://cbu.uz/en/arkhiv-kursov-valyut/',XAUS:'https://xaus.com/api/'};
 const priceUnit={GOLD:'USD/oz',BRENT:'USD/bbl',WTI:'USD/bbl',GAS:'USD/MMBtu'};
 let host=null,layout=null,data=null,flight=null,timer=null,queued=false,wasActive=false,lastRead=0,failed=false,errReason='',slide=0,slideTimer=null,hovered=false,focused=false;
@@ -42,9 +44,9 @@ function parse(x){
   });
   const commodities=x.commodities.map((r,i)=>{
     const symbol=MARKETS[i],gold=symbol==='GOLD',statuses=gold?['FRESH_SPOT','STALE','UNAVAILABLE']:['DAILY_CLOSE','STALE','UNAVAILABLE'];
-    if(r?.symbol!==symbol||r.source!==(gold?'XAUS':'FRED_EIA')||(!gold&&r.seriesId!==energySeries[symbol])||r.unit!==priceUnit[symbol]||!statuses.includes(r.state))throw Error('MARKET_TERMINAL_COMMODITY');
+    if(r?.symbol!==symbol||(gold?r.source!=='XAUS':!['FRED_EIA','EIA_API'].includes(r.source)||r.seriesId!==(r.source==='EIA_API'?energyApiSeries[symbol]:energySeries[symbol]))||r.unit!==priceUnit[symbol]||!statuses.includes(r.state))throw Error('MARKET_TERMINAL_COMMODITY');
     if(r.state==='UNAVAILABLE')return {symbol,unit:r.unit,source:r.source,state:r.state,value:null,asOf:null,publishedOn:null,change:null,ageSeconds:null,reason:typeof r.reason==='string'?r.reason:'UPSTREAM_UNAVAILABLE'};
-    if(!num(r.value)||!(gold?stamp(r.asOf)&&num(r.ageSeconds):date(r.asOf)&&r.publishedOn===null&&date(r.sourceUpdatedOn)&&(date(r.previousAsOf)||(r.previousAsOf===null&&r.change===null)))||!(r.change===null||num(r.change)))throw Error('MARKET_TERMINAL_VALUE');
+    if(!num(r.value)||!(gold?stamp(r.asOf)&&num(r.ageSeconds):date(r.asOf)&&r.publishedOn===null&&(r.source==='EIA_API'?r.sourceUpdatedOn===null:date(r.sourceUpdatedOn))&&(date(r.previousAsOf)||(r.previousAsOf===null&&r.change===null)))||!(r.change===null||num(r.change)))throw Error('MARKET_TERMINAL_VALUE');
     return {symbol,unit:r.unit,source:r.source,state:r.state,value:r.value,asOf:r.asOf,publishedOn:r.publishedOn,sourceUpdatedOn:gold?null:date(r.sourceUpdatedOn),previousAsOf:gold?null:date(r.previousAsOf),change:r.change,ageSeconds:r.ageSeconds};
   });
   if(x.fx.state!=='UNAVAILABLE'&&!date(x.fx.asOf))throw Error('MARKET_TERMINAL_DATE');
@@ -74,7 +76,7 @@ function render(){
   const markets=el('div','rm-commodity-grid');
   for(const symbol of (slide===0?['BRENT','GOLD']:['WTI','GAS'])){
    const q=d?.commodities.find(v=>v.symbol===symbol),gold=symbol==='GOLD',card=el('div','rm-market-row'),name=el('div','rm-market-name'),label=gold?'XAU · '+tr('gold'):symbol==='GAS'?'HENRY HUB':symbol,value=el('div','rm-market-price'),meta=el('div','rm-market-meta');
-   name.append(el('b','',label),el('small','',gold?'XAUS · '+tr('spot'):'EIA via FRED · '+(symbol==='GAS'?tr('gas'):tr('close'))));
+   name.append(el('b','',label),el('small','',gold?'XAUS · '+tr('spot'):energySource(q)+' · '+(symbol==='GAS'?tr('gas'):tr('close'))));
    value.append(el('b','',val(q?.value,2)),el('small','',priceUnit[symbol]));
    meta.append(change(q?.change));
    if(q?.asOf){const dateText=shortDate(q.asOf.slice(0,10));const time=el('small',q?.state==='STALE'?'rm-held':'',dateText);time.title=q.asOf;meta.append(time);if(gold){const age=Math.max(q.ageSeconds||0,Math.floor((Date.now()-Date.parse(q.asOf))/1000));const t=el('small',!fresh?'rm-held':'',shortClock(q.asOf));t.title=q.asOf+' · '+ageLabel(age)+(fresh?'':' · '+tr('stale'));meta.append(t);if(!fresh)meta.append(el('small','rm-held',tr('stale')));}else if(q.sourceUpdatedOn){const p=el('small','',updateShort()+' '+shortDate(q.sourceUpdatedOn));p.title='FRED · '+q.sourceUpdatedOn;meta.append(p);}if(q.state==='STALE'&&!gold)meta.append(el('small','rm-held',tr('stale')));}
@@ -90,7 +92,7 @@ function render(){
  }
  wrap.append(view);
  const sources=el('footer','rm-foot');const meta=el('div','rm-foot-meta'),sourceLine=el('div','rm-source-line');
- if(slide<2){if(slide===0)sourceLine.append(link('EIA via FRED',energyURL('BRENT')),el('span','',' · '),link('XAUS',srcs.XAUS));else sourceLine.append(link('WTI · FRED',energyURL('WTI')),el('span','',' · '),link('Henry Hub · FRED',energyURL('GAS')));meta.append(el('span','',tr('marketUnknown')));}
+ if(slide<2){if(slide===0)sourceLine.append(link(energySource(d?.commodities[1]),energyURL('BRENT',d?.commodities[1])),el('span','',' · '),link('XAUS',srcs.XAUS));else sourceLine.append(link('WTI · '+(d?.commodities[2]?.source==='EIA_API'?'EIA':'FRED'),energyURL('WTI',d?.commodities[2])),el('span','',' · '),link('Henry Hub · '+(d?.commodities[3]?.source==='EIA_API'?'EIA':'FRED'),energyURL('GAS',d?.commodities[3])));meta.append(el('span','',tr('marketUnknown')));}
  else{sourceLine.append(link('CBU',srcs.CBU),el('span','',' · '+(fx?.asOf||'—')+(fx?.state==='STALE'?' · '+tr('stale'):'')));if(fx?.previousAsOf)meta.append(el('span','',tr('previous')+' '+fx.previousAsOf));}
  sourceLine.title=tr('notice');meta.title=tr('delta')+' · '+tr('check')+': '+clock(d?.checkedAt);sources.append(sourceLine,meta);
  const nav=el('nav','rm-pager');nav.setAttribute('aria-label',tr('head'));for(let i=0;i<4;i++){const btn=el('button','rm-page',slideNames[lang()][i]);btn.type='button';btn.dataset.marketSlide=String(i);btn.setAttribute('aria-pressed',String(i===slide));btn.addEventListener('click',()=>toggleSlide(i,true));nav.append(btn);}

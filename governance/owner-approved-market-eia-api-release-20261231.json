@@ -1,0 +1,14 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "a22cb7901fb9a8d9089c23839beca803fecc0014",
+  "purpose": "Owner authorized free registered EIA API, encrypted server-only key binding and official spot observation adapter; preserve access, RONA prices, data, geometry and legacy source compatibility. Synthetic test credentials only.",
+  "files": {
+    "functions/portal/market-terminal-v1.js": "9ab518f779466b646351321bb820b9268dc1f185a2d8da85d1c0763752eb8298",
+    "functions/portal/market-terminal-v3.js": "659ba9ab23da11715dfd5e56dbc679c9520a3470fd43bcc48a1f3659bd20c044",
+    "portal-src/ecosystem-v2/assets/market-terminal-v1.js": "21faab63095af289d2af1e1a462d3e05e53e4c71bf77431cce2551e3f1eedc1a",
+    "scripts/qa-owner-approved-release-scope.mjs": "b01047b548d50163d2570cc30f982ec8ecdc392f02f411b2572fc05774d969d3",
+    "tests/fixtures/market-terminal-carousel-qa.mjs": "4a65afb427913b616b5496633e167f8a4616cfe3f5fad7efb003e3193475e516",
+    "tests/fixtures/market-terminal-synthetic-v1.mjs": "eaef4c16ff37b946b1816176ad4d91c8a031ce7a3bcd55d85f154de4116b2d7e",
+    "tests/market-terminal-v1.test.mjs": "eb988fa070dda4727d43aa367e1eac211aefe6c22de5428257a8c528edbf2628"
+  }
+}
