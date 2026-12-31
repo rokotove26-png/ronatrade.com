@@ -17,7 +17,7 @@ for(const f of runtime)copy(root+'/assets/'+f,dest+'/'+f);
 // Cache-busting URLs must match exact emitted bytes for all role shells.
 for(const role of roles){
  const html=fs.readFileSync(root+'/'+role+'.html','utf8');
- for(const asset of ['market-terminal-v1.js','market-terminal-v1.css','rona-idle-logo.js','rona-idle.js']){
+ for(const asset of ['market-terminal-v1.js','market-terminal-v1.css','rona-idle-logo.js','rona-idle.js',role==='admin'?'ecosystem-stage.js':role+'-canonical-live.js']){
   const prefix='/assets/portal-ecosystem-v2/'+asset+'?v=',expected=sha(dest+'/'+asset).slice(0,16);
   if(html.split(prefix).length!==2||!html.includes(prefix+expected+'"'))throw new Error('Canonical runtime asset version mismatch: '+role+' / '+asset+' expected '+expected);
  }

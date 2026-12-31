@@ -1,0 +1,11 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "ce296cdcce5af4526e1660d71b396f08dab41a39",
+  "purpose": "Complete owner-reported admin preview expiry fix already deployed in #1422, both public origins confirmed exact new runtime but old admin HTML script version could reuse a browser cache for four hours. Change only Admin stage script URL to exact current shipped digest; extend existing build/test strict exact-byte guard to role runtime asset URLs for all three roles so recurrence fails closed. No runtime, business data, access, source, visual, or financial change.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "bb29a58dd4e6073c15b01acfcfdd7a0feed1e165eb419052198e9a0bc391d1af",
+    "scripts/build-ecosystem-v2-stage.mjs": "b06fe94d17dcba38ff8fc39eb53e48044297c3412dd98dc4de4785438e45dc92",
+    "scripts/qa-owner-approved-release-scope.mjs": "639219b87f57402f518b1029bc578165d3ee711c733682a6176e81d699cc0303",
+    "tests/ecosystem-v2-stage.test.mjs": "134a22bdba10f994c685f5f054c4154bbd28c1c06a7d2857d56f8750b14100ea"
+  }
+}
