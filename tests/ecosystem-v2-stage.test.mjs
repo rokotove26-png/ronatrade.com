@@ -42,10 +42,10 @@ test('admin company register and draft creation stay behind server authority',()
  assert.doesNotMatch(draft,/insert into portal_private\.(contracts|portal_users|client_user_bindings)|createUser/);
 });
 
-test('all three emitted role HTML market-terminal URLs stamp the exact shipped JS and CSS bytes',()=>{
+test('all three emitted role HTML market-terminal and role runtime URLs stamp the exact shipped bytes',()=>{
  for(const role of ['admin','client','agent']){
   const source=fs.readFileSync(src+'/'+role+'.html','utf8'),built=fs.readFileSync('dist/portal/'+role+'.html','utf8');
-  for(const name of ['market-terminal-v1.js','market-terminal-v1.css']){
+  for(const name of ['market-terminal-v1.js','market-terminal-v1.css',role==='admin'?'ecosystem-stage.js':role+'-canonical-live.js']){
    const prefix='/assets/portal-ecosystem-v2/'+name+'?v=',expected=sha(dir+'/'+name).slice(0,16);
    assert.equal(sha(dir+'/'+name),sha(src+'/assets/'+name));
    for(const html of [source,built]){assert.equal(html.split(prefix).length,2);assert.ok(html.includes(prefix+expected+'"'),role+' '+name);}
