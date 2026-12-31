@@ -148,3 +148,18 @@ test('EIA official error or redirect never discloses URL/key or retries another 
  let n=0;const h=createMarketTerminalHandler({version:3,now:()=>NOW,edgeCache:()=>null,authorityRequester:async()=>validAuthority(['AGENT']),fetcher:async url=>{if(url.startsWith('https://api.eia.gov/')){n++;if(url.includes('RNGWHHD'))throw TypeError('fetch failed '+url);return new Response(qaApiKey,{status:403});}return publicOnly(url);}});
  const r=req('rona_portal_at=foo.bar.baz'),raw=await(await h(r,{eiaApiKey:qaApiKey})).text(),d=JSON.parse(raw);assert.equal(n,3);assert.ok(!raw.includes(qaApiKey));assert.equal(d.fx.state,'DAILY_REFERENCE');assert.ok(d.commodities[0].value>0);assert.ok(d.commodities.slice(1).every(q=>q.source==='EIA_API'&&q.value===null));assert.equal(d.commodities[3].reason,'UPSTREAM_FETCH_NETWORK');assert.equal(d.commodities[1].providerStatus,403);await h(r,{eiaApiKey:qaApiKey});assert.equal(n,3);
 });
+
+test('EIA 403 diagnostics expose only finite code/format/read state; unknown response, key and body never disclosed, cached safely',async()=>{
+ const samples=[
+  {response:()=>json({error:{code:'API_KEY_INVALID',message:qaApiKey}}),code:'API_KEY_INVALID',format:'JSON',read:'READ'},
+  {response:()=>json({error:{code:qaApiKey,message:qaApiKey}}),format:'JSON',read:'READ'},
+  {response:()=>new Response('<html>'+qaApiKey+'</html>',{headers:{'content-type':'text/html'}}),format:'HTML',read:'NOT_JSON'},
+  {response:()=>new Response(qaApiKey),format:'OTHER',read:'NOT_JSON'},
+  {response:()=>new Response('{bad',{headers:{'content-type':'application/json'}}),format:'JSON',read:'INVALID_JSON'},
+  {response:()=>json({error:{code:'API_KEY_INVALID'},padding:'z'.repeat(9000)}),format:'JSON',read:'LIMIT'}
+ ];
+ for(const item of samples){
+  let reads=0;const h=createMarketTerminalHandler({version:3,now:()=>NOW,edgeCache:()=>null,authorityRequester:async()=>validAuthority(['CLIENT']),fetcher:async url=>{if(!url.startsWith('https://api.eia.gov/'))return publicOnly(url);reads++;const a=item.response();return new Response(a.body,{status:403,headers:a.headers});}});
+  const r=req('rona_portal_at=foo.bar.baz');for(let i=0;i<2;i++){const raw=await(await h(r,{eiaApiKey:qaApiKey})).text(),d=JSON.parse(raw);assert.ok(!raw.includes(qaApiKey));assert.ok(d.fx.rows[0].usd);assert.ok(d.commodities[0].value);for(const q of d.commodities.slice(1)){assert.equal(q.state,'UNAVAILABLE');assert.equal(q.providerStatus,403);assert.equal(q.eiaDenialCode,item.code);assert.equal(q.eiaDenialFormat,item.format);assert.equal(q.eiaDenialRead,item.read);}}assert.equal(reads,3);
+ }
+});
