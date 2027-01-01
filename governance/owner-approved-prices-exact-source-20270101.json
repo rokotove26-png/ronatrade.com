@@ -27,7 +27,7 @@
     "scripts/qa-admin-prices-native-observation-browser.mjs": "994fb90b8a31f3c39c1718675158931f9ea57fd29caf0efd5bba6a78c65f531c",
     "scripts/qa-agent-price-action-canon.mjs": "27c66c76cf20bc391a9acc1162b36c51b6845b8cbc568a83ca9b702501e78963",
     "scripts/qa-owner-approved-release-scope.mjs": "c66c0d4d76502833ef1b934234a754de56b0e9436954feb60dc58ac8c51d1ec3",
-    "scripts/qa-role-published-prices-browser.mjs": "9099fd4147375233fd171e33cb4856d891db231863aeee5de55357ef28e3018a",
+    "scripts/qa-role-published-prices-browser.mjs": "0e74f07a026d5b7f6467ab0309b49c95821ce30b39ddb635e5c7062688203b0f",
     "tests/fixtures/market-terminal-carousel-qa.mjs": "3cf78b092ae48581f5c10c87bbb34f4f68e2a462b57065befa8c08aae84ce2ed",
     "tests/fixtures/market-terminal-synthetic-v1.mjs": "0595e9f566350c30571f4493f37345198e2dc87e889ea8942de0cfd9aba353dd",
     "tests/fixtures/price-audit-corrections-browser-qa.mjs": "3f7569257c9aa3d916e32ab8fabdccf7f58bb7867856cee76c895136b68bb8a5",
