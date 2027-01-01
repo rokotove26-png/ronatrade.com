@@ -25,6 +25,7 @@
     "scripts/qa-agent-prices-shell-browser.mjs": "346a41ee7db5a8701da2fd1aab800d1ffe84765dcb7d9cd8b3debde20116d6f1",
     "scripts/qa-client-canonical-functional.mjs": "d973b391d0df3300752cdbb531cf5cfe4da48d82193c6a51dce48cab6f1eb1db",
     "scripts/qa-owner-approved-release-scope.mjs": "d17060b9df1d8f85a1ba5fdd1eb20e289c9fe21bdf16e0bd635f095977a92ae5",
+    "scripts/qa-portal-top-navigation-browser.mjs": "c92e0148f79095075d34eda0a1cedb505bd76bd68a49469ad765f8d8f3d05ad4",
     "scripts/qa-prices-single-source-browser.mjs": "0cbe7b808d95f1ed4f77db3159f812280bacdb18fde90a2a9a6876618adbb1bc",
     "scripts/qa-role-published-prices-browser.mjs": "c875a68a60a7e586d157c0cc9ced97bcdb0f14e6da3fc4a91b1edf10ab494bd9",
     "tests/fixtures/lpg-reference-browser-qa.mjs": "d1a6b5fd056b152c4c86f8e4f9cff47004f524e3e38309ff4b85fe65bc179ff0",
