@@ -154,7 +154,7 @@ function adminLpgReset(){adminLpgReference?.reset();window.RONA_SECTION_EVENTS?.
 function adminLpgEvent(version){adminLpgReference?.hint(version,{refresh:!D.hidden});}
 
 function paintPriceUnavailable(){if(!monitorVisible())return;renderPriceDrafts([]);priceDraftStatus(monitorText.unavailable);showPriceMonitor(null);}
-function stopPriceEvents(denied=false){adminLpgReference?.disconnected();adminLpgReset();window.RONA_SECTION_EVENTS?.clear('ADMIN_PRICE_DRAFTS');window.RONA_SECTION_EVENTS?.clear('ADMIN_PRICE_PUBLICATIONS');priceMarkerPending=false;priceStopped=denied;priceStarted=false;priceMarkerReady=false;priceReadError=false;priceVersions={PRICES:0,PRICE_PUBLICATIONS:0};priceMarkerFlight?.abort();priceMarkerFlight=null;closePricePassport();invalidatePublication();if(priceEventDebounce!==null)clearTimeout(priceEventDebounce);if(priceFirstReadTimer!==null)clearTimeout(priceFirstReadTimer);priceEventDebounce=priceFirstReadTimer=null;priceEventPending=pricePubPending=false;pricePubFlight=null;priceConnection?.stop();priceDraftAbort?.abort();priceDraftAbort=null;priceDraftGeneration++;priceMonitorData=priceSelectedRow=priceSelectedMonitor=null;priceLastPayload='';priceLastRead=-Infinity;priceMouse=null;priceSelection={};if(denied)paintPriceUnavailable();}
+function stopPriceEvents(denied=false){window.RONA_PRICES_DESIGN_V1?.resetPublication();adminLpgReference?.disconnected();adminLpgReset();window.RONA_SECTION_EVENTS?.clear('ADMIN_PRICE_DRAFTS');window.RONA_SECTION_EVENTS?.clear('ADMIN_PRICE_PUBLICATIONS');priceMarkerPending=false;priceStopped=denied;priceStarted=false;priceMarkerReady=false;priceReadError=false;priceVersions={PRICES:0,PRICE_PUBLICATIONS:0};priceMarkerFlight?.abort();priceMarkerFlight=null;closePricePassport();invalidatePublication();if(priceEventDebounce!==null)clearTimeout(priceEventDebounce);if(priceFirstReadTimer!==null)clearTimeout(priceFirstReadTimer);priceEventDebounce=priceFirstReadTimer=null;priceEventPending=pricePubPending=false;pricePubFlight=null;priceConnection?.stop();priceDraftAbort?.abort();priceDraftAbort=null;priceDraftGeneration++;priceMonitorData=priceSelectedRow=priceSelectedMonitor=null;priceLastPayload='';priceLastRead=-Infinity;priceMouse=null;priceSelection={};if(denied)paintPriceUnavailable();}
 function pumpPriceChanges(){if(!monitorVisible()||!priceSessionLive()||!priceMarkerReady||priceMarkerFlight||priceDraftAbort||pricePubFlight||priceEventDebounce!==null)return;if(priceEventPending){priceEventPending=false;void loadPriceDrafts();return;}if(pricePubPending&&priceMonitorData){pricePubPending=false;if(!priceMonitorData.items.length){invalidatePublication();return;}const g=priceDraftGeneration,p=refreshPublication(priceMonitorData.items);pricePubFlight=p;applyPublicationState(publicationState);void p.finally(()=>{if(pricePubFlight===p){pricePubFlight=null;if(g===priceDraftGeneration){applyPublicationState(publicationState);pumpPriceChanges();}}});}}
 function schedulePriceChanges(){if(!priceSessionLive()||priceEventDebounce!==null)return;priceEventDebounce=setTimeout(()=>{priceEventDebounce=null;pumpPriceChanges();},150);}
 function queuePriceEvent(domain,version){if(!priceSessionLive()||!Object.hasOwn(priceVersions,domain)||!Number.isSafeInteger(version)||version<=priceVersions[domain])return;priceVersions[domain]=version;publicationModule?.closePricePublicationDialog();if(domain==='PRICES'){if(pricePubFlight){pricePubPending=true;invalidatePublication();}priceEventPending=true;}else{pricePubPending=true;invalidatePublication();}applyPublicationState(publicationState);schedulePriceChanges();}
@@ -422,7 +422,9 @@ function drawAdminPriceHall(now){
  const design=window.RONA_PRICES_DESIGN_V1;if(!design)return;
  const bodyStyle=getComputedStyle(D.body);
  const offsetTop=phone()?Math.max(0,parseFloat(bodyStyle.getPropertyValue('--portal-nav-top'))+parseFloat(bodyStyle.getPropertyValue('--portal-nav-height'))+10):0;
- f.save();if(phone())f.translate(0,-scrollY);design.draw(f,{width:W,height:H,rows:adminPriceRingRows(),time:now/1000,reducedMotion:calm,offsetTop,role:'admin'});f.restore();
+ const rows=adminPriceRingRows(),state=publicationState;
+ if(priceSessionLive()&&priceMarkerReady&&!priceMarkerFlight&&!priceEventPending&&!priceDraftAbort&&!pricePubPending&&!pricePubFlight&&!priceReadError&&(state?.alreadyPublished||state?.enabled))design.observePublication({scope:'admin',version:priceVersions.PRICE_PUBLICATIONS,publishedAt:state.alreadyPublished?state.publishedAt:null,hasRows:rows.length>0,time:now/1000});
+ f.save();if(phone())f.translate(0,-scrollY);design.draw(f,{width:W,height:H,rows,time:now/1000,reducedMotion:calm,offsetTop,role:'admin'});f.restore();
 }
 
 let visualBorn=performance.now(),pricesLastFrame=0;
@@ -448,7 +450,7 @@ function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k]||(sectionMounted&&k
  // A section change must never retain the previous drawer's screenshot or
  // layout classes. Card-to-card animation remains available within its section.
  if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.leave?.();
- if(role==='admin'&&lens==='prices'){adminLpgReference?.leave();cancelPriceDrafts();delete R.dataset.pricesMarketHost;D.body.removeAttribute('data-admin-prices-scrolled');}
+ if(role==='admin'&&lens==='prices'){window.RONA_PRICES_DESIGN_V1?.resetPublication();adminLpgReference?.leave();cancelPriceDrafts();delete R.dataset.pricesMarketHost;D.body.removeAttribute('data-admin-prices-scrolled');}
  D.body.removeAttribute('data-sub');D.body.removeAttribute('data-filing-multi');
  L.className='left';C.className='mid';R.className='right';delete L.dataset.w;delete R.dataset.w;window.RONA_KARTOTEKA_MOTION?.clear();
  D.body.classList.remove('news-live');

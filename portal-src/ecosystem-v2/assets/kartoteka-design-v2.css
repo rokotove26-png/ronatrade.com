@@ -737,3 +737,27 @@ body[data-role=admin][data-lens=people] .dos[data-w] .ring svg{position:static;h
 body[data-role=admin][data-lens=people] .dos[data-w] .ring circle+circle,body[data-role=admin][data-lens=people] .dos[data-w] .ring path{stroke-dashoffset:0}
 body[data-role=admin][data-lens=people] .dos[data-w] .ti .mono.s{width:2.1rem;height:2.1rem;border-radius:.65rem}
 @media(max-width:640px){body[data-role=admin][data-lens=people] .dos .dh .mono{font-size:1.4rem}}
+
+/* Restore Claude's original registry-rail metrics on laptop heights. The live
+   risk summary can contain more verified facts than the demonstration. Keep
+   those fields and the minimum 60px scanner accessible by scrolling only if
+   the available rail height is exhausted. No effect on dossier or other tabs. */
+@media(min-width:1101px) and (max-height:810px){
+ body[data-role=admin][data-lens=people][data-sub=list] main>:is(#L,#R).pn{padding:1.2rem 1.15rem 1rem!important;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .find{margin-top:.7rem!important}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .find input{height:2.6rem}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .find svg{top:.72rem}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .head h1{font-size:1.62rem}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .head p{font-size:.84rem}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .ky button{min-height:1.75rem}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn :is(.cap,.rad h2){margin-top:.7rem!important}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .rad{margin-top:.7rem!important;overflow:visible}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .rad .scope{margin:.55rem 0!important}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .rad header p{font-size:.79rem}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dl{font-size:.82rem;gap:.1rem .6rem}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .rad .more{margin-top:.6rem!important;font-size:.9rem!important;padding-top:.55rem!important}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .seg{margin-top:.6rem!important}
+}
+@media(min-width:1101px) and (max-width:1500px) and (max-height:810px){
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .head h1{font-size:1.42rem}
+}
