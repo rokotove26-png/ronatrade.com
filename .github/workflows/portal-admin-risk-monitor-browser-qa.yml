@@ -128,8 +128,9 @@ jobs:
       - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
       - run: npm install --no-save --ignore-scripts playwright@1.54.2
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-filing-first-frame.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-prices-single-source-browser.mjs
       - run: QA_WIDTH=1366 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-prices-design-browser.mjs
       - run: QA_WIDTH=390 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-prices-design-browser.mjs
-      - run: node --test tests/price-observation-series-v1.test.mjs tests/market-native-extension-v2.test.mjs
+      - run: node --test tests/price-observation-series-v1.test.mjs tests/market-native-extension-v2.test.mjs tests/market-native-runtime-recovery.test.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-prices-native-observation-browser.mjs
       - run: QA_MARKET_NATIVE_V2=1 QA_ADMIN_NATIVE_ONLY=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-monitor-browser.mjs

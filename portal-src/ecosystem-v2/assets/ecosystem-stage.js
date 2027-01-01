@@ -190,7 +190,7 @@ function showPriceMonitor(row){
  else if(history&&quote)detail=nativeQuoteWords.calculated;
  em.textContent=detail;
  last.title=history&&quote?monitorText.formula+' · '+quote.date+' · '+pricePremiumText(m.indexCode,m.premium):fixed?monitorText.fixed+' · '+row.validFrom+' — '+row.validTo:monitorText.missing;
- last.replaceChildren(b,...(detail?[em]:[]));window.RONA_PRICES_DESIGN_V1?.roll(last);
+ last.replaceChildren(b,...(detail?[em]:[]));
  if(dds?.length>=2){const sorted=points.slice().sort((a,b)=>Number(a.value)-Number(b.value));dds[0].textContent=sorted[0]?.value||'—';dds[1].textContent=sorted.at(-1)?.value||'—';}
  spanButtons?.forEach((button,i)=>{const span=[1,3,6][i];button.removeAttribute('title');button.disabled=!history||!m.points.length;button.setAttribute('aria-pressed',String(history&&span===priceSpan));button.onclick=()=>{priceSpan=span;priceMonitorBorn=performance.now()-400;showPriceMonitor(priceSelectedRow);};});
  if(cmp){const comparison=cmp.querySelectorAll('.seg:first-child button'),canLand=adminComparePeers(row,'land').length>0,canBase=adminComparePeers(row,'base').length>0;
@@ -200,7 +200,7 @@ function showPriceMonitor(row){
   const modes=cmp.querySelectorAll('.seg:last-child button');modes.forEach((v,i)=>{const kind=i===0?'bars':'line';v.disabled=i===0?!history||!m.points.length:!(fixed||(history&&m.points.length));v.setAttribute('aria-pressed',String(kind===priceChartKind&&(fixed||history)));v.title=i===0?(locale==='ru'?'Свечи из датированных расчётных значений, не биржевые сделки':locale==='zh'?'基于日期计算值的蜡烛图，非交易所成交':'Candles from dated calculated values, not exchange trades'):'';v.onclick=()=>{if(!v.disabled){priceChartKind=kind;priceMonitorBorn=performance.now()-400;showPriceMonitor(priceSelectedRow);}};});
  }
  plot.setAttribute('aria-label',history?monitorText.formula+(quote?' · '+quote.date+' · '+quote.value:' · '+monitorText.empty):fixed?monitorText.fixed+' · '+m.currentValue+' · '+row.validFrom+' — '+row.validTo:monitorText.missing);
- nativePriceDecorations(row,value);adminLpgReference?.attach(row);
+ nativePriceDecorations(row,value);adminLpgReference?.attach(row);window.RONA_PRICES_DESIGN_V1?.roll(C.querySelector(".last"));
  if(calm)frame(performance.now());
 }
 
@@ -469,17 +469,20 @@ function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k]||(sectionMounted&&k
  D.body.classList.remove('news-live');
  D.querySelector('main')?.style.removeProperty('--registry-rail-height');
  f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);
- lens=k;D.body.dataset.lens=lens;window.RONA_KARTOTEKA_SHELL?.sync();D.body.dataset.state='setup';D.body.id='page-'+routes[lens];D.body.classList.add('held');D.body.style.setProperty('--sec',SEC[lens]);D.body.classList.remove('inside');
+ lens=k;D.body.dataset.lens=lens;window.RONA_KARTOTEKA_SHELL?.sync();window.RONA_PRICES_DESIGN_V1?.syncHeader();D.body.dataset.state='setup';D.body.id='page-'+routes[lens];D.body.classList.add('held');D.body.style.setProperty('--sec',SEC[lens]);D.body.classList.remove('inside');
  for(const b of D.querySelectorAll('#N [data-go]'))b.setAttribute('aria-current',b.dataset.go===lens?'page':'false');
  const nav=D.querySelector('#N'),current=nav?.querySelector('[aria-current=page]');if(current&&nav.scrollWidth>nav.clientWidth){const nr=nav.getBoundingClientRect(),ar=current.getBoundingClientRect();if(ar.left<nr.left||ar.right>nr.right)nav.scrollLeft+=ar.left-nr.left-(nav.clientWidth-ar.width)/2;}
  $('#back').hidden=!trail.length;
  const liveSection=lens==='stats'||lens==='news'||(role==='admin'&&lens==='people');
- put(L,headline(titles[lens],role==='admin'?(adminSub[lens]||''):''));
- // Live sections render their real loading state/data; do not briefly mount
- // a legacy "not connected" or "no data" composition before that state.
- if(liveSection)put(C,'<div class="hold" role="status"><p>'+_t("Загрузка…")+'</p></div>');
- else put(C,`<div class="hold" role="status"><canvas class="glyph" aria-hidden="true"></canvas><h2>${words.ready}</h2><p>${words.next}</p></div>`);
- R.replaceChildren();$('#pins').replaceChildren();if(role==='admin'&&lens==='prices')adminPricesVisual();else if(role==='admin'&&!liveSection)adminEmptyView();/* The Back button can wrap the mobile header immediately; commit measured navigation before the next first paint. */syncPortalHeader();size();if(role==='admin'&&lens==='prices'){if(calm)frame(performance.now());}else glyph(calm?0:performance.now()/1000);if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.enter();
+ R.replaceChildren();$('#pins').replaceChildren();
+ if(role==='admin'&&lens==='prices')adminPricesVisual();
+ else{
+  put(L,headline(titles[lens],role==='admin'?(adminSub[lens]||''):''));
+  // Keep the real section's loading state, never mount the old Prices glyph.
+  if(liveSection)put(C,'<div class="hold" role="status"><p>'+_t("Загрузка…")+'</p></div>');
+  else put(C,`<div class="hold" role="status"><canvas class="glyph" aria-hidden="true"></canvas><h2>${words.ready}</h2><p>${words.next}</p></div>`);
+  if(role==='admin'&&!liveSection)adminEmptyView();
+ }window.RONA_PRICES_DESIGN_V1?.syncHeader();/* The Back button can wrap the mobile header immediately; commit measured navigation before the next first paint. */syncPortalHeader();size();if(role==='admin'&&lens==='prices'){if(calm)frame(performance.now());}else glyph(calm?0:performance.now()/1000);if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.enter();
 }
 $('#N').innerHTML=NAV.map(([k,t])=>`<button type="button" data-go="${k}" data-page="${routes[k]}" title="${t}" style="--s:${SEC[k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg><span>${t}</span></button>`).join('');
 const firm=$('#firm');if(firm)firm.textContent=role==='agent'?words.agent:words.client;

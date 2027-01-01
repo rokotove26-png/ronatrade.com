@@ -34,3 +34,29 @@ test('V2 requires existing authority, no private-scope credentials to public sou
  const v1=await (await handler(req('rona_portal_at=a.b.c','application/json'))).json();assert.equal(v1.schema,'RONA_MARKET_NATIVE_V1');assert.equal(v1.instruments.length,24);assert.equal(calls.some(x=>x.includes('gold-api.com')||x.includes('DPGD')),false);
  const v2=await (await handler(req('rona_portal_at=a.b.c'))).json();assert.equal(v2.schema,'RONA_MARKET_NATIVE_V2');assert.equal(v2.instruments.length,34);assert.equal(v2.instruments.find(x=>x.symbol==='GASOLINE').value,5);assert.equal(v2.instruments.find(x=>x.symbol==='SILVER').value,20);assert.equal(v2.instruments.find(x=>x.symbol==='DIESEL').state,'UNAVAILABLE');assert.ok(N.normalize(v2));const count=calls.length;await handler(req('rona_portal_at=a.b.c'));assert.equal(calls.length,count);assert.equal(v2.instruments.some(x=>'procurement' in x),false);
 });
+test('mandatory authority and optional providers have independent hard budgets; completed sources plus approved fallback survive a hung cache',async()=>{
+ const {instrumentMeta}=await import('../functions/portal/market-native-contract-v1.mjs');
+ const groups=[{schema:'RONA_MARKET_NATIVE_GROUP_V1',releaseStatus:'APPROVED_EXTERNAL_REFERENCE',domain:'ENERGY',retrievedAt:new Date(NOW).toISOString(),instruments:['BRENT','WTI','GAS'].map(symbol=>({...instrumentMeta(symbol),state:'DAILY_CLOSE',value:42,asOf:'2026-03-09',publishedOn:'2026-03-10',sourceUpdatedOn:null,history:[{asOf:'2026-03-09',value:42}],change:null}))}];
+ let releaseCache;const stalled=new Promise(r=>releaseCache=r);const calls=[];let background;
+ const referenceRequester=async()=>{await new Promise(r=>setTimeout(r,15));return new Response(JSON.stringify({ok:true,authority:'RONA_MARKET_NATIVE_REFERENCE_V1',groups}));};
+ const handler=createNativeMarketHandler({referenceRequester,now:()=>NOW,authorityTimeoutMs:100,publicBudgetMs:25,edgeCache:()=>({match:key=>key.url.includes('gold-api.com')&&key.url.includes('XAG')?null:stalled,put:async()=>{}}),fetcher:async(url)=>{calls.push(url);if(url===extensionMeta('SILVER').sourceUrl)return new Response(JSON.stringify(spot));throw Error('offline');}});
+ const req=new Request('https://example.test/portal/market-native-v1',{headers:{cookie:'rona_portal_at=a.b.c',accept:ACCEPT_V2}});
+ const resp=await handler(req,p=>background=p);assert.equal(resp.status,200);const payload=await resp.json();assert.equal(payload.instruments.length,34);assert.equal(payload.instruments.find(x=>x.symbol==='BRENT').value,42);assert.equal(payload.instruments.find(x=>x.symbol==='SILVER').value,20);assert.equal(payload.instruments.find(x=>x.symbol==='DIESEL').state,'UNAVAILABLE');assert.ok(N.normalize(payload));assert.ok(background);assert.deepEqual(calls,[extensionMeta('SILVER').sourceUrl]);
+ releaseCache(null);await background;
+ const denied=createNativeMarketHandler({referenceRequester:()=>new Promise(()=>{}),authorityTimeoutMs:20,publicBudgetMs:20,fetcher:async()=>assert.fail('provider invoked before authority'),edgeCache:()=>null});
+ const r=await denied(req);assert.equal(r.status,503);assert.equal((await r.json()).code,'REFERENCE_UNAVAILABLE');
+});
+test('late official EIA rows warm existing public-only cache, retain exact vintage during soft refresh, expire bounded retention',async()=>{
+ let at=NOW,offline=false,background=null;const cache=new Map();
+ const edgeCache=()=>({match:async key=>cache.get(key.url)?.clone()||null,put:async(key,r)=>{cache.set(key.url,r.clone());}});
+ const referenceRequester=async()=>new Response(JSON.stringify({ok:true,authority:'RONA_MARKET_NATIVE_REFERENCE_V1',groups:[]}));
+ const fetcher=async(url)=>{if(offline)throw Error('offline');if(url===extensionMeta('GASOLINE').sourceUrl||url===extensionMeta('DIESEL').sourceUrl){await new Promise(r=>setTimeout(r,55));return new Response(url===extensionMeta('GASOLINE').sourceUrl?html:html.replace(title,'New York Harbor Ultra-Low Sulfur No 2 Diesel Spot Price (Dollars per Gallon)'));}throw Error('offline');};
+ const handler=()=>createNativeMarketHandler({referenceRequester,fetcher,now:()=>at,edgeCache,publicBudgetMs:20});
+ const req=new Request('https://example.test/portal/market-native-v1',{headers:{cookie:'rona_portal_at=a.b.c',accept:ACCEPT_V2}});
+ const first=await (await handler()(req,p=>background=p)).json();assert.equal(first.instruments.find(x=>x.symbol==='GASOLINE').state,'UNAVAILABLE');assert.ok(background);await background;
+ assert.equal([...cache.values()].filter(r=>r.headers.get('cache-control')==='public, max-age=604800').length,2);
+ // Independently created isolate, same existing source-only public cache.
+ const second=await (await handler()(req)).json();for(const symbol of ['GASOLINE','DIESEL']){const row=second.instruments.find(x=>x.symbol===symbol);assert.equal(row.value,5);assert.equal(row.asOf,'2026-03-09');assert.equal(row.publishedOn,'2026-03-10');assert.equal(row.state,'DAILY_CLOSE');}
+ at+=2*3600000;offline=true;const third=await(await handler()(req)).json();for(const symbol of ['GASOLINE','DIESEL']){const row=third.instruments.find(x=>x.symbol===symbol);assert.equal(row.value,5);assert.equal(row.asOf,'2026-03-09');assert.equal(row.publishedOn,'2026-03-10');assert.equal(row.state,'DAILY_CLOSE');}
+ at=NOW+8*86400000;const fourth=await(await handler()(req)).json();for(const symbol of ['GASOLINE','DIESEL'])assert.equal(fourth.instruments.find(x=>x.symbol===symbol).state,'UNAVAILABLE');
+});

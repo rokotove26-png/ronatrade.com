@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import fs from 'node:fs/promises';
+import {nativeMarketFixtureV2} from './fixtures/market-terminal-synthetic-v1.mjs';
+await import('../portal-src/ecosystem-v2/assets/market-native-view-v1.js');
+const N=globalThis.RONA_MARKET_NATIVE_VIEW,source=await fs.readFile(new URL('../portal-src/ecosystem-v2/assets/market-terminal-v1.js',import.meta.url),'utf8');
+test('real shared runtime keeps only bounded authorized same-context stale reference on transient failure, clears deny, context switch and authority failure',async()=>{
+ let now=Date.parse('2026-12-30T12:00:00Z'),context={client_id:'QA-A',contract_id:'QA-1'},renders=[],timers=new Map(),seq=0,monitor=false,requests=0;
+ const responses=[],listeners=new Map(),style={};const L={dataset:{},childNodes:[],removeAttribute(n){delete this.dataset.marketTerminalStack;},hasAttribute(){return !!this.dataset.marketTerminalStack;},querySelector(){return {};},append(el){el.isConnected=true;}};
+ const R={dataset:{},contains:()=>false,matches:()=>false,addEventListener(){},removeAttribute(){},querySelector:()=>monitor?{}:null};
+ const D={body:{dataset:{role:'client',lens:'prices',cooperation:'active'},classList:{contains:()=>false}},getElementById:id=>id==='L'?L:R,visibilityState:'visible',activeElement:null,createElement:()=>({style,append(){}}),addEventListener:(name,cb)=>listeners.set(name,cb)};
+ const snapshot=()=>nativeMarketFixtureV2(new Date(now)),view={normalize:N.normalize,render(_r,data,{message}){monitor=true;renders.push({data,message});},unmount(){monitor=false;},updateGoldFreshness:()=>null};
+ const win={RONA_MARKET_NATIVE_VIEW:view,RONA_CLIENT_CONTEXT:{getCurrentContext:()=>context},matchMedia:()=>({matches:true,addEventListener(){}}),addEventListener:(name,cb)=>listeners.set(name,cb)};
+ const env={window:win,document:D,location:{search:''},URLSearchParams,AbortController,Date:{now:()=>now},queueMicrotask,MutationObserver:class{observe(){}},getComputedStyle:()=>style,setTimeout:(fn,delay)=>{timers.set(++seq,{fn,delay});return seq;},clearTimeout:id=>timers.delete(id),fetch:async()=>{requests++;const next=responses.shift();if(!next)throw TypeError('network');return next();}};
+ const flush=async()=>{for(let i=0;i<5;i++)await new Promise(setImmediate);};
+ const tick=async(delay,elapsed=delay)=>{const entry=[...timers].find(([,x])=>x.delay===delay);assert.ok(entry,'timer '+delay);timers.delete(entry[0]);now+=elapsed;entry[1].fn();await flush();};
+ const ok=()=>new Response(JSON.stringify(snapshot()));const status=(n,code)=>()=>new Response(JSON.stringify({code}),{status:n});
+ responses.push(ok);vm.runInNewContext(source,env);await flush();
+ assert.equal(renders.at(-1).data.instruments.find(x=>x.symbol==='BRENT').state,'DAILY_CLOSE');const original=renders.at(-1).data.instruments.find(x=>x.symbol==='BRENT');
+ await tick(60000);let last=renders.at(-1);assert.match(last.message,/Связь с источником/);assert.equal(last.data.instruments.find(x=>x.symbol==='BRENT').state,'STALE');assert.equal(last.data.instruments.find(x=>x.symbol==='BRENT').value,original.value);assert.equal(last.data.instruments.find(x=>x.symbol==='BRENT').asOf,original.asOf);
+ responses.push(status(403,'PORTAL_ACCESS_DENIED'));await tick(120000);last=renders.at(-1);assert.equal(last.data,null);assert.match(last.message,/Сессия истекла/);
+ responses.push(ok);await tick(120000);assert.ok(renders.at(-1).data);
+ // New client pair invalidates the remembered snapshot immediately.
+ let pendingResolve;responses.push(()=>new Promise(r=>pendingResolve=r));context={client_id:'QA-B',contract_id:'QA-2'};listeners.get('rona:client-context-changed')();await flush();assert.equal(renders.at(-1).data,null);pendingResolve(ok());await flush();assert.ok(renders.at(-1).data);
+ responses.push(status(503,'REFERENCE_UNAVAILABLE'));await tick(60000);assert.equal(renders.at(-1).data,null);assert.match(renders.at(-1).message,/Сервис авторизации/);
+ responses.push(ok);await tick(120000);assert.ok(renders.at(-1).data);
+ await tick(60000,6*60000);assert.equal(renders.at(-1).data,null,'bounded age, no indefinite last-authority display');
+ assert.equal(requests,8);
+});

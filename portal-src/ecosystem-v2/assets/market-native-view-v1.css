@@ -56,3 +56,8 @@
   #R .rona-native-monitor>.tape{grid-area:tape;height:calc(4.4 * var(--r));border-left:0;border-top:1px solid rgba(188,210,244,.13)}
  }
 }
+
+/* Native source monitor is its own single glass frame. The old right rail
+   scroll-gradient pseudo-element must not draw beneath this standalone panel. */
+body[data-lens=prices]>main>#R[data-prices-market-host]{padding:0!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;backdrop-filter:none!important;mask-image:none;overflow:visible}
+body[data-lens=prices]>main>#R[data-prices-market-host]::after{content:none;display:none}

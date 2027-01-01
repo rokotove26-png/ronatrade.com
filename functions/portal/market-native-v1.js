@@ -1,4 +1,4 @@
-import {ACCEPT_V2,createExtensionReader,fxExtension} from './market-native-extension-v2.mjs';
+import {ACCEPT_V2,createExtensionReader,fxExtension,PUBLIC_EXTENSION_SYMBOLS,unavailableExtension} from './market-native-extension-v2.mjs';
 import {onRequest as canonicalPortalApi} from './api/[[path]].js';
 import {parseGold,parseCbu} from './market-terminal-v1.js';
 import {instrumentMeta,publicProjection,validateGroup,stamp,DOMAIN_SYMBOLS,tashkentDay} from './market-native-contract-v1.mjs';
@@ -36,7 +36,7 @@ export function normalizeGoldHistory(raw,now){
  }
  return out.slice(-30);
 }
-export function createNativeMarketHandler({referenceRequester=canonicalReferenceRequester,fetcher=nativeFetch,now=Date.now,edgeCache=()=>globalThis.caches?.default}={}){
+export function createNativeMarketHandler({referenceRequester=canonicalReferenceRequester,fetcher=nativeFetch,now=Date.now,edgeCache=()=>globalThis.caches?.default,authorityTimeoutMs=9000,publicBudgetMs=4500}={}){
  let spotCache=null,historyCache=null,fxCache=null;
  const readExtension=createExtensionReader({fetcher,now,edgeCache});
  const negative=new Map();
@@ -71,26 +71,47 @@ export function createNativeMarketHandler({referenceRequester=canonicalReference
    instruments.push({...instrumentMeta(symbol),state:'DAILY_REFERENCE',value,asOf:current.date,publishedOn:null,sourceUpdatedOn:null,history,change});}
   const g={schema:'RONA_MARKET_NATIVE_GROUP_V1',releaseStatus:'DIRECT_OFFICIAL_SOURCE_READ',domain:'FX',retrievedAt:new Date(at).toISOString(),instruments};return validateGroup(g,{directOfficialRead:true})?g:null;
  }
- return async request=>{
+ return async (request,waitUntil)=>{
   if(request.method!=='GET')return json({ok:false,code:'METHOD_NOT_ALLOWED'},405);
   const url=new URL(request.url),origin=request.headers.get('origin'),site=request.headers.get('sec-fetch-site');
   if(url.search)return json({ok:false,code:'QUERY_NOT_ALLOWED'},400);
   if((origin&&origin!==url.origin)||(site&&site==='cross-site'))return json({ok:false,code:'ORIGIN_DENIED'},403);
   const token=access(request);if(!token)return json({ok:false,code:'PORTAL_ACCESS_DENIED'},401);
-  let groups;const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),9000);
+  let groups;const ac=new AbortController();let timer;
   try{
-   const r=await referenceRequester(request,token,ac.signal);
-   if(r.status===401||r.status===403)return json({ok:false,code:'PORTAL_ACCESS_DENIED'},r.status);
-   if(!r.ok||r.status>=300||Number(r.headers.get('content-length'))>160000)throw Error('AUTHORITY');
-   const payload=await r.json();if(new TextEncoder().encode(JSON.stringify(payload)).byteLength>160000)throw Error('AUTHORITY_LIMIT');
-   if(payload?.ok!==true||payload?.authority!=='RONA_MARKET_NATIVE_REFERENCE_V1'||!Array.isArray(payload.groups)||payload.groups.length>3||!payload.groups.every(validateGroup)||new Set(payload.groups.map(g=>g.domain)).size!==payload.groups.length)throw Error('AUTHORITY');
+   // Authority is mandatory and bounded independently of optional sources.
+   // Never return a prior source snapshot against denied/unknown authority.
+   const authority=async()=>{
+    const r=await referenceRequester(request,token,ac.signal);
+    if(r.status===401||r.status===403)return {denied:r.status};
+    if(!r.ok||r.status>=300||Number(r.headers.get('content-length'))>160000)throw Error('AUTHORITY');
+    const payload=await r.json();if(new TextEncoder().encode(JSON.stringify(payload)).byteLength>160000)throw Error('AUTHORITY_LIMIT');
+    if(payload?.ok!==true||payload?.authority!=='RONA_MARKET_NATIVE_REFERENCE_V1'||!Array.isArray(payload.groups)||payload.groups.length>3||!payload.groups.every(validateGroup)||new Set(payload.groups.map(g=>g.domain)).size!==payload.groups.length)throw Error('AUTHORITY');
+    return payload;
+   };
+   const payload=await Promise.race([authority(),new Promise((_,reject)=>{timer=setTimeout(()=>{ac.abort();reject(Error('AUTHORITY_TIMEOUT'));},authorityTimeoutMs);})]);
+   if(payload.denied)return json({ok:false,code:'PORTAL_ACCESS_DENIED'},payload.denied);
    groups=payload.groups;
   }catch{return json({ok:false,code:'REFERENCE_UNAVAILABLE'},503);}finally{clearTimeout(timer);}
-  const v2=request.headers.get('accept')===ACCEPT_V2;
-  const [gold,fx,extra]=await Promise.all([marketGold(groups),marketFx(groups),v2?readExtension():null]);
-  const projection=publicProjection(groups,now(),gold,fx);if(v2)return json({...projection,schema:'RONA_MARKET_NATIVE_V2',instruments:[...projection.instruments,...extra,...fxExtension(projection.instruments,fxCache?.until>now()?fxCache.data:null,now())]});
-  return json(projection);
+  const v2=request.headers.get('accept')===ACCEPT_V2,extra=new Map(PUBLIC_EXTENSION_SYMBOLS.map(s=>[s,unavailableExtension(s)]));
+  let gold=null,fx=null,budgetTimer;
+  // Only after verified authority: public enrichments share one hard budget.
+  // Cache/provider delays are optional, never a blocker for confirmed records.
+  // Capture completed sources individually, not a single all-or-nothing batch.
+  const optional=Promise.allSettled([
+   Promise.resolve().then(()=>marketGold(groups)).then(x=>{gold=x;}),
+   Promise.resolve().then(()=>marketFx(groups)).then(x=>{fx=x;}),
+   ...(v2?[Promise.resolve().then(()=>readExtension(row=>extra.set(row.symbol,row)))]:[])
+  ]);
+  let finished=false;const completed=optional.then(()=>{finished=true;});
+  await Promise.race([completed,new Promise(resolve=>{budgetTimer=setTimeout(resolve,publicBudgetMs);})]);clearTimeout(budgetTimer);
+  const projection=publicProjection(groups,now(),gold,fx);
+  const dto=v2?{...projection,schema:'RONA_MARKET_NATIVE_V2',instruments:[...projection.instruments,...extra.values(),...fxExtension(projection.instruments,fx&&fxCache?.until>now()?fxCache.data:null,now())]}:projection;
+  // Cloudflare can finish already-started public-only work to warm existing
+  // caches. The response is a closed snapshot; late results cannot alter it.
+  if(!finished&&typeof waitUntil==='function')try{waitUntil(completed);}catch{}
+  return json(dto);
  };
 }
 const handle=createNativeMarketHandler();
-export const onRequest=context=>handle(context.request);
+export const onRequest=context=>handle(context.request,context.waitUntil?.bind(context));

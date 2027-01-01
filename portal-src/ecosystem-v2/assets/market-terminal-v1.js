@@ -7,7 +7,9 @@ if(!L||!R||!V||!['admin','client','agent'].includes(role))return;
 const reduce=window.matchMedia('(prefers-reduced-motion: reduce)'),lang=()=>['en','zh'].includes(window.RONA_LANG?.lang)?window.RONA_LANG.lang:'ru';
 const active=()=>B.dataset.lens==='prices'&&!B.classList.contains('held')&&(role==='admin'||B.dataset.cooperation==='active')&&!!L.querySelector('.market');
 const visible=()=>active()&&D.visibilityState==='visible';
-let layout=null,data=null,normalized=null,flight=null,timer=null,queued=false,wasActive=false,lastRead=0,failed=false,error='',slide=0,slideTimer=null,freshnessTimer=null,mounted=false,signature='';
+const scopeKey=()=>{const preview=new URLSearchParams(location.search).get('impSession')||'';if(role!=='client')return role+'|'+preview;const c=window.RONA_CLIENT_CONTEXT?.getCurrentContext?.();return c?.client_id&&c?.contract_id?role+'|'+preview+'|'+c.client_id+'|'+c.contract_id:null;};
+const rememberedMaxAge=5*60*1000;
+let layout=null,data=null,normalized=null,flight=null,timer=null,queued=false,wasActive=false,lastRead=0,lastSuccess=0,snapshotScope=null,activeScope=null,failed=false,error='',slide=0,slideTimer=null,freshnessTimer=null,mounted=false,signature='';
 const errorText=()=>({ru:{auth:'Сессия истекла · обновите кабинет',authAuthority:'Сервис авторизации недоступен',network:'Связь с источником недоступна'},en:{auth:'Session expired · refresh cabinet',authAuthority:'Session authority unavailable',network:'Source connection unavailable'},zh:{auth:'会话已过期 · 刷新页面',authAuthority:'会话验证服务不可用',network:'来源连接不可用'}}[lang()][error]||'');
 function cancelFreshness(){if(freshnessTimer!==null)clearTimeout(freshnessTimer);freshnessTimer=null;}
 function armFreshness(){cancelFreshness();if(!mounted||!visible())return;const delay=V.updateGoldFreshness(R,normalized,{lang:lang()});if(delay!==null)freshnessTimer=setTimeout(armFreshness,delay);}
@@ -43,16 +45,33 @@ function mount(){
 }
 function cancel(){cancelFreshness();if(timer!==null)clearTimeout(timer);timer=null;if(flight){flight.abort();flight=null;}if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;}
 function schedule(wait=60000){if(timer!==null)clearTimeout(timer);timer=null;if(!visible())return;timer=setTimeout(()=>{timer=null;void refresh();},wait);}
+function forgetSnapshot(){data=normalized=null;lastSuccess=0;snapshotScope=null;signature='';}
+function expireScope(){cancel();forgetSnapshot();lastRead=0;wasActive=false;failed=false;error='';}
 async function refresh(){
- if(!visible()||flight)return;const ac=new AbortController();flight=ac;const timeout=setTimeout(()=>ac.abort(),15000);
- try{const response=await fetch('/portal/market-native-v1',{method:'GET',credentials:'same-origin',cache:'no-store',signal:ac.signal,headers:{accept:'application/vnd.rona.market-native.v2+json'}});if(!response.ok){let code=null;try{code=(await response.json())?.code;}catch{}throw Error(response.status===401||response.status===403?'auth':code==='SESSION_UNAVAILABLE'?'authAuthority':'network');}const raw=await response.json(),verified=V.normalize(raw);if(!verified)throw Error('invalid market DTO');if(flight!==ac||!visible())return;data=raw;normalized=verified;lastRead=Date.now();failed=false;error='';render();}
- catch(e){if(flight!==ac||!visible())return;data=normalized=null;failed=true;error=['auth','authAuthority'].includes(e?.message)?e.message:'network';lastRead=Date.now();render();}
- finally{clearTimeout(timeout);if(flight===ac){flight=null;schedule(failed?120000:60000);}}
+ if(!visible()||flight)return;const ac=new AbortController(),scope=scopeKey();flight=ac;const timeout=setTimeout(()=>ac.abort(),15000);
+ let transient=true;
+ try{
+  const response=await fetch('/portal/market-native-v1',{method:'GET',credentials:'same-origin',cache:'no-store',signal:ac.signal,headers:{accept:'application/vnd.rona.market-native.v2+json'}});
+  if(!response.ok){let code=null;try{code=(await response.json())?.code;}catch{}const denied=[401,403].includes(response.status),authority=['SESSION_UNAVAILABLE','REFERENCE_UNAVAILABLE'].includes(code);transient=!denied&&!authority&&[408,429,500,502,503,504].includes(response.status);throw Error(denied?'auth':authority?'authAuthority':'network');}
+  // A malformed successful payload is never transient, nor authority proof.
+  transient=false;const raw=await response.json(),verified=V.normalize(raw);if(!verified)throw Error('invalid market DTO');
+  if(flight!==ac||!visible()||scope!==scopeKey())return;
+  data=raw;normalized=verified;lastRead=lastSuccess=Date.now();snapshotScope=scope;failed=false;error='';render();
+ }catch(e){
+  if(flight!==ac||!visible()||scope!==scopeKey())return;
+  const now=Date.now(),retain=transient&&scope!==null&&scope===snapshotScope&&data&&lastSuccess&&now-lastSuccess<=rememberedMaxAge;
+  if(retain){
+   // Last authorized same-scope public reference, not new market movement.
+   // Preserve observation dates and values; mark the displayed snapshot stale.
+   data={...data,instruments:data.instruments.map(x=>x.state==='UNAVAILABLE'?x:{...x,state:'STALE'})};normalized=V.normalize(data);
+  }else forgetSnapshot();
+  failed=true;error=['auth','authAuthority'].includes(e?.message)?e.message:'network';lastRead=now;render();
+ }finally{clearTimeout(timeout);if(flight===ac){flight=null;schedule(failed?120000:60000);}}
 }
-function sync(){queued=false;const is=active();mount();if(!is||!visible()){cancel();wasActive=false;if(!is){data=normalized=null;failed=false;error='';lastRead=0;}return;}if(!wasActive){wasActive=true;resetSlides();render();if(!data||Date.now()-lastRead>60000)void refresh();else schedule(Math.max(1000,60000-(Date.now()-lastRead)));}else if(!flight&&timer===null)schedule();}
+function sync(){queued=false;const is=active(),scope=is?scopeKey():null;if(scope!==activeScope){expireScope();activeScope=scope;}mount();if(!is||!visible()){cancel();wasActive=false;if(!is){forgetSnapshot();failed=false;error='';lastRead=0;}return;}if(!wasActive){wasActive=true;resetSlides();if(data&&failed&&Date.now()-lastSuccess>rememberedMaxAge)forgetSnapshot();render();if(!data||Date.now()-lastRead>60000)void refresh();else schedule(Math.max(1000,60000-(Date.now()-lastRead)));}else if(!flight&&timer===null)schedule();}
 function queue(){if(!queued){queued=true;queueMicrotask(sync);}}
 const observer=new MutationObserver(queue);observer.observe(L,{childList:true});
 const bodyObserver=new MutationObserver(queue);bodyObserver.observe(B,{attributes:true,attributeFilter:['data-lens','data-state','data-cooperation','class']});
-reduce.addEventListener?.('change',resetSlides);D.addEventListener('visibilitychange',queue);window.addEventListener('pageshow',queue);window.addEventListener('resize',()=>{if(layout?.isConnected&&active())captureTile();},{passive:true});
+reduce.addEventListener?.('change',resetSlides);D.addEventListener('visibilitychange',queue);window.addEventListener('pageshow',e=>{if(e.persisted){expireScope();activeScope=null;}queue();});window.addEventListener('rona:client-context-changed',queue);window.addEventListener('resize',()=>{if(layout?.isConnected&&active())captureTile();},{passive:true});
 queue();
 })();
