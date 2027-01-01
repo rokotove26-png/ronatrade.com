@@ -1,0 +1,10 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "d3438c993ba32748c1bae62c4ca93a931dbbf23b",
+  "purpose": "Owner approved safe client Companies performance optimization only: prevent redundant canvas resets, stop hidden animation frames, skip fully offscreen stable draw outside a prewarm margin, and resume native rendering. Preserve visual fidelity, shaders, geometry, animation timing, real data, action and access scope. No other cabinet sections or business records changed. No claim of visible steady-state FPS gain. Code and synthetic checks only.",
+  "files": {
+    "portal-src/ecosystem-v2/assets/client-firms-motion-v1.js": "31c04397e5287a27502526b3866594cdec334e1ff099cc54cbe187311ce7a19b",
+    "portal-src/ecosystem-v2/client.html": "ab123a4578599fc8bfaf96fe7361350ad8a63315cfda322a1a5c6f13c4f223fe",
+    "scripts/qa-owner-approved-release-scope.mjs": "d3cb286691e681082c7513b6b56af715a95dc53c550330f96c3c41c5c36ffb90"
+  }
+}
