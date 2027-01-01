@@ -1,0 +1,23 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "206f0b81ae45bbdcae0a420e535acc9ce33bf5f6",
+  "purpose": "Owner-approved direct standalone Prices visual component for LPG reference in Admin, Client and Agent. Preserve existing source/authority/version/rights and actual RONA selling price; native chart only: observed monthly points, 1/3/6 elapsed months, full available navigator, dashed distinct forecast, no invented daily candles or MA20 and no false sale thread. Exact approved product title and compact source subtitle, original animated numeric roll. Existing source attributions and actual price return preserved. Only software and synthetic tests; no data, credentials, rights or source/financial changes.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "5bf4fc079412a6502f3a2afbbdafa7d9fe223ff7c087157834d3f0f6ff5e8a08",
+    "portal-src/ecosystem-v2/agent.html": "05513b13cc8731664fc0edb4c5be86732e3e76822da16702f6963e8b493ca753",
+    "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "63351d253364f2a6f0d22f11fef1c1fbec6aa4f433a41060367aff23bf207666",
+    "portal-src/ecosystem-v2/assets/client-canonical-live.js": "b7d7a6822c813746cc7e443a00abc85b385f618a7040bc301dec6e83aa646d79",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "78d1228913fcaf17d069645e325210c80a44a73c5886a2de4752ead0d33cd9aa",
+    "portal-src/ecosystem-v2/assets/lpg-reference-view.css": "0653e903f9441ec5aff06b84dafa31a2f8f82ba3fc18ec1c3437c59cc621da7e",
+    "portal-src/ecosystem-v2/assets/lpg-reference-view.js": "8f5bcd2f17a148d7767feb6f4281488ec9e87a5271bb1193929114f189bf11d0",
+    "portal-src/ecosystem-v2/assets/published-price-chart.js": "4b33509540071d2c78887c4c2782562e79c8a6d676533b2870bd740f8617db7d",
+    "portal-src/ecosystem-v2/assets/published-price-view.js": "748d80179476bae0cb3c9d85fa81f61e6d0bc56120e2ccefa18359ad0a182576",
+    "portal-src/ecosystem-v2/client.html": "6431e814357774e3bc0b2508d5f72ce8812fcd28aa8da1a1cf0f6addbd7fc5d3",
+    "scripts/build-ecosystem-v2-stage.mjs": "c878ce149eb653818a46df3bdd05dac3168570d066248e1e8d9085aae6a597e6",
+    "scripts/qa-admin-formula-monitor-browser.mjs": "c2fff8ea0c7970cd6f8ac92e4002d47abea7df9de69417134d04cb55564abf33",
+    "scripts/qa-owner-approved-release-scope.mjs": "635fa7a3de7e59bec2b2ea34f7b28a1a026a9d2b225b512c7bbbd5f844503d8b",
+    "scripts/qa-role-published-prices-browser.mjs": "5d19b8c84623f9a2ff8f73d28010cd39c5518bfa5c79786a72351201a22e2d25",
+    "tests/fixtures/lpg-reference-browser-qa.mjs": "92f94ebeafb52566884e0703657383286bb2ef7e2ca4e44985d4067c82bc2bd7",
+    "tests/published-price-role-assets-v1.test.mjs": "56c244dfe08d8f4b865ea201893d30418134555109572199a4e3876008ffe849"
+  }
+}
