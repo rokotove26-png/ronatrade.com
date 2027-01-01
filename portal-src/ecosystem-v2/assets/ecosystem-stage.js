@@ -73,7 +73,7 @@ function applyPublicationState(state){
  if(status){status.textContent=state?.alreadyPublished?'':state?.message||'';status.hidden=!!state?.alreadyPublished;}
  const terms=L.querySelector('.terms'),row=priceSelectedRow,selectedPublished=publicationModule?.isPublishedPriceRow(row,state?.publishedRows);
  if(terms&&row){const dd=terms.querySelectorAll('dd');if(dd.length>=2){dd[1].textContent=selectedPublished?adminPriceDay(publicationModule.businessDate(state.publishedAt)):priceText.no;dd[1].classList.toggle('is-published',!!selectedPublished);}}
- const tick=C.querySelector('.tick span');if(tick&&row)tick.title=priceCountryName(row.originCountryCode)+' · '+row.producer+' · '+(selectedPublished?priceText.published:priceText.status);
+ const tick=C.querySelector('.tick span');if(tick&&row&&tick.dataset.lpgProducerHeading!=='true')tick.title=priceCountryName(row.originCountryCode)+' · '+row.producer+' · '+(selectedPublished?priceText.published:priceText.status);
  if(calm)frame(performance.now());
 }
 function invalidatePublication(){publicationModule?.invalidatePricePublication();publicationState=null;applyPublicationState(null);}
@@ -179,7 +179,6 @@ function adminPricePeriod(from,to){
 }
 
 function nativeDateLabel(date){const d=new Date(date+'T00:00:00Z');return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0');}
-function nativeShortLabel(text,n){return text.length>n?text.slice(0,n-1)+'…':text;}
 function showPriceMonitor(row){
  const next=row&&priceMonitorData?.monitors[row.id],changed=priceSelectedRow?.id!==row?.id||JSON.stringify(priceSelectedMonitor)!==JSON.stringify(next||null);
  if(changed){clearComparePins();priceMonitorBorn=performance.now();nativeQuoteWin=nativeQuoteLo=nativeQuoteHi=0;}
@@ -188,7 +187,7 @@ function showPriceMonitor(row){
  const h=C.querySelector('.thead'),tick=h?.querySelector('.tick span'),last=h?.querySelector('.last'),dds=h?.querySelectorAll('dl dd'),spanButtons=h?.querySelectorAll('.seg button'),cmp=C.querySelector('.cmp'),plot=C.querySelector('.plot');
  if(!h||!last||!plot)return;
  const name=h.querySelector('.tick h2');if(name)name.textContent=row?.product||titles.prices;const labels=h.querySelectorAll('dl dt');if(labels.length>=2){labels[0].textContent=_t('Ниже всего');labels[1].textContent=_t('Выше всего');}
- if(tick&&row){const company=priceCountryName(row.originCountryCode)+', '+row.producer;tick.textContent=nativeShortLabel(company,40);tick.title=company+' · '+priceText.status;}
+ h.querySelector('.price-producer-continuation')?.remove();if(tick&&row){const company=priceCountryName(row.originCountryCode)+', '+row.producer;if(!window.RONA_PRICES_DESIGN_V1?.setProducerHeading(h,priceCountryName(row.originCountryCode),row.producer))tick.textContent=company;tick.title=company+' · '+priceText.status;}
  const value=history?quote?.value:fixed?m.currentValue:null,b=D.createElement('b');b.textContent=value||'—';
  let detail='';
  const em=D.createElement(fixed?'u':'em');if(history&&quote&&points.length>=2&&Number(points[0].value)!==0){const p=(Number(quote.value)/Number(points[0].value)-1)*100;em.className=p>=0?'ok':'er';detail=(p>=0?'▲ ':'▼ ')+Math.abs(p).toLocaleString(locale,{minimumFractionDigits:1,maximumFractionDigits:1})+'%';}

@@ -146,3 +146,11 @@ test('monthly validity is a label only, localized; single-date and multi-month e
   }
  }
 });
+
+test('native producer continuation preserves every character, short label and actual delimiter',()=>{
+ const h=globalThis.RONA_PRICES_DESIGN_V1.producerHeadingParts;
+ const p=h('QA Country','QA Group, Long synthetic producer name without abbreviation',' · ','Current');
+ assert.equal(p.head,'QA Country · QA Group,');assert.equal(p.tail,'Long synthetic producer name without abbreviation · Current');assert.equal(p.head+' '+p.tail,p.full);
+ const short=h('QA Country','QA Maker',' · ','Current');assert.equal(short.head,short.full);assert.equal(short.tail,'');
+ const q=h('QA Country','Synthetic very long title with multiple words and no comma',', ');assert.equal(q.head+' '+q.tail,q.full);assert.ok(q.tail);
+});

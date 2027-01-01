@@ -126,6 +126,23 @@ function liveMotion(ctx,{x0,x1,y0,y1,runs,col,fixed,phone,time,age,reducedMotion
  if(endThread){const u=(time*.34+threadPhase*.31)%1.3;if(u<=1){const w=1-u,z=j=>w**3*endThread[0][j]+3*w*w*u*endThread[1][j]+3*w*u*u*endThread[2][j]+u**3*endThread[3][j];spark(ctx,z(0),z(1),12,al);}}for(const {curve:b,phase} of peerThreads){const u=(time*.34+phase*.31)%2.2;if(u>1)continue;const w=1-u,z=j=>w**3*b[0][j]+3*w*w*u*b[1][j]+3*w*u*u*b[2][j]+u**3*b[3][j];spark(ctx,z(0),z(1),8,.6*al);}}
  if(end)spark(ctx,end[0]+2,end[1],24+(reducedMotion?0:5*Math.sin(time*2.2)),.95*al);ctx.restore();
 }
+// Keep the native header's leading label at its original width. A long
+// producer continues in a separate full-width line; no abbreviation or
+// fabricated name. The original Admin 40-character cutoff now wraps instead.
+function producerHeadingParts(country,producer,separator=', ',status=''){
+ const start=country+separator,base=start+producer,suffix=status?' · '+status:'',full=base+suffix;
+ if(base.length<=40)return {head:full,tail:'',full};
+ const comma=producer.indexOf(',');let end=comma>0&&producer.slice(comma+1).trim()?comma+1:0;
+ if(!end){const bound=Math.max(1,40-start.length);end=producer.lastIndexOf(' ',bound);if(end<1)return {head:country+separator.trimEnd(),tail:producer+suffix,full};}
+ return {head:start+producer.slice(0,end).trimEnd(),tail:producer.slice(end).trimStart()+suffix,full};
+}
+function setProducerHeading(header,country,producer,separator=', ',status=''){
+ const sub=header?.querySelector('.tick span');if(!sub)return null;
+ delete sub.dataset.lpgProducerHeading;header.querySelector('.price-producer-continuation')?.remove();
+ const p=producerHeadingParts(country,producer,separator,status);sub.textContent=p.head;
+ if(p.tail){const tail=sub.ownerDocument.createElement('span');tail.className='price-producer-continuation';tail.textContent=p.tail;header.append(tail);}
+ return p;
+}
 function roll(last){if(!last)return;const b=last.querySelector('b.prices-hero-number,b:not(.prices-hero-formula)');if(!b||b.classList.contains('prices-native-num'))return;const text=b.textContent.trim();if(!/^[\d\s.,]+$/.test(text))return;const d=last.ownerDocument,n=d.createElement('span');n.className='num prices-native-num';n.setAttribute('role','img');n.setAttribute('aria-label',text+' USD');n.dataset.priceValue=text;let was=rolls.get(d)||'';for(let i=0;i<text.length;i++){const c=text[i],it=d.createElement('i');if(/\d/.test(c)){it.style.setProperty('--k',i);it.style.transform='translateY(-'+(/\d/.test(was[i]||'')?was[i]:0)+'em)';it.dataset.v=c;for(const digit of '0123456789'){const glyph=d.createElement('s');glyph.textContent=digit;it.append(glyph);}}else{it.style.width='.3em';const glyph=d.createElement('s');glyph.textContent=c;it.append(glyph);}n.append(it);}b.replaceWith(n);rolls.set(d,text);n.offsetWidth;for(const it of n.querySelectorAll('i[data-v]'))it.style.transform='translateY(-'+it.dataset.v+'em)';}
 function reset(){if(root.document)rolls.delete(root.document);cachedBelt=null;memo=null;staticLayers=new WeakMap();}
 // The source shell uses the existing role navigation node. No demo routes.
@@ -139,6 +156,6 @@ if(root.document?.body&&typeof root.requestAnimationFrame==='function'&&typeof r
  const schedule=()=>{if(!pending){pending=true;root.requestAnimationFrame(sync);}};
  new MutationObserver(schedule).observe(b,{attributes:true,attributeFilter:['data-lens','data-state','data-cooperation']});root.addEventListener('resize',schedule);D.fonts?.ready.then(schedule);if(top&&root.ResizeObserver)new ResizeObserver(()=>{if(attached)measure()}).observe(top);schedule();
 }
-root.RONA_PRICES_DESIGN_V1=Object.freeze({draw,layout,project,wallArcs,actualLineAt,heat,thread,liveMotion,beginLayer,roll,reset,observePublication,resetPublication,syncHeader});
+root.RONA_PRICES_DESIGN_V1=Object.freeze({draw,layout,project,wallArcs,actualLineAt,heat,thread,liveMotion,beginLayer,producerHeadingParts,setProducerHeading,roll,reset,observePublication,resetPublication,syncHeader});
 
 })(typeof window==='undefined'?globalThis:window);
