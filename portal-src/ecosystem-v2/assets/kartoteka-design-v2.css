@@ -1039,3 +1039,30 @@ body[data-role=admin][data-lens=people] .pn[data-w] .r8s .r8:is(.risk-incomplete
 @media(min-width:1101px){
  body[data-role=admin][data-lens=people] .dos[data-w].ed.hand .fset:has(>.kit){grid-template-areas:"k k k" "a b c" "a d d";grid-template-rows:auto auto 1fr}
 }
+
+/* Owner-approved compact client form: company and RONA work share one column.
+   Bank and contacts retain their own source plates; agent editors are untouched. */
+body[data-role=admin][data-lens=people] .dos[data-w=co].ed #company-create>.client-editor-company-column,
+body[data-role=admin][data-lens=people] .dos[data-w=co].ed #company-create>.client-editor-details-column{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:.95rem;align-content:start}
+body[data-role=admin][data-lens=people] .dos[data-w=co].ed #company-create>.client-editor-company-column>fieldset{grid-area:auto;align-self:start;width:100%;box-sizing:border-box}
+body[data-role=admin][data-lens=people] .dos[data-w=co].ed #company-create>.client-editor-details-column>fieldset{grid-area:auto;align-self:start;width:100%;box-sizing:border-box}
+body[data-role=admin][data-lens=people] .dos[data-w=co].ed #company-create .client-editor-company-column>.f4{padding:.75rem 1.15rem .8rem}
+body[data-role=admin][data-lens=people] .dos[data-w=co].ed #company-create .client-editor-company-column>.f4 .fd{padding-top:.35rem}
+@media(min-width:1101px){
+ body[data-role=admin][data-lens=people] .dos[data-w=co].ed #company-create{grid-template-areas:"a b c";grid-template-rows:auto}
+ body[data-role=admin][data-lens=people] .dos[data-w=co].ed.kt9 #company-create{grid-template-areas:"k a b";grid-template-rows:auto}
+ body[data-role=admin][data-lens=people] .dos[data-w=co].ed.hand #company-create:has(>.kit){grid-template-areas:"k k k" "a b c";grid-template-rows:auto auto}
+ body[data-role=admin][data-lens=people] .dos[data-w=co].ed #company-create>.client-editor-company-column{grid-area:a}
+ body[data-role=admin][data-lens=people] .dos[data-w=co].ed #company-create>.client-editor-details-column{display:contents}
+ body[data-role=admin][data-lens=people] .dos[data-w=co].ed #company-create .client-editor-details-column>.f2{grid-area:b;align-self:start}
+ body[data-role=admin][data-lens=people] .dos[data-w=co].ed #company-create .client-editor-details-column>.f3{grid-area:c;align-self:start}
+ body[data-role=admin][data-lens=people] .dos[data-w=co].ed.kt9 #company-create>.client-editor-details-column{display:grid;grid-area:b}
+ body[data-role=admin][data-lens=people] .dos[data-w=co].ed.kt9 #company-create .client-editor-details-column>fieldset{grid-area:auto}
+}
+/* The actual year/time and counts must fit inside the source radar, not extend beyond its glass. */
+body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dl{grid-template-columns:minmax(0,1fr) minmax(0,max-content)}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .rad :is(dt,dd){min-width:0;white-space:normal;overflow-wrap:anywhere}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dd{width:auto;max-width:100%;justify-self:end}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dd time{white-space:normal;overflow-wrap:anywhere}
+
+body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dl :is(dt,dd):nth-of-type(3){display:block}
