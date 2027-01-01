@@ -38,6 +38,7 @@
     "tests/published-price-view.test.mjs": "d601b814e97c6345c52c774176f2751b32333678bfaabe31063005fa8dcb25c2",
     "scripts/qa-portal-top-navigation-browser.mjs": "4c0a3dd11f28b58b7652c6c07f1f802592e4843a00f6647beb26ef4583515021",
     "scripts/qa-admin-risk-review-browser.mjs": "967be2efc1676f656f31a1c13673777d92dd9f645e9350d07aef57db3a5eb3cd",
-    "scripts/qa-admin-formula-publication-browser.mjs": "e771e406640e0c82f2dc23cdcb0c94eb5982b16f9de555bb6ab6b7f58d35b2d0"
+    "scripts/qa-admin-formula-publication-browser.mjs": "e771e406640e0c82f2dc23cdcb0c94eb5982b16f9de555bb6ab6b7f58d35b2d0",
+    "scripts/qa-admin-prices-canonical-visual.mjs": "b0ecfc381bafff458411470a95ff9b28aae7e17db90e72c11f3d9af5d994515d"
   }
 }
