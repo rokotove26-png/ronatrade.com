@@ -1,0 +1,13 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "7c22c7eea42c089b5fc9d9c6797b373cf9657f17",
+  "purpose": "Owner confirmed optimized existing client manual editor Work with RONA below Bank at exact Bank width, existing document edit retains compact Work beneath Company to avoid increasing scroll, creation and agent editors unchanged. All central risk status rows use native typography, aligned dot spacing, existing red/amber semantics, an affected card status track grows only when necessary to avoid clipping full existing labels. Retain all other source styling, data and actions. Synthetic width/height and state parity tests. No production business data, access, settings or unrelated section changes.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "dd7804a96b065167479aa8af1656e54568c0706bc319956d298b7733e1795c3e",
+    "portal-src/ecosystem-v2/assets/admin-clients.js": "2af5c0db83e322d949d8024b37450553fb5ab1b606806a8adc5c543164c355a8",
+    "portal-src/ecosystem-v2/assets/kartoteka-design-v2.css": "f3663f22a19d69e08c0cc17a76ea4728ffcbd0b0bd9ab8b4b528814928c551c0",
+    "scripts/qa-kartoteka-risk-marks-browser.mjs": "86df68a60fc4ea4342de22c8b0f14a0cade1020a394a0d54667482c5d5ca8527",
+    "scripts/qa-kartoteka-source-editor-parity.mjs": "5b019c0627acbbce9ada8586293bfea4ba75109b919311c05700d4638eff0781",
+    "scripts/qa-owner-approved-release-scope.mjs": "f06ebfebae11493fb28271090b9e2fddb4ac8b02593da46c268d4b72a2d181fd"
+  }
+}

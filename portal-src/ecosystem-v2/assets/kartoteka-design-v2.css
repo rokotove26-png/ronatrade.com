@@ -538,8 +538,8 @@ body[data-role=admin][data-lens=people] .cd .mono.company-logo{width:2.9rem;heig
 body[data-role=admin][data-lens=people] .mono.company-logo.logo-paper{background:var(--company-logo-paper,#fdfdfd)!important;box-shadow:none!important}
 body[data-role=admin][data-lens=people] .mono.company-logo.logo-ready img{width:100%;height:100%;inset:0;object-fit:contain;position:absolute;z-index:2;border:0;box-shadow:none;padding:0}
 body[data-role=admin][data-lens=people] .mono.company-logo.logo-ready>span{visibility:hidden}
-body[data-role=admin][data-lens=people] .cd .ss .risk-card-badge:not(.risk-suspended-badge){font-size:.78rem;line-height:1.2;white-space:normal;display:flex;align-items:center}
-body[data-role=admin][data-lens=people] .cd .ss .risk-card-badge.risk-suspended-badge{--c:var(--er)}
+body[data-role=admin][data-lens=people] .cd .ss .risk-card-badge{--c:var(--er)}
+body[data-role=admin][data-lens=people] .cd .ss .risk-card-badge:is(.risk-accepted-badge,.risk-incomplete-badge){--c:var(--am)}
 body[data-role=admin][data-lens=people] .risk-card-badge.risk-accepted-badge{color:var(--am)}
 body[data-role=admin][data-lens=people] .bars i.er{background:var(--er);opacity:1;box-shadow:0 0 .5rem var(--er)}
 body[data-role=admin][data-lens=people] .rad{position:relative;margin-top:1.05rem;overflow:hidden}
@@ -668,7 +668,6 @@ body[data-role=admin][data-lens=people] .pn .rad .more{min-height:1.65rem;overfl
 body[data-role=admin][data-lens=people] .pn .rad .scope{flex:1 1 0}
 body[data-role=admin][data-lens=people] .cd .risk-card-badge:not(.risk-accepted-badge):not(.risk-incomplete-badge){color:var(--er)}
 body[data-role=admin][data-lens=people] .cd .risk-card-badge.risk-incomplete-badge{color:var(--am)}
-body[data-role=admin][data-lens=people] .cd .risk-card-badge:not(.risk-suspended-badge) .lamp{background:currentColor;box-shadow:0 0 .6rem currentColor}
 @media(min-width:1101px) and (max-height:810px){
  body[data-role=admin][data-lens=people] .pn .rad dl{font-size:.72rem;gap:.12rem .25rem}
  body[data-role=admin][data-lens=people] .pn .rad dd{max-width:6.6rem}
@@ -1059,7 +1058,7 @@ body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dl :is(dt,dd):nt
 body[data-role=admin][data-lens=people] .dos[data-w=co].ed .client-editor-agent-chips{min-width:0}
 body[data-role=admin][data-lens=people] .dos[data-w=co].ed .client-editor-agent-chips u{min-width:0;max-width:100%;overflow-wrap:anywhere}
 
-/* Owner-approved exception: create client/agent and edit client, Work with RONA
+/* Owner-approved exception: create client/agent and existing client document mode, Work with RONA
    immediately below the primary plate at its exact width. */
 body[data-role=admin][data-lens=people] .dos[data-w].ed.new-card-layout .new-card-primary{display:grid;min-width:0;gap:.95rem;align-content:start}
 body[data-role=admin][data-lens=people] .dos[data-w].ed.new-card-layout .new-card-primary>fieldset{grid-area:auto;min-width:0;width:100%;margin:0}
@@ -1082,4 +1081,27 @@ body[data-role=admin][data-lens=people] .dos[data-w=ag].ed .agent-edit-primary>.
  body[data-role=admin][data-lens=people] .dos[data-w=ag].ed.hand .fset:has(>.agent-edit-primary)>.f2{grid-area:b;align-self:stretch}
  body[data-role=admin][data-lens=people] .dos[data-w=ag].ed.hand .fset:has(>.agent-edit-primary)>.f3{grid-area:c}
  body[data-role=admin][data-lens=people] .dos[data-w=ag].ed.hand .fset:has(>.agent-edit-primary)>.f4{grid-area:d}
+}
+
+/* Existing client only: use the space beneath Bank at its exact width. */
+@media(min-width:1101px){
+ body[data-role=admin][data-lens=people] .dos[data-w=co].ed.client-edit-bank-layout.hand .fset{grid-template-areas:"a b c" "a d .";grid-template-rows:auto 1fr}
+ body[data-role=admin][data-lens=people] .dos[data-w=co].ed.client-edit-bank-layout.hand .fset:has(>.kit){grid-template-areas:"k k k" "a b c" "a d .";grid-template-rows:auto auto 1fr}
+ body[data-role=admin][data-lens=people] .dos[data-w=co].ed.client-edit-bank-layout.hand .fset>.f3{grid-area:c}
+ body[data-role=admin][data-lens=people] .dos[data-w=co].ed.client-edit-bank-layout.hand .fset>.f4{grid-area:d}
+}
+
+/* A longer authoritative risk label keeps the native status typography.
+   Expand only the risk-bearing card's status track, and only when its content
+   exceeds the source width; all status rows remain aligned. */
+@media(min-width:641px){
+ body[data-role=admin][data-lens=people] .cd:has(.risk-card-badge){grid-template-columns:auto minmax(0,1fr) minmax(8.6rem,max-content) auto}
+ @container (max-width:39rem){
+  body[data-role=admin][data-lens=people] .cd:has(.risk-card-badge){grid-template-columns:auto minmax(0,1fr) minmax(8.3rem,max-content)}
+ }
+}
+@media(min-width:1101px){
+ @container (max-width:30rem){
+  body[data-role=admin][data-lens=people] .cd:has(.risk-card-badge){grid-template-columns:auto minmax(0,1fr) minmax(7.3rem,max-content)}
+ }
 }
