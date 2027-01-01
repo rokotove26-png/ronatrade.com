@@ -1,0 +1,28 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "fec0eaf428b973dc5e6475edbe0d0a381ae42c01",
+  "purpose": "Owner approved replacement of the initial monthly LPG reference with a dated daily derived DAP Kirgili analytical scenario for the exactly matching LPG route; 366 calculated dates, no old forecast, native line/candles/MA20/navigator, native rolling counter. Calculated result only; existing RONA sale price, offers, data access, scope, source authorization and existing event marker remain independent. One-time private ledger replacement validates exact prior and new digests, recorded voice scope and operator review, no new grants; old monthly behavior remains compatible before activation. Technical software and synthetic checks only; real reference values and private source reviews are not included.",
+  "files": {
+    ".github/workflows/portal-risk-decision-current-qa.yml": "15b4ecb78afe2a035de3f00309626342961f047034f9e5752298a63f5f52ac01",
+    "portal-src/ecosystem-v2/admin.html": "43cc0957115c9b89cf40592159923691baa626026bfa116f6b170260ed052eb2",
+    "portal-src/ecosystem-v2/agent.html": "e7cefc5e7606afe7e84aacc4a402a64211b95b76559f43af5cf81728554e5a4b",
+    "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "a7ca1ca1a750e9af1a90a28e1d42b2a55a31f0112203003a54841a169bd58dce",
+    "portal-src/ecosystem-v2/assets/client-canonical-live.js": "4aedcb0df2aa828c58db388c50f8466ad26e7ae24baa38725e5819501f291f6b",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "4994e200387f0f6b2c032ad2cfed29776850d1eaf274a698acd4b96dba4cb392",
+    "portal-src/ecosystem-v2/assets/lpg-reference-view.js": "fe9bd53ca8c90d673614594a3f9e44dca15c7f58559d26e71b6a735874ba4d6f",
+    "portal-src/ecosystem-v2/assets/published-price-chart.js": "125f1cebd75d0f5cebe950961fbca30805fb25d9f7daf24a4dd8c8eac38f78f6",
+    "portal-src/ecosystem-v2/client.html": "d1fb9d1bddffaa27e9dfd9ef3f903fd55c66d9352bd05380d29d04de3f37a984",
+    "scripts/qa-admin-formula-monitor-browser.mjs": "713c99197442906c2b3242dedbe388662a7a2119d30f1f736751056d2629ce80",
+    "scripts/qa-owner-approved-release-scope.mjs": "564ccb600f7e4691859cdf64c8b1615ecd058e6b0687c913b778dea83d81e906",
+    "scripts/qa-role-published-prices-browser.mjs": "d13e4487b071f607f196021be9d1627ef1ab2ecf4d225d72c2b6e7ffb833b651",
+    "supabase/functions/_shared/lpg-reference-dto-v2.mjs": "4a16277c66cbc0b75c58ca9cd92c971e27a27c933187b8350f3d4da993fd3dad",
+    "supabase/functions/rona-admin-control-plane/index.ts": "af4da4d471bb8dece7a178a4809aff1bed68288461b1e153c2b264e3e42124ef",
+    "supabase/functions/rona-portal-api/published-price-assets-v1.mjs": "6da1f5b0610c227397703c3f1d2df388654ba3f419c892f2dead7136776c9861",
+    "supabase/migrations/20270101151628_lpg_derived_daily_reference_v2.sql": "c1abd81404be73ef22c2ea31332dc2a6ce45a50dcabc0db29ff281e19455333e",
+    "tests/fixtures/lpg-reference-browser-qa.mjs": "94dd3d464928745440a5aa26303e1e97cd803536f1a7e7d2612dc9410c496823",
+    "tests/lpg-derived-frontend-v2.test.mjs": "c281f1397fff78ba3455be014c016b23257ed227ab97d9290e5456802274b01f",
+    "tests/lpg-reference-derived-publication-v2.test.mjs": "cf1d2ec85e8c6a2bf6904ed5dc04b27bb43c1ca25c0bb86ea120a74a16b5aeab",
+    "tests/lpg-reference-publication-event-v1.test.mjs": "74c6a0ffe0dda16b2089e70fc39b6a7c1747d65f733a2577ed8f5ecce0cfb90e",
+    "tests/published-price-role-assets-v1.test.mjs": "907005d1860bd1253bc9d0727be192e0ad74f0bfabd06ff493672d1ece4c10ef"
+  }
+}

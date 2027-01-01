@@ -29,3 +29,6 @@ test('LPG event transport is opt-in and accepts each new real technical marker e
   assert.deepEqual(observed,enabled?[['LPG_REFERENCE_PUBLICATIONS',2]]:[]);controller.stop();
  }
 });
+
+// Exercise the exact V2 replacement through the existing CI marker suite.
+import "./lpg-reference-derived-publication-v2.test.mjs";
