@@ -1,6 +1,7 @@
 import {auditInitialClock,auditMarketFixture,installRingAudit,assertPublicationFlash,assertGoldExpiry,assertGoldExpiryOnResume} from '../tests/fixtures/price-audit-corrections-browser-qa.mjs';
 import {referenceFixture,derivedReferenceFixture,assertReferenceGraph,assertDerivedGraph,assertDerivedMotion,installLpgRingProbe,installLpgCanvasProbe,assertLpgNativeMotion} from '../tests/fixtures/lpg-reference-browser-qa.mjs';
 import assert from 'node:assert/strict';
+import {inspectPlattsFit} from '../tests/fixtures/platts-full-label-fit-qa.mjs';
 import {createServer} from 'node:http';
 import {readFileSync,existsSync,statSync,mkdirSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
@@ -13,7 +14,7 @@ const override=process.env.QA_ASSET_OVERRIDE?resolve(process.env.QA_ASSET_OVERRI
 const html=readFileSync(process.env.QA_ADMIN_HTML||'dist/portal/admin.html','utf8');
 const csp=readFileSync(process.env.QA_ADMIN_ROUTER||'functions/portal/admin.js','utf8').match(/const ADMIN_CSP="([^"]+)"/)?.[1];assert.ok(csp);
 const mime={'.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.woff':'font/woff','.woff2':'font/woff2','.json':'application/json','.wasm':'application/wasm'};
-const draft={id:'11111111-1111-4111-8111-111111111111',revision:1,status:'DRAFT',createdAt:'2030-01-01T00:00:00Z',product:'QA FORMULA PRODUCT',producer:'QA PRODUCER',supplier:'QA INTERNAL',currency:'USD',unit:'TONNE',transport:'RAIL',minimumWagons:1,originCountryCode:'US',destinationCountryCode:'CA',destination:'Фарап — Ходжа-Давлет',border:'Фарап — Ходжа-Давлет',basis:'DAP',formula:{indexCode:'AAWZA00',purchasePremium:'12.345678',salePremium:'23.456789',pricingDateBasis:'SHIPMENT_DATE'},fixedPrice:null,paymentDeadlineBankingDays:null,validFrom:'2030-01-01',validTo:'2030-01-31',buyerPayments:[{advancePercent:20,balancePercent:80,balanceTrigger:'DAP_DELIVERY'},{advancePercent:0,balancePercent:100,balanceTrigger:'DAP_DELIVERY'}],supplierPayment:{advancePercent:20,balancePercent:80,balanceTrigger:null},qualityPassportRegistryId:null,sourceReference:null,sourceDate:null};
+const draft={id:'11111111-1111-4111-8111-111111111111',revision:1,status:'DRAFT',createdAt:'2030-01-01T00:00:00Z',product:'QA FORMULA PRODUCT',producer:'QA PRODUCER',supplier:'QA INTERNAL',currency:'USD',unit:'TONNE',transport:'RAIL',minimumWagons:1,originCountryCode:'US',destinationCountryCode:'CA',destination:'Фарап — Ходжа-Давлет',border:'Фарап — Ходжа-Давлет',basis:'DAP',formula:{indexCode:'AAWZA00',purchasePremium:'12.345678',salePremium:process.env.QA_PLATTS_FIT_AUDIT?'280':'23.456789',pricingDateBasis:'SHIPMENT_DATE'},fixedPrice:null,paymentDeadlineBankingDays:null,validFrom:'2030-01-01',validTo:'2030-01-31',buyerPayments:[{advancePercent:20,balancePercent:80,balanceTrigger:'DAP_DELIVERY'},{advancePercent:0,balancePercent:100,balanceTrigger:'DAP_DELIVERY'}],supplierPayment:{advancePercent:20,balancePercent:80,balanceTrigger:null},qualityPassportRegistryId:null,sourceReference:null,sourceDate:null};
 const derivedMode=!!process.env.QA_LPG_DERIVED_ONLY;
 const fixed={...draft,id:'22222222-2222-4222-8222-222222222222',product:derivedMode?'СУГ':process.env.QA_LPG_REFERENCE_ONLY?'СУГ (СПБТ)':'QA FIXED PRODUCT',...(derivedMode?{destination:'ст. Киргили',border:null}:{}),formula:null,fixedPrice:'555.123456'};
 const wrongFixed={...fixed,id:'33333333-3333-4333-8333-333333333333',producer:'QA OTHER MAKER',destination:'ст. QA Другая'};
@@ -74,6 +75,9 @@ if(process.env.QA_LPG_REFERENCE_ONLY){
 
  }assert.ok(all.every(x=>x.method==='GET'));}finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
  process.exit(0);
+}
+if(process.env.QA_PLATTS_FIT_AUDIT){
+ try{for(const [width,height] of [[1366,768],[1024,768],[390,844]]){const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),errors=[];p.on('pageerror',e=>errors.push(String(e)));await p.route('**/*',r=>r.request().url().startsWith(origin+'/')&&r.request().method()==='GET'?r.continue():r.abort());await p.addInitScript(()=>{class MockWebSocket{constructor(){this.readyState=1;setTimeout(()=>this.onopen?.(),0);}send(x){const m=JSON.parse(x);if(m.event==='phx_join')setTimeout(()=>this.onmessage?.({data:JSON.stringify({topic:m.topic,event:'phx_reply',ref:m.ref,payload:{status:'ok'}})}),0);}close(){this.readyState=3;}}window.WebSocket=MockWebSocket;});await p.goto(origin+'/portal/admin?page=prices&lang=ru');await p.locator('.goods button').filter({hasText:'QA FORMULA PRODUCT'}).waitFor();await inspectPlattsFit(p,{role:'admin',width,height});assert.deepEqual(errors,[]);await p.close();}assert.ok(all.every(x=>x.method==='GET'));}finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}process.exit(0);
 }
 if(process.env.QA_ADMIN_NATIVE_ONLY){
  try{for(const [width,height] of [[1366,768],[1024,768],[390,844]].filter(([w])=>!process.env.QA_ADMIN_PRICE_WIDTH||w===Number(process.env.QA_ADMIN_PRICE_WIDTH))){

@@ -122,6 +122,16 @@ test('short Farap display preserves exact destinations, offer identities and pay
 
 test('known Platts index has readable presentation and retains exact internal formula in all locales',()=>{
  const offer={...row,formula:{indexCode:'AAWZA00',salePremium:'42.125',pricingDateBasis:'SHIPMENT_DATE'},fixedPrice:null};
- for(const role of ['client','agent'])for(const lang of ['ru','en','zh']){const raw=joined([offer]),parsed=parseJoined(raw),v=view({lang,role,headline:via=>via,transportIcon:()=>''});v.set(parsed);const d=v.render();assert.equal(parsed.items[0].formula.indexCode,'AAWZA00');assert.match(d.left,/Platts \+ 42\.125/);assert.match(d.left,/title="Platts FOB Med \(Italy\) · Prem Unl 10 ppm \+ 42\.125 USD\/t"/);assert.doesNotMatch(d.left,/AAWZA00/);}
+ for(const role of ['client','agent'])for(const lang of ['ru','en','zh']){const raw=joined([offer]),parsed=parseJoined(raw),v=view({lang,role,headline:via=>via,transportIcon:()=>''});v.set(parsed);const d=v.render();assert.equal(parsed.items[0].formula.indexCode,'AAWZA00');assert.match(d.left,/>Platts FOB Med \(Italy\) · Prem Unl 10 ppm \+ 42\.125 USD\/t<small>/);assert.match(d.left,/title="Platts FOB Med \(Italy\) · Prem Unl 10 ppm \+ 42\.125 USD\/t"/);assert.doesNotMatch(d.left,/AAWZA00/);}
  const projected=globalThis.RONA_PRICES_DESIGN_V1.project(make([offer]),'ru');assert.match(projected[0].value,/Platts \+42\.125/);assert.doesNotMatch(projected[0].value,/AAWZA00/);
+});
+
+test('full Platts cell preserves negative premium and leaves other indices unchanged',()=>{
+ for(const lang of ['ru','en','zh'])for(const role of ['client','agent']){
+  const v=view({lang,role,headline:via=>via,transportIcon:()=>''});
+  const f={...row,formula:{indexCode:'AAWZA00',salePremium:'-42.125',pricingDateBasis:'SHIPMENT_DATE'},fixedPrice:null};
+  v.set(parseJoined(joined([f])));assert.match(v.render().left,/>Platts FOB Med \(Italy\) · Prem Unl 10 ppm − 42\.125 USD\/t<small>/);assert.equal(v.selectedOffer().formula.salePremium,'-42.125');
+  const g={...f,formula:{...f.formula,indexCode:'QA_INDEX',salePremium:'12.3'}};
+  v.set(parseJoined(joined([g])));assert.match(v.render().left,/>QA_INDEX \+ 12\.3<small>/);assert.doesNotMatch(v.render().left,/Platts FOB/);
+ }
 });

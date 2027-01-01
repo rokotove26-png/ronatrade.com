@@ -1,0 +1,17 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "8584caaf6aea0b63599a48e067cb90c024d34bd6",
+  "purpose": "Owner explicitly approved the full descriptive Platts price-cell label and natural text wrapping. Preserve existing font, colors, widths, layout except the directly caused row/card height and following vertical offsets, compact ring, exact formula, dynamic premium, authoritative data, access and actions. Software and synthetic QA only.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "a1d55675149bd71a127f85c978b819996e0a9c3a68b12a7fb3e00e260ba6dc85",
+    "portal-src/ecosystem-v2/agent.html": "c3ba135964dd204abc8e7a67f144120919f032aae04d706bd606e5debde40409",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "b0e7fb9cccddd6e523bcddc83d788e82c26b739a62c054be4f31a0b9dfd3b444",
+    "portal-src/ecosystem-v2/assets/published-price-view.js": "d94a485e6cfef48f73dd10a915395ca86bf0b5b513b2e1d0497ba5598c18bc19",
+    "portal-src/ecosystem-v2/client.html": "25e5ae89d48b86702da17bfcff4c5f537e5c15fca034d21dddd6f52991b2a673",
+    "scripts/qa-admin-formula-monitor-browser.mjs": "e3627039858d37560e7f72b16df907cb41827cc400acf95d04a40f050e16c035",
+    "scripts/qa-owner-approved-release-scope.mjs": "e8097a137e9caacabcae779de0eb6c94c418a44b6e3dc92773aa94445a28b321",
+    "scripts/qa-role-published-prices-browser.mjs": "f56ef3c99ab78bec885ad459282bf64573c21fd3d1502d35a130f6451921ae87",
+    "tests/fixtures/platts-full-label-fit-qa.mjs": "d73c4ade4a2c47d9ed4d09093d856c10c8eab66f0919468ed21898ae5b0d5bdd",
+    "tests/published-price-view.test.mjs": "7cb1cf6fd3aa69631d479df0c35f0bfe2fc0201a58b69dcc8f2f4d7ed37486ce"
+  }
+}
