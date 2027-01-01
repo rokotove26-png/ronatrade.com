@@ -136,11 +136,12 @@ function producerHeadingParts(country,producer,separator=', ',status=''){
  if(!end){end=producer.lastIndexOf(' ',bound);if(end<1)return {head:country+separator.trimEnd(),tail:producer+suffix,full};}
  return {head:start+producer.slice(0,end).trimEnd(),tail:producer.slice(end).trimStart()+suffix,full};
 }
+function compactProducerProduct(product){return /^(?:ЭКО[- ]?93|ECO[- ]?93|СУГ(?:\s*\(СПБТ\))?)$/iu.test(String(product||'').trim());}
 function setProducerHeading(header,country,producer,separator=', ',status=''){
  const sub=header?.querySelector('.tick span');if(!sub)return null;
  delete sub.dataset.lpgProducerHeading;header.querySelector('.price-producer-continuation')?.remove();
- const p=producerHeadingParts(country,producer,separator,status);sub.textContent=p.head;
- if(p.tail){const tail=sub.ownerDocument.createElement('span');tail.className='price-producer-continuation';tail.textContent=p.tail;header.append(tail);}
+ const compact=compactProducerProduct(header.querySelector('.tick h2')?.textContent),p=producerHeadingParts(country,producer,separator,compact?'':status);sub.textContent=p.head;
+ if(p.tail){const tail=sub.ownerDocument.createElement('span');tail.className='price-producer-continuation'+(compact?' compact':'');tail.textContent=p.tail;(compact?sub.parentElement:header).append(tail);}
  return p;
 }
 function roll(last){if(!last)return;const b=last.querySelector('b.prices-hero-number,b:not(.prices-hero-formula)');if(!b||b.classList.contains('prices-native-num'))return;const text=b.textContent.trim();if(!/^[\d\s.,]+$/.test(text))return;const d=last.ownerDocument,n=d.createElement('span');n.className='num prices-native-num';n.setAttribute('role','img');n.setAttribute('aria-label',text+' USD');n.dataset.priceValue=text;let was=rolls.get(d)||'';for(let i=0;i<text.length;i++){const c=text[i],it=d.createElement('i');if(/\d/.test(c)){it.style.setProperty('--k',i);it.style.transform='translateY(-'+(/\d/.test(was[i]||'')?was[i]:0)+'em)';it.dataset.v=c;for(const digit of '0123456789'){const glyph=d.createElement('s');glyph.textContent=digit;it.append(glyph);}}else{it.style.width='.3em';const glyph=d.createElement('s');glyph.textContent=c;it.append(glyph);}n.append(it);}b.replaceWith(n);rolls.set(d,text);n.offsetWidth;for(const it of n.querySelectorAll('i[data-v]'))it.style.transform='translateY(-'+it.dataset.v+'em)';}
@@ -173,6 +174,6 @@ if(root.document?.body&&typeof root.requestAnimationFrame==='function'&&typeof r
  const schedule=()=>{if(!pending){pending=true;root.requestAnimationFrame(sync);}};
  new MutationObserver(schedule).observe(b,{attributes:true,attributeFilter:['data-lens','data-state','data-cooperation']});root.addEventListener('resize',schedule);D.fonts?.ready.then(schedule);if(top&&root.ResizeObserver)new ResizeObserver(()=>{if(attached)measure()}).observe(top);schedule();
 }
-root.RONA_PRICES_DESIGN_V1=Object.freeze({draw,layout,project,wallArcs,actualLineAt,heat,thread,liveMotion,beginLayer,producerHeadingParts,setProducerHeading,roll,watchReducedPriceGeometry,reset,observePublication,resetPublication,syncHeader});
+root.RONA_PRICES_DESIGN_V1=Object.freeze({draw,layout,project,wallArcs,actualLineAt,heat,thread,liveMotion,beginLayer,producerHeadingParts,compactProducerProduct,setProducerHeading,roll,watchReducedPriceGeometry,reset,observePublication,resetPublication,syncHeader});
 
 })(typeof window==='undefined'?globalThis:window);
