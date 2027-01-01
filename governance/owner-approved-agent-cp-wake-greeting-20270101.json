@@ -1,0 +1,16 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "9d24a928d2bf8b0e723b31c7d090f80922f996b1",
+  "purpose": "Owner requested immediate detection of actual accepted agent CP requests through existing private generic wake, preserving existing authentication and five-minute fallback, and source-derived named salutation instead of product in future proposals, preserving exact master, document terms and registered proof. Software, additive private wake schema and synthetic tests only; no private data, recipients, credentials or live jobs included. Owner additionally requested correction of earlier CP through exact current v3 to v4 second-supervised-correction gate, retaining v2/v3 and same original registry/job/agent, preserving exact source terms and selected current artifact. No live job identifiers or documents in source.",
+  "files": {
+    "scripts/fill-agent-commercial-proposal-master-v1.py": "d2e620385add8c67befba33b085b19c625af2249d815ac9b95435984778206ec",
+    "scripts/qa-owner-approved-release-scope.mjs": "6d3b80ed2802121482855ad09033ab545d3e448e44609db0ce802921157c5d46",
+    "scripts/review-agent-cp-native-pdf-v1.py": "011abd029eb89225ea92ce8e9ae84d7dc30667a029a8bed54b8b7b6005d29d46",
+    "supabase/functions/rona-portal-api/agent-cp-wake-dispatch.mjs": "7176b9f35261572186b823e2d20c51d06d58c01d623603494ed63dfef1d8020d",
+    "supabase/functions/rona-portal-api/index.ts": "93df9dc609751b00187c567c5e182d19927021e31e10eea4118ac8b6e2a6554a",
+    "supabase/migrations/20270101190100_agent_cp_queue_wake_v1.sql": "28871061a4f59834044c99694285e44cc089a3262d15e1178064f938dadd85cd",
+    "supabase/migrations/20270101190200_agent_cp_second_corrective_revision_v2.sql": "463a4f1be51f57516c49b0a89f1172988b5f3d94500d8ee8bd31660e6b8e3034",
+    "tests/agent-cp-master-synthetic-v1.py": "6caecffa5c3df1beaf70217df5c78bb37632965fbb58935ac92eba873dbb6f2a",
+    "tests/agent-personal-cp-sql-v1.test.mjs": "fbfc6c2dad9b920bac2a5375f5dfbc0cd8189f104e00b84389fadb7f31a133be"
+  }
+}

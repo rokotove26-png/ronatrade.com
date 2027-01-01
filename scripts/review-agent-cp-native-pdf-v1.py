@@ -19,9 +19,24 @@ def exact_body_only(a,b):
   if sorted(x.namelist())!=sorted(y.namelist()):raise ValueError("CP_SOURCE_PARTS_CHANGED")
   for n in x.namelist():
    if n!="word/document.xml" and x.read(n)!=y.read(n):raise ValueError("CP_SOURCE_NONBODY_CHANGED")
+def verify_rendered_salutation(plain,greeting,synthetic=False):
+ # Require exact source-derived greeting immediately before the fixed body.
+ # Word may wrap long international names; allow full line wraps only while
+ # comparing the complete text, never an embedded or unrelated occurrence.
+ lines=[line.strip() for line in plain.splitlines() if line.strip()]
+ body=[i for i,line in enumerate(lines) if line.startswith("ОсОО «РОНА Трейд» предлагает")]
+ if len(body)!=1 or body[0]==0:raise ValueError("CP_RECIPIENT_SALUTATION_RENDERED_MISMATCH")
+ expected=norm(("ТЕСТОВЫЙ ОБРАЗЕЦ — НЕ ДЛЯ ВЫДАЧИ · " if synthetic else "")+greeting)
+ candidate=""
+ for line in reversed(lines[:body[0]]):
+  candidate=norm(line)+candidate
+  if candidate==expected:return
+  if not expected.endswith(candidate):break
+ raise ValueError("CP_RECIPIENT_SALUTATION_RENDERED_MISMATCH")
 def review(job,master,filled,source_pdf,number,registered_date,visual_reviewed,synthetic=False,passport_pdf=None):
  row,rec=fill.check_job(job)
  locked=fill.source_terms(job,row,passport_pdf)
+ greeting=fill.recipient_salutation(rec)
  if visual_reviewed is not True:raise ValueError("CP_ACTUAL_VISUAL_REVIEW_REQUIRED")
  master_sha=fill.sha(Path(master).read_bytes());exact_body_only(master,filled)
  if not synthetic:
@@ -36,6 +51,7 @@ def review(job,master,filled,source_pdf,number,registered_date,visual_reviewed,s
  if row["border"]:expected.append(row["border"])
  expected.append(fill.terms(row))
  expected.extend(locked.values())
+ verify_rendered_salutation(plain,greeting,synthetic)
  if "Контактное лицо:" in plain:raise ValueError("CP_UNCONFIRMED_CONTACT_LABEL")
  if row["formula"]:
   expected.extend([row["formula"]["indexCode"],row["formula"]["salePremium"].lstrip("-"),"на дату отгрузки"])
@@ -60,7 +76,7 @@ def review(job,master,filled,source_pdf,number,registered_date,visual_reviewed,s
  finish.require_blank_barcode_zone(page,bar)
  # No supplier-cost fields can enter because the validated canonical sale
  # DTO is exact-key and the filled source is master-only with one price row.
- return {"sourcePdfSha256":fill.sha(Path(source_pdf).read_bytes()),"sourceMasterSha256":master_sha,"masterId":fill.MASTER_ID,"filledDocxSha256":fill.sha(Path(filled).read_bytes()),"saleSha256":job["saleSha256"],"recipientSha256":fill.sha(fill.stable(rec)),"registryNumber":number,"pageCount":1,"renderer":"NATIVE_WORD","allPagesReviewed":True,"saleFieldsVerified":True,"recipientVerified":True,"noPrivateFields":True,"fontLayoutVerified":True,"masterLayoutVerified":True,"noSignatureOrSeal":True,"synthetic":synthetic,"result":"PASS","mandatoryTermsVerified":True,"mandatoryTerms":locked,"mandatoryTermsSha256":fill.sha(fill.stable(locked)),"qualityPassportSha256":job["qualityPassport"]["sha256"],"qualityPassportRegistryVersionId":job["qualityPassport"]["registryVersionId"],"barcodeUpperSpaceVerified":True,"optionalContactSuppressed":True}
+ return {"sourcePdfSha256":fill.sha(Path(source_pdf).read_bytes()),"sourceMasterSha256":master_sha,"masterId":fill.MASTER_ID,"filledDocxSha256":fill.sha(Path(filled).read_bytes()),"saleSha256":job["saleSha256"],"recipientSha256":fill.sha(fill.stable(rec)),"registryNumber":number,"pageCount":1,"renderer":"NATIVE_WORD","allPagesReviewed":True,"saleFieldsVerified":True,"recipientVerified":True,"noPrivateFields":True,"fontLayoutVerified":True,"masterLayoutVerified":True,"noSignatureOrSeal":True,"synthetic":synthetic,"result":"PASS","mandatoryTermsVerified":True,"mandatoryTerms":locked,"mandatoryTermsSha256":fill.sha(fill.stable(locked)),"qualityPassportSha256":job["qualityPassport"]["sha256"],"qualityPassportRegistryVersionId":job["qualityPassport"]["registryVersionId"],"barcodeUpperSpaceVerified":True,"optionalContactSuppressed":True,"recipientSalutationVerified":True,"recipientSalutation":greeting}
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__);p.add_argument("--master",required=True);p.add_argument("--filled",required=True);p.add_argument("--source-pdf",required=True);p.add_argument("--job",required=True);p.add_argument("--number",required=True);p.add_argument("--date",required=True);p.add_argument("--visual-reviewed",action="store_true");p.add_argument("--synthetic",action="store_true");p.add_argument("--passport-pdf",required=True);a=p.parse_args()
  try:print(json.dumps(review(json.loads(Path(a.job).read_text()),a.master,a.filled,a.source_pdf,a.number,a.date,a.visual_reviewed,a.synthetic,a.passport_pdf),ensure_ascii=False,sort_keys=True))
