@@ -33,4 +33,9 @@
 @media(max-width:1500px){#R .rona-native-monitor .tabs small{max-width:calc(15 * var(--r));text-align:right}#R .rona-native-monitor .q{padding:0 calc(.9 * var(--r))}}
 @media(max-width:1240px){#R .rona-native-monitor{grid-template-columns:auto minmax(0,1fr) auto}#R .rona-native-monitor>.wt{display:none}#R .rona-native-monitor .native-gold-mobile-date{display:inline}}
 @media(max-width:900px){#R .rona-native-monitor{grid-template-columns:1fr}#R .rona-native-monitor>.wt{display:block}#R .rona-native-monitor>*+*{border-left:0;border-top:1px solid rgba(188,210,244,.13)}#R .rona-native-monitor .tape{height:calc(4.4 * var(--r))}#R .rona-native-monitor .tabs{justify-items:start}#R .rona-native-monitor .tabs small{max-width:none;text-align:left}#R .rona-native-monitor .native-gold-mobile-date{display:none}}
-@media(prefers-reduced-motion:reduce){#R .rona-native-monitor .tape>div{animation:none}}
+@media(prefers-reduced-motion:reduce){
+ #R .rona-native-monitor .tape{overflow-x:auto;overflow-y:hidden;scroll-behavior:auto;scrollbar-width:thin;scrollbar-color:#879ab4 transparent;-webkit-mask:none;mask:none}
+ #R .rona-native-monitor .tape:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+ #R .rona-native-monitor .tape>div{animation:none}
+ #R .rona-native-monitor .tape .q[aria-hidden=true]{display:none}
+}
