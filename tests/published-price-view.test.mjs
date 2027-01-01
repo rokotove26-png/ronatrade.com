@@ -154,3 +154,11 @@ test('native producer continuation preserves every character, short label and ac
  const short=h('QA Country','QA Maker',' · ','Current');assert.equal(short.head,short.full);assert.equal(short.tail,'');
  const q=h('QA Country','Synthetic very long title with multiple words and no comma',', ');assert.equal(q.head+' '+q.tail,q.full);assert.ok(q.tail);
 });
+
+test('native producer header publishes actual selected availability from the effective business day',()=>{
+ for(const role of ['client','agent'])for(const lang of ['ru','en','zh']){
+  const v=view({lang,role,headline:via=>via,transportIcon:()=>''}),upcoming={...row,product:'QA LPG',validFrom:'2030-01-03',availability:'UPCOMING'};
+  v.set(parseJoined(joined([upcoming])));assert.match(v.render().mid,/data-price-availability="UPCOMING"/);assert.match(v.render().mid,lang==='ru'?/Будет действовать/:lang==='en'?/Upcoming/:/即将生效/);assert.equal(v.selectedOffer(),null);
+  v.set(parseJoined(joined([{...row,product:'QA LPG'}])));assert.match(v.render().mid,/data-price-availability="CURRENT"/);
+ }
+});

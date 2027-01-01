@@ -1,18 +1,18 @@
 {
   "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
   "productionBase": "38ca21a54b3e6f773edd131cc731674f375836f0",
-  "purpose": "Owner requested complete producer/country header with precise native wrapping, preserve gold counter geometry, same heading for ECO-93 and SUG (owner confirmed in chat), keep SUG calculation provenance and all real data unchanged. Owner explicitly authorized removing unreliable RBOB and ULSD without empty slots; preserve permanent Brent, other commodities, all FX and authority. Software and synthetic QA only; no seller data, CP data, permissions, documents or other sections changed.",
+  "purpose": "Owner requested complete producer/country header with precise native wrapping, preserve gold counter geometry, same heading for ECO-93 and SUG (owner confirmed in chat), keep SUG calculation provenance and all real data unchanged. Owner explicitly authorized removing unreliable RBOB and ULSD without empty slots; preserve permanent Brent, other commodities, all FX and authority. Software and synthetic QA only; no seller data, CP data, permissions, documents or other sections changed. Independent review identified upcoming LPG status must remain upcoming; use existing effective business-day status, no false current status, exact selected offer and source data unchanged.",
   "files": {
     "functions/portal/market-native-extension-v2.mjs": "afd6e05bdf7d78ef1ca82ab0b0cffd4ce491070bf44ad42c132ffeb3e08d79d3",
-    "portal-src/ecosystem-v2/admin.html": "6d8c667abd631415f0e07d90574e0f38a1b2a914171e374b0263c8cdf55ac896",
-    "portal-src/ecosystem-v2/agent.html": "8b9d8c8e657b60d5784f66f176e1674dc3befce50152b7ead46459059d61a680",
+    "portal-src/ecosystem-v2/admin.html": "5fea6b68fe9fbb3df9c774df8910d958c6870124aa51aee557143b0b8f2118ce",
+    "portal-src/ecosystem-v2/agent.html": "d911bd1df07214576d1d4265675e4fbce0c3ab6f5d8f93ff1d07440c00109810",
     "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "843302d3b21291021883d5ecd5e96aa3fd93ec781905e5c95a02b1f1335abb1e",
-    "portal-src/ecosystem-v2/assets/lpg-reference-view.js": "5d7e04771b8f0dca84d10acddb900141c95f699506244e66190ed27faad51674",
+    "portal-src/ecosystem-v2/assets/lpg-reference-view.js": "ebfa14b300b46b8f3c6ca0e1d7e6df01423429ff6619ecdaef8672d179c3d42e",
     "portal-src/ecosystem-v2/assets/market-native-view-v1.js": "a4a2f8d9989e44ac543eb7281be3ace66eb2dab42971bfce9071695f836e2cde",
-    "portal-src/ecosystem-v2/assets/published-price-view.js": "420590bc92748e16719c3a52bf570558e0545d1f749cf65297b1404ebca0eb57",
+    "portal-src/ecosystem-v2/assets/published-price-view.js": "de72433d9e04c8ab3409b53dd5fabb24b6e297395d77c42356fe07aa8d5b8fe1",
     "portal-src/ecosystem-v2/assets/role-prices-design-v1.css": "8e984bfb73db988ec95dbe7d57e5e872ca366c5254ecac8ab406684d3d9ab3e3",
     "portal-src/ecosystem-v2/assets/role-prices-design-v1.js": "591434423666b476a9be07fe32d67029c0c4cc47931b912e072f92bbb72e6e1d",
-    "portal-src/ecosystem-v2/client.html": "75d592c8dc94defdff3eeebe259eca2cadbeb97a558089c790140d0035c1f42e",
+    "portal-src/ecosystem-v2/client.html": "6cceeb3120c22dc5c292787d12bcc62069501f0bd82874b59c53987ccb7104c6",
     "scripts/qa-admin-formula-monitor-browser.mjs": "684fdb769eeee46f0bef6c9ef24930de690c3165142fe79e9b301bc0cb02f73e",
     "scripts/qa-owner-approved-release-scope.mjs": "9cf7d4f815616399728774ba4b4055be46c72451f869ccc3f0d5fa8c8d4b2cd5",
     "scripts/qa-role-published-prices-browser.mjs": "2144960c91dccc895dd47d0e0f1e5a1306dcbc40a06d1cec06db4934af638845",
@@ -20,8 +20,9 @@
     "tests/fixtures/market-terminal-carousel-qa.mjs": "9b101197177f9703366f07aed4a440f21c19e7d367d8bee2f68e21385dd9d8e8",
     "tests/fixtures/market-terminal-synthetic-v1.mjs": "dc9627d4b670e64372e1d3384b8dcdf4079554b11c34eaef93618544e031d9ba",
     "tests/fixtures/price-producer-wrap-qa.mjs": "a3d6ff018da79cf52dd3ed71c77e2a0f157a4d0f2e0b73f0afd4202566e61e43",
+    "tests/lpg-derived-frontend-v2.test.mjs": "eabedb558d5c421a7a8ea7eb29595d046a799540253d0351e1efa3f3f29b2d2a",
     "tests/market-native-extension-v2.test.mjs": "38170adeab8cade2357eb352b42aaa43ede4357707a3d273558b6c0591a48ba6",
     "tests/market-native-view-v1.test.mjs": "3a34599b8c295c95916bcfff00a68d68d5d2879cb5b4cde2fd8923c285903c4e",
-    "tests/published-price-view.test.mjs": "8d9bff236a675c932a2bbef7808137c2315e01799c08b5b7928f66c414c54e41"
+    "tests/published-price-view.test.mjs": "a9a90c903f735c2531f75332c8a75f481b6d12bf90f243be36e87c26b57170d1"
   }
 }
