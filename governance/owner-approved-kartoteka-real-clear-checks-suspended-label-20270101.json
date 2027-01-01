@@ -8,6 +8,7 @@
     "portal-src/ecosystem-v2/assets/kartoteka-design-v2.css": "ba682e8d0f3cbc5807904a3d362cfa48a8b91edb7d0e90a85a1e2f5dd9abc9c8",
     "scripts/qa-kartoteka-risk-marks-browser.mjs": "1e4818800460fa507c16893d855dd7442aa9b2f97be45c736fb37c6703bab184",
     "scripts/qa-owner-approved-release-scope.mjs": "9bfc71197d4accd85f7a1eb9c37b41e53cd182c41a4d31199470203950e04396",
-    "tests/admin-risk-monitor-ui.test.mjs": "4196e6f8230268c3ec833d4bbadca116206967e553ed89cbc236b6637735afbc"
+    "tests/admin-risk-monitor-ui.test.mjs": "4196e6f8230268c3ec833d4bbadca116206967e553ed89cbc236b6637735afbc",
+    "scripts/qa-admin-risk-review-browser.mjs": "bac210a3579b75cf2cbd3d978c3059f68f67480700db4e601d9eb5d4daddf551"
   }
 }
