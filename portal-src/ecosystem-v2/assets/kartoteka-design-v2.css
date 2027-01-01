@@ -1058,3 +1058,16 @@ body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dl :is(dt,dd):nt
    chips, not a misleading disabled select or a duplicate assignment action. */
 body[data-role=admin][data-lens=people] .dos[data-w=co].ed .client-editor-agent-chips{min-width:0}
 body[data-role=admin][data-lens=people] .dos[data-w=co].ed .client-editor-agent-chips u{min-width:0;max-width:100%;overflow-wrap:anywhere}
+
+/* Owner-approved exception: new client/agent only, keep Work with RONA
+   immediately below the primary plate at its exact width. Editing retains the source grid. */
+body[data-role=admin][data-lens=people] .dos[data-w].ed.new-card-layout .new-card-primary{display:grid;min-width:0;gap:.95rem;align-content:start}
+body[data-role=admin][data-lens=people] .dos[data-w].ed.new-card-layout .new-card-primary>fieldset{grid-area:auto;min-width:0;width:100%;margin:0}
+@media(min-width:1101px){
+ body[data-role=admin][data-lens=people] .dos[data-w].ed.new-card-layout.hand .fset{grid-template-areas:"p b c" "p . .";grid-template-rows:auto 1fr}
+ body[data-role=admin][data-lens=people] .dos[data-w].ed.new-card-layout.hand .fset:has(>.kit){grid-template-areas:"k k k" "p b c" "p . .";grid-template-rows:auto auto 1fr}
+ body[data-role=admin][data-lens=people] .dos[data-w].ed.new-card-layout.kt9 .fset{grid-template-areas:"k p b" "k p c" "k p .";grid-template-rows:auto auto 1fr}
+ body[data-role=admin][data-lens=people] .dos[data-w].ed.new-card-layout .new-card-primary{grid-area:p}
+ body[data-role=admin][data-lens=people] .dos[data-w].ed.new-card-layout:is(.hand,.kt9) .fset>.f2{grid-area:b;align-self:stretch}
+ body[data-role=admin][data-lens=people] .dos[data-w].ed.new-card-layout:is(.hand,.kt9) .fset>.f3{grid-area:c}
+}

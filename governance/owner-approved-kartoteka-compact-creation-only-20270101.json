@@ -1,0 +1,14 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "137a4e631f9b0ff6524882bfea64638caa100b0f",
+  "purpose": "Owner expressly requested only new client/agent card creation: immediately stack Work with RONA below Company or Agent at exactly equal primary column width, retain all other source styles and existing real controls. Editing existing cards retains exact source form grid and approved readonly agent chips. Pending OCR and agent company picker/rates, contracts, authorization, risk markers, background and side status stay unchanged. Internal scrolling remains only when needed at short heights; no fields hidden. No DB, rights, business records or other sections modified. Synthetic source edit and creation parity tests and precise new-card markup test.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "4b3b3a9b3babe82618da36d4b20c14dcd3288460d72bff3d842d2351ff10f763",
+    "portal-src/ecosystem-v2/assets/admin-clients.js": "1a336f60d906342480931da3dc6a278da312e7bb31288cceeaebcf298ef00de5",
+    "portal-src/ecosystem-v2/assets/agent-register-ui.js": "9d2c41b012c55027b26390b0d7caec965b49d6e869e254626fb260dc3314c650",
+    "portal-src/ecosystem-v2/assets/kartoteka-design-v2.css": "68c4c3567245ef40f44a522cc6e2978eee75cc3b2b17ca7d9bac5bb32e4ca0b0",
+    "scripts/qa-kartoteka-source-editor-parity.mjs": "9c3b6f804e17a20473b309ec2248d7561f2c59bfa05cea2206bffb0f7366773b",
+    "scripts/qa-owner-approved-release-scope.mjs": "079c1cbd260a6a7652438bb0a7cdd9d2e74042db2ab6e62c2eef3ec53b4b2910",
+    "tests/admin-agent-document-plate-layout.test.mjs": "f606442b0864118010c11dfc92e7965646f8fe4dac967bcd43ad03b9abe3beeb"
+  }
+}
