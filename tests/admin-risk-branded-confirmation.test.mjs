@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const src=readFileSync(new URL('../portal-src/ecosystem-v2/assets/admin-clients.js',import.meta.url),'utf8');
-const code=src.slice(src.indexOf('let riskAcceptBusy=false,riskConfirmDialog='),src.indexOf('async function loadRiskMonitor(){'));
+const begin=src.indexOf('let riskAcceptBusy=false,riskConfirmDialog='),end=src.indexOf('async function loadRiskMonitor(');assert.ok(begin>=0&&end>begin);const code=src.slice(begin,end);
 const fp='a'.repeat(64),next='b'.repeat(64);
 function scenario(kind,action='manual-suspend'){
  const id='QA-card',identity='exact-synthetic-identity',record={id,identity,name:'Test'},posts=[];

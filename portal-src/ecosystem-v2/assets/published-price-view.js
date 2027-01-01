@@ -55,15 +55,16 @@ const untilBusinessMidnight=ms=>Date.parse(businessDay(ms)+'T00:00:00+06:00')+86
 const versionField=d=>d==='PRICE_PUBLICATIONS'?'publications':d==='PRICE_PUBLICATION_ASSETS'?'assets':null;
 /* Only the technical generic marker is read on initial/reconnect catch-up.
  * No price/business GET on a same-version, same-business-day entry, focus or rejoin. */
-function store({scope,visible,read,notify,parser=parseMonitor,readVersions,now=()=>Date.now(),later=setTimeout,cancelLater=clearTimeout}){
- let generation=0,flight=null,flightDay=null,probe=null,value=null,key=null,status='load',known=null,dataVersion=null,synced=false,started=false,cacheable=false,boundary=null,boundaryDay=null,seen={publications:0,assets:0};
+function store({scope,visible,read,notify,parser=parseMonitor,readVersions,onPublication=()=>{},onScopeDenied=()=>{},now=()=>Date.now(),later=setTimeout,cancelLater=clearTimeout}){
+ let generation=0,flight=null,flightDay=null,probe=null,value=null,key=null,status='load',known=null,dataVersion=null,synced=false,started=false,cacheable=false,boundary=null,boundaryDay=null,seen={publications:0,assets:0},confirmedPublication=0,publicationVerifyPending=false;
+ function confirmPublication(version){if(Number.isSafeInteger(version)&&version>confirmedPublication){confirmedPublication=version;onPublication(key,version);}}
  const cancelBoundary=()=>{if(boundary!==null)cancelLater(boundary);boundary=boundaryDay=null;};
  const cancel=()=>{generation++;flight?.abort();probe?.abort();flight=flightDay=probe=null;cancelBoundary();};
  const fresh=data=>!!data&&data.asOf>=businessDay(now());
  function armBoundary(){if(!visible()){cancelBoundary();return;}const ms=now(),day=businessDay(ms);if(boundary!==null&&boundaryDay===day)return;cancelBoundary();boundaryDay=day;
   boundary=later(()=>{boundary=boundaryDay=null;if(!started||scope()!==key||!visible())return;if(!fresh(value))notify('load');if(synced)void refresh();else void verify();},Math.max(1,untilBusinessMidnight(ms)+1));boundary?.unref?.();
  }
- const reset=()=>{cancel();value=null;key=null;status='load';known=dataVersion=null;synced=started=cacheable=false;seen={publications:0,assets:0};};
+ const reset=()=>{cancel();value=null;key=null;status='load';known=dataVersion=null;synced=started=cacheable=false;seen={publications:0,assets:0};confirmedPublication=0;publicationVerifyPending=false;};
  function start(){const k=scope();if(!k)return false;if(key!==k){reset();key=k;}started=true;armBoundary();return true;}
  const current=()=>started&&scope()===key&&visible()&&synced&&versionEqual(dataVersion,known)&&fresh(value)?value:null;
  function leave(){cancelBoundary();if(!cacheable&&!flight){value=null;dataVersion=null;}return !!(cacheable||flight);}
@@ -75,20 +76,27 @@ function store({scope,visible,read,notify,parser=parseMonitor,readVersions,now=(
   const day=businessDay(now());if(flight&&flightDay===day)return;if(flight){flight.abort();flight=null;flightDay=null;generation++;probe?.abort();probe=null;}
   const target={...known},id=generation,controller=new AbortController();flight=controller;flightDay=day;notify('load');
   try{const data=parser(await read(controller.signal));if(id!==generation||scope()!==key)return;if(!fresh(data))throw Error('PUBLICATION_DAY_STALE');
-   if(data.versions){if(data.versions.publications<target.publications||data.versions.assets<target.assets||data.versions.publications<known.publications||data.versions.assets<known.assets)throw Error('PUBLICATION_VERSION_STALE');mergeVersions(data.versions);dataVersion={...data.versions};cacheable=true;}
+   if(data.versions){if(data.versions.publications<target.publications||data.versions.assets<target.assets||data.versions.publications<known.publications||data.versions.assets<known.assets)throw Error('PUBLICATION_VERSION_STALE');mergeVersions(data.versions);dataVersion={...data.versions};cacheable=true;confirmPublication(data.versions.publications);}
    else{if(!versionEqual(target,known))return;dataVersion=target;cacheable=false;}
    value=data;status=data.items.length?'published':'empty';if(visible())notify(status);
-  }catch(e){if(id!==generation||scope()!==key||e?.name==='AbortError')return;value=null;dataVersion=null;cacheable=false;status=e?.denied?'denied':'error';if(visible())notify(status);}
+  }catch(e){if(id!==generation||scope()!==key||e?.name==='AbortError')return;value=null;dataVersion=null;cacheable=false;status=e?.denied?'denied':'error';if(e?.denied)onScopeDenied(key);if(visible())notify(status);}
   finally{if(id===generation)flight=flightDay=null;}
  }
  async function verify(){if(!start()||probe)return;const id=generation,c=new AbortController();probe=c;
-  try{const versions=await readVersions(c.signal);if(id!==generation||scope()!==key)return;if(!versionShape(versions))throw Error('PUBLICATION_MARKER_INVALID');const old=known;mergeVersions(versions);synced=true;
+  try{const versions=await readVersions(c.signal);if(id!==generation||scope()!==key)return;if(!versionShape(versions))throw Error('PUBLICATION_MARKER_INVALID');const old=known;mergeVersions(versions);synced=true;confirmPublication(versions.publications);
    if(old&& !versionEqual(known,old)&&flight){flight.abort();flight=flightDay=null;generation++;} // an actual version advance, not a tab refresh
    if(visible())void refresh();
-  }catch(e){if(id!==generation||scope()!==key||e?.name==='AbortError')return;synced=false;if(e?.denied){value=null;dataVersion=null;cacheable=false;}if(visible())notify(e?.denied?'denied':'error');}
-  finally{if(probe===c)probe=null;}
+  }catch(e){if(id!==generation||scope()!==key||e?.name==='AbortError')return;synced=false;if(e?.denied){value=null;dataVersion=null;cacheable=false;onScopeDenied(key);}if(visible())notify(e?.denied?'denied':'error');}
+  finally{if(probe===c){probe=null;if(publicationVerifyPending&&started&&scope()===key){publicationVerifyPending=false;void verify();}}}
  }
- function changed(domain,version){if(!start())return;const field=versionField(domain);if(!field||!Number.isSafeInteger(version)||version<1||version<=Math.max(known?.[field]||0,seen[field]))return;seen[field]=version;if(!known)return;known={...known,[field]:version};value=null;dataVersion=null;cacheable=false;if(flight){flight.abort();flight=flightDay=null;generation++;probe?.abort();probe=null;}if(visible()){notify('load');if(synced)void refresh();else void verify();}}
+ function changed(domain,version){if(!start())return;const field=versionField(domain);if(!field||!Number.isSafeInteger(version)||version<1||version<=Math.max(known?.[field]||0,seen[field]))return;seen[field]=version;
+  if(known){known={...known,[field]:version};value=null;dataVersion=null;cacheable=false;}
+  // Cancel an obsolete monitor and its probe BEFORE starting the offscreen
+  // authoritative verification; otherwise the new probe aborts itself.
+  if(flight){flight.abort();flight=flightDay=null;generation++;probe?.abort();probe=null;}
+  if(!visible()){if(field==='publications'||seen.publications>confirmedPublication){if(probe)publicationVerifyPending=true;else void verify();}return;}
+  if(known){notify('load');if(synced)void refresh();else void verify();}}
+
  return Object.freeze({reset,start,leave,unsync,verify,refresh,changed,current,started:()=>started&&scope()===key,synced:()=>synced});
 }
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
