@@ -1,0 +1,16 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "e259d18169ba7aedc9ace9460d1e870d73b15492",
+  "purpose": "Owner-approved presentation-only Prices corrections: show DAP Фарап instead of redundant exact paired crossing display, hide the Admin visibility row, and show payment type as 100% prepayment or Option, maintaining exact existing payment terms in detail/authority. Exact underlying destinations, border identifiers, commercial options, publication grants, market data and original graph visual and functionality remain unchanged. Only software and synthetic tests.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "91e95701fba486fc3b034c559aeb764ab3802e431d48034f54f1876f3d7028bc",
+    "portal-src/ecosystem-v2/agent.html": "3c69c6af33161a2b50880698ab5632299da540f71a58355a00def0056b6de380",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "aaec1626be3f541c39e398df794edef9c56472d7eeade9067928f8df4a368a80",
+    "portal-src/ecosystem-v2/assets/published-price-view.js": "0c3f363af0045631a0b2ed419c55ad0cd4787b3aa17a88b08225f585c47e50de",
+    "portal-src/ecosystem-v2/assets/role-prices-design-v1.js": "22b98496b4735eb5ce273da493bba292c68c798035e9d3eb84780b5842a1caa3",
+    "portal-src/ecosystem-v2/client.html": "751bc02653eada61b7a64d940f7f4ca8c694e318372be68d54c2c6084234e746",
+    "scripts/qa-admin-formula-monitor-browser.mjs": "9c539c88e9db0abb34f69a1d6d6145ab22825db2a2c71586968cb5ba7482c5c6",
+    "scripts/qa-owner-approved-release-scope.mjs": "917c99d172e94ab877dfd91b5b5d02245e3f4455bf60a5ad10d14a383b9f94c7",
+    "tests/published-price-view.test.mjs": "9de8d3af59cb051c3575684091ed6a5a6b70778df8c7b242bd6032165232dcab"
+  }
+}
