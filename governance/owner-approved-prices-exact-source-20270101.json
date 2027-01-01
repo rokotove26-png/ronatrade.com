@@ -35,6 +35,7 @@
     "tests/market-native-extension-v2.test.mjs": "cfe604d96d5cf1ec4d3218413a3b0148bdea6b4cae85820ffa64b31ebee1dff5",
     "tests/market-native-view-v1.test.mjs": "be48fa8a9bafbe85928d521d90d364ed7aaba312f18c3d19886fdf23c1afb99d",
     "tests/price-observation-series-v1.test.mjs": "fc5ba5eeb54da73b164df4a314256ccadf4de8447497a390aedf1d227e8d9c00",
-    "tests/published-price-view.test.mjs": "7009924686b25834aff735111fb95a05493620aaea6353af135dd8d884588e67"
+    "tests/published-price-view.test.mjs": "7009924686b25834aff735111fb95a05493620aaea6353af135dd8d884588e67",
+    "scripts/qa-portal-top-navigation-browser.mjs": "4c0a3dd11f28b58b7652c6c07f1f802592e4843a00f6647beb26ef4583515021"
   }
 }
