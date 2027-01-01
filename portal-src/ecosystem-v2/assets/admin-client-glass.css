@@ -194,7 +194,7 @@ body[data-role="admin"][data-lens="people"] :is(.agent-file-controls,.agent-side
  --mu:#aec0da;
 }
 body[data-role="admin"][data-lens="people"] .agent-editor,
-body[data-role="admin"][data-lens="people"]:where(:not([data-sub="card"])) .agent-side{background:radial-gradient(ellipse at 90% 0%,rgba(48,85,170,.21),transparent 52%),radial-gradient(ellipse at 0% 100%,rgba(33,53,126,.19),transparent 60%),linear-gradient(151deg,rgba(27,42,76,.98),rgba(12,21,43,.98) 50%,rgba(21,32,63,.96))!important}
+body[data-role="admin"][data-lens="people"]:where(:not([data-sub="card"])) .agent-side:not([data-w]){background:radial-gradient(ellipse at 90% 0%,rgba(48,85,170,.21),transparent 52%),radial-gradient(ellipse at 0% 100%,rgba(33,53,126,.19),transparent 60%),linear-gradient(151deg,rgba(27,42,76,.98),rgba(12,21,43,.98) 50%,rgba(21,32,63,.96))!important}
 body[data-role="admin"][data-lens="people"] .agent-side:not([data-w]) .badge{background:linear-gradient(145deg,#4a75c4,#18386e)!important}
 body[data-role="admin"][data-lens="people"] .agent-editor :is(.fd textarea,.fd select,.zone9,.agent-picker-toggle,.agent-company-dialog input){background-color:#101d36;border-color:#5876af}
 body[data-role="admin"][data-lens="people"] .agent-editor .zone9 svg{stroke:#94b8ff}
@@ -246,7 +246,7 @@ body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .agent-compan
 @media(min-width:901px){body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .fset{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1241px){body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .fill{grid-template-columns:minmax(0,.84fr) minmax(0,2.16fr)}}
 @media(max-width:900px){body[data-role="admin"][data-lens="people"] .dos.agent-editor.from .fset{grid-template-columns:minmax(0,1fr)}}
-body[data-role="admin"][data-lens="people"] main>:is(.agent-file-controls,.agent-side){
+body[data-role="admin"][data-lens="people"] main>:is(.agent-file-controls,.agent-side):not([data-w]){
  background:radial-gradient(ellipse at 90% 0%,rgba(48,85,170,.21),transparent 52%),radial-gradient(ellipse at 0% 100%,rgba(33,53,126,.19),transparent 60%),linear-gradient(151deg,rgba(27,42,76,.98),rgba(12,21,43,.98) 50%,rgba(21,32,63,.96))!important
 }
 body[data-role="admin"][data-lens="people"] .dos.agent-editor .kit .keys{width:100%;display:grid;grid-template-columns:minmax(0,1fr)}

@@ -2,13 +2,13 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {makeAgentRegister} from '../portal-src/ecosystem-v2/assets/agent-register-ui.js';
-const css=readFileSync(new URL('../portal-src/ecosystem-v2/assets/admin-client-glass.css',import.meta.url),'utf8');
+const css=readFileSync(new URL('../portal-src/ecosystem-v2/assets/kartoteka-design-v2.css',import.meta.url),'utf8');
 const click=(ui,dataset)=>ui.event({type:'click',target:{closest(){return {dataset}}},preventDefault(){}});
 const input=(ui,sel,attrs)=>ui.event({type:'input',target:{closest(){return null},matches(name){return sel===name},...attrs}});
 const legends=s=>Array.from(s.matchAll(/<legend>([^<]+)<\/legend>/g)).map(x=>x[1]);
 const fieldNames=s=>Array.from(s.matchAll(/\bname="([^"\s]+)"/g)).map(x=>x[1]).sort();
 const formBody=s=>s.match(/<form id="agent-card-create" class="fset">([\s\S]*?)<\/form>/)[1];
-test('document mode has two independent form stacks and manual fields/actions unchanged',async()=>{
+test('source document mode has one grid with kit plus four source fieldsets; manual fields/actions unchanged',async()=>{
  const ui=makeAgentRegister({read:async()=>({data:{agents:[]}}),render(){},companies:()=>[{client_id:'c1',legal_name:'ООО Тест',lifecycle_state:'ACTIVE'}],open(){},back(){},esc:String,t:s=>s,pwText:s=>s});
  globalThis.document={querySelector(){return null}};
  try {
@@ -16,17 +16,17 @@ test('document mode has two independent form stacks and manual fields/actions un
  const manual=ui.form(),manualBody=formBody(manual);assert.deepEqual(legends(manualBody),['Агент','Банк','Контакты','Работа с RONA']);assert.doesNotMatch(manualBody,/agent-form-column/);
  assert.match(ui.form(),/data-ar="picker-toggle"/);assert.doesNotMatch(ui.form(),/data-ar-pick=|data-ar-percent=|data-ar-picker-search/);
  click(ui,{arWay:'docs'});const docs=ui.form(),body=formBody(docs);
- const middle=body.split('<div class="agent-form-column agent-form-work">')[0],right=body.split('<div class="agent-form-column agent-form-work">')[1];
- assert.match(middle,/^<div class="agent-form-column agent-form-profile">/);assert.deepEqual(legends(middle),['Агент','Компании агента']);assert.deepEqual(legends(right),['Банк','Контакты','Работа с RONA']);
- assert.match(middle,/Выбрано: 0/);assert.match(middle,/aria-haspopup="dialog"/);assert.doesNotMatch(middle,/data-ar-percent|data-ar-picker-search/);assert.doesNotMatch(middle,/name="contractNumber"/);assert.match(right,/name="contractNumber"/);assert.doesNotMatch(right,/data-ar-percent|agent-client-picker/);
+ assert.match(body,/^<div class="kit">/);assert.deepEqual(legends(body),['Агент','Банк','Контакты','Работа с RONA']);
+ assert.deepEqual([...body.matchAll(/<fieldset class="(f[1-4])">/g)].map(x=>x[1]),['f1','f2','f3','f4']);
+ assert.match(body,/<fieldset class="f4">[\s\S]*name="contractNumber"[\s\S]*data-ar="picker-toggle"/);
+ assert.match(body,/aria-haspopup="dialog"/);assert.match(body,/Выбрано: 0/);assert.doesNotMatch(body,/data-ar-percent|data-ar-picker-search|agent-form-column/);
  assert.deepEqual(fieldNames(body),fieldNames(manualBody));assert.match(docs,/data-ar-file/);assert.doesNotMatch(docs,/data-ar-ocr-lang|data-ar="ocr-local"/);assert.match(docs,/form="agent-card-create"/);
  click(ui,{arWay:'hand'});assert.deepEqual(legends(formBody(ui.form())),legends(manualBody));assert.match(ui.form(),/Выбрано: 0/);
  } finally {delete globalThis.document}
 });
-test('document stacks are independently sized, responsive, with no spanning fieldset rules',()=>{
- assert.match(css,/\.dos\.agent-editor\.from \.agent-form-column\{display:flex;flex-direction:column;gap:14px;min-width:0\}/);
- assert.match(css,/\.dos\.agent-editor\.from \.fset\{grid-template-rows:auto;align-items:start\}/);
- assert.match(css,/@media\(min-width:901px\)\{\s*[^}]*\.agent-editor\.from \.fset\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
- assert.match(css,/@media\(max-width:900px\)\{\s*[^}]*\.agent-editor\.from \.fset\{grid-template-columns:minmax\(0,1fr\)\}/);
- assert.doesNotMatch(css,/\.agent-editor\.from \.fset fieldset:last-child\{grid-column:1\/-1/);
+test('source document grid spans the full width and is one column on narrow screens',()=>{
+ assert.match(css,/\.dos\[data-w\]\.ed\.kt9 \.fset\{grid-template-columns:1fr 1fr 1fr;grid-template-areas:"k a b" "k a c" "k d d"/);
+ assert.match(css,/\.dos\[data-w\]\.ed \.fset>\.kit\{grid-area:k/);
+ assert.match(css,/\.dos\[data-w\]\.ed \.fill\{display:contents\}/);
+ assert.match(css,/\.dos\[data-w\]\.ed\.kt9 \.fset\{grid-template-columns:minmax\(0,1fr\);grid-template-areas:none/);
 });

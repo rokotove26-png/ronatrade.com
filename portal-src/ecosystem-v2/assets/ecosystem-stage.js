@@ -475,7 +475,7 @@ function syncPortalHeader(){
    if(stacked)D.body.dataset.kartotekaHeaderStack='true';
   }
   D.body.dataset.topNavLayout=stacked?'stacked':'inline';
-  const h=portalHeader.getBoundingClientRect(),n=portalNav.getBoundingClientRect();D.body.style.setProperty('--kartoteka-header-height',Math.ceil(h.height)+'px');portalLayoutKey='kartoteka:'+h.height+'/'+n.height;return;
+  const h=portalHeader.getBoundingClientRect(),n=portalNav.getBoundingClientRect();D.body.style.setProperty('--kartoteka-header-height',h.height+'px');portalLayoutKey='kartoteka:'+h.height+'/'+n.height;return;
  }
  delete D.body.dataset.kartotekaHeaderStack;
  D.body.style.removeProperty('--kartoteka-header-height');
