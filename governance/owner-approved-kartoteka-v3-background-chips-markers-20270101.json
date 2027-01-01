@@ -1,0 +1,22 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "507a7c5ff012f77ec2e82827835163113082b23f",
+  "purpose": "Owner explicitly requested only source Claude v3 silk live background (exact shader and static fallback, lifecycle-scoped), client editor actual linked agent names in native read-only chips (owner cancelled any assignment changes), green checks only for confirmed full exact negative results, red exclamation only for recorded confirmed active risk, amber dash for incomplete and neutral dash if missing. Preserve all business data and configured functionality, including agent assignment via agent cards only; no database or access modifications. Exact source assets and synthetic checks only.",
+  "files": {
+    ".github/workflows/portal-agent-company-modal-browser-qa.yml": "4d42e76107b085e44f35bee9a4fcbb2634ef252a9e5628491da1e1d3a6e95eeb",
+    "portal-src/ecosystem-v2/admin.html": "2dbe3909045202a34d6c063eab11de63f73c8386a6f05dc56885234bd54affa5",
+    "portal-src/ecosystem-v2/assets/admin-clients.js": "11c67065ba17051af902ad9e85ddd36785fec3dd5ee8d11492bbcc5b5b7ec4f5",
+    "portal-src/ecosystem-v2/assets/kartoteka-design-v2.css": "2dae168d81bcd00f59f2853354149508d787cfe8840744c34c45f1f599d9f948",
+    "portal-src/ecosystem-v2/assets/kartoteka-motion-v2.js": "78f84dde192897a2c6f6c9b3ca227ae04a318f0f611512cc1f41409c632c2ba7",
+    "portal-src/ecosystem-v2/assets/kartoteka-source-shell-v2.js": "af6425e97fd2d34e9289708c793e814b59c829867fdc2cdab3c51e24a57691ea",
+    "scripts/build-ecosystem-v2-stage.mjs": "b9d090a8cc69f8de20bedde3415de5a6fc676ce66e05f9fe600e7299d2f91f77",
+    "scripts/qa-kartoteka-source-shell-v2.mjs": "4576cbbe630e1f0ea9123157e71777697b98da191000c8c7fdf9a994cc56dc73",
+    "scripts/qa-owner-approved-release-scope.mjs": "aae16cfbf67d4876f1d40a95fcaef516393eb021900e6cbdce2205716f69e00f",
+    "tests/admin-risk-monitor-ui.test.mjs": "9d3982f9a9aa086f9d258f67a7785068591a34fd0fdd74b94f2a0b6a9ae9de50",
+    "portal-src/ecosystem-v2/assets/kartoteka-back-v3.js": "21472154c666a5afc4f3703e71f022b944c63c2079cc4e4b275cfe2c05caba31",
+    "portal-src/ecosystem-v2/assets/kartoteka-field-v3.webp": "32381a3cd091123e1ae92be27b0f45d69a73579c481bfea94455ffdf5dad93db",
+    "scripts/qa-kartoteka-client-agent-chips.mjs": "65b47908d45c429d5866fa48ce217353418eaf695f1bffe8a15e1cb1ff3ea01d",
+    "scripts/qa-kartoteka-risk-marks-browser.mjs": "27ccd0c9f6b14ee7789e73c7bb608684ec0bafb876a20db9ddabb34df32c2781",
+    "scripts/qa-kartoteka-v3-background-browser.mjs": "9dc702fca34b7b0c5d11b47598525b20d6d92ac1c79a2503d47aaf4f8977d91e"
+  }
+}
