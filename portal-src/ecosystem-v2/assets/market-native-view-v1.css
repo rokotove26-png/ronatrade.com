@@ -39,3 +39,20 @@
  #R .rona-native-monitor .tape>div{animation:none}
  #R .rona-native-monitor .tape .q[aria-hidden=true]{display:none}
 }
+
+/* An unanimated quote must fit as a whole in its scrolling viewport.
+   At narrow desktop/tablet widths the original inline columns can leave
+   less than a single quote's width. Reserve actual content height and
+   give the manual tape its own full row; the animated source is unchanged. */
+@media(prefers-reduced-motion:reduce) and (min-width:901px){
+ body[data-lens=prices][data-role=admin]>main{grid-template-rows:var(--admin-chart-height) minmax(var(--admin-price-tape),max-content)}
+ body[data-lens=prices]:is([data-role=client][data-cooperation=active][data-state=price-published],[data-role=agent][data-cooperation=active][data-state=price-published])>main{grid-template-rows:var(--prices-chart-height) minmax(var(--prices-monitor-height),max-content) minmax(0,auto)}
+ body[data-lens=prices]>main>#R{container-type:inline-size;container-name:rona-market-accessibility}
+ @container rona-market-accessibility (max-width:880px){
+  #R .rona-native-monitor{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"head gold tabs" "tape tape tape"}
+  #R .rona-native-monitor>.wt{grid-area:head}
+  #R .rona-native-monitor>.xau{grid-area:gold}
+  #R .rona-native-monitor>.tabs{grid-area:tabs}
+  #R .rona-native-monitor>.tape{grid-area:tape;height:calc(4.4 * var(--r));border-left:0;border-top:1px solid rgba(188,210,244,.13)}
+ }
+}
