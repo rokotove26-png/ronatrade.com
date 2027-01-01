@@ -72,6 +72,11 @@ try {
   await page.evaluate(()=>window.__qaPriceSignal('PRICES',4));await page.locator('.price-unbound').filter({hasText:/Не удалось обновить монитор|Unable to refresh monitor|无法刷新监测/}).waitFor();assert.equal(calls,beforeRetry+1);
   await page.locator('#N [data-go="apps"]').click();await page.locator('.hold').waitFor();await page.locator('#N [data-go="prices"]').click();
   await page.locator('.goods button').filter({hasText:'QA FIXED PRODUCT'}).click();await page.locator('.last b').filter({hasText:/^558\.123456$/}).waitFor();assert.equal(calls,beforeRetry+2);
+  // A selected Prices tab hidden by the browser must not read the full monitor
+  // until it is visible; a second focus event cannot duplicate the resumed read.
+  const hiddenBefore=calls,hiddenMarker=markerCalls;await page.evaluate(()=>{let hidden=true;Object.defineProperties(document,{hidden:{configurable:true,get:()=>hidden},visibilityState:{configurable:true,get:()=>hidden?'hidden':'visible'}});window.__qaSetHidden=v=>{hidden=v;document.dispatchEvent(new Event('visibilitychange'));};window.__qaSetHidden(true);});
+  fixedValue='559.123456';qaVersion=5;await page.evaluate(()=>window.__qaPriceSignal('PRICES',5));for(let n=0;n<100&&markerCalls===hiddenMarker;n++)await page.waitForTimeout(20);assert.equal(markerCalls,hiddenMarker+1);await page.waitForTimeout(350);assert.equal(calls,hiddenBefore,'hidden selected section must not fetch monitor');assert.equal(await page.locator('.last b').innerText(),'558.123456');
+  await page.evaluate(()=>{window.__qaSetHidden(false);window.dispatchEvent(new Event('focus'));window.dispatchEvent(new Event('focus'));});await page.locator('.last b').filter({hasText:/^559\.123456$/}).waitFor();await page.waitForTimeout(200);assert.equal(calls,hiddenBefore+1,'resume same selected section reads current monitor exactly once');assert.equal(markerCalls,hiddenMarker+1,'duplicate visibility/focus cannot issue new marker verification');
   assert.deepEqual(errors,[]);await page.close();console.log('ADMIN_PRIVATE_FORMULA_MONITOR_BROWSER_PASS',width,height,lang);
  }
  // Cross-section event subscriptions reconcile the current registry at login.

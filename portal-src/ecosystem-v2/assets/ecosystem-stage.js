@@ -234,8 +234,12 @@ function showPriceMonitor(row){
  if(calm)frame(performance.now());
 }
 
-D.addEventListener('visibilitychange',()=>{if(role!=='admin'||lens!=='prices')return;if(D.hidden){closePricePassport();publicationModule?.closePricePublicationDialog();}else if(priceMarkerReady&&priceMonitorData&&!priceEventPending){renderPriceDrafts(priceMonitorData.items);applyPublicationState(publicationState);}else if(priceReadError){paintPriceUnavailable();openPriceMonitor();}});
-window.addEventListener('focus',()=>{if(monitorVisible()&&priceReadError)openPriceMonitor();});
+// The session subscription stays active while the document is hidden. A
+// verified pending revision must be consumed when this same section resumes.
+// Both visibility and focus can fire, but the pump owns single-flight reads.
+function resumePriceChanges(){if(!monitorVisible()||!priceSessionLive())return;if(priceReadError){paintPriceUnavailable();openPriceMonitor();return;}pumpPriceChanges();}
+D.addEventListener('visibilitychange',()=>{if(role!=='admin'||lens!=='prices')return;if(D.hidden){closePricePassport();publicationModule?.closePricePublicationDialog();return;}if(priceMarkerReady&&priceMonitorData&&!priceEventPending&&!priceDraftAbort&&!priceReadError){renderPriceDrafts(priceMonitorData.items);applyPublicationState(publicationState);}resumePriceChanges();});
+window.addEventListener('focus',resumePriceChanges);
 window.addEventListener('pagehide',()=>{if(role==='admin')stopPriceEvents();});
 window.addEventListener('pageshow',e=>{if(role==='admin'&&e.persisted&&lens==='prices')adminPricesVisual();});
 window.addEventListener('rona:formula-price-changed',()=>{if(priceSessionLive())void readPriceVersions();});
