@@ -1,0 +1,20 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "2f19cd80e4ff288ec0ea38d8df3abab3bee71b77",
+  "purpose": "Owner approved replacement of the LPG analytical reference with the Platts Propane CIF NWE Financial M1 expert netback calculation and carrying the most recent confirmed quote to missing calendar dates. Strict scoped derived reference DTO, prior revision/hash binding, role access, event once, existing native chart and tooltip date. No change to commercial sale prices or actions; source code and synthetic QA only.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "35b975adc8cafea17ad7f61acaf71b49ca963720bf1333638f5eecfd38be7863",
+    "portal-src/ecosystem-v2/agent.html": "7f0c17b6c815808dc154a89019d4b6f12276eac7374ce5523c352df68b662418",
+    "portal-src/ecosystem-v2/assets/lpg-reference-view.js": "09a5969b51655221427e91b3605c339228e5226ba5caa989eaa9688e9145320a",
+    "portal-src/ecosystem-v2/assets/published-price-chart.js": "f0d75e3af4af71e970e171c3a73a83cf47dba0272e89559278ebfc54c27ae3ba",
+    "portal-src/ecosystem-v2/client.html": "8ec8817fa44b1b0b407a137264f104ff3e87d5b9992b5adb14f7fa8149df84fe",
+    "scripts/qa-admin-formula-monitor-browser.mjs": "8ab366b40f08b7253063c176a34324b1347554709a93fce21544b9d6d9ed5252",
+    "scripts/qa-owner-approved-release-scope.mjs": "7449618653516a80645a8ac427ea885d1cfe3518bca6ca7bf49f426041cf83c1",
+    "scripts/qa-role-published-prices-browser.mjs": "81aa78e8e910546a9859035c794b817e99b31abf60740d9ecfc091bc855bbf4c",
+    "supabase/functions/_shared/lpg-reference-dto-v2.mjs": "7d46d197444061cdf9a6b3decb431e30dbc6ed6034b78cb80c68c2aca46471be",
+    "supabase/migrations/20270101190000_lpg_platts_derived_reference_v3.sql": "26abdf41aad07ef6a86f13f7e91c4d6fca99fba1c2ce4a9e497d0a48b2df4e93",
+    "tests/fixtures/lpg-reference-browser-qa.mjs": "0bf61fb177b1f5eca06770332ec13a0f3d99e821397026379d3fc033026b1ad0",
+    "tests/lpg-reference-derived-publication-v2.test.mjs": "4be6f89ede3a53b460048e7bb0c8a6048a38dff7bfa05c05a5d6a089413a4415",
+    "tests/published-price-role-assets-v1.test.mjs": "6275cd7975084f18d269faf33884355531207953d4d180d28332f099393b0c3d"
+  }
+}
