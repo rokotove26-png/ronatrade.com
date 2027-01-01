@@ -30,7 +30,7 @@ let browser;try{
  const page=await browser.newPage({viewport:{width:1440,height:850}});page.setDefaultTimeout(30000);
  let socket,joinTopic;const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await page.routeWebSocket('wss://sxawrwzeobaqwwmlkzws.supabase.co/**',ws=>{
-   socket=ws;ws.onMessage(m=>{const j=JSON.parse(String(m));if(j.event==='phx_join'){joinTopic=j.topic;assert.equal(j.payload.config.postgres_changes[0].filter,'domain=eq.REGISTRY');ws.send(JSON.stringify({topic:j.topic,event:'phx_reply',ref:j.ref,payload:{status:'ok'}}));}});
+   ws.onMessage(m=>{const j=JSON.parse(String(m));if(j.event==='phx_join'){if(j.topic==='realtime:rona-risk-registry-updates'){socket=ws;joinTopic=j.topic;assert.equal(j.payload.config.postgres_changes[0].filter,'domain=eq.REGISTRY');}ws.send(JSON.stringify({topic:j.topic,event:'phx_reply',ref:j.ref,payload:{status:'ok'}}));}});
  });
  await page.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
  await page.goto(origin+'/portal/admin?page=people',{waitUntil:'domcontentloaded',timeout:60000});

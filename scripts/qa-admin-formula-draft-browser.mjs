@@ -34,7 +34,7 @@ try {
  for(const [width,height,lang] of [[1440,900,'ru'],[1024,768,'en'],[390,844,'zh']]){
   responseMode='ok';qaVersion=qaPubVersion=1;const before=calls.length,page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),errors=[];
   await page.addInitScript(()=>{class MockWebSocket{constructor(){this.readyState=1;setTimeout(()=>this.onopen?.(),0);}send(x){const m=JSON.parse(x);if(m.event==='phx_join')setTimeout(()=>this.onmessage?.({data:JSON.stringify({topic:m.topic,event:'phx_reply',ref:m.ref,payload:{status:'ok'}})}),0);}close(){this.readyState=3;}}window.WebSocket=MockWebSocket;});
-  page.on('pageerror',e=>errors.push(String(e)));await page.goto(origin+'/portal/admin?page=prices&lang='+lang);
+  page.on('pageerror',e=>errors.push(String(e)));await page.routeWebSocket('**/*',ws=>ws.close());await page.goto(origin+'/portal/admin?page=prices&lang='+lang);
   await page.locator('.offers tbody button').waitFor();
   assert.equal(await page.locator('.offers tbody tr').count(),1);
   assert.match(await page.locator('.offers').innerText(),/QA_INDEX1 \+ 23\.456789/);
