@@ -89,7 +89,14 @@ function store({scope,visible,read,notify,parser=parseMonitor,readVersions,onPub
   }catch(e){if(id!==generation||scope()!==key||e?.name==='AbortError')return;synced=false;if(e?.denied){value=null;dataVersion=null;cacheable=false;onScopeDenied(key);}if(visible())notify(e?.denied?'denied':'error');}
   finally{if(probe===c){probe=null;if(publicationVerifyPending&&started&&scope()===key){publicationVerifyPending=false;void verify();}}}
  }
- function changed(domain,version){if(!start())return;const field=versionField(domain);if(!field||!Number.isSafeInteger(version)||version<1||version<=Math.max(known?.[field]||0,seen[field]))return;seen[field]=version;if(field==='publications'&&!visible()){if(probe)publicationVerifyPending=true;else void verify();}if(!known)return;known={...known,[field]:version};value=null;dataVersion=null;cacheable=false;if(flight){flight.abort();flight=flightDay=null;generation++;probe?.abort();probe=null;}if(visible()){notify('load');if(synced)void refresh();else void verify();}}
+ function changed(domain,version){if(!start())return;const field=versionField(domain);if(!field||!Number.isSafeInteger(version)||version<1||version<=Math.max(known?.[field]||0,seen[field]))return;seen[field]=version;
+  if(known){known={...known,[field]:version};value=null;dataVersion=null;cacheable=false;}
+  // Cancel an obsolete monitor and its probe BEFORE starting the offscreen
+  // authoritative verification; otherwise the new probe aborts itself.
+  if(flight){flight.abort();flight=flightDay=null;generation++;probe?.abort();probe=null;}
+  if(!visible()){if(field==='publications'||seen.publications>confirmedPublication){if(probe)publicationVerifyPending=true;else void verify();}return;}
+  if(known){notify('load');if(synced)void refresh();else void verify();}}
+
  return Object.freeze({reset,start,leave,unsync,verify,refresh,changed,current,started:()=>started&&scope()===key,synced:()=>synced});
 }
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
