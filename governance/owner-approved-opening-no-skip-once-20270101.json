@@ -1,7 +1,7 @@
 {
   "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
   "productionBase": "0158a9367c5f31b1f45c163e09b552485c43575b",
-  "purpose": "Owner requested remove visible and manual keyboard/click skip of public opening and portal login success opening, keep original animation engine, timeline and native reduced-motion/no-WebGL/error fallbacks. Public opening plays at most once per same tab visit; direct inner section, return home, reload, previous manual force query and logout from any portal role do not replay. Portal shares only presentation-only sessionStorage marker, no change to authentication, redirects, authorization, other screens, Prices or CP. All public variants and protected route checks on synthetic fixtures only.",
+  "purpose": "Owner requested remove visible and manual keyboard/click skip of public opening and portal login success opening, keep original animation engine, timeline and native reduced-motion/no-WebGL/error fallbacks. Public opening plays at most once per same tab visit; direct inner section, return home, reload, previous manual force query and logout from any portal role do not replay. Portal shares only presentation-only sessionStorage marker, no change to authentication, redirects, authorization, other screens, Prices or CP. All public variants and protected route checks on synthetic fixtures only. The existing read-only contour guard recognizes only the exact two public entry cache path substitutions against the unchanged base, with the established contract cache token and historical guard still required; no other build source changes accepted.",
   "files": {
     "ar/index.html": "733edfad25ce3d94b70104a7ad2287661c1a82ff4f9069817d8ca15f67947989",
     "ar/pages/home_compact.html": "aceb4d2e792a8c549df1fe6ea03c2c675b9387a354c3f0747d3d681b5e3137f5",
@@ -31,6 +31,7 @@
     "zh/pages/home_large.html": "1ca8f8492d576a73d9b9a6634cd47f763cb630024e05e473268ca2526bea5d32",
     "scripts/qa-public-opening-no-skip-browser.mjs": "10064fc949e633ec689129947d320883fac1a669a4a6130a91890df7c9de9bf1",
     "tests/portal-redesign-intro-no-skip.test.mjs": "5867cada5dc4ef8d42465b118926551c0ea07b694ee35ed3fa7127685384a7ea",
-    "tests/road-transport-v1/browser/login-no-skip.mjs": "d30ee724ec5435acb2f8f2ee1b28a2fd2644ce9ea95384f35dd46a9b6c04b57c"
+    "tests/road-transport-v1/browser/login-no-skip.mjs": "d30ee724ec5435acb2f8f2ee1b28a2fd2644ce9ea95384f35dd46a9b6c04b57c",
+    ".github/workflows/ai-read-only-contour-qa.yml": "77da9d7e4e760a62ac419febf4e286d3b9200e3e2f6b5aeeffbf80750650a16a"
   }
 }

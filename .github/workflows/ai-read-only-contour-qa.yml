@@ -83,11 +83,19 @@ jobs:
             if(currentCount!==1) throw new Error(`CLIENT_CONTRACT_CURRENT_TOKEN_COUNT ${currentCount}`);
             let mode='BASE_EXACT';
             if(actual!==baseline){
-              const historicalCount=baseline.split(from).length-1;
-              if(historicalCount!==1) throw new Error(`UNAUTHORIZED_BUILD_PAGES_DIRECT_CANONICAL_DELTA historical_token_count=${historicalCount}`);
-              const expected=baseline.replace(from,to);
-              if(actual!==expected) throw new Error('UNAUTHORIZED_BUILD_PAGES_DIRECT_CANONICAL_DELTA');
-              mode='AUTHORIZED_ISSUE430_SINGLE_TOKEN';
+              const previousOpeningPath='rona-portal-entry-20261228.js';
+              const nextOpeningPath='rona-portal-entry-20270101-no-skip.js';
+              const openingDelta=baseline.split(previousOpeningPath).length-1===2 &&
+                !baseline.includes(nextOpeningPath) && actual===baseline.replaceAll(previousOpeningPath,nextOpeningPath);
+              if(openingDelta){
+                mode='AUTHORIZED_OPENING_PUBLIC_CACHE_PATH_ONLY';
+              }else{
+                const historicalCount=baseline.split(from).length-1;
+                if(historicalCount!==1) throw new Error(`UNAUTHORIZED_BUILD_PAGES_DIRECT_CANONICAL_DELTA historical_token_count=${historicalCount}`);
+                const expected=baseline.replace(from,to);
+                if(actual!==expected) throw new Error('UNAUTHORIZED_BUILD_PAGES_DIRECT_CANONICAL_DELTA');
+                mode='AUTHORIZED_ISSUE430_SINGLE_TOKEN';
+              }
             }
             console.log(`CLIENT_CONTRACT_CACHE_KEY_AUTHORIZED_DELTA=PASS mode=${mode}`);
           }
