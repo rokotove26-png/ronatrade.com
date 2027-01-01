@@ -248,6 +248,16 @@ test('dedicated LPG consumer graph mounts exactly one scoped SVG and restores na
  delayRead=true;referenceVersion=3;coalesced.hint(3);assert.equal(reads,baseReads+3);payload={...payload,retrievedOn:'2027-01-03'};referenceVersion=4;coalesced.hint(4);coalesced.hint(4);assert.equal(oldAbort,false);release({payload:referenceFixture(),version:3});await settle();assert.equal(reads,baseReads+4);assert.equal(coalesced.active(),true);coalesced.hint(3);coalesced.hint(4);await settle();assert.equal(reads,baseReads+4);
  D.visibilityState='hidden';referenceVersion=5;coalesced.hint(5,{refresh:false});assert.equal(reads,baseReads+4);D.visibilityState='visible';coalesced.resume();await settle();assert.equal(reads,baseReads+5);assert.equal(coalesced.active(),true);
  delayRead=true;referenceVersion=6;coalesced.hint(6);assert.equal(reads,baseReads+6);scope='QA_CLIENT_CONTRACT_F';coalesced.attach(row);await settle();assert.equal(oldAbort,true);assert.equal(reads,baseReads+7);release({payload:referenceFixture(),version:6});await settle();assert.equal(reads,baseReads+7);assert.equal(coalesced.active(),true);
+ // A completed HTTP read before the subscription ACK cannot discharge the
+ // gap. A newer source without any delivered notice must be fetched once.
+ const gapBase=reads;coalesced.disconnected();coalesced.invalidate({preserveMode:true,refresh:true});await settle();assert.equal(reads,gapBase+1);
+ payload={...payload,retrievedOn:'2027-01-04'};referenceVersion=7;coalesced.joined();coalesced.joined();coalesced.hint(7);await settle();assert.equal(reads,gapBase+2);assert.equal(coalesced.active(),true);
+ // If no HTTP ran before ACK, resume needs only one read, not two.
+ coalesced.disconnected();coalesced.leave();coalesced.invalidate({refresh:false});coalesced.joined();await settle();assert.equal(reads,gapBase+3);
+ // Scope reset drops the gap and old flight. A late old-scope response can
+ // never replace the new role/contract's authoritative result.
+ coalesced.attach(row);delayRead=true;oldAbort=false;coalesced.disconnected();coalesced.invalidate({preserveMode:true,refresh:true});assert.equal(reads,gapBase+4);const late=release;scope='QA_CLIENT_CONTRACT_G';coalesced.attach(row);await settle();assert.equal(oldAbort,true);assert.equal(reads,gapBase+5);coalesced.joined();late({payload:referenceFixture(),version:6});await settle();assert.equal(reads,gapBase+5);assert.equal(coalesced.active(),true);
+
 
 
 });

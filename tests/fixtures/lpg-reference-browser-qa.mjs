@@ -4,9 +4,9 @@ const lpgMonth=(m)=>'2026-'+String(m).padStart(2,'0')+'-01';
 const lpgFxDay=(d)=>{let t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()-1);while([0,6].includes(t.getUTCDay()))t.setUTCDate(t.getUTCDate()-1);return t.toISOString().slice(0,10);};
 // Synthetic input series only. No actual source rows, private tariffs or RONA
 // price in test fixtures. Density is a statutory public conversion convention.
-export const referenceFixture=()=>{
+export const referenceFixture=(forecastFx=45000)=>{
  const observations=Array.from({length:12},(_,i)=>{const date=lpgMonth(i+1),plnCentsPerM3=110500+2500*i+(i%3)*4000,fxPlnPerUsdX10000=39000+i*370;return {date,period:date.slice(0,7),valueUsdT:lpgRound(plnCentsPerM3,fxPlnPerUsdX10000),type:'HISTORICAL_CONVERTED_PUBLIC_REFERENCE',plnCentsPerM3,fxPlnPerUsdX10000,fxDate:lpgFxDay(date)};});
- const last=observations.at(-1),fxPlnPerUsdX10000=45000,date='2027-01-01',fxDate=lpgFxDay(date),valueUsdT=lpgRound(last.plnCentsPerM3,fxPlnPerUsdX10000),margin=Math.max(...observations.slice(3).map((o,i)=>lpgRound(Math.abs(o.plnCentsPerM3-observations[i+2].plnCentsPerM3),o.fxPlnPerUsdX10000,true)));
+ const last=observations.at(-1),fxPlnPerUsdX10000=forecastFx,date='2027-01-01',fxDate=lpgFxDay(date),valueUsdT=lpgRound(last.plnCentsPerM3,fxPlnPerUsdX10000),margin=Math.max(...observations.slice(3).map((o,i)=>lpgRound(Math.abs(o.plnCentsPerM3-observations[i+2].plnCentsPerM3),o.fxPlnPerUsdX10000,true)));
  return {source:'RONA_LPG_MARKET_REFERENCE_V1',status:'PUBLISHED_EXTERNAL_REFERENCE',method:'PL_KAS_VAT_MONTHLY_USD_T_V1',unit:'USD/t',retrievedOn:'2027-01-01',densityKgM3:541,observations,forecast:{date,asOf:fxDate,valueUsdT,lowUsdT:valueUsdT-margin,highUsdT:valueUsdT+margin,type:'FORECAST_SCENARIO',method:'LAST_PLN_M3_CARRY_FORWARD_REVALUE_NBP',intervalKind:'SCENARIO_SENSITIVITY_NOT_CONFIDENCE_INTERVAL',plnCentsPerM3:last.plnCentsPerM3,fxPlnPerUsdX10000,fxDate}};
 };
 

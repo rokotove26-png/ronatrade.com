@@ -31,7 +31,7 @@
  // role-scoped reference exists; the caller handles authoritative event/cache
  // integration and restores the original price view on exit.
  function create({D,C,locale,scope,read,restore,clearNative,onChange=()=>{},getToggle=()=>null,onReference=()=>{},onUnavailable=()=>{},autoReference=false}){
-  const t=labels[locale]||labels.ru;let key=null,payload=null,flight=null,generation=0,selected=null,selection='',mode=false,attempted=false,observer=null,plot=null,chart=null,desiredMode=false,lastFingerprint=null,pending=false,modeChoice=null,acceptedVersion=0,pendingVersion=0;
+  const t=labels[locale]||labels.ru;let key=null,payload=null,flight=null,generation=0,selected=null,selection='',mode=false,attempted=false,observer=null,plot=null,chart=null,desiredMode=false,lastFingerprint=null,pending=false,modeChoice=null,acceptedVersion=0,pendingVersion=0,gapScope=null,readDuringGap=false;
   const node=(tag,text,cls)=>{const n=D.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
   const fmt=v=>String(v),shortMonth=date=>new Intl.DateTimeFormat(locale==='zh'?'zh-CN':locale==='en'?'en-US':'ru-RU',{month:'short',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
   const stamp=date=>locale==='ru'?date.slice(8,10)+'.'+date.slice(5,7)+'.'+date.slice(0,4):date;
@@ -40,7 +40,7 @@
   function fingerprint(p){return JSON.stringify([p.source,p.method,p.densityKgM3,p.retrievedOn,p.observations.map(o=>[o.period,o.valueUsdT,o.plnCentsPerM3,o.fxPlnPerUsdX10000,o.fxDate]),[p.forecast.date,p.forecast.asOf,p.forecast.valueUsdT,p.forecast.lowUsdT,p.forecast.highUsdT,p.forecast.plnCentsPerM3,p.forecast.fxPlnPerUsdX10000]]);}
   function toggle(){const b=getToggle();return b?.getAttribute('data-lpg-reference-toggle')==='true'?b:null;}
   function hideToggle(){const b=toggle();if(b){b.disabled=true;b.hidden=true;b.onclick=null;b.setAttribute('aria-pressed','false');}}
-  function reset(){generation++;flight?.abort();flight=null;key=payload=selected=null;selection='';mode=attempted=desiredMode=pending=false;lastFingerprint=modeChoice=null;acceptedVersion=pendingVersion=0;detach();hideToggle();}
+  function reset(){generation++;flight?.abort();flight=null;key=payload=selected=null;selection='';mode=attempted=desiredMode=pending=false;lastFingerprint=modeChoice=null;acceptedVersion=pendingVersion=0;gapScope=null;readDuringGap=false;detach();hideToggle();}
   function invalidate({preserveMode=false,refresh=false}={}){const was=mode||desiredMode,row=selected,oldKey=key;generation++;flight?.abort();flight=null;payload=null;attempted=false;pending=!!oldKey;mode=false;desiredMode=!!(preserveMode&&row&&scope()===oldKey&&modeChoice!=='sale'&&(was||(autoReference&&modeChoice===null)));detach();hideToggle();if(was)restore();if(refresh&&scope()===oldKey){if(row)attach(row);else if(lastFingerprint!==null)requestRead();}}
   // Atomically returned referenceVersion is the scoped authority watermark.
   // Never abort/restart a current light probe merely for an announced marker;
@@ -51,6 +51,12 @@
    if(flight)return;
    invalidate({preserveMode:true,refresh});
   }
+  // A read begun before the new subscription is acknowledged cannot close
+  // the interval in which the source changes without an observable marker.
+  // Keep the gap separate from pending/version: an HTTP success must not
+  // accidentally clear it. Acknowledgment re-probes exactly once if needed.
+  function disconnected(){if(key&&scope()===key&&gapScope!==key){gapScope=key;readDuringGap=false;}}
+  function joined(){const recheck=!!key&&gapScope===key&&scope()===key&&readDuringGap;gapScope=null;readDuringGap=false;if(recheck)invalidate({preserveMode:true,refresh:true});else resume();}
   function resume(){if(!pending||!key||scope()!==key)return;if(selected)attach(selected);else if(lastFingerprint!==null)requestRead();}
   function leave(){generation++;flight?.abort();flight=null;attempted=!!payload;mode=desiredMode=false;modeChoice=null;selected=null;selection='';detach();hideToggle();}
   function active(){return mode&&!!payload&&!!key&&scope()===key&&product(selected?.product)&&!!plot?.isConnected;}
@@ -89,7 +95,7 @@
   }
   function readCurrent(retried=false){
    if(!key||scope()!==key||attempted||flight||D.visibilityState==='hidden')return;
-   attempted=true;pending=false;const id=generation,c=new AbortController();flight=c;
+   if(gapScope===key)readDuringGap=true;attempted=true;pending=false;const id=generation,c=new AbortController();flight=c;
    let followup=false;
    void (async()=>{try{
     const reply=await read(c.signal);if(id!==generation||scope()!==key)return;
@@ -110,7 +116,7 @@
    finally{if(flight===c){flight=null;if(followup&&id===generation&&scope()===key)readCurrent(true);}}})();
   }
   function hasBaseline(){return key!==null&&scope()===key&&lastFingerprint!==null;}
-  return Object.freeze({attach,active,leave,reset,invalidate,hint,resume,hasBaseline});
+  return Object.freeze({attach,active,leave,reset,invalidate,hint,resume,disconnected,joined,hasBaseline});
  }
  const api={parse,product,geometry,create,labels,ATTRIBUTION,SOURCE,STATUS,METHOD,FORECAST,INTERVAL};if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.RONA_LPG_REFERENCE=Object.freeze(api);
