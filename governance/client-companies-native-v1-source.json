@@ -17,7 +17,7 @@
     "client-firms-land-v1.js": "4f7957eddb9dd7cd95121b9dee1fc1cf8725887dbe6320d213e1e49cc9190baa",
     "client-firms-motion-v1.js": "8b0cb5254a434d1c9f2063d8f276e0c3205c22b20d45a6926b9e7f6283224b88",
     "client-firms-design-v1.css": "26820612c5c1b77a4538dbe8c6775b5ddf8248ea68721358fcda139edad6629c",
-    "client-canonical-live.js": "3f02d2cac8446b5578c4ed693252895194a238ee5ff2715fc5e9865a98d08069",
+    "client-canonical-live.js": "5677c7cb5282c145699f65ce2c413600700dc8cff9f5793f12f54531128b62b4",
     "client.css": "02a32493cc18c0a712303e570e20e652df82b768c0672acd64aefb7cda85085a",
     "client-live-fit.css": "dcb7d6cbc57675b407f39842573e87505136d88f6cea2d63494282bffc8871cf"
   },
@@ -26,6 +26,6 @@
     "land": "global rename only",
     "motion": "original projection, input, metal/reflection/guilloche; trusted data adapter; narrow viewport card clearance and reduced-motion transition completion",
     "css": "original source declarations scoped to Client Companies; actual canonical header and company pill preserved",
-    "authority": "existing direct and target-bound company authority and exact server cooperation confirmation; browsing never changes working company; no prototype data or new actions"
+    "authority": "existing direct and target-bound company authority and exact server cooperation confirmation; browsing never changes working company; denied cooperation returns canonical locked home; persisted restore clears cached projections and revalidates exact directory and scope before remount; no prototype data or new actions"
   }
 }

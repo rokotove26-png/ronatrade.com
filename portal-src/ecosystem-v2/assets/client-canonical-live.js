@@ -677,7 +677,28 @@ D.addEventListener('click',async e=>{const n=e.target.closest('[data-published-p
 });
 D.addEventListener('visibilitychange',()=>{if(D.visibilityState==='visible'){syncClientPrices();clientLpgReference?.resume();}else if(clientPriceStore.started()){clientLpgReference?.disconnected();clientLpgReference?.leave();clientLpgReference?.invalidate({refresh:false});closeClientPublishedPassport();clientPublishedChart.clear();clientPriceEvents.stop();clientPriceStore.unsync();if(lens==='prices'){STATE.prices='load';showState();}}});
 window.addEventListener('focus',()=>{syncClientPrices();});
-window.addEventListener('pagehide',()=>{stopClientPrices();});
+let persistedFirmPair=null;
+window.addEventListener('pagehide',event=>{
+ stopClientPrices();
+ if(!event.persisted)return;
+ // The shared cooperation pagehide listener already marks pending before this
+ // runs. `firm` is only assigned after an exact active server reply, so retain
+ // the last verified pair as a selection hint, never as restored authority.
+ const confirmed=FIRMS[firm];persistedFirmPair=confirmed&&!confirmed.previewSibling?pairKey(confirmed.context):null;
+ // A frozen page must not preserve a browsable prior authorization directory.
+ ++firmChoiceGeneration;contextFlight?.abort();++contextGeneration;bootstrapFlight?.abort();bootstrapFlight=null;priceContextReady=null;
+ cooperation.reset();cooperation.setOptions([],null);previewSwitch=null;ctxReady=false;
+ FIRMS.length=0;setFirm(-1);X.firms.reset();firmsNative?.leave(true);
+ for(const section of [...SCOPE_SECTIONS,'firms'])STATE[section]='load';
+ showState();notifyContext();
+});
+window.addEventListener('pageshow',event=>{
+ if(!event.persisted)return;
+ const pair=persistedFirmPair;persistedFirmPair=null;
+ // Even selection-only bfcache entries have no scope to poll; refresh the exact
+ // bootstrap directory and revalidate a previously confirmed pair before commit.
+ startBootstrap(pair);
+});
 
 window.RONA_CLIENT_CONTEXT=Object.freeze({
   getCurrentContext:currentContext,
@@ -693,14 +714,15 @@ function validateScoped(data,q){
 }
 async function switchPreview(q){
   if(!previewSwitch||!impTab||previewSwitchBusy||!FIRMS.includes(q)||!q.previewSibling)return;
-  previewSwitchBusy=true;
+  previewSwitchBusy=true;const source=previewSwitch,choice=firmChoiceGeneration;
   try{
     const r=await fetch('/portal/admin-authority/impersonation/start',{method:'POST',credentials:'same-origin',cache:'no-store',
       headers:{accept:'application/json','content-type':'application/json','x-rona-admin-handoff':'clients-agents-v8'},
-      body:JSON.stringify({kind:'COMPANY',entityId:q.context.client_id,targetPortalUserId:previewSwitch.effectivePortalUserId,requireExactPortalUser:true})});
+      body:JSON.stringify({kind:'COMPANY',entityId:q.context.client_id,targetPortalUserId:source.effectivePortalUserId,requireExactPortalUser:true})});
     const p=(await r.json())?.data,session=p?.impersonation;
+    if(choice!==firmChoiceGeneration||source!==previewSwitch||!FIRMS.includes(q))return;
     if(!r.ok||p.targetPath!=='/portal/client'||session?.subjectMode!=='PORTAL_USER'||
-       session.effectivePortalUserId!==previewSwitch.effectivePortalUserId||session.effectiveRole!=='CLIENT'||
+       session.effectivePortalUserId!==source.effectivePortalUserId||session.effectiveRole!=='CLIENT'||
        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(norm(session.id)))throw Error('CLIENT_PREVIEW_SWITCH_DENIED');
     location.assign('/portal/client?impSession='+encodeURIComponent(session.id));
   }catch(e){say('Не удалось открыть кабинет компании. Проверьте доступ и повторите попытку.');}
@@ -729,8 +751,7 @@ async function chooseFirm(i){
       if(next==='active'){
         if(event.initial||q!==FIRMS[firm]){setFirm(i);X.firms.reset(i);cooperationOptions();showState();notifyContext();}
         if(!event.initial)loadFirm(q);
-      }else if(q===FIRMS[firm])lockFirm(q,next);
-      else {for(const section of SCOPE_SECTIONS)STATE[section]=next==='suspended'?'denied':'error';showState();notifyContext();}
+      }else lockFirm(q,next);
     });
   if(active&&choice===firmChoiceGeneration&&q===FIRMS[firm])return loadFirm(q);
 }
@@ -754,7 +775,7 @@ async function loadFirm(q){
     showState();syncClientPrices();
   }catch(e){if(generation!==contextGeneration||e?.name==='AbortError')return;for(const section of SCOPE_SECTIONS)STATE[section]=e.denied?'denied':'error';showState();}
 }
-async function startBootstrap(){
+async function startBootstrap(restorePair=null){
   if(bootstrapFlight)return;
   ++firmChoiceGeneration;
   priceContextReady=null;stopClientPrices();contextFlight?.abort();++contextGeneration;
@@ -772,11 +793,12 @@ async function startBootstrap(){
     for(const section of SCOPE_SECTIONS)STATE[section]=rows.length?'select':'denied';
     const preferred=data.selected_context||data.current_selection||data.current_context;
     const authorized=rows.filter(q=>!q.previewSibling);
-    const idx=authorized.length===1?rows.indexOf(authorized[0]):preferred?rows.findIndex(q=>!q.previewSibling&&pairKey(q.context)===pairKey(preferred)):-1;
+    const preferredPair=preferred?pairKey(preferred):typeof restorePair==='string'?restorePair:null;
+    const idx=authorized.length===1?rows.indexOf(authorized[0]):preferredPair?rows.findIndex(q=>!q.previewSibling&&pairKey(q.context)===preferredPair):-1;
     if(idx>=0)await chooseFirm(idx);
     else {$('#firm').textContent=rows.length?'Выберите компанию':'';cooperationOptions();cooperation.reset(rows.length?'selection':'error');showState();notifyContext();}
   }catch(e){
-    if(e?.name==='AbortError')return;
+    if(flight!==bootstrapFlight||e?.name==='AbortError')return;
     cooperation.reset('error',e.denied?null:startBootstrap);cooperation.setOptions([],null);
     FIRMS.length=0;setFirm(-1);ctxReady=false;previewSwitch=null;X.firms.reset();
     for(const section of [...SCOPE_SECTIONS,'firms'])STATE[section]=e.denied?'denied':'error';showState();

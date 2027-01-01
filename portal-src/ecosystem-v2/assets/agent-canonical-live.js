@@ -397,6 +397,7 @@ function renderAgentPriceShell(){
 function hold(z) { const [t, s] = TITLE[lens], w = HOLD.what[lens], e = HOLD.empty[lens] || []; let h, p, b = '';
   if(z==='empty'&&agentPriceShell())return renderAgentPriceShell();
   if(z==='unwired'){h=unavailable();p=confirmedUnavailable();}else if (z === 'empty') { h = e[0]; p = e[1]; if (e[3] && ['home','deals','rail','people','prices','stats','news','msgs','me'].includes(e[2])) b = `<button class="key r" ${/^[a-z]+$/.test(e[2]) && TITLE[e[2]] ? 'data-go' : 'data-c'}="${e[2]}">${e[3]}</button>`; } else if (z === 'load') { h = `${_t("Загружаем")} ` + w; p = _t("Обычно это занимает несколько секунд."); } else if (z === 'error') { h = `${_t("Не удалось загрузить")} ` + w; p = _t("Данные не пришли из-за сбоя связи. Попробуйте ещё раз."); b = `<button class="key r" data-retry>${_t("Повторить")}</button>`; } else { h = _t("Раздел закрыт для вашей учётной записи"); p = UI.bare ? _t("Права на просмотр не выданы. Обратитесь в RONA Trade.") : _t("Права на просмотр не выданы. Обратитесь к главному администратору."); if (lens !== 'home') b = `<button class="key" data-go="home">${_t("На главную")}</button>`; }
+  if(lens==='people'){if(z==='load'){h=translate('Загружаем клиентов','Loading clients','正在加载客户');p=translate('Обычно это занимает несколько секунд.','This usually takes a few seconds.','通常需要几秒钟。');}else if(z==='error'){h=translate('Не удалось загрузить клиентов','Could not load clients','无法加载客户');p=translate('Данные не пришли из-за сбоя связи. Попробуйте ещё раз.','The data could not be loaded. Please try again.','数据加载失败，请重试。');}else if(z==='denied'){h=translate('Раздел закрыт для вашей учётной записи','This section is unavailable to your account','您的账户无法访问此栏目');p=translate('Права на просмотр не выданы. Обратитесь в RONA Trade.','View access is not available. Contact RONA Trade.','未授予查看权限，请联系 RONA Trade。');b=`<button class="key" data-go="home">${translate('На главную','Home','首页')}</button>`;}}
   const write = false; L.classList.remove('quiet'); C.classList.remove('quiet'); put(L, headline(t, lens in NOSUB ? NOSUB[lens] : s) + (z === 'load' ? '<ul class="bones" aria-hidden="true"><li></li><li></li><li></li><li></li></ul>' : '')); put(C, `<div class="hold" role="${z === 'error' ? 'alert' : 'status'}"${z === 'load' ? ' aria-busy="true"' : ''}><canvas class="glyph" aria-hidden="true"></canvas><h2>${h}</h2><p>${p}</p>${b}</div>`); if (write) put(R, X[lens].right()); else R.innerHTML = ''; $('#pins').replaceChildren(); pins = []; aim(); glyph(calm ? 0 : performance.now() / 1000); }
 /* the figures are old: they stay on the screen, with the time and a way to ask again */
 let oldAt = ''; function stale() { let n = $('#stale'); const on = STATE[lens] === 'stale'; if (!n) { if (!on) return; n = D.createElement('div'); n.id = 'stale'; n.setAttribute('role', 'status'); D.body.append(n); } n.hidden = !on; if (on) n.innerHTML = `<i class="lamp am"></i><span>${_t("Данные на {0}. Новые ещё не пришли", oldAt)}</span><button class="key" data-retry>${_t("Повторить")}</button>`; }
@@ -530,7 +531,7 @@ const street = (P3, n, m, st, c = '150,186,236') => { for (let i = -n; i <= n; i
 
 /* Native Agent Clients v2 uses the authorized directory projection only. */
 const sceneName=q=>{const name=String(q.n||'').trim(),match=name.match(/^(?:(?:совместное\s+предприятие|СП)\s+)?(?:общество\s+с\s+ограниченной\s+ответственностью|общество\s+с\s+дополнительной\s+ответственностью|(?:публичное|непубличное|открытое|закрытое)\s+акционерное\s+общество|акционерное\s+общество|limited\s+liability\s+company|ООО|ОсОО|ТОО|ПАО|НАО|АО|ОАО|ЗАО|ОДО|LLC)\s+(.+)$/iu);if(!match)return name;const own=match[1].trim(),quoted=own.match(/^(?:«([^«»"“”]+)»|"([^«»"“”]+)"|“([^«»"“”]+)”)$/u);return quoted?.[1]||quoted?.[2]||quoted?.[3]||(!/[«»"“”]/u.test(own)?own:name);};
-X.people={reset:()=>window.RONA_AGENT_CLIENTS_V2?.reset()};
+X.people={name:_t('Мои клиенты'),sub:({en:'Companies RONA has assigned to you',zh:'RONA 分配给您的公司'}[RONA_LANG.lang]||'Компании, которые RONA закрепила за вами'),reset:()=>window.RONA_AGENT_CLIENTS_V2?.reset()};
 /* ── applications and deals. An application rises through a column, tray after tray, as a fraction does at a refinery; a deal is the common glass card with seven sheets ── */
 { let tab = 1, k = 0, form = null, bad = '', last = 0, lv = 0, spots = []; const TR = [_t("Клиент и договор"), _t("Цена"), _t("Ресурс"), _t("Решение RONA")], WT = { d: _t("Проверено"), c: _t("Проверяет RONA"), n: _t("Впереди"), x: _t("Отказ"), o: _t("Остановлено") }, WC = { d: 'ok', c: 'am', n: 'gr', x: 'er', o: 'gr' };
   const cap = q => loadOf(haulOf(q.v, q.p === 4), q.p === 4), OF = q => offersOf(q.v)[q.p], from9 = o => o[0] + ', ' + o[1], price = q => OF(q)[q.o || 0]?.[2][q.b] ?? null, trim = q => { const c = cap(q), s = q.v === 'road' ? 5 : 20; q.t = clamp(round(q.t / s) * s, q.v === 'road' ? c : 20, q.v === 'road' ? c * 20 : 1440); };
@@ -676,7 +677,7 @@ const translate=(ru,en,zh)=>({en,zh}[RONA_LANG.lang]||ru),
  confirmedUnavailable=()=>translate('Подтверждённые записи для этого раздела пока недоступны.','Confirmed records for this section are unavailable.','此部分没有可用的已确认记录。');
 const norm=v=>typeof v==='string'?v.trim():'', sec=['home','people','prices','deals','rail','econ','reward','msgs','me'];
 const impTab=new URLSearchParams(location.search).get('impSession')||'';
-let bootstrapFlight=null;
+let bootstrapFlight=null,bootstrapController=null,bootstrapGeneration=0;
 const cooperation=window.RONA_COOPERATION;
 function headers(){return{accept:'application/json',...(impTab?{'x-rona-impersonation-tab':impTab}:{})};}
 /* Published sales projection only, scoped to the current authorized agent. */
@@ -772,9 +773,18 @@ D.addEventListener('click',async e=>{const n=e.target.closest('[data-published-p
 });
 D.addEventListener('visibilitychange',()=>{if(D.visibilityState==='visible'){syncAgentPrices();agentLpgReference?.resume();}else if(agentPriceScope()){agentLpgReference?.disconnected();agentLpgReference?.leave();agentLpgReference?.invalidate({refresh:false});closeAgentPublishedPassport();agentPublishedChart.clear();agentPriceEvents.stop();agentPriceStore.unsync();invalidateAgentCp(false);if(lens==='prices'){STATE.prices='load';showState();}}});
 window.addEventListener('focus',()=>{syncAgentPrices();});
-window.addEventListener('pagehide',()=>{stopAgentPrices();});
+window.addEventListener('pagehide',event=>{stopAgentPrices();if(!event.persisted&&lens!=='people')return;
+ // A persisted return from ANY section must not resurrect stale directory
+ // membership or a previously authorized private view. No new read on ordinary
+ // navigation/visibility; only a genuine persisted page return reboots scope.
+ ++bootstrapGeneration;bootstrapController?.abort();bootstrapController=null;bootstrapFlight=null;priceAgentReady=null;cooperation.reset();
+ CO.length=DIRECTORY_DEALS.length=DIRECTORY_APPS.length=0;ME.n=ME.id=ME.who='';X.people.reset();for(const k of sec)STATE[k]='load';
+ const profile=$('#firm');profile.textContent='';const profileKey=profile.closest('button');profileKey.title='';profileKey.removeAttribute('aria-label');
+ if(event.persisted&&!['stats','news'].includes(lens)){for(const n of [L,C,R])n.replaceChildren();$('#pins').replaceChildren();pins=[];tip=null;f.clearRect(0,0,W,H);D.body.dataset.state='load';D.body.classList.add('held');}
+});
+window.addEventListener('pageshow',event=>{if(event.persisted)void startBootstrap(true);});
 
-function showState(){if(L.firstElementChild&&!['stats','news'].includes(lens))render(true);}
+function showState(force=false){if((force===true||L.firstElementChild||lens==='people')&&!['stats','news'].includes(lens))render(true);}
 function allowedAgentContract(v){
  const date=x=>x===null||(typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T00:00:00Z'))&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x);
  if(!v||typeof v.number!=='string'||!v.number.trim()||v.number.length>320||v.status!=='ACTIVE'||!date(v.effectiveFrom)||!date(v.effectiveTo)||(v.effectiveFrom&&v.effectiveTo&&v.effectiveFrom>v.effectiveTo))return null;
@@ -789,18 +799,19 @@ function fillDirectory(p){
  ME.id=norm(p.agentPersonId);ME.n=norm(p.displayAlias)||ME.id;ME.who=norm(p.directoryLegalEntity?.name);
  $('#firm').textContent=ME.n; const profileKey=$('#firm').closest('button');profileKey.title=ME.n;profileKey.setAttribute('aria-label',_t('Профиль')+': '+ME.n);UI.syncProfile();X.people.reset();
 }
-async function startBootstrap(){
+async function startBootstrap(force=false){
  if(bootstrapFlight)return bootstrapFlight;
+ const generation=++bootstrapGeneration,controller=new AbortController();bootstrapController=controller;
  priceAgentReady=null;stopAgentPrices();cooperation.reset();
  CO.length=DIRECTORY_DEALS.length=DIRECTORY_APPS.length=0;ME.n=ME.id=ME.who='';X.people.reset();
- for(const k of sec)STATE[k]='load';showState();
- bootstrapFlight=(async()=>{try{const r=await fetch('/portal/api/v1/agent/bootstrap',{credentials:'same-origin',cache:'no-store',headers:headers()});if(!r.ok){const e=Error('AGENT_HTTP_'+r.status);e.denied=[401,403,404,409].includes(r.status);throw e;}const j=await r.json();if(j?.ok!==true||!j.data)throw Error('AGENT_API_INVALID');fillDirectory(j.data);const id=ME.id;const ready=()=>{STATE.people=CO.length?null:'empty';STATE.me=null;STATE.deals=STATE.home=STATE.rail='empty';priceAgentReady=ME.id;STATE.prices='load';STATE.econ=STATE.reward=STATE.msgs='unwired';showState();syncAgentPrices();};
+ for(const k of sec)STATE[k]='load';showState(force);
+ bootstrapFlight=(async()=>{try{const r=await fetch('/portal/api/v1/agent/bootstrap',{credentials:'same-origin',cache:'no-store',headers:headers(),signal:controller.signal});if(generation!==bootstrapGeneration)return;if(!r.ok){const e=Error('AGENT_HTTP_'+r.status);e.denied=[401,403,404,409].includes(r.status);throw e;}const j=await r.json();if(generation!==bootstrapGeneration)return;if(j?.ok!==true||!j.data)throw Error('AGENT_API_INVALID');fillDirectory(j.data);const id=ME.id;const ready=()=>{if(generation!==bootstrapGeneration||ME.id!==id)return;STATE.people=CO.length?null:'empty';STATE.me=null;STATE.deals=STATE.home=STATE.rail='empty';priceAgentReady=ME.id;STATE.prices='load';STATE.econ=STATE.reward=STATE.msgs='unwired';showState();syncAgentPrices();};
   const active=await cooperation.enter({url:'/portal/api/v1/agent/cooperation-status',headers:headers(),matches:d=>d.agent_person_id===id},(next,event)=>{
-    if(ME.id!==id)return;
+    if(generation!==bootstrapGeneration||ME.id!==id)return;
     if(next==='active'){if(!event.initial)ready();return;}
     priceAgentReady=null;stopAgentPrices();for(const k of sec)STATE[k]=next==='suspended'?'denied':'error';
     $('#box')?.close?.();inside=false;trail.length=0;go('home',undefined,false,true);
-  });if(active)ready();}catch(e){priceAgentReady=null;stopAgentPrices();cooperation.reset('error',e.denied?null:startBootstrap);CO.length=DIRECTORY_DEALS.length=DIRECTORY_APPS.length=0;ME.n=ME.id=ME.who='';for(const k of sec)STATE[k]=e.denied?'denied':'error';showState();}finally{bootstrapFlight=null;}})();return bootstrapFlight;
+  });if(active)ready();}catch(e){if(generation!==bootstrapGeneration||controller.signal.aborted)return;priceAgentReady=null;stopAgentPrices();cooperation.reset('error',e.denied?null:startBootstrap);CO.length=DIRECTORY_DEALS.length=DIRECTORY_APPS.length=0;ME.n=ME.id=ME.who='';for(const k of sec)STATE[k]=e.denied?'denied':'error';showState();}finally{if(generation===bootstrapGeneration){bootstrapFlight=null;bootstrapController=null;}}})();return bootstrapFlight;
 }
 window.RONA_RETRY=startBootstrap;
 D.addEventListener('DOMContentLoaded',()=>{const r=$('#ronaReturnAdmin');if(r){const label=r.getAttribute('aria-label')||r.textContent||_t('Вернуться в раздел администратора');r.setAttribute('aria-label',label);r.title=label;r.textContent=translate('В админку','Admin','返回管理');}},{once:true});

@@ -20,7 +20,7 @@ const server=createServer(async(req,res)=>{
   if(u.pathname.startsWith('/portal/api/')){
     seen.push({path:u.pathname,params:Object.fromEntries(u.searchParams),imp:req.headers['x-rona-impersonation-tab']});
     if(u.pathname.endsWith('/bootstrap')){
-      const contexts=mode==='single'?[a]:[a,b];
+      const contexts=['single','only-a'].includes(mode)?[a]:[a,b];
       const data={contexts,company_directory:contexts.map(directory),company_directory_source:'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB',company_directory_documents_predicate:'CURRENT_EFFECTIVE_CONTRACTUAL_ONLY',admin_entity_preview:mode==='single'};
       if(mode==='partial') data.company_directory=[directory(a)];
       if(mode==='no-metrics'){delete data.company_directory;delete data.company_directory_source;delete data.company_directory_documents_predicate;}
@@ -121,8 +121,12 @@ try {
  await q.waitForFunction(()=>window.RONA_CLIENT_CONTEXT?.getCurrentContext()?.client_id==='TEST-A');
  assert.equal(await q.evaluate(()=>window.RONA_CLIENT_FIRMS_VIEW.working),0);
  assert.deepEqual(seen.filter(r=>r.path.endsWith('/context')).map(r=>r.params),[{clientId:'TEST-B',contractId:'CON-B'},{clientId:'TEST-A',contractId:'CON-A'}]);
- await q.close();
- const bad=await browser.newPage({reducedMotion:'reduce'});await bad.routeWebSocket('**/*',ws=>ws.close());
+ // Persisted pages must discard even selection-only authorized directory snapshots.
+ const freeze=async p=>{await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));assert.equal(await p.evaluate(()=>window.RONA_CLIENT_CONTEXT.getCurrentContext()),null);assert.deepEqual(await p.evaluate(()=>window.RONA_CLIENT_CONTEXT.getAuthorizedContexts()),[]);assert.equal(await p.locator('#L .cf-firms button').count(),0);assert.equal(await p.locator('#client-firms-scene').isVisible(),false);assert.equal(await p.locator('body').getAttribute('data-cooperation'),'pending');};
+ const resume=async(p,id)=>{const before=seen.filter(r=>r.path.endsWith('/bootstrap')).length;await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));await p.waitForFunction(id=>window.RONA_CLIENT_CONTEXT.getCurrentContext()?.client_id===id,id);assert.equal(seen.filter(r=>r.path.endsWith('/bootstrap')).length,before+1);};
+ await freeze(q);await resume(q,'TEST-A');assert.equal(await q.locator('#L .cf-firms button').count(),2);await q.locator('#L [data-x="open:1"]').click();await q.locator('#R [data-x="use"]').click();await q.waitForFunction(()=>window.RONA_CLIENT_CONTEXT.getCurrentContext()?.client_id==='TEST-B');await q.locator('#N [data-go=home]').click();await freeze(q);mode='only-a';await resume(q,'TEST-A');await q.locator('#N [data-go=firms]').click();await q.locator('#L .cf-firms button').first().waitFor();assert.deepEqual(await q.evaluate(()=>window.RONA_CLIENT_CONTEXT.getAuthorizedContexts().map(c=>c.client_id)),['TEST-A']);assert.equal(await q.locator('#L .cf-firms button').count(),1);await assert.rejects(async()=>q.evaluate(()=>window.RONA_CLIENT_CONTEXT.select('TEST-B','CON-B')));await q.close();
+ mode='multi';const restored=await browser.newPage({reducedMotion:'reduce'});await restored.routeWebSocket('**/*',ws=>ws.close());restored.on('pageerror',e=>errors.push(String(e)));await restored.goto(base+'/portal/client?page=firms');await restored.waitForFunction(()=>document.body.dataset.cooperation==='selection');assert.equal(await restored.locator('#L .cf-firms button').count(),2);await freeze(restored);mode='only-a';await resume(restored,'TEST-A');assert.deepEqual(await restored.evaluate(()=>window.RONA_CLIENT_CONTEXT.getAuthorizedContexts().map(c=>c.client_id)),['TEST-A']);assert.equal(await restored.locator('#L .cf-firms button').count(),1);await restored.close();console.log('CLIENT_PERSISTED_DIRECTORY_REVALIDATION_PASS');
+ mode='multi';const bad=await browser.newPage({reducedMotion:'reduce'});await bad.routeWebSocket('**/*',ws=>ws.close());
  await bad.goto(base+'/portal/client?impSession=synthetic-tab&page=firms');
  await bad.waitForFunction(()=>document.body.dataset.state==='error');
  assert.equal(await bad.locator('#L .cf-firms button').count(),0);
