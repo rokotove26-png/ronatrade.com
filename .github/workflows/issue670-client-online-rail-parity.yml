@@ -219,6 +219,22 @@ jobs:
                 continue
                 ;;
             esac
+            # This single synthetic fixture is not a Rail-domain change. Require
+            # the already frozen exact approved source delta, not a path-prefix waiver.
+            if [ "$changed" = 'tests/fixtures/prices-native-motion-qa.mjs' ]; then
+              node --input-type=module - "$base" "$changed" <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {verifyOwnerApprovedReleaseScope} from './scripts/qa-owner-approved-release-scope.mjs';
+          const [base,path]=process.argv.slice(2);
+          const proof=verifyOwnerApprovedReleaseScope(base);
+          const approval='governance/owner-approved-native-cabinet-motion-public-reference-release-20270101.json';
+          assert.equal(proof.approval,approval);
+          assert.equal(proof.base,base);
+          assert.match(JSON.parse(fs.readFileSync(approval,'utf8')).files[path],/^[0-9a-f]{64}$/);
+          NODE
+              continue
+            fi
             if printf '%s\n' "$changed" | grep -Eq '(^|/)(finance|payments|prices|access)(/|\.|-)'; then
               printf '%s\n' "$changed" >> /tmp/issue670-unrelated-domain.txt
             fi

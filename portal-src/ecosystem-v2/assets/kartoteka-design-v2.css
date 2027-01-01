@@ -67,7 +67,7 @@ body[data-role="admin"][data-lens="people"] :is(main,dialog) .er{--c:var(--er)}
 body[data-role="admin"][data-lens="people"] :is(main,dialog) .ice{--c:var(--ice)}
 body[data-role="admin"][data-lens="people"] :is(main,dialog) h1,body[data-role="admin"][data-lens="people"] :is(main,dialog) h2{font-family:var(--d);font-weight:var(--w-title);letter-spacing:-.014em;line-height:1.16}
 body[data-role="admin"][data-lens="people"] :is(main,dialog) .lamp{flex:none;display:inline-block;width:.44rem;height:.44rem;border-radius:50%;background:var(--c,var(--ice));box-shadow:0 0 .6rem var(--c,var(--ice)),inset 0 1px 1px rgba(255,255,255,.7)}
-body[data-role="admin"][data-lens="people"] :is(main,dialog) .key{display:inline-flex;align-items:center;justify-content:center;min-height:2.55rem;padding:0 1.15rem!important;border-radius:.85rem;background:var(--k-glass)!important;box-shadow:var(--k-glass-sh);color:#eef4ff;font:var(--w-name) .94rem/1 var(--d)!important;white-space:nowrap;transition:translate .18s,filter .2s}
+body[data-role="admin"][data-lens="people"] :is(main,dialog) .key{display:inline-flex;align-items:center;justify-content:center;min-height:var(--native-key-min-height,2.55rem);padding:0 1.15rem!important;border-radius:.85rem;background:var(--k-glass)!important;box-shadow:var(--k-glass-sh);color:#eef4ff;font:var(--w-name) .94rem/1 var(--d)!important;white-space:nowrap;transition:translate .18s,filter .2s}
 body[data-role="admin"][data-lens="people"] :is(main,dialog) .key:hover{translate:0 -1px;filter:brightness(1.18)}
 body[data-role="admin"][data-lens="people"] :is(main,dialog) .key:active{translate:0 1px}
 body[data-role="admin"][data-lens="people"] :is(main,dialog) .key[hidden]{display:none}
@@ -118,7 +118,7 @@ body[data-role="admin"][data-lens="people"] .rad{flex:1;min-height:0;display:fle
 body[data-role="admin"][data-lens="people"] .rad header p{margin-top:.1rem;color:var(--mu);font-size:.79rem;white-space:nowrap}
 body[data-role="admin"][data-lens="people"] .scope{flex:1 1 0;min-height:0;display:grid;place-items:center;margin:.55rem 0;overflow:hidden}
 body[data-role="admin"][data-lens="people"] .scope{border-radius:.8rem;background:linear-gradient(180deg,rgba(3,7,15,.78),rgba(6,12,24,.62));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--a) 20%,transparent),inset 0 .5rem 1.6rem rgba(0,0,0,.55)}
-body[data-role="admin"][data-lens="people"] .scope canvas{display:block}
+body[data-role="admin"][data-lens="people"] .scope canvas{display:block;max-width:100%}
 body[data-role="admin"][data-lens="people"] .rad dl{display:grid;grid-template-columns:1fr auto;gap:.2rem .5rem;font-size:.82rem;white-space:nowrap}
 body[data-role="admin"][data-lens="people"] .rad dt{color:var(--mu)}
 body[data-role="admin"][data-lens="people"] .rad dd{margin:0;text-align:right;font-weight:var(--w-data)}
@@ -507,6 +507,7 @@ body[data-role="admin"][data-lens="people"] .seg.big~.ky span{font-size:.82rem}
 @container (max-width:30rem){body[data-role="admin"][data-lens="people"] .cd .st{gap:.3rem;font-size:.76rem}}}
 @media(max-width:640px){body[data-role="admin"][data-lens="people"] .drw>header p{white-space:nowrap}
 body[data-role="admin"][data-lens="people"] .drw h2{font-size:1.12rem!important}}
+@media(max-width:360px){body[data-role="admin"][data-lens="people"] .drw>header{flex-wrap:wrap;gap:.3rem .6rem}body[data-role="admin"][data-lens="people"] .drw>header p{white-space:normal;overflow-wrap:anywhere;min-width:0}}
 /* The portal shell is retained. The source's two physical drawers occupy the
    middle column; viewport spacing starts beneath the approved navigation. */
 body[data-role=admin][data-lens=people] main{padding:0 var(--pad);gap:clamp(1rem,1.35vw,2rem);pointer-events:none}
@@ -562,6 +563,7 @@ body[data-role=admin][data-lens=people] .dos .dh .mono{width:4.3rem;height:4.3re
 body[data-role=admin][data-lens=people] .dos .dh .keys{display:flex;gap:.7rem}
 body[data-role=admin][data-lens=people] .dos .front.low{display:grid;flex:none;margin:0 -.6rem -.1rem;grid-template-columns:auto 1fr}
 body[data-role=admin][data-lens=people] .dos .front.low .counterparty-delete{justify-self:end}
+body[data-role=admin][data-lens=people] .dos .counterparty-card-footer:has(:is(.risk-footer-resume,.risk-footer-suspend)) :is(.risk-footer-resume,.risk-footer-suspend,.counterparty-delete){--native-key-min-height:37px}
 @media(min-width:1101px) and (max-width:1500px){
  body[data-role=admin][data-lens=people][data-sub=list] main{grid-template-columns:15.6rem minmax(0,1fr) minmax(0,1fr) 15.6rem}
  body[data-role=admin][data-lens=people] .pn .find{margin-top:.7rem}
@@ -675,7 +677,7 @@ body[data-role=admin][data-lens=people] .cd .risk-card-badge .lamp{background:cu
 @media(max-width:1100px){body[data-role=admin][data-lens=people] .pn .rad .scope{flex:none;height:11rem}}
 
 body[data-role=admin][data-lens=people] .cd.risk-alert::before{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid rgba(255,122,107,.8);pointer-events:none;animation:risk-border 2.8s ease-in-out infinite}
-@media(prefers-reduced-motion:reduce){body[data-role=admin][data-lens=people] .cd.risk-alert::before{animation:none!important}}
+@media(prefers-reduced-motion:reduce){body[data-role=admin][data-lens=people] .cd.risk-alert::before{animation:none!important}body[data-role=admin][data-lens=people] .cd{transition:none!important}body[data-role=admin][data-lens=people] .cd:hover,body[data-role=admin][data-lens=people] .cd:hover .go{translate:none}}
 
 @media(min-width:1101px) and (max-height:810px){
  body[data-role=admin][data-lens=people] .pn .rad{margin-top:.35rem!important}
@@ -708,6 +710,8 @@ body[data-role=admin][data-lens=people] .dos .risk-confirmed-list{padding:0 1.15
 body[data-role=admin][data-lens=people] .pn .r8s .r8{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 .7rem;align-items:center;width:100%;height:auto;min-height:3rem;padding:.45rem .6rem;text-align:left}
 body[data-role=admin][data-lens=people] .pn .r8s .r8 .mono.s{width:2.1rem;height:2.1rem;border-radius:.65rem}
 body[data-role=admin][data-lens=people] .pn .r8s .r8 .risk-side-state{color:inherit}
+body[data-role=admin][data-lens=people] .pn .r8s .r8 :is(.risk-side-suspended,.risk-side-risk){color:var(--er)}
+body[data-role=admin][data-lens=people] .pn .r8s .r8 :is(.risk-side-incomplete,.risk-side-accepted){color:var(--am)}
 body[data-role=admin][data-lens=people] .dos .dh .risk-header-accepted{color:var(--am)!important;background:rgba(255,182,92,.10);border-color:rgba(255,182,92,.45)}
 @media(max-width:1500px) and (min-width:1101px){
  body[data-role=admin][data-lens=people] .risk-dossier-strip.rk{grid-template-columns:1fr 1fr}
