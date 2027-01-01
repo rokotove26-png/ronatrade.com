@@ -1,13 +1,13 @@
 {
   "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
   "productionBase": "b28bfe2e495d81cca5217b915441e59977aec2e0",
-  "purpose": "Owner requested truthful animated checkmarks for successful risk screenings and approved a compact red one-line Suspended label on both file-card types. Present the existing authoritative fresh CLEAR express screening as green (both valid recorded categories; full negative remains distinct via existing details), incomplete/stale remains non-green, confirmed risk exclamation remains red; compact suspension label is display-only, full status in tooltip and dossier. No results, business data, backend classification, assignment, suspension, settings or other visuals changed. Synthetic regression includes exact documented production-shaped status categories and four viewport one-line test.",
+  "purpose": "Owner requested truthful animated checkmarks for successful risk screenings and approved a compact red one-line Suspended label on both file-card types, including matching client/agent side-list badges beneath their identifiers. Present the existing authoritative fresh CLEAR express screening as green (both valid recorded categories; full negative remains distinct via existing details), incomplete/stale remains non-green, confirmed risk exclamation remains red; compact suspension label is display-only, full status in tooltip and dossier. No results, business data, backend classification, assignment, suspension, settings or other visuals changed. Synthetic regression includes exact documented production-shaped status categories and four viewport one-line test.",
   "files": {
-    "portal-src/ecosystem-v2/admin.html": "ae7bfd6ee53567a7d2e764aedc6f1f7d2d089e13798d9a6f5609af463c1415b2",
-    "portal-src/ecosystem-v2/assets/admin-clients.js": "f4e576113f71d39b0c24d6ea76eb00c66b3d1a21ca725ffe7863cd78979dc1ea",
-    "portal-src/ecosystem-v2/assets/kartoteka-design-v2.css": "2f106053b4e9e345bfd49f4a95683d218be3c2a142bfd74531670ebbc6e9a01f",
-    "scripts/qa-kartoteka-risk-marks-browser.mjs": "78f81ef06a33f143ad3cca002f6a5231bb372101453ca708df14e95abeea641a",
+    "portal-src/ecosystem-v2/admin.html": "9e6c39cc43fe42b5ffc7eec95e11b5ec6c02ffaf899098206227e3c63ca29ae6",
+    "portal-src/ecosystem-v2/assets/admin-clients.js": "1530a6f2b2849f667c181d77e855b5c2b130c2317f9d0528d23862d38c40ab31",
+    "portal-src/ecosystem-v2/assets/kartoteka-design-v2.css": "ba682e8d0f3cbc5807904a3d362cfa48a8b91edb7d0e90a85a1e2f5dd9abc9c8",
+    "scripts/qa-kartoteka-risk-marks-browser.mjs": "1e4818800460fa507c16893d855dd7442aa9b2f97be45c736fb37c6703bab184",
     "scripts/qa-owner-approved-release-scope.mjs": "9bfc71197d4accd85f7a1eb9c37b41e53cd182c41a4d31199470203950e04396",
-    "tests/admin-risk-monitor-ui.test.mjs": "35c90a8b653142e393b072304a496f3214e9104c476c8824b867026814046a71"
+    "tests/admin-risk-monitor-ui.test.mjs": "4196e6f8230268c3ec833d4bbadca116206967e553ed89cbc236b6637735afbc"
   }
 }
