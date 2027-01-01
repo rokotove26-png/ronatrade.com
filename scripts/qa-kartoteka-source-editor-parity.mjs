@@ -41,6 +41,16 @@ for(const kind of ['client','agent']){
  const begin=kind==='client'?'#L [data-cr="new"]':'#R [data-ar="new"]',modeSel=kind==='client'?'data-cr-way':'data-ar-way';
  await p.locator(begin).click();await p.locator('.dos.ed .fset').waitFor();
  for(const way of ['hand','docs']){await p.locator('['+modeSel+'='+way+']').click();const a=await get(p);assert.ok(a.editor&&a.fset,'new form present');assert.equal(a.fieldsets.length,4,'native four fieldsets');assert.ok(a.fset.w>=a.editor.w*.85,'new form uses all available width');if(viewport.width>1100){assert.ok(a.fieldsets.every(x=>x.w>=a.fset.w*.25),'new form source grid');if(way==='docs')assert.ok(a.kit&&a.kit.w>=a.fset.w*.25,'new document kit source grid');}if(way==='docs'){assert.equal(await p.locator('.fset .kit input[type=file]').count(),1);assert.equal(await p.locator('.fset .kit .zone').count(),1);}assert.equal(await p.locator('.dos.ed .dh .key.r').count(),1);console.log('SOURCE_NEW_PARITY_PASS',viewport.width,kind,way);}
+ if(viewport.width===1920){
+  // Exercise an actual file change on the isolated fixture. The synthetic read remains pending locally only.
+  let started=false,releaseRead;const held=new Promise(resolve=>{releaseRead=resolve;});
+  const routePattern='**/portal/admin-authority/document-ai**';
+  await p.route(routePattern,async route=>{started=true;await held;try{await route.fulfill({status:503,contentType:'application/json',body:'{"ok":false}'})}catch{}});
+  const buffer=Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Count 0 /Kids [] >> endobj\n%%EOF','utf8');
+  await p.locator('.fset .kit input[type=file]').setInputFiles({name:'synthetic-qa.pdf',mimeType:'application/pdf',buffer});
+  await wait(()=>started,'isolated pending OCR request');
+  await p.locator('['+modeSel+'=hand]').click();await p.locator('.fset .kit').waitFor();const active=await get(p);assert.ok(active.kit,'pending OCR cancel stays visible');assert.ok(Math.abs(active.kit.w-active.fset.w)<=.8,'pending OCR uses full source row in manual mode');assert.ok(active.fieldsets.every(x=>x.w>=active.fset.w*.25),'pending OCR cannot collapse manual grid');await p.locator(kind==='client'?'[data-cr="ocr-cancel"]':'[data-ar="ocr-cancel"]').click();releaseRead();await p.locator('.fset .kit').waitFor({state:'detached'});await p.unroute(routePattern);console.log('SOURCE_OCR_PENDING_MANUAL_PASS',kind);
+ }
  await p.locator(kind==='client'?'[data-cr="discard-draft"]':'[data-ar="discard-create"]').click();await p.evaluate(()=>window.RONA_CLIENT_REGISTER.enter());await p.locator(begin).waitFor();
 }
 await p.close();}assert.equal(unexpectedPosts,0);}finally{server.closeAllConnections?.();await browser?.close();await new Promise(r=>server.close(r));}

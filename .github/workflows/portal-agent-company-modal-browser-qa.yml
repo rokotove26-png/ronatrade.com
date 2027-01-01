@@ -15,6 +15,7 @@ on:
       - 'scripts/qa-kartoteka-source-shell-v2.mjs'
       - 'scripts/qa-kartoteka-source-list-parity.mjs'
       - 'scripts/qa-kartoteka-source-editor-parity.mjs'
+      - 'scripts/qa-kartoteka-source-dossier-elements.mjs'
       - 'portal-src/ecosystem-v2/assets/kartoteka-source-shell-v2.js'
       - 'portal-src/ecosystem-v2/assets/kartoteka-field-v2.webp'
       - 'portal-src/ecosystem-v2/assets/kartoteka-design-v2.css'
@@ -44,3 +45,4 @@ jobs:
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-kartoteka-source-shell-v2.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-kartoteka-source-list-parity.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-kartoteka-source-editor-parity.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-kartoteka-source-dossier-elements.mjs

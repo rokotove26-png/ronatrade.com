@@ -1009,3 +1009,33 @@ body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dd{white-space:n
 body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dd time{white-space:nowrap}
 body[data-role=admin][data-lens=people] .pn .find input::placeholder{color:#757575;opacity:1}
 body[data-role=admin][data-lens=people] .dos[data-w].ed .fd textarea:not(:focus){text-overflow:ellipsis;overflow:hidden}
+
+/* Original dossier typography and spacing; real risk/status records remain unchanged. */
+body[data-role=admin][data-lens=people] .dos[data-w].dossier-card .dh p{font:400 .94rem/1.42 var(--t);color:var(--mu);margin-top:.4rem}
+body[data-role=admin][data-lens=people] .dos[data-w].dossier-card .dh .key{letter-spacing:normal}
+body[data-role=admin][data-lens=people] .dos[data-w].dossier-card .figs{gap:normal;font:inherit;color:var(--tx)}
+body[data-role=admin][data-lens=people] .dos[data-w].dossier-card .blks .blk h2{font-family:var(--d);font-weight:var(--w-title);font-size:1.16rem;line-height:1.16;letter-spacing:-.014em;color:color-mix(in srgb,var(--a) 34%,#fff)}
+body[data-role=admin][data-lens=people] .dos[data-w].dossier-card .facts dd{letter-spacing:normal}
+body[data-role=admin][data-lens=people] .dos[data-w].dossier-card .us9 :is(small,p){line-height:1.42}
+body[data-role=admin][data-lens=people] .dos[data-w].dossier-card .front.low.counterparty-card-footer{gap:normal}
+body[data-role=admin][data-lens=people] .dos[data-w].dossier-card .risk-dossier-strip.rk .rh h2{font:.9rem/1.16 var(--t);font-weight:400;letter-spacing:0;color:var(--mu)}
+body[data-role=admin][data-lens=people] .dos[data-w].dossier-card .risk-dossier-strip.rk .rh .risk-detail-status{display:block;margin:.1rem 0 .12rem;font:var(--w-title) 1.3rem/1.2 var(--d)}
+body[data-role=admin][data-lens=people] .dos[data-w].dossier-card .risk-dossier-strip.rk .rc>div{display:block}
+body[data-role=admin][data-lens=people] .dos[data-w].dossier-card .risk-dossier-strip.rk .rc b{font:var(--w-name) .98rem/1.3 var(--d);color:var(--tx)}
+body[data-role=admin][data-lens=people] .dos[data-w].dossier-card .risk-dossier-strip.rk .rc span{display:block;margin:.15rem 0;font:400 .88rem/1.35 var(--t);color:#cad7ea}
+body[data-role=admin][data-lens=people] .dos[data-w].dossier-card .risk-dossier-strip.rk small{font:400 .82rem/1.42 var(--t);color:#93a6c4}
+body[data-role=admin][data-lens=people][data-sub=card] main>:is(#L,#R).pn[data-w] .head{gap:.8rem}
+body[data-role=admin][data-lens=people][data-sub=card] main>:is(#L,#R).pn[data-w] .head h1{font-size:1.62rem}
+body[data-role=admin][data-lens=people][data-sub=card] main>:is(#L,#R).pn[data-w] .head p{font-size:.84rem;line-height:1.3}
+body[data-role=admin][data-lens=people][data-sub=card] .pn[data-w] .r8s .r8:is(.risk-incomplete,.risk-accepted):not([aria-current=true]){background-color:transparent}
+@media(min-width:1101px) and (max-width:1500px){
+ body[data-role=admin][data-lens=people][data-sub=card] main>:is(#L,#R).pn[data-w] .head{gap:.6rem}
+ body[data-role=admin][data-lens=people][data-sub=card] main>:is(#L,#R).pn[data-w] .head h1{font-size:1.42rem}
+}
+body[data-role=admin][data-lens=people] .dos[data-w].dossier-card .figs{padding:0}
+body[data-role=admin][data-lens=people] .pn[data-w] .r8s .r8:is(.risk-incomplete,.risk-accepted):not([aria-current=true]){background:transparent!important;border:0!important}
+/* A still-running document read has its existing cancel action even after switching to manual.
+   Keeping it in a full-width status row avoids implicit CSS tracks in the native manual grid. */
+@media(min-width:1101px){
+ body[data-role=admin][data-lens=people] .dos[data-w].ed.hand .fset:has(>.kit){grid-template-areas:"k k k" "a b c" "a d d";grid-template-rows:auto auto 1fr}
+}
