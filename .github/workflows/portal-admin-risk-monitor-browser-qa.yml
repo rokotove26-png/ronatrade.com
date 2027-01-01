@@ -29,6 +29,8 @@ on:
       - 'scripts/qa-filing-first-frame.mjs'
       - 'scripts/qa-admin-header-preview-browser.mjs'
       - 'scripts/qa-admin-prices-design-browser.mjs'
+      - 'scripts/qa-admin-prices-native-observation-browser.mjs'
+      - 'tests/price-observation-series-v1.test.mjs'
       - 'portal-src/ecosystem-v2/assets/role-prices-design-v1.css'
       - 'portal-src/ecosystem-v2/assets/admin-prices-design-v1.css'
       - 'portal-src/ecosystem-v2/assets/role-prices-design-v1.js'
@@ -107,6 +109,7 @@ jobs:
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-agent-prices-shell-browser.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-published-prices-browser.mjs
       - run: QA_AGENT_CP_NOTICE_ONLY=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-published-prices-browser.mjs
+      - run: QA_MARKET_NATIVE_V2=1 QA_NATIVE_MONITOR_ONLY=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-published-prices-browser.mjs
       - run: node --test tests/agent-cp-pdf-gateway.test.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-cooperation-lock-browser.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-no-idle-overlay-browser.mjs
@@ -127,3 +130,6 @@ jobs:
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-filing-first-frame.mjs
       - run: QA_WIDTH=1366 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-prices-design-browser.mjs
       - run: QA_WIDTH=390 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-prices-design-browser.mjs
+      - run: node --test tests/price-observation-series-v1.test.mjs tests/market-native-extension-v2.test.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-prices-native-observation-browser.mjs
+      - run: QA_MARKET_NATIVE_V2=1 QA_ADMIN_NATIVE_ONLY=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-monitor-browser.mjs

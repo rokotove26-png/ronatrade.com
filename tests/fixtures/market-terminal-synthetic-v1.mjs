@@ -16,3 +16,18 @@ export function nativeMarketFixture(now=new Date('2030-01-03T10:00:00Z'),partial
  for(const row of old.fx.rows)for(const axis of ['usd','rub']){const c=axis.toUpperCase();if(c===row.code)continue;instruments.push(daily(row.code+'/'+c,c,'OFFICIAL_FX_REFERENCE','CBU','CBU · official daily','https://cbu.uz/en/arkhiv-kursov-valyut/veb-masteram/',null,row[axis]));}
  return{schema:'RONA_MARKET_NATIVE_V1',checkedAt,instruments};
 }
+/* V2 rich synthetic fixture: intentionally no actual market values. */
+export function nativeMarketFixtureV2(now=new Date()){
+ const v1=nativeMarketFixture(now),day=n=>new Date(now.getTime()-n*86400000).toISOString().slice(0,10);
+ const make=(symbol,unit,kind,source,sourceUrl,history)=>{const last=history.at(-1),prev=history.at(-2);return{symbol,unit,kind,source,sourceUrl,sourceTitle:'QA',seriesId:null,state:kind==='DAILY_CLOSE'?'DAILY_CLOSE':kind==='PROVIDER_SPOT_REFERENCE'?'PROVIDER_REFERENCE':'DAILY_REFERENCE',value:last.value,asOf:last.asOf,publishedOn:kind==='DAILY_CLOSE'||kind==='DAILY_CASH_REFERENCE'||kind==='MONTHLY_REFERENCE'?day(1):null,sourceUpdatedOn:null,history:kind==='PROVIDER_SPOT_REFERENCE'?[]:history,change:prev?{percent:(last.value/prev.value-1)*100,previousAsOf:prev.asOf,basis:kind==='OFFICIAL_FX_REFERENCE'?'PREVIOUS_OFFICIAL_REFERENCE':'PREVIOUS_OBSERVATION'}:null};};
+ const daily=value=>[6,5,4,3,2].map((n,i)=>({asOf:day(n),value:value*(1+[.01,-.01,.005,-.004,0][i])}));
+ const commodity=[
+ make('GASOLINE','USD/gal','DAILY_CLOSE','EIA_OFFICIAL','https://www.eia.gov/dnav/pet/hist/EER_EPMRR_PF4_Y05LA_DPGD.htm',daily(2)),
+ make('DIESEL','USD/gal','DAILY_CLOSE','EIA_OFFICIAL','https://www.eia.gov/dnav/pet/hist/EER_EPD2DXL0_PF4_Y35NY_DPGD.htm',daily(3)),
+ make('SILVER','USD/oz','PROVIDER_SPOT_REFERENCE','GOLD_API','https://api.gold-api.com/price/XAG',[{asOf:now.toISOString(),value:20}]),
+ make('PLATINUM','USD/oz','PROVIDER_SPOT_REFERENCE','GOLD_API','https://api.gold-api.com/price/XPT',[{asOf:now.toISOString(),value:1000}])
+
+ ];
+ const fx=['GBP/USD','USD/CNY','USD/JPY','USD/CHF','100 KZT/RUB','100 KGS/RUB'].map((s,i)=>make(s,s.split('/')[1],'OFFICIAL_FX_REFERENCE','CBU','https://cbu.uz/en/arkhiv-kursov-valyut/veb-masteram/',daily(i+1)));
+ return {...v1,schema:'RONA_MARKET_NATIVE_V2',instruments:[...v1.instruments,...commodity,...fx]};
+}

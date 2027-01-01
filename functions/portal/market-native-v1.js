@@ -1,3 +1,4 @@
+import {ACCEPT_V2,createExtensionReader,fxExtension} from './market-native-extension-v2.mjs';
 import {onRequest as canonicalPortalApi} from './api/[[path]].js';
 import {parseGold,parseCbu} from './market-terminal-v1.js';
 import {instrumentMeta,publicProjection,validateGroup,stamp,DOMAIN_SYMBOLS,tashkentDay} from './market-native-contract-v1.mjs';
@@ -37,6 +38,7 @@ export function normalizeGoldHistory(raw,now){
 }
 export function createNativeMarketHandler({referenceRequester=canonicalReferenceRequester,fetcher=nativeFetch,now=Date.now,edgeCache=()=>globalThis.caches?.default}={}){
  let spotCache=null,historyCache=null,fxCache=null;
+ const readExtension=createExtensionReader({fetcher,now,edgeCache});
  const negative=new Map();
  async function publicSource(url,max,ttl,timeout){
   const at=now();if((negative.get(url)||0)>at)throw Error('SOURCE_BACKOFF');
@@ -61,7 +63,7 @@ export function createNativeMarketHandler({referenceRequester=canonicalReference
  }
  async function marketFx(groups){
   const at=now();let current=fxCache?.until>at?fxCache.data:null;
-  if(!current)try{current=parseCbu(await publicSource(CBU,160000,300000,5000));if(current.date>tashkentDay(at))current=parseCbu(await publicSource(CBU+'all/'+tashkentDay(at)+'/',160000,300000,5000));if(current.date>tashkentDay(at))return null;fxCache={data:current,until:at+300000};}catch{return null;}
+  if(!current)try{current=parseCbu(await publicSource(CBU,160000,300000,5000),{extraCodes:['GBP','JPY','CHF']});if(current.date>tashkentDay(at))current=parseCbu(await publicSource(CBU+'all/'+tashkentDay(at)+'/',160000,300000,5000),{extraCodes:['GBP','JPY','CHF']});if(current.date>tashkentDay(at))return null;fxCache={data:current,until:at+300000};}catch{return null;}
   const lookup=code=>{const r=current.rates.get(code);return r?.date===current.date&&r.value>0?r.value:null;};
   const stored=new Map((groups.find(g=>g.domain==='FX')?.instruments||[]).map(x=>[x.symbol,x]));
   const instruments=[];for(const symbol of DOMAIN_SYMBOLS.FX){const [base,quote]=symbol.split('/'),a=lookup(base),b=lookup(quote);if(a===null||b===null)return null;const value=a/b;if(!Number.isFinite(value)||value<=0)return null;const old=stored.get(symbol);if(old&&current.date<old.asOf)return null;const history=[...(old?.history||[]).filter(p=>p.asOf<current.date),{asOf:current.date,value}].slice(-30),prev=history.at(-2);
@@ -84,8 +86,10 @@ export function createNativeMarketHandler({referenceRequester=canonicalReference
    if(payload?.ok!==true||payload?.authority!=='RONA_MARKET_NATIVE_REFERENCE_V1'||!Array.isArray(payload.groups)||payload.groups.length>3||!payload.groups.every(validateGroup)||new Set(payload.groups.map(g=>g.domain)).size!==payload.groups.length)throw Error('AUTHORITY');
    groups=payload.groups;
   }catch{return json({ok:false,code:'REFERENCE_UNAVAILABLE'},503);}finally{clearTimeout(timer);}
-  const [gold,fx]=await Promise.all([marketGold(groups),marketFx(groups)]);
-  return json(publicProjection(groups,now(),gold,fx));
+  const v2=request.headers.get('accept')===ACCEPT_V2;
+  const [gold,fx,extra]=await Promise.all([marketGold(groups),marketFx(groups),v2?readExtension():null]);
+  const projection=publicProjection(groups,now(),gold,fx);if(v2)return json({...projection,schema:'RONA_MARKET_NATIVE_V2',instruments:[...projection.instruments,...extra,...fxExtension(projection.instruments,fxCache?.until>now()?fxCache.data:null,now())]});
+  return json(projection);
  };
 }
 const handle=createNativeMarketHandler();
