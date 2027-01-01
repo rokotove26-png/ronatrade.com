@@ -1,0 +1,14 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "c5d67e42fdaf0f8af4599e27d4d1b299dbafde7f",
+  "purpose": "Owner approved all other Kartoteka visuals and expressly requested only three final corrections: compact Work with RONA directly beneath Company, separate concatenated risk observation and official-source phrases, and keep actual check date and processed counts inside both risk panels. All functions, data, access, existing sorting, other sections and approved visual tokens preserved. Synthetic browser regressions and cache stamps only.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "8d7c16305f24910ac84040f9aec01478dbe2cbf0d290ef892c8cf47798e6f952",
+    "portal-src/ecosystem-v2/assets/admin-clients.js": "4f80ed66489fafc229c7d42c5eec43f3ab9f9806bdb84da0e1ec8dd289f5df0c",
+    "portal-src/ecosystem-v2/assets/kartoteka-design-v2.css": "2bc578b6f0b40889c3aa8c9fdf830f84e98984d4cfa58e8c6693b9680b595582",
+    "scripts/qa-kartoteka-source-dossier-elements.mjs": "92391284de966bb38e50285df5e0f81864b090c09b0b48dc525596790e6d4823",
+    "scripts/qa-kartoteka-source-editor-parity.mjs": "75739c15eb9024ffd30ff65363104782daf69412551f6bf830bf38d3efaa63b9",
+    "scripts/qa-kartoteka-source-list-parity.mjs": "1268ceaa7155e85c736c0d1a467d265915ba1f9b9e2c545a941777d5689c0760",
+    "scripts/qa-owner-approved-release-scope.mjs": "b2ea84a98b17c956e0d3dd0a0cfac6116eae14111f179421015de4641a08cbdb"
+  }
+}
