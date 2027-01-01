@@ -1,0 +1,11 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "e402a5456b15e63f705b434cb62d8c60b5639644",
+  "purpose": "Owner directed retirement of exactly two test agent commercial proposals, not a change to any price publication or real commercial offer. A private trusted owner-only single-use exact two-target atomic CAS archives active registry records and prevents selected artifact exposure, retains immutable jobs/artifacts/versions and evidence; no public grants, generic destructive privileges or business data in source. Exact approval reference and target identifiers are supplied only in private authorized execution after release. Preserve every other document, live price, client and agent permissions, other portal sections, and prior Companies rollback. Code and synthetic tests only.",
+  "files": {
+    "supabase/migrations/20270101200000_agent_cp_test_retirement_v1.sql": "344df4dc0e6df9d469a0eb1cfdc8ee861898b58fa8229c4eae5bb11904632051",
+    "tests/agent-personal-cp-sql-v1.test.mjs": "727b0ca5ebc184855241107b8b460a44f83343f5c463987d0a993db40f020634",
+    "docs/AGENT_CP_TEST_RETIREMENT_V1.md": "063486d830682a6dc322d634a134f2e2df7b6061666935fe6bb53757d552a71a",
+    "scripts/qa-owner-approved-release-scope.mjs": "c7f7db133022f71488404c7a40a4ef4262cf3431bf6d5447c0a4b4c7a3072e78"
+  }
+}

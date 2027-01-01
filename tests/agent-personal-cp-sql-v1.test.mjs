@@ -355,8 +355,49 @@ test('supervised same-registry CP correction: immutable v2 evidence, atomic v3, 
  for(const role of ['anon','authenticated','service_role']){await db.exec('set role '+role);await assert.rejects(db.exec('select * from portal_private.agent_cp_corrective_revisions_v2'),/permission denied/);await assert.rejects(finish2(),/permission denied/);await assert.rejects(stageU2(),/permission denied/);await assert.rejects(stageS2(),/permission denied/);await db.exec('reset role');}
  await assert.rejects(db.exec('delete from portal_private.agent_cp_corrective_revisions_v2'),/IMMUTABLE_RECORD/);
  await assert.rejects(q(db,"insert into portal_private.assistant_document_versions_v1(id,document_registry_id,version_number,authoritative_filename,drive_file_id,drive_revision_id,sha256,source_ref) values(gen_random_uuid(),$1,5,$2,$3,$4,$5,$6)",[e.registry,e.filename,'QA_ILLEGAL_FILE_3','QA_REV',s2,'AGENT_PERSONAL_CP_JOB:'+created.key]),/CORRECTION_WORKFLOW_REQUIRED/);
-  // An invalid future lineage never falls back to original signed bytes.
- await assert.rejects(q(db,'update portal_private.assistant_document_register_v1 set sha256=$2 where id=$1',[e.registry,e.signed]),/CORRECTION_WORKFLOW_REQUIRED/);await q(db,'update portal_private.assistant_document_versions_v1 set sha256=$2 where id=$1',[e.version,ss]);assert.equal(await readPersonalAgentCp(sql,c,created.key),null);assert.equal((await readPersonalAgentCp(sql,c)).items.length,0);
+ // Existing corruption regression still executes against active v4, before retirement.
+ await assert.rejects(q(db,'update portal_private.assistant_document_register_v1 set sha256=$2 where id=$1',[e.registry,e.signed]),/CORRECTION_WORKFLOW_REQUIRED/);
+ await q(db,'update portal_private.assistant_document_versions_v1 set sha256=$2 where id=$1',[e.version,ss]);assert.equal(await readPersonalAgentCp(sql,c,created.key),null);assert.equal((await readPersonalAgentCp(sql,c)).items.length,0);
+ // Restore only the synthetic historical fixture to exercise a valid retirement.
+ await q(db,'update portal_private.assistant_document_versions_v1 set sha256=$2 where id=$1',[e.version,e.signed]);assert.equal((await readPersonalAgentCp(sql,c,created.key)).sha256,s2);
+ // Two synthetic retirements via exact CAS, one unrelated real-shaped CP remains.
+ const more=[];
+ for(const i of [2,3,4]){
+  const request=await submitPersonalAgentCp(sql,c,{...body,company:'QA additional '+i,requestId:rid(i===4?4:i+6)}),lease=await claim(db,request.key),ev=evidence(lease,i);
+  await reserveRegistry(db,ev);await bind(db,lease,ev.registry);await cacheUnsigned(db,ev);await authorize(db,lease,ev.unsigned);await stageSigned(db,ev);await db.exec('begin');await registerFinal(db,ev);await finalize(db,ev);await db.exec('commit');more.push({request,ev});
+ }
+ const selectedV4=(await q(db,'select registry_version_id from portal_private.agent_cp_corrective_revisions_v2 where job_key=$1',[created.key]))[0].registry_version_id;
+ const targets=[{jobKey:created.key,registryId:e.registry,registryVersionId:selectedV4,sha256:s2},{jobKey:more[0].request.key,registryId:more[0].ev.registry,registryVersionId:more[0].ev.version,sha256:more[0].ev.signed}];
+ const unrelated=more[1].request.key,unrelatedSha=more[1].ev.signed, beforeRetire=await marker();
+ const registrySnapshots=await q(db,'select to_jsonb(v) j from portal_private.assistant_document_versions_v1 v order by v.document_registry_id,v.version_number');
+ const jobSnapshots=await q(db,'select to_jsonb(j) j from portal_private.agent_cp_jobs_v1 j order by j.job_key');
+ const artifactSnapshots=await q(db,'select to_jsonb(a) j from portal_private.agent_cp_artifacts_v1 a order by a.job_key');
+ const correctionSnapshots=await q(db,'select to_jsonb(c) j from portal_private.agent_cp_corrective_revisions_v2 c');
+ await db.exec(file('supabase/migrations/20270101200000_agent_cp_test_retirement_v1.sql'));
+ const retire=(t=targets,approval='QA OWNER EXACT TWO TEST ISSUANCES',confirm=true)=>one(db,'select portal_private.agent_cp_retire_test_issuances_v1($1::jsonb,$2,$3) j',[JSON.stringify(t),approval,confirm]);
+ const alter=(idx,patch)=>targets.map((x,i)=>i===idx?{...x,...patch}:x);
+ await assert.rejects(retire(targets,'QA OWNER',false),/RETIREMENT_INVALID/);
+ await assert.rejects(retire([targets[0]]),/RETIREMENT_INVALID/);
+ await assert.rejects(retire([targets[0],targets[0]]),/RETIREMENT_INVALID/);
+ await assert.rejects(retire(alter(1,{registryId:e.registry})),/RETIREMENT_INVALID/);
+ await assert.rejects(retire(alter(1,{registryVersionId:e.version})),/RETIREMENT_CAS/);
+ await assert.rejects(retire(alter(1,{sha256:'0'.repeat(64)})),/RETIREMENT_CAS/);
+ await assert.rejects(retire(alter(0,{registryVersionId:priorVersion})),/RETIREMENT_CAS/);
+ assert.equal((await readPersonalAgentCp(sql,c)).items.length,4);assert.equal((await q(db,'select count(*)::int n from portal_private.agent_cp_test_retirements_v1'))[0].n,0);assert.equal(await marker(),beforeRetire);
+ for(const role of ['anon','authenticated','service_role']){await db.exec('set role '+role);await assert.rejects(retire(),/permission denied/);await assert.rejects(db.exec('select * from portal_private.agent_cp_test_retirements_v1'),/permission denied/);await db.exec('reset role');}
+ const retired=await retire();assert.equal(retired.status,'ARCHIVED_TEST_ISSUANCES');assert.equal(retired.count,2);assert.equal(retired.idempotentReplay,false);assert.equal(await marker(),beforeRetire+1);
+ assert.deepEqual(await retire([...targets].reverse()),{...retired,idempotentReplay:true});assert.equal(await marker(),beforeRetire+1);
+ await assert.rejects(retire(targets,'QA DIFFERENT APPROVAL'),/RETIREMENT_CONFLICT/);
+ assert.equal((await readPersonalAgentCp(sql,c)).items.length,2);assert.equal((await readPersonalAgentCp(sql,c,unrelated)).sha256,unrelatedSha);
+ assert.deepEqual((await readPersonalAgentCp(sql,admin)).items,(await readPersonalAgentCp(sql,c)).items);
+ const secondBatch=more.slice(1).map(z=>({jobKey:z.request.key,registryId:z.ev.registry,registryVersionId:z.ev.version,sha256:z.ev.signed}));
+ await assert.rejects(retire(secondBatch,'QA OTHER OWNER INSTRUCTION'),/RETIREMENT_CONFLICT/);assert.equal(await marker(),beforeRetire+1);assert.equal((await readPersonalAgentCp(sql,c,more[2].request.key)).sha256,more[2].ev.signed);
+ for(const t of targets){assert.equal(await readPersonalAgentCp(sql,c,t.jobKey),null);assert.equal(await readPersonalAgentCp(sql,admin,t.jobKey),null);assert.equal(await readPersonalAgentCp(sql,foreign,t.jobKey),null);assert.equal((await q(db,'select status from portal_private.assistant_document_register_v1 where id=$1',[t.registryId]))[0].status,'ARCHIVED');await assert.rejects(q(db,"update portal_private.assistant_document_register_v1 set status='REGISTERED' where id=$1",[t.registryId]),/TEST_ISSUANCE_RETIRED/);}
+ assert.deepEqual(await q(db,'select to_jsonb(v) j from portal_private.assistant_document_versions_v1 v order by v.document_registry_id,v.version_number'),registrySnapshots);
+ assert.deepEqual(await q(db,'select to_jsonb(j) j from portal_private.agent_cp_jobs_v1 j order by j.job_key'),jobSnapshots);
+ assert.deepEqual(await q(db,'select to_jsonb(a) j from portal_private.agent_cp_artifacts_v1 a order by a.job_key'),artifactSnapshots);
+ assert.deepEqual(await q(db,'select to_jsonb(c) j from portal_private.agent_cp_corrective_revisions_v2 c'),correctionSnapshots);
+ await assert.rejects(db.exec('delete from portal_private.agent_cp_test_retirements_v1'),/IMMUTABLE_RECORD/);
  }finally{await db.close();}});
 
 
