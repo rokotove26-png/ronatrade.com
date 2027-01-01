@@ -11,6 +11,10 @@ on:
       - 'scripts/qa-agent-company-modal-browser.mjs'
       - 'scripts/qa-registry-drawers-browser.mjs'
       - 'scripts/qa-kartoteka-motion-v2.mjs'
+      - 'scripts/qa-kartoteka-dossier-parity.mjs'
+      - 'scripts/qa-kartoteka-source-shell-v2.mjs'
+      - 'portal-src/ecosystem-v2/assets/kartoteka-source-shell-v2.js'
+      - 'portal-src/ecosystem-v2/assets/kartoteka-field-v2.webp'
       - 'portal-src/ecosystem-v2/assets/kartoteka-design-v2.css'
       - 'portal-src/ecosystem-v2/assets/kartoteka-motion-v2.js'
       - 'tests/admin-registry-drawer-fold.test.mjs'
@@ -34,3 +38,5 @@ jobs:
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-agent-company-modal-browser.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-registry-drawers-browser.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-kartoteka-motion-v2.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-kartoteka-dossier-parity.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-kartoteka-source-shell-v2.mjs

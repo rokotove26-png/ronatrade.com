@@ -35,30 +35,6 @@ function glyph(t) { const c = C.querySelector('.glyph'); if (!c) return; const z
     x.fillStyle = `rgba(${col},${clamp(v) * a})`; x.fillRect(X0 - s / 2, Y0 - s / 2, s, s); if (v > .85) { x.fillStyle = `rgba(255,255,255,${(v - .85) * 1.4 * a})`; x.fillRect(X0 - s / 2, Y0 - s / 2, s, s); } }
   if (z === 'denied') { const w = S * .40, X1 = S * .56, Y1 = S * .53, m = w / GN, g = x.createRadialGradient(X1 + w / 2, Y1 + w / 2, 0, X1 + w / 2, Y1 + w / 2, w * .72); g.addColorStop(0, 'rgba(9,15,27,.96)'); g.addColorStop(.72, 'rgba(9,15,27,.90)'); g.addColorStop(1, 'rgba(9,15,27,0)'); x.fillStyle = g; x.fillRect(X1 - w * .25, Y1 - w * .25, w * 1.5, w * 1.5); for (const [i, j, a, r] of signOf('lock', LOCK)) if ((i + j) % 2 === 0) { const v = .74 + .26 * sin(time * 1.6 + r * 5); x.fillStyle = `rgba(255,112,94,${v * a})`; x.fillRect(X1 + i * m - 1.3, Y1 + j * m - 1.3, 2.7, 2.7); } } }
 const headline = (t, s, more = '') => `<div class="head"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true">${I[lens]}</svg></span><div><h1>${t}</h1><p class="sub">${s}</p></div>${more}</div>`;
-/* Exact owner-approved client card-index backdrop (no data or demo dependencies). */
-function drawClientsBackdrop(t, age) { if (phone()) return; const n = 20, u = clamp(age / 1.1), c = rgb(SEC.people), run9 = calm ? .4 : t * .05 % 1; for (let i = 0; i < n; i++) { const z = (i + 1) / n, y = H * (.20 + .86 * Math.pow(z, 1.5)) + (1 - u) * 60 * z, w = W * (.26 + .42 * z), x = W * .52 - w, x1 = W * .52 + w, tw = w * .20, tx = x + (i * 5 % 9) / 9 * (2 * w - tw), th = 5 + 13 * z, d = Math.abs(((z - run9) % 1 + 1.5) % 1 - .5), a = u * (.05 + .10 * z + .30 * Math.exp(-d * d * 260)), q = f.createLinearGradient(0, y - th, 0, y + 58 * z + 8); q.addColorStop(0, `rgba(${c},${a * .55})`); q.addColorStop(1, `rgba(${c},0)`); f.beginPath(); f.moveTo(x, y + 58 * z + 8); f.lineTo(x, y); f.lineTo(tx, y); f.lineTo(tx + th * .7, y - th); f.lineTo(tx + tw - th * .7, y - th); f.lineTo(tx + tw, y); f.lineTo(x1, y); f.lineTo(x1, y + 58 * z + 8); f.closePath(); f.fillStyle = q; f.fill(); f.beginPath(); f.moveTo(x, y); f.lineTo(tx, y); f.lineTo(tx + th * .7, y - th); f.lineTo(tx + tw - th * .7, y - th); f.lineTo(tx + tw, y); f.lineTo(x1, y); f.strokeStyle = `rgba(226,212,255,${a})`; f.lineWidth = 1; f.stroke(); } }
-/* Filing preview: light tracery only, not a projection of network traffic.
-   Draw on the existing background without altering its layers or layout. */
-const filingMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const filingThreads=[
- [.07,.24,.25,.19,.38,.28,.59,.22],
- [.44,.13,.61,.09,.75,.22,.93,.16],
- [.10,.83,.31,.89,.41,.69,.65,.78],
- [.55,.74,.66,.91,.81,.71,.96,.78],
-];
-function drawFilingTracery(t,age){
- if(phone()||D.body.dataset.sub!=='list')return;
- const entered=clamp(age/1.1);f.save();f.lineCap='round';
- for(let i=0;i<filingThreads.length;i++){
-  const [x0,y0,x1,y1,x2,y2,x3,y3]=filingThreads[i];
-  const a=entered*(.22+.07*((calm||filingMotion.matches) ? .5 : .5+.5*sin(t*.42+i*1.7)));
-  const g=f.createLinearGradient(W*x0,H*y0,W*x3,H*y3);
-  const col=i%2?'166,194,249':'119,216,240';
-  g.addColorStop(0,`rgba(${col},0)`);g.addColorStop(.28,`rgba(${col},${a})`);g.addColorStop(.68,`rgba(${col},${a*.78})`);g.addColorStop(1,`rgba(${col},0)`);
-  f.beginPath();f.moveTo(W*x0,H*y0);f.bezierCurveTo(W*x1,H*y1,W*x2,H*y2,W*x3,H*y3);
-  f.strokeStyle=g;f.lineWidth=.85;f.shadowColor=`rgba(${col},.32)`;f.shadowBlur=5;f.stroke();
- } f.restore();
-}
 /* Owner-approved Demo Prices terminal: exact component classes and transport icon paths.
    Owner-only private drafts and exact owner-confirmed publication; no legacy binding.
    Never import demo offers, prices or generated history. */
@@ -427,8 +403,8 @@ function drawAdminPriceHall(now){
  f.save();if(phone())f.translate(0,-scrollY);design.draw(f,{width:W,height:H,rows,time:now/1000,reducedMotion:calm,offsetTop,role:'admin'});f.restore();
 }
 
-let visualBorn=performance.now(),pricesLastFrame=0;
-function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;if(!calm&&role==='admin'&&lens==='prices'&&!D.body.classList.contains('held')){if(now-pricesLastFrame<=30)return;pricesLastFrame=now;}f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawAdminPriceHall(now);else live(calm?0:now/1000);if(role==='admin'&&lens==='people'&&!D.body.classList.contains('held')){const age=calm?9:max(0,now-visualBorn)/1000;drawClientsBackdrop(calm?0:now/1000,age);drawFilingTracery(calm?0:now/1000,age);}else if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawPricesBackdrop();else glyph(calm?0:now/1000);}
+let pricesLastFrame=0;
+function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;if(role==='admin'&&lens==='people')return;if(!calm&&role==='admin'&&lens==='prices'&&!D.body.classList.contains('held')){if(now-pricesLastFrame<=30)return;pricesLastFrame=now;}f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawAdminPriceHall(now);else live(calm?0:now/1000);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawPricesBackdrop();else glyph(calm?0:now/1000);}
 const ADMIN_HOLD = { empty: {
   home: [_t("Активных сделок нет"), _t("Здесь будет всё, что требует решения."), 'apps', _t("Открыть заявки")], prices: [_t("Прайс не опубликован"), _t("После публикации здесь появятся цены по странам, заводам и базисам.")], apps: [_t("Заявок нет"), _t("Здесь появится первая же заявка клиента.")], deals: [_t("Сделок нет"), _t("Сделка появится, когда вы примете заявку клиента."), 'apps', _t("Открыть заявки")], payments: [_t("Платежей нет"), _t("Здесь будут поступления и ожидаемые оплаты по сделкам."), 'deals', _t("Открыть сделки")], rail: [_t("Груза в пути нет"), _t("Путь появится на карте после погрузки."), 'deals', _t("Открыть сделки")], cash: [_t("Операций нет"), _t("За этот период деньги не приходили и не уходили.")], people: [_t("Клиентов нет"), _t("Здесь будут компании, их договоры и доступы."), 'people:new', _t("Новая компания")], bonus: [_t("Расчётов с агентами нет"), _t("Вознаграждение появится со сделкой, у которой есть агент.")], radio: [_t("Сообщений нет"), _t("Напишите первое: форма рядом.")], stats: [_t("Котировок нет"), _t("График построится, как только придут данные источника.")], news: [_t("Свежих новостей нет"), _t("Выпуск соберётся, когда источник пришлёт первые статьи.")] },
   what: { home: _t("главную"), prices: _t("цены"), apps: _t("заявки"), deals: _t("сделки"), payments: _t("платежи"), rail: _t("движение груза"), cash: _t("операции по счетам"), people: _t("клиентов"), bonus: _t("расчёты с агентами"), radio: _t("сообщения"), stats: _t("котировки"), news: _t("новости"), msgs: _t("сообщения"), firms: _t("компании") } };
@@ -456,7 +432,7 @@ function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k]||(sectionMounted&&k
  D.body.classList.remove('news-live');
  D.querySelector('main')?.style.removeProperty('--registry-rail-height');
  f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);
- lens=k;visualBorn=performance.now();D.body.dataset.lens=lens;D.body.dataset.state='setup';D.body.id='page-'+routes[lens];D.body.classList.add('held');D.body.style.setProperty('--sec',SEC[lens]);D.body.classList.remove('inside');
+ lens=k;D.body.dataset.lens=lens;window.RONA_KARTOTEKA_SHELL?.sync();D.body.dataset.state='setup';D.body.id='page-'+routes[lens];D.body.classList.add('held');D.body.style.setProperty('--sec',SEC[lens]);D.body.classList.remove('inside');
  for(const b of D.querySelectorAll('#N [data-go]'))b.setAttribute('aria-current',b.dataset.go===lens?'page':'false');
  const nav=D.querySelector('#N'),current=nav?.querySelector('[aria-current=page]');if(current&&nav.scrollWidth>nav.clientWidth){const nr=nav.getBoundingClientRect(),ar=current.getBoundingClientRect();if(ar.left<nr.left||ar.right>nr.right)nav.scrollLeft+=ar.left-nr.left-(nav.clientWidth-ar.width)/2;}
  $('#back').hidden=!trail.length;
@@ -477,7 +453,7 @@ if(role==='admin'){
 }
 D.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();go(b.dataset.go);}});
 $('#back').onclick=()=>{if(window.RONA_CLIENT_REGISTER?.back())return;if(trail.length)go(trail.pop(),true)};
-D.addEventListener('keydown',e=>{if(e.key==='Escape'&&trail.length&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))go(trail.pop(),true)});
+D.addEventListener('keydown',e=>{if(role==='admin'&&lens==='people'&&e.target.closest?.('.tongue'))return;if(e.key==='Escape'&&trail.length&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))go(trail.pop(),true)});
 let gone=false;
 window.RONA_LOGOUT=async()=>{if(role==='admin'){stopPriceEvents(true);window.RONA_CLIENT_REGISTER?.stopEvents?.();}const imp=role!=='admin'&&new URLSearchParams(location.search).get('impSession')&&$('#ronaReturnAdmin');if(imp){let tab=new URLSearchParams(location.search).get('impSession');const r=await fetch('/portal/admin-authority/impersonation/end',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json','x-rona-impersonation-tab':tab}});if(!r.ok)throw Error('IMPERSONATION_END_FAILED');$('#exit').dataset.to='/portal/admin?accessView='+(role==='agent'?'agents':'companies');}else{const r=await fetch('/portal/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}});if(!r.ok)throw Error('LOGOUT_FAILED');}};
 $('#exit').addEventListener('click',async()=>{if(gone)return;gone=true;D.activeElement?.blur?.();D.body.classList.add('off');try{await Promise.all([new Promise(r=>setTimeout(r,calm?500:3600)),window.RONA_LOGOUT()]);location.assign($('#exit').dataset.to);}catch(_){gone=false;D.body.classList.remove('off');const n=$('#T');n.textContent=_t('Выйти не получилось, попробуйте ещё раз');n.classList.add('on');setTimeout(()=>n.classList.remove('on'),2600);}});
@@ -488,6 +464,8 @@ window.RONA_STATE=()=>false; // Stage gate: actual states wired only when sectio
 const portalHeader=$('.top'),portalNav=$('#N'),portalLogo=portalHeader?.querySelector('.logo'),portalWho=portalHeader?.querySelector('.who');let portalLayoutKey='';
 function syncPortalHeader(){
  if(!portalHeader||!portalNav||!portalLogo||!portalWho)return;
+ if(role==='admin'&&lens==='people'){const h=portalHeader.getBoundingClientRect(),n=portalNav.getBoundingClientRect();D.body.dataset.topNavLayout=innerWidth>900?'inline':'stacked';D.body.style.setProperty('--kartoteka-header-height',Math.ceil(h.height)+'px');portalLayoutKey='kartoteka:'+h.height+'/'+n.height;return;}
+ D.body.style.removeProperty('--kartoteka-header-height');
  const h=portalHeader.getBoundingClientRect(),n=portalNav.getBoundingClientRect(),l=portalLogo.getBoundingClientRect(),w=portalWho.getBoundingClientRect();
  const headerBottom=Math.ceil(h.bottom),navHeight=Math.ceil(n.height),centeredLeft=(D.documentElement.clientWidth-n.width)/2,centeredRight=centeredLeft+n.width;
  const leftEdge=l.right+10,rightEdge=w.left-10;
