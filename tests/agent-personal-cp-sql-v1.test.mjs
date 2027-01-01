@@ -237,3 +237,80 @@ test('Edge wire preserves all publication microseconds in direct and scoped admi
   assert.equal((await sql`select count(*)::int as n from portal_private.agent_cp_jobs_v1 where request_impersonation_id=${impId}::uuid`)[0].n,1);
  }finally{if(sql)await sql.end();if(server)await server.stop();await db.close();}
 });
+
+test('supervised same-registry CP correction: immutable v2 evidence, atomic v3, one signal, strict actor scope',async()=>{const {db,old,oldPublished}=await setup();try{
+ await db.exec("alter table portal_private.assistant_document_register_v1 add column drive_url text, add column updated_at timestamptz default now();alter table portal_private.assistant_document_versions_v1 add column drive_url text;");
+ await db.exec(file('supabase/migrations/20261230223000_admin_formula_price_passport_v1.sql'));
+ const roleSource=file('supabase/migrations/20261230231500_published_price_role_assets_v1.sql');
+ await db.exec(roleSource.slice(roleSource.indexOf('create table portal_private.formula_price_passport_role_review_v1'),roleSource.indexOf('create function portal_private.formula_price_role_passport_key_v1')));
+ await db.exec(file('supabase/migrations/20270101020000_agent_cp_corrective_revision_v1.sql'));
+ const passportRegistry=rid(1),passportVersion=rid(2),passportBytes=Buffer.from('%PDF-1.7\nSynthetic quality passport\n%%EOF'),passportSha=sha(passportBytes),passportDrive='QA_PASSPORT_DRIVE_1',passportRevision='QA_PASSPORT_REVISION_1';
+ await q(db,'insert into portal_private.assistant_document_register_v1(id,registry_number,document_type,status,mime_type,authoritative_filename,drive_file_id,drive_revision_id,sha256,source_ref) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[passportRegistry,'RONA-DOC-2030-000099','QUALITY_PASSPORT / RONA_TRADE','REGISTERED','application/pdf','QA passport.pdf',passportDrive,passportRevision,passportSha,'RONA PASSPORT ORIGINAL']);
+ await q(db,'insert into portal_private.assistant_document_versions_v1(id,document_registry_id,version_number,authoritative_filename,drive_file_id,drive_revision_id,sha256,source_ref) values($1,$2,1,$3,$4,$5,$6,$7)',[passportVersion,passportRegistry,'QA passport.pdf',passportDrive,passportRevision,passportSha,'RONA PASSPORT ORIGINAL']);
+ const draft=(await q(db,'select draft_id,revision,portal_private.formula_price_passport_identity_v1(draft_id,revision,payload) identity from portal_private.formula_price_drafts_v1'))[0];
+ await q(db,'insert into portal_private.formula_price_passport_v1(draft_id,draft_revision,draft_identity_hash,registry_id,registry_version_id,source_drive_file_id,source_drive_revision_id,sha256,expected_bytes,pdf,ready,approval_reference,verified_at) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,true,$11,now())',[draft.draft_id,draft.revision,draft.identity,passportRegistry,passportVersion,passportDrive,passportRevision,passportSha,passportBytes.length,passportBytes,'QA PASSPORT APPROVAL']);
+ await one(db,'select portal_private.formula_price_passport_role_approve_v1($1,$2,$3,$4,true) j',[draft.draft_id,passportVersion,passportSha,'QA OWNER PASSPORT APPROVAL']);
+ const sql=(parts,...args)=>q(db,parts.reduce((s,p,i)=>s+(i?'$'+i:'')+p,''),args);
+ const c={roles:['AGENT'],user:other,actorUser:other,auth:rid(2),actorAuth:rid(2),sid:rid(6),impersonation:null},foreign={...c,user:rid(9),actorUser:rid(9),auth:rid(1),actorAuth:rid(1),sid:rid(3)};
+ const impId='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',corr='aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa';
+ const admin={roles:['AGENT'],user:owner,actorUser:owner,actorRoles:['ADMIN'],auth,actorAuth:auth,sid,impersonation:{id:impId,effectiveRole:'AGENT',targetAgentPersonKey:rid(7),targetClientKey:null,effectiveUserId:owner,subjectMode:'ADMIN_ENTITY',readOnly:true}};
+ await q(db,"insert into portal_private.admin_impersonation_sessions values($1,$2,$3,$4,$2,'AGENT',null,$5,$6,'ACTIVE',now()-interval '1 minute',now()+interval '10 minutes',null,'{\"subjectMode\":\"ADMIN_ENTITY\"}')",[impId,owner,auth,sid,rid(7),corr]);
+ await one(db,'select portal_private.agent_cp_set_policy_v1(true,$1::jsonb,4,$2) j',[JSON.stringify(policy),'QA PRIVATE CONFIG']);
+ const body={company:'QA Enterprise',title:'QA Director',name:'QA Person',requestId:rid(1),publishedAt:oldPublished.publishedAt,offer:old.items[0]};
+ const created=await submitPersonalAgentCp(sql,admin,body),leased=await claim(db,created.key),e=evidence(leased,1);
+ await reserveRegistry(db,e);await bind(db,leased,e.registry);await cacheUnsigned(db,e);await authorize(db,leased,e.unsigned);await stageSigned(db,e);
+ // Original v2 registration and original finalize can complete in one transaction
+ // before deferred correction guard evaluates the now-present original artifact.
+ await db.exec('begin');await registerFinal(db,e);await finalize(db,e);await db.exec('commit');
+ const marker=()=>one(db,"select version::int j from public.rona_admin_operations_invalidation_v1 where domain='AGENT_CP'");const before=await marker();
+ const origJob=await q(db,'select to_jsonb(j) j from portal_private.agent_cp_jobs_v1 j where job_key=$1',[created.key]);
+ const origArtifact=await q(db,'select to_jsonb(a) j from portal_private.agent_cp_artifacts_v1 a where job_key=$1',[created.key]);
+ const origVersions=await q(db,'select to_jsonb(v) j from portal_private.assistant_document_versions_v1 v where document_registry_id=$1 order by version_number',[e.registry]);
+ assert.equal((await readPersonalAgentCp(sql,c,created.key)).sha256,e.signed);
+ const cpUnsigned=Buffer.from('%PDF-1.7\nSynthetic corrected unsigned\n%%EOF'),cpSigned=Buffer.from('%PDF-1.7\nSynthetic corrected signed\n%%EOF'),us=sha(cpUnsigned),ss=sha(cpSigned);
+ const unsignedProof={...e.unsignedProof,unsignedSha256:us},qa={...e.qa,unsignedSha256:us,signedSha256:ss};
+ const terms={quality:'QA verified quality passport',documents:'QA documents',shipment:'QA shipment date',priceIncludes:'QA price included'};
+ const sourceProof={registryNumber:e.number,saleSha256:leased.saleSha256,recipientSha256:unsignedProof.recipientSha256,unsignedSha256:us,signedSha256:ss,nativeProofSha256:sha('QA proof'),mandatoryTermsSha256:sha(JSON.stringify(Object.fromEntries(Object.entries(terms).sort(([a],[b])=>a.localeCompare(b))))),terms,qualityPassportSha256:passportSha,qualityPassportRegistryVersionId:passportVersion,qualityPassportRegistryId:passportRegistry,mandatoryTermsVerified:true,barcodeUpperSpaceVerified:true,optionalContactSuppressed:true};
+ const unsignedArgs=[created.key,e.registry,e.version,e.signed,us,cpUnsigned,JSON.stringify(unsignedProof),ss,JSON.stringify(sourceProof),'QA OWNER CORRECTION APPROVAL '+ss,'QA NATIVE SOURCE REVIEW '+ss,true];
+ const signedArgs=[created.key,us,ss,cpSigned,JSON.stringify(qa),true];
+ const args=[created.key,e.registry,e.version,e.signed,ss,policy.approvedDriveFolderId,'QA_NEW_FILE_00001','QA_NEW_REVISION','QA DRIVE RESTRICTED AUDIT',true];
+ const run=(a=args)=>one(db,'select portal_private.agent_cp_correct_registered_v1($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) j',a);
+ const stageU=(a=unsignedArgs)=>one(db,'select portal_private.agent_cp_stage_correction_unsigned_v1($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9::jsonb,$10,$11,$12) j',a);
+ const stageS=(a=signedArgs)=>one(db,'select portal_private.agent_cp_stage_correction_signed_v1($1,$2,$3,$4,$5::jsonb,$6) j',a);
+ const change=(a,i,v)=>a.map((x,k)=>k===i?v:x);const bad=(i,v)=>change(args,i,v);
+ await assert.rejects(run(),/STAGES_REQUIRED/);await assert.rejects(stageS(),/UNSIGNED_REQUIRED/);
+ await assert.rejects(stageU(change(unsignedArgs,11,false)),/INVALID_AGENT_CP_CORRECTION/);
+ await assert.rejects(stageU(change(unsignedArgs,3,'0'.repeat(64))),/PRIOR_MISMATCH/);
+ await assert.rejects(stageU(change(unsignedArgs,6,JSON.stringify({...unsignedProof,saleFieldsVerified:false}))),/QA_REQUIRED/);
+ for(const proof of [{...sourceProof,barcodeUpperSpaceVerified:false},{...sourceProof,mandatoryTermsVerified:false},{...sourceProof,mandatoryTermsSha256:'0'.repeat(64)},{...sourceProof,terms:{...terms,quality:'—'}},{...sourceProof,qualityPassportRegistryVersionId:rid(9)},{...sourceProof,qualityPassportRegistryId:rid(9)},{...sourceProof,qualityPassportSha256:'0'.repeat(64)},{...sourceProof,signedSha256:'0'.repeat(64)},{...sourceProof,privateCost:'QA'}])await assert.rejects(stageU(change(unsignedArgs,8,JSON.stringify(proof))),/SOURCE_REQUIRED/);
+ await q(db,"update portal_private.qa_agent set suspended=true where id=$1",[rid(4)]);await assert.rejects(stageU(),/SCOPE_REQUIRED/);await q(db,"update portal_private.qa_agent set suspended=false where id=$1",[rid(4)]);
+ assert.equal(await stageU(),true);assert.equal(await stageU(),true);await assert.rejects(stageU(change(unsignedArgs,9,'QA OTHER APPROVAL')),/STAGE_CONFLICT/);
+ await assert.rejects(run(),/STAGES_REQUIRED/);
+ await assert.rejects(stageS(change(signedArgs,4,JSON.stringify({...qa,registryNumber:'RONA-DOC-2030-000099'}))),/QA_REQUIRED/);await assert.rejects(stageS(change(signedArgs,3,e.pdf)),/INVALID_AGENT_CP_CORRECTION/);
+ assert.equal(await stageS(),true);assert.equal(await stageS(),true);await assert.rejects(stageS(change(signedArgs,4,JSON.stringify({...qa,sealSizeMm:36}))),/QA_REQUIRED/);
+ await assert.rejects(run(bad(9,false)),/INVALID_AGENT_CP_CORRECTION/);await assert.rejects(run(bad(3,'0'.repeat(64))),/STAGES_REQUIRED/);
+ await assert.rejects(run(bad(5,'QA_WRONG_FOLDER')),/SCOPE_REQUIRED/);await assert.rejects(run(bad(6,e.driveFile)),/SCOPE_REQUIRED/);
+ await q(db,"update portal_private.qa_agent set suspended=true where id=$1",[rid(4)]);await assert.rejects(run(),/SCOPE_REQUIRED/);await q(db,"update portal_private.qa_agent set suspended=false where id=$1",[rid(4)]);
+ await q(db,'update portal_private.assistant_document_register_v1 set sha256=$2 where id=$1',[passportRegistry,'0'.repeat(64)]);await assert.rejects(run(),/SOURCE_REQUIRED/);await q(db,'update portal_private.assistant_document_register_v1 set sha256=$2 where id=$1',[passportRegistry,passportSha]);
+ await assert.rejects(q(db,"insert into portal_private.assistant_document_versions_v1(id,document_registry_id,version_number,authoritative_filename,drive_file_id,drive_revision_id,sha256,source_ref) values(gen_random_uuid(),$1,3,$2,$3,$4,$5,$6)",[e.registry,e.filename,'QA_ILLEGAL_FILE_1','QA_REV',ss,'AGENT_PERSONAL_CP_JOB:'+created.key]),/CORRECTION_WORKFLOW_REQUIRED/);
+ await assert.rejects(q(db,'update portal_private.assistant_document_register_v1 set sha256=$2 where id=$1',[e.registry,ss]),/CORRECTION_WORKFLOW_REQUIRED/);assert.equal(await marker(),before);assert.equal((await readPersonalAgentCp(sql,c,created.key)).sha256,e.signed);
+ // Corrected bytes + registry v3 + event appear atomically.
+ const key=await run();assert.ok(key);assert.equal(await marker(),before+1);
+ assert.equal(await run(),key);assert.equal(await marker(),before+1);
+ await assert.rejects(run(bad(8,'QA DIFFERENT DRIVE AUDIT')),/CORRECTION_CONFLICT/);
+ assert.deepEqual(await q(db,'select to_jsonb(j) j from portal_private.agent_cp_jobs_v1 j where job_key=$1',[created.key]),origJob);
+ assert.deepEqual(await q(db,'select to_jsonb(a) j from portal_private.agent_cp_artifacts_v1 a where job_key=$1',[created.key]),origArtifact);
+ assert.deepEqual(await q(db,'select to_jsonb(v) j from portal_private.assistant_document_versions_v1 v where document_registry_id=$1 and version_number<=2 order by version_number',[e.registry]),origVersions);
+ const versions=await q(db,'select version_number,sha256 from portal_private.assistant_document_versions_v1 where document_registry_id=$1 order by version_number',[e.registry]);assert.equal(versions.length,3);assert.equal(versions[2].sha256,ss);
+ assert.equal((await q(db,'select count(*)::int n from portal_private.assistant_document_register_v1'))[0].n,2);
+ assert.equal((await q(db,'select sha256 from portal_private.assistant_document_register_v1 where id=$1',[e.registry]))[0].sha256,ss);
+ assert.equal((await readPersonalAgentCp(sql,c)).items.length,1);assert.equal((await readPersonalAgentCp(sql,c)).items[0].key,created.key);assert.equal((await readPersonalAgentCp(sql,admin)).items.length,1);
+ const current=await readPersonalAgentCp(sql,c,created.key);assert.equal(current.sha256,ss);assert.ok(Buffer.from(current.bytes64,'base64').equals(cpSigned));assert.equal((await personalAgentCpPdf(current)).headers.get('cache-control'),'private,no-store');
+ assert.equal((await readPersonalAgentCp(sql,admin,created.key)).sha256,ss);assert.equal(await readPersonalAgentCp(sql,foreign,created.key),null);assert.equal((await readPersonalAgentCp(sql,foreign)).items.length,0);
+ assert.equal(await readPersonalAgentCp(sql,{...admin,impersonation:{...admin.impersonation,targetAgentPersonKey:rid(8)}},created.key),null);
+ for(const role of ['anon','authenticated','service_role']){await db.exec('set role '+role);await assert.rejects(db.exec('select * from portal_private.agent_cp_corrective_revisions_v1'),/permission denied/);await assert.rejects(run(),/permission denied/);await assert.rejects(stageU(),/permission denied/);await assert.rejects(stageS(),/permission denied/);await db.exec('reset role');}
+ await assert.rejects(db.exec('update portal_private.agent_cp_corrective_revisions_v1 set filename=filename'),/IMMUTABLE_RECORD/);await assert.rejects(db.exec('delete from portal_private.agent_cp_corrective_revisions_v1'),/IMMUTABLE_RECORD/);await assert.rejects(db.exec('delete from portal_private.agent_cp_correction_unsigned_stage_v1'),/IMMUTABLE_RECORD/);await assert.rejects(db.exec('delete from portal_private.agent_cp_correction_signed_stage_v1'),/IMMUTABLE_RECORD/);
+ await q(db,"update portal_private.qa_agent set suspended=true where id=$1",[rid(4)]);assert.equal(await readPersonalAgentCp(sql,c,created.key),null);assert.equal(await readPersonalAgentCp(sql,admin,created.key),null);await q(db,"update portal_private.qa_agent set suspended=false where id=$1",[rid(4)]);
+ // An invalid future lineage never falls back to original signed bytes.
+ await assert.rejects(q(db,'update portal_private.assistant_document_register_v1 set sha256=$2 where id=$1',[e.registry,e.signed]),/CORRECTION_WORKFLOW_REQUIRED/);await q(db,'update portal_private.assistant_document_versions_v1 set sha256=$2 where id=$1',[e.version,ss]);assert.equal(await readPersonalAgentCp(sql,c,created.key),null);assert.equal((await readPersonalAgentCp(sql,c)).items.length,0);
+ }finally{await db.close();}});
