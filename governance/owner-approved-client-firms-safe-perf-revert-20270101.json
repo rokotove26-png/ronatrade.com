@@ -1,0 +1,10 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "3e3d600ac9663bb49b2ec763e244994aca0c6de7",
+  "purpose": "Owner explicitly requested immediate rollback of the last Companies optimization after observing missing visual layers and animations. Restore both runtime files byte-for-byte to the immediately preceding verified production revision d3438c993ba32748c1bae62c4ca93a931dbbf23b. Preserve the existing Prices and CP releases, authorization, data, all other runtime code, and immutable approval chain. No optimization or new graphics in this rollback.",
+  "files": {
+    "portal-src/ecosystem-v2/assets/client-firms-motion-v1.js": "8b0cb5254a434d1c9f2063d8f276e0c3205c22b20d45a6926b9e7f6283224b88",
+    "portal-src/ecosystem-v2/client.html": "c53575a6890f5ab4ca6d26b002e1a82d884b887b3be9a045f9f7882ffb6e6c3d",
+    "scripts/qa-owner-approved-release-scope.mjs": "8fc42a7b32440edbe9977b1734a1819193d06f519beae85a76fcd2d2b2747d0a"
+  }
+}
