@@ -1,7 +1,7 @@
 {
   "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
   "productionBase": "64810a9706889801dc29c2cd4b495169df45d5a8",
-  "purpose": "Owner 01.01.2027 confirmed every current/future role section must update from verified actual scoped events without manual refresh; explicit dormant mappings, no false signals, price/cache/reconnect and registry scope, protect pending access/edit forms and stale reads. Preserve verified private no-store header only on correctly authenticated CP PDF file success, malformed 200 fails closed, no change to document/price/access/Edge data. Exact current UI geometry tests, no prior manifest changes, code and synthetic tests only. Combined CP notice and common price signal test confirms exact one lightweight scoped first-login version marker, no heavy price read, no unrelated CP event price refresh. Codex fixes: explicit registry reentry reconciliation for unmarked authority writes; offscreen publication probe starts after obsolete monitor cancellation.",
+  "purpose": "Owner 01.01.2027 confirmed every current/future role section must update from verified actual scoped events without manual refresh; explicit dormant mappings, no false signals, price/cache/reconnect and registry scope, protect pending access/edit forms and stale reads. Preserve verified private no-store header only on correctly authenticated CP PDF file success, malformed 200 fails closed, no change to document/price/access/Edge data. Exact current UI geometry tests, no prior manifest changes, code and synthetic tests only. Combined CP notice and common price signal test confirms exact one lightweight scoped first-login version marker, no heavy price read, no unrelated CP event price refresh. Codex fixes: explicit registry reentry reconciliation for unmarked authority writes; offscreen publication probe starts after obsolete monitor cancellation. Formula monitor QA now asserts confirmed offscreen marker + badge with no heavy read until entry, exact current price, and only one initial registry GET per baseline endpoint per session.",
   "files": {
     ".github/workflows/portal-admin-risk-monitor-browser-qa.yml": "e1198480c0e117fd172bee189b101c0db7a8fe1c86e06409386acd19d1e8fa1f",
     "functions/portal/api/[[path]].js": "74daa6dc025391423710d4123ca65085fa0dcfd5e47f0d20d1894e808e3df10b",
@@ -20,6 +20,7 @@
     "portal-src/ecosystem-v2/client.html": "dc01a70bbce2335e5d6ef0d9b83872cfdb55684da747cdc799c7a2bd1d32ba61",
     "scripts/build-ecosystem-v2-stage.mjs": "f8fc1d1fb60c745a5737e1459e581d0ceda5db9fe9a133885d744cc626f2d7aa",
     "scripts/qa-admin-formula-draft-browser.mjs": "491e07acd2aa6014881848e3cb2f060be1d66d0275c1f73c9dbbf5bc7090f159",
+    "scripts/qa-admin-formula-monitor-browser.mjs": "3b33fb4d766eb92f8237da1e74b8816fa566bbf9c378d07b990ad278939cd8de",
     "scripts/qa-admin-risk-live-browser.mjs": "0d9387ec0546a9f98b760f164963e649340b36be2aa31e894a188a709ae05a41",
     "scripts/qa-admin-risk-review-browser.mjs": "5b7cb8d97049537382b2adc099e7666cafc8a985077df39affaf80122798712e",
     "scripts/qa-owner-approved-release-scope.mjs": "9d647bf13de36313cbeeb1d52abbe952b00f56d8c26e11f828c13db9e129fc46",

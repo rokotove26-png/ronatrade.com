@@ -62,8 +62,11 @@ try {
   await page.locator('#N [data-go="apps"]').click();await page.locator('.hold').waitFor();assert.equal(await page.locator('.offers').count(),0);
   assert.notEqual(await page.evaluate(()=>window.__qaPriceSocket.closed),true);
   await page.locator('#N [data-go="prices"]').click();await page.locator('.last b').filter({hasText:/^556\.123456$/}).waitFor();assert.equal(calls,stable);
-  await page.locator('#N [data-go="apps"]').click();fixedValue='557.123456';qaVersion=3;await page.evaluate(()=>window.__qaPriceSignal('PRICES',3));await page.waitForTimeout(400);assert.equal(calls,stable+1);assert.equal(await page.locator('.offers').count(),0);
-  await page.locator('#N [data-go="prices"]').click();await page.locator('.last b').filter({hasText:/^557\.123456$/}).waitFor();assert.equal(calls,stable+1);
+  await page.locator('#N [data-go="apps"]').click();await page.locator('.hold').waitFor();fixedValue='557.123456';qaVersion=3;const markerBefore=markerCalls;await page.evaluate(()=>window.__qaPriceSignal('PRICES',3));
+  // Offscreen source events verify the lightweight owner marker and notify;
+  // the heavy formula monitor is intentionally deferred until actual entry.
+  const badge=page.locator('#N [data-go="prices"] .section-event-dot');await badge.waitFor({state:'visible'});assert.equal(markerCalls,markerBefore+1);assert.equal(calls,stable);assert.equal(await page.locator('.offers').count(),0);
+  await page.locator('#N [data-go="prices"]').click();await page.locator('.last b').filter({hasText:/^557\.123456$/}).waitFor();assert.equal(calls,stable+1);assert.equal(await badge.count(),0);
   // Monitor failure on an actual version advance; reopening retries even if the socket stays healthy.
   monitorFails=true;fixedValue='558.123456';qaVersion=4;const beforeRetry=calls;
   await page.evaluate(()=>window.__qaPriceSignal('PRICES',4));await page.locator('.price-unbound').filter({hasText:/Не удалось обновить монитор|Unable to refresh monitor|无法刷新监测/}).waitFor();assert.equal(calls,beforeRetry+1);
@@ -71,5 +74,9 @@ try {
   await page.locator('.goods button').filter({hasText:'QA FIXED PRODUCT'}).click();await page.locator('.last b').filter({hasText:/^558\.123456$/}).waitFor();assert.equal(calls,beforeRetry+2);
   assert.deepEqual(errors,[]);await page.close();console.log('ADMIN_PRIVATE_FORMULA_MONITOR_BROWSER_PASS',width,height,lang);
  }
- assert.ok(all.every(x=>['/portal/admin-authority/prices/formula-monitor','/portal/admin-authority/prices/publication-preview','/portal/admin-authority/prices/versions','/portal/market-terminal-v4'].includes(x.path)&&x.method==='GET'),JSON.stringify(all));
+ // Cross-section event subscriptions reconcile the current registry at login.
+ // Only these two bounded authority baseline reads join the original GET-only allowlist.
+ const registryBaseline=['/portal/admin-authority/companies/register','/portal/admin-authority/companies/risk-monitor'];
+ assert.ok(all.every(x=>['/portal/admin-authority/prices/formula-monitor','/portal/admin-authority/prices/publication-preview','/portal/admin-authority/prices/versions','/portal/market-terminal-v4',...registryBaseline].includes(x.path)&&x.method==='GET'),JSON.stringify(all));
+ for(const path of registryBaseline)assert.equal(all.filter(x=>x.path===path).length,3,'one initial registry baseline per tested session: '+path);
 }finally{await browser.close();await new Promise(r=>server.close(r));}
