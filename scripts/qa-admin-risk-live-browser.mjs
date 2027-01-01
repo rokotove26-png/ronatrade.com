@@ -34,14 +34,14 @@ let browser;try{
  });
  await page.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
  await page.goto(origin+'/portal/admin?page=people',{waitUntil:'domcontentloaded',timeout:60000});
- const cp=page.locator('#L .risk-monitor'),ap=page.locator('#R .risk-monitor');await cp.locator('.risk-monitor-state').filter({hasText:'Обнаружен риск'}).waitFor();await ap.locator('.risk-monitor-state').filter({hasText:'Явных рисков не найдено'}).waitFor();assert.ok(socket&&joinTopic);
+ const cp=page.locator('#L .risk-monitor'),ap=page.locator('#R .risk-monitor');await cp.locator('.risk-monitor-state').filter({hasText:'Обнаружен риск'}).waitFor();await ap.locator('.risk-monitor-state').filter({hasText:'Рисков нет'}).waitFor();assert.ok(socket&&joinTopic);
  await page.waitForTimeout(600);const baseline=hits;
  const emit=(version,domain='REGISTRY')=>socket.send(JSON.stringify({topic:joinTopic,event:'postgres_changes',payload:{data:{record:{domain,version}}}}));
  const noIdle=()=>page.evaluate(()=>!window.RONA_IDLE&&!document.querySelector('.rona-idle')&&!document.body.dataset.ronaIdle);assert.equal(await noIdle(),true);
  phase='both';emit(1,'FINANCE');await page.waitForTimeout(500);assert.equal(hits,baseline);assert.equal(await noIdle(),true);
  emit(2);emit(3);emit(3);await ap.locator('.risk-monitor-state').filter({hasText:'Обнаружен риск'}).waitFor();assert.equal(hits,baseline+1);assert.equal(await noIdle(),true,'new verified risk remains visible without overlay');
  emit(4);await page.waitForTimeout(700);assert.equal(hits,baseline+2);assert.equal(await noIdle(),true,'same fingerprint refresh preserves visible cabinet');
- phase='clear';emit(5);await cp.locator('.risk-monitor-state').filter({hasText:'Явных рисков не найдено'}).waitFor();await ap.locator('.risk-monitor-state').filter({hasText:'Явных рисков не найдено'}).waitFor();assert.equal(hits,baseline+3);
+ phase='clear';emit(5);await cp.locator('.risk-monitor-state').filter({hasText:'Рисков нет'}).waitFor();await ap.locator('.risk-monitor-state').filter({hasText:'Рисков нет'}).waitFor();assert.equal(hits,baseline+3);
  assert.equal(page.url(),origin+'/portal/admin?page=people');assert.deepEqual(errors,[]);
  console.log('REAL BROWSER LIVE UPDATE: mixed -> both risk -> clear, no reload; unrelated event ignored, burst coalesced, exact '+(hits-baseline)+' result reads');
 }catch(e){console.error(e);process.exitCode=1;}finally{await browser?.close();server.closeAllConnections?.();await new Promise(r=>server.close(r));}

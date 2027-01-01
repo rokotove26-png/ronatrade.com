@@ -820,13 +820,13 @@ body[data-role=admin][data-lens=people] .dos[data-w].ed .fd :is(input,textarea,s
 }
 @media(min-width:1101px) and (max-height:900px){body[data-role=admin][data-lens=people]:is([data-sub=card],[data-sub=new],[data-sub=edit]) main{bottom:1rem}}
 
-body[data-role=admin][data-lens=people][data-sub=card] main>:is(#L,#R).pn[data-w] .r8s{flex:1;min-height:0;overflow:auto;scrollbar-width:none;mask-image:none;padding:0;margin:.7rem -.55rem 0!important}
-body[data-role=admin][data-lens=people][data-sub=card] main>:is(#L,#R).pn[data-w] .r8s .r8{min-height:3.05rem;padding:.4rem .55rem;border:0;border-radius:.8rem}
-body[data-role=admin][data-lens=people][data-sub=card] main>:is(#L,#R).pn[data-w] .r8s .r8[aria-current=true]{background:linear-gradient(168deg,color-mix(in srgb,var(--a) 38%,rgba(255,255,255,.14)),color-mix(in srgb,var(--a) 18%,transparent))!important;box-shadow:inset 1px 1px 0 rgba(255,255,255,.42)!important}
-body[data-role=admin][data-lens=people][data-sub=card] main>:is(#L,#R).pn[data-w] .r8s .risk-side-state{grid-column:3;grid-row:1/3;max-width:4rem;font-size:.78rem;line-height:1.2;font-style:normal;text-align:right;margin:0}
-body[data-role=admin][data-lens=people][data-sub=card] main>:is(#L,#R).pn[data-w] .bk9{margin-top:1rem;gap:.8rem;color:var(--mu);font-size:.86rem}
-body[data-role=admin][data-lens=people][data-sub=card] main>:is(#L,#R).pn[data-w] .bk9 .key{min-height:2.2rem;padding:0 .9rem!important;font-size:.88rem!important}
-@media(max-width:1100px){body[data-role=admin][data-lens=people][data-sub=card] main>:is(#L,#R).pn[data-w] .r8s{display:block;flex:none;overflow:visible}body[data-role=admin][data-lens=people][data-sub=card] main>:is(#L,#R).pn[data-w] .head{display:grid}}
+body[data-role=admin][data-lens=people]:is([data-sub=card],[data-sub=new],[data-sub=edit]) main>:is(#L,#R).pn[data-w] .r8s{flex:1;min-height:0;overflow:auto;scrollbar-width:none;mask-image:none;padding:0;margin:.7rem -.55rem 0!important}
+body[data-role=admin][data-lens=people]:is([data-sub=card],[data-sub=new],[data-sub=edit]) main>:is(#L,#R).pn[data-w] .r8s .r8{min-height:3.05rem;padding:.4rem .55rem;border:0;border-radius:.8rem}
+body[data-role=admin][data-lens=people]:is([data-sub=card],[data-sub=new],[data-sub=edit]) main>:is(#L,#R).pn[data-w] .r8s .r8[aria-current=true]{background:linear-gradient(168deg,color-mix(in srgb,var(--a) 38%,rgba(255,255,255,.14)),color-mix(in srgb,var(--a) 18%,transparent))!important;box-shadow:inset 1px 1px 0 rgba(255,255,255,.42)!important}
+body[data-role=admin][data-lens=people]:is([data-sub=card],[data-sub=new],[data-sub=edit]) main>:is(#L,#R).pn[data-w] .r8s .risk-side-state{grid-column:3;grid-row:1/3;max-width:4rem;font-size:.78rem;line-height:1.2;font-style:normal;text-align:right;margin:0}
+body[data-role=admin][data-lens=people]:is([data-sub=card],[data-sub=new],[data-sub=edit]) main>:is(#L,#R).pn[data-w] .bk9{margin-top:1rem;gap:.8rem;color:var(--mu);font-size:.86rem}
+body[data-role=admin][data-lens=people]:is([data-sub=card],[data-sub=new],[data-sub=edit]) main>:is(#L,#R).pn[data-w] .bk9 .key{min-height:2.2rem;padding:0 .9rem!important;font-size:.88rem!important}
+@media(max-width:1100px){body[data-role=admin][data-lens=people]:is([data-sub=card],[data-sub=new],[data-sub=edit]) main>:is(#L,#R).pn[data-w] .r8s{display:block;flex:none;overflow:visible}body[data-role=admin][data-lens=people]:is([data-sub=card],[data-sub=new],[data-sub=edit]) main>:is(#L,#R).pn[data-w] .head{display:grid}}
 
 /* At the original mobile breakpoint, the client selector precedes its paper,
    while the agent paper precedes the right-hand selector. Both remain visible. */
@@ -893,3 +893,119 @@ body[data-role=admin][data-lens=people]>.top .power:active{translate:none;box-sh
  body[data-role=admin][data-lens=people][data-kartoteka-header-stack=true]>.top{height:auto;grid-template-columns:1fr auto;gap:.9rem;padding:1rem var(--pad)}
  body[data-role=admin][data-lens=people][data-kartoteka-header-stack=true]>.top .dock{grid-column:1/-1;grid-row:2;min-width:0;overflow-x:auto;scrollbar-width:none;justify-self:center;max-width:100%}
 }
+
+/* Original Kartoteka editor structure: a single source grid, not nested legacy columns.
+   Existing named form controls, evidence, document and picker handlers are retained. */
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fill{display:contents}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fset{display:grid;min-width:0;width:100%;margin:1.15rem 0 0;padding:0;gap:.95rem;align-items:start;grid-template-columns:1.12fr 1fr 1fr;grid-template-areas:"a b c" "a d d";grid-template-rows:auto 1fr}
+body[data-role=admin][data-lens=people] .dos[data-w].ed.kt9 .fset{grid-template-columns:1fr 1fr 1fr;grid-template-areas:"k a b" "k a c" "k d d";grid-template-rows:auto auto 1fr}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fset>.f1{grid-area:a}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fset>.f2{grid-area:b;align-self:stretch}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fset>.f3{grid-area:c}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fset>.f4{grid-area:d}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fset>.kit{grid-area:k;min-width:0;margin:0}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fset legend{margin:0 0 .1rem;padding:0;font:var(--w-title) 1.16rem/1.3 var(--d);color:color-mix(in srgb,var(--a) 34%,#fff)}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fd{margin:0;padding-top:.65rem}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fd>span{display:block;margin:0 0 .32rem;color:var(--mu);font:400 .86rem/1.42 var(--t)}
+/* Preserve the existing text-area data/keyboard semantics; match the resting source input dimensions. */
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fd textarea{display:block;width:100%;height:2.6rem;min-height:2.6rem;max-height:2.6rem;padding:calc((2.6rem - 1.2em)/2) .85rem;font:400 .94rem/1.2 var(--t);color:var(--tx);overflow:auto;scrollbar-width:none;white-space:pre;resize:none;box-sizing:border-box}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fd textarea:disabled{opacity:1;color:#b7c6dc!important;background:rgba(190,212,250,.05)!important;box-shadow:inset 0 0 0 1px rgba(190,212,250,.12)!important}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fd textarea[readonly]{color:#b7c6dc!important;background:rgba(190,212,250,.05)!important;box-shadow:inset 0 0 0 1px rgba(190,212,250,.12)!important}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fd :is(select,input){height:2.6rem;padding:0 .85rem;font:400 .94rem var(--t)}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .kit .slots{margin:.7rem 0 0;padding:0;list-style:none}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .kit .slots li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.65rem;min-height:2.1rem;padding:0}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .kit .slots li>b{color:inherit;font:400 .92rem var(--t)}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .kit .slots li>em{color:var(--mu);font-size:.86rem;font-style:normal}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .kit .slots li.ok>em{color:var(--ok)}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .kit .zone{background:var(--glass-well);border:1px dashed rgba(214,228,252,.40);box-shadow:none}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .kit .zone svg{stroke:#e6eeff;color:#e6eeff}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .pk.agent-picker-toggle{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:.4rem;width:100%;height:auto;min-height:2.6rem;padding:.4rem .6rem!important;border:0;border-radius:.75rem;background:var(--glass-well)!important;box-shadow:inset 0 2px 6px rgba(0,0,0,.42),inset 0 0 0 1px rgba(190,212,250,.15);font:inherit!important;text-align:left}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .pk [data-ar-picker-label]{display:contents}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .pk .agent-picker-action{margin-left:auto;color:#d5e2f8;font:var(--w-name) .88rem var(--d);font-style:normal}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .agent-commission-note{margin-top:.75rem;color:#93a6c4;font-size:.85rem!important;line-height:1.4}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .sw.attest-switch{display:grid;grid-template-columns:auto 1fr;gap:.9rem;align-items:center;margin:.9rem 0 0;padding:.9rem 0 0;border:0;border-top:1px solid var(--ln);border-radius:0;background:none;box-shadow:none;color:#cad7ea;font-size:.9rem;line-height:1.4;cursor:pointer}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .sw.attest-switch i{width:2.7rem;height:1.5rem;border-radius:1rem;background:radial-gradient(circle at .75rem 50%,#dfe8f6 .48rem,transparent .53rem),rgba(4,8,18,.6);box-shadow:inset 0 0 0 1px rgba(190,212,250,.26);transition:background .2s}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .sw.attest-switch input:checked+i{background:radial-gradient(circle at 1.95rem 50%,#fff .48rem,transparent .53rem),color-mix(in srgb,var(--a) 72%,transparent)}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .sw.attest-switch i::after{content:none}
+@media(max-width:1100px){
+ body[data-role=admin][data-lens=people] .dos[data-w].ed .fset,body[data-role=admin][data-lens=people] .dos[data-w].ed.kt9 .fset{grid-template-columns:minmax(0,1fr);grid-template-areas:none;grid-template-rows:none}
+ body[data-role=admin][data-lens=people] .dos[data-w].ed .fset>*{grid-area:auto!important}
+}
+/* Native subtitle, rails and method tabs use the exact source tokens. */
+body[data-role=admin][data-lens=people] .dos[data-w].ed .dh p{font:400 .94rem/1.42 var(--t);margin-top:.4rem;color:var(--mu)}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fset legend{letter-spacing:normal}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fd>span{gap:normal}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .kit .slots li{font:400 .94rem/1.42 var(--t)}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .ways button[aria-pressed=true]{background:linear-gradient(168deg,color-mix(in srgb,var(--a) 50%,rgba(255,255,255,.2)),color-mix(in srgb,var(--a) 22%,transparent))!important;box-shadow:inset 1px 1px 0 rgba(255,255,255,.6),0 0 1.4rem color-mix(in srgb,var(--a) 18%,transparent)}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .ways button[aria-pressed=true] svg{stroke:#e6eeff;filter:none}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .ways button[aria-pressed=true] span{color:#eef6ff}
+body[data-role=admin][data-lens=people]:is([data-sub=card],[data-sub=new],[data-sub=edit]) main>:is(#L,#R).pn[data-w]{padding:1.2rem 1.15rem 1rem!important;background:radial-gradient(120% 15rem at 0 0,color-mix(in srgb,var(--a) 20%,transparent),transparent 72%),linear-gradient(160deg,rgba(48,66,100,.86),rgba(15,23,39,.93) 46%,rgba(16,24,42,.95))!important}
+body[data-role=admin][data-lens=people]:is([data-sub=card],[data-sub=new],[data-sub=edit]) .pn[data-w] .head{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.8rem}
+body[data-role=admin][data-lens=people]:is([data-sub=card],[data-sub=new],[data-sub=edit]) .pn[data-w] .head h1{font-size:1.62rem}
+body[data-role=admin][data-lens=people]:is([data-sub=card],[data-sub=new],[data-sub=edit]) .pn[data-w] .head p{font-size:.84rem;line-height:1.3;margin-top:.15rem}
+@media(max-width:1500px) and (min-width:1101px){
+ body[data-role=admin][data-lens=people]:is([data-sub=card],[data-sub=new],[data-sub=edit]) .pn[data-w] .head h1{font-size:1.42rem}
+ body[data-role=admin][data-lens=people]:is([data-sub=card],[data-sub=new],[data-sub=edit]) .pn[data-w] .head{gap:.6rem}
+}
+/* The original identity fields use the same material; readonly authority is logical, not a new tint. */
+body[data-role=admin][data-lens=people] .dos[data-w=ag].ed .f1 .fd textarea[readonly]{color:var(--tx)!important;background:var(--glass-well)!important;box-shadow:inset 0 2px 6px rgba(0,0,0,.42),inset 0 0 0 1px rgba(190,212,250,.15),0 1px 0 rgba(255,255,255,.07)!important}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .sw.attest-switch.contract-check{gap:.9rem}
+/* Use the original measured source header as the list's only top boundary. */
+@media(min-width:1101px){
+ body[data-role=admin][data-lens=people][data-sub=list]>main{inset:var(--kartoteka-header-height,8.4rem) 0 1.5rem!important;padding:0 var(--pad)!important}
+}
+@media(min-width:1101px) and (max-height:900px){
+ body[data-role=admin][data-lens=people][data-sub=list]>main{bottom:1rem!important}
+}
+@media(min-width:901px) and (max-width:1100px){
+ body[data-role=admin][data-lens=people][data-sub=list]>main{padding-top:var(--kartoteka-header-height,8.4rem)!important}
+}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .find{border-radius:0;gap:normal}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .pair{display:grid;gap:.6rem;margin-top:.7rem!important}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .pair select{height:2.6rem;padding:0 .85rem}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .pair .filing-sort{display:block}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .pair .filing-sort>span:first-child{display:block;margin-bottom:.3rem;color:var(--mu);font-size:.82rem}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .pair .srt{display:grid;grid-template-columns:1fr auto;gap:.5rem}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .pair .filing-direction{width:2.55rem;height:2.55rem;min-height:2.55rem}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .seg button{min-height:2rem;padding:0 .45rem}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dl{font-size:.82rem;line-height:1.42;gap:.2rem .5rem}
+@media(max-width:1500px) and (min-width:1101px){
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .pair{grid-template-columns:minmax(0,1fr);gap:.4rem}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .pair label,body[data-role=admin][data-lens=people][data-sub=list] .pn .pair .filing-sort{display:grid;grid-template-columns:4.7rem minmax(0,1fr);align-items:center;gap:.4rem}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .pair label>span:first-child{margin:0;font-size:.76rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .pair .filing-direction{width:2.1rem;height:2.1rem;min-height:2.1rem}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .pair .srt{gap:.35rem}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .seg button{padding:0 .3rem}
+}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dl{grid-template-columns:1fr auto;white-space:nowrap;line-height:1.42;gap:.2rem .5rem}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .rad :is(dt,dd){line-height:inherit;max-width:none;overflow-wrap:normal}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dd time{white-space:inherit;overflow-wrap:normal}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .rad .scope{min-height:0}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .pair .filing-sort>span:first-child{margin-bottom:.3rem}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .pair .srt{align-items:start}
+@media(min-width:1101px) and (max-height:900px){
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dl{gap:.1rem .6rem}
+}
+@media(max-width:1500px) and (min-width:1101px){
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dl{font-size:.76rem;white-space:normal}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dd{white-space:nowrap}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .pair .filing-sort>span:first-child{margin:0;white-space:normal;line-height:1.1}
+}
+@media(max-width:640px){
+ body[data-role=admin][data-lens=people] .dos[data-w].ed .fd textarea,body[data-role=admin][data-lens=people] .dos[data-w].ed .fd :is(select,input){font-size:16px!important}
+}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .pair .filing-sort>.srt{margin:0}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dt{white-space:inherit}
+@media(min-width:1101px) and (max-height:900px){
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .find{margin-top:.7rem!important}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .rad{margin-top:.7rem!important}
+ body[data-role=admin][data-lens=people][data-sub=list] .pn .rad h2,body[data-role=admin][data-lens=people][data-sub=list] .pn .cap{margin-top:.7rem!important}
+}
+body[data-role=admin][data-lens=people] .pn[data-w] .find input{display:inline-block}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .sw.attest-switch.contract-check{gap:.9rem!important;color:#cad7ea!important;grid-template-columns:auto 1fr}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .sw.attest-switch>span{line-height:1.4;color:inherit}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .rad :is(dt,dd){min-width:auto}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dd{white-space:nowrap;width:max-content;overflow:visible}
+body[data-role=admin][data-lens=people][data-sub=list] .pn .rad dd time{white-space:nowrap}
+body[data-role=admin][data-lens=people] .pn .find input::placeholder{color:#757575;opacity:1}
+body[data-role=admin][data-lens=people] .dos[data-w].ed .fd textarea:not(:focus){text-overflow:ellipsis;overflow:hidden}
