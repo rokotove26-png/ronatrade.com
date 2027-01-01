@@ -17,7 +17,8 @@ export function extensionMeta(symbol){
  if(EXTRA_FX.includes(symbol))return {symbol,unit:symbol.split('/')[1],kind:'OFFICIAL_FX_REFERENCE',source:'CBU',sourceTitle:'CBU · official daily cross rate',sourceUrl:'https://cbu.uz/en/arkhiv-kursov-valyut/veb-masteram/',seriesId:null};
  return null;
 }
-const unavailable=s=>({...extensionMeta(s),state:'UNAVAILABLE',value:null,asOf:null,publishedOn:null,sourceUpdatedOn:null,history:[],change:null});
+export const PUBLIC_EXTENSION_SYMBOLS=Object.freeze([...Object.keys(EIA),...Object.keys(SPOT)]);
+export const unavailableExtension=s=>({...extensionMeta(s),state:'UNAVAILABLE',value:null,asOf:null,publishedOn:null,sourceUpdatedOn:null,history:[],change:null});
 const change=(points,basis,max=14*DAY)=>{const a=points.at(-2),b=points.at(-1);return a&&b&&Date.parse(b.asOf)-Date.parse(a.asOf)<=max?{percent:(b.value/a.value-1)*100,previousAsOf:a.asOf,basis}:null;};
 const makeDate=(y,m,d)=>{const s=String(y).padStart(4,'0')+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');return date(s)?s:null;};
 export function parseEiaDaily(symbol,html,now){
@@ -38,12 +39,12 @@ export function parseEiaDaily(symbol,html,now){
   if(values.length!==5)throw Error('EIA_CELLS');
   for(let i=0;i<5;i++){const str=values[i][1].trim();if(['','-','--','NA','W','&nbsp;'].includes(str))continue;if(!/^\d+(?:\.\d+)?$/.test(str)||!valid(Number(str)))throw Error('EIA_VALUE');const asOf=utcDay(at+i*DAY);if(asOf>publishedOn)throw Error('EIA_FUTURE');points.push({asOf,value:Number(str)});}
  }
- const history=points.slice(-30),last=history.at(-1);if(!last||Date.parse(utcDay(now))-Date.parse(last.asOf)>45*DAY)return unavailable(symbol);
+ const history=points.slice(-30),last=history.at(-1);if(!last||Date.parse(utcDay(now))-Date.parse(last.asOf)>45*DAY)return unavailableExtension(symbol);
  return {...extensionMeta(symbol),...last,publishedOn,sourceUpdatedOn:null,state:Date.parse(utcDay(now))-Date.parse(last.asOf)>10*DAY?'STALE':'DAILY_CLOSE',history,change:change(history,'PREVIOUS_OBSERVATION')};
 }
 export function parseProviderSpot(symbol,raw,now){
  const expected=SPOT[symbol];
- if(!expected||raw?.symbol!==expected[0]||raw?.name!==expected[1]||raw?.currency!=='USD'||raw?.exchangeRate!==1||!valid(raw?.price)||!stamp(raw?.updatedAt)||Date.parse(raw.updatedAt)>now+15000||Date.parse(raw.updatedAt)<now-7*DAY)return unavailable(symbol);
+ if(!expected||raw?.symbol!==expected[0]||raw?.name!==expected[1]||raw?.currency!=='USD'||raw?.exchangeRate!==1||!valid(raw?.price)||!stamp(raw?.updatedAt)||Date.parse(raw.updatedAt)>now+15000||Date.parse(raw.updatedAt)<now-7*DAY)return unavailableExtension(symbol);
  // updatedAt is provider retrieval time, expressly not a market trade timestamp.
  return {...extensionMeta(symbol),state:now-Date.parse(raw.updatedAt)>120000?'STALE':'PROVIDER_REFERENCE',value:raw.price,asOf:raw.updatedAt,publishedOn:null,sourceUpdatedOn:null,history:[],change:null};
 }
@@ -58,27 +59,63 @@ export function fxExtension(base,current,now){
    const [a,b]=symbol.split('/'),x=rates?.get(a),y=rates?.get(b);
    if(x?.date===current.date&&y?.date===current.date&&valid(x.value)&&valid(y.value))history=[{asOf:current.date,value:x.value/y.value}];
   }
-  const last=history.at(-1);if(!last||!valid(last.value)||Date.parse(tashkentDay(now))-Date.parse(last.asOf)>30*DAY)return unavailable(symbol);
+  const last=history.at(-1);if(!last||!valid(last.value)||Date.parse(tashkentDay(now))-Date.parse(last.asOf)>30*DAY)return unavailableExtension(symbol);
   return {...extensionMeta(symbol),...last,state:state==='STALE'||Date.parse(tashkentDay(now))-Date.parse(last.asOf)>4*DAY?'STALE':'DAILY_REFERENCE',publishedOn:null,sourceUpdatedOn:null,history,change:change(history,'PREVIOUS_OFFICIAL_REFERENCE')};
  });
 }
+const ENERGY_SOFT_TTL=3600000,ENERGY_RETENTION=7*DAY,ENERGY_TIMEOUT=20000,SPOT_TIMEOUT=7000;
+function usableEnergy(row,retainUntil,at){
+ if(!row||row.state==='UNAVAILABLE'||!Number.isFinite(retainUntil)||retainUntil<=at||!date(row.asOf)||!date(row.publishedOn)||row.publishedOn>utcDay(at))return null;
+ const age=Date.parse(utcDay(at))-Date.parse(row.asOf);
+ if(age<0||age>45*DAY)return null;
+ return {...row,state:age>10*DAY?'STALE':'DAILY_CLOSE'};
+}
 export function createExtensionReader({fetcher,now,edgeCache}){
  const mem=new Map(),flights=new Map();
- async function source(symbol){
-  const meta=extensionMeta(symbol),url=meta.sourceUrl,energy=!!EIA[symbol],ttl=energy?3600000:25000,max=energy?600000:4096,at=now();
-  if(mem.get(symbol)?.until>at)return mem.get(symbol).row;if(flights.has(symbol))return flights.get(symbol);
+ async function source(symbol,onEach){
+  const meta=extensionMeta(symbol),url=meta.sourceUrl,energy=!!EIA[symbol],ttl=energy?ENERGY_SOFT_TTL:25000,max=energy?600000:4096,at=now(),cached=mem.get(symbol);
+  let fallback=energy?usableEnergy(cached?.row,cached?.retainUntil,at):null,fallbackRetain=fallback?cached.retainUntil:0;
+  if(cached?.until>at)return energy?fallback||unavailableExtension(symbol):cached.row;
+  // A validated EIA weekly publication does not cease to exist when the
+  // hourly refresh window expires. Keep its actual dates and source value
+  // while exactly one refresh runs. No such prolonged retention for spot.
+  if(fallback)onEach(fallback);
+  if(flights.has(symbol))return flights.get(symbol);
   const f=(async()=>{
-   let cache,key;try{cache=edgeCache();key=new Request('https://ronaoil.com/__native_market_public_source_extension_v2/'+encodeURIComponent(url));const hit=await cache?.match(key);if(hit?.ok){const entry=await hit.json();if(entry.until>at&&entry.until<=at+ttl&&typeof entry.text==='string'&&entry.text.length<=max){const row=energy?parseEiaDaily(symbol,entry.text,now()):parseProviderSpot(symbol,JSON.parse(entry.text),now());mem.set(symbol,{until:entry.until,row});return row;}}}catch{}
-   const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),7000);try{
+   let cache,key;try{
+    cache=edgeCache();key=new Request('https://ronaoil.com/__native_market_public_source_extension_v2/'+encodeURIComponent(url));const hit=await cache?.match(key);
+    if(hit?.ok){
+     const entry=await hit.json(),keep=energy?(entry.retainUntil??entry.until):entry.until;
+     if(Number.isFinite(entry.until)&&entry.until<=at+ttl&&Number.isFinite(keep)&&keep>=entry.until&&keep<=at+(energy?ENERGY_RETENTION:ttl)&&keep>at&&typeof entry.text==='string'&&entry.text.length<=max){
+      const row=energy?parseEiaDaily(symbol,entry.text,now()):parseProviderSpot(symbol,JSON.parse(entry.text),now());
+      if(row.state!=='UNAVAILABLE'){
+       if(!fallback||(!energy||row.asOf>=fallback.asOf&&row.publishedOn>=fallback.publishedOn)){
+        fallback=energy?row:null;fallbackRetain=energy?keep:0;
+        if(entry.until>at){mem.set(symbol,{until:entry.until,row,retainUntil:keep});return row;}
+        if(fallback){mem.set(symbol,{until:at+30000,row:fallback,retainUntil:fallbackRetain});onEach(fallback);}
+       }
+      }
+     }
+    }
+   }catch{}
+   // Large official EIA history can legitimately take >7 seconds. The
+   // protected response is separately bounded; its already-started public
+   // fetch can finish under waitUntil and warm the existing source cache.
+   const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),energy?ENERGY_TIMEOUT:SPOT_TIMEOUT);
+   try{
     const r=await fetcher(url,{method:'GET',headers:new Headers({accept:energy?'text/html':'application/json'}),redirect:'manual',signal:ac.signal});
     if(!r.ok||r.status>=300||Number(r.headers.get('content-length'))>max)throw Error('SOURCE');
     const reader=r.body?.getReader();if(!reader)throw Error('SOURCE');let n=0,text='';const decoder=new TextDecoder();try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.byteLength;if(n>max)throw Error('SOURCE_LIMIT');text+=decoder.decode(value,{stream:true});}text+=decoder.decode();}finally{try{await reader.cancel();}catch{}}
-    const row=energy?parseEiaDaily(symbol,text,now()):parseProviderSpot(symbol,JSON.parse(text),now());if(row.state==='UNAVAILABLE')throw Error('SOURCE_INVALID');
-    mem.set(symbol,{until:at+ttl,row});
-    if(cache&&key)try{await cache.put(key,new Response(JSON.stringify({until:at+ttl,text}),{headers:{'content-type':'application/json','cache-control':'public, max-age='+Math.floor(ttl/1000)}}));}catch{}
+    const row=energy?parseEiaDaily(symbol,text,now()):parseProviderSpot(symbol,JSON.parse(text),now());if(row.state==='UNAVAILABLE'||fallback&&(row.asOf<fallback.asOf||row.publishedOn<fallback.publishedOn))throw Error('SOURCE_INVALID_OR_REGRESSION');
+    const freshAt=now(),retainUntil=freshAt+(energy?ENERGY_RETENTION:ttl),until=freshAt+ttl;
+    mem.set(symbol,{until,row,retainUntil});onEach(row);
+    if(cache&&key)try{await cache.put(key,new Response(JSON.stringify({until,retainUntil,text}),{headers:{'content-type':'application/json','cache-control':'public, max-age='+Math.floor((energy?ENERGY_RETENTION:ttl)/1000)}}));}catch{}
     return row;
-   }catch{const row=unavailable(symbol);mem.set(symbol,{until:at+30000,row});return row;}finally{clearTimeout(timer);}
+   }catch{
+    const previous=energy?usableEnergy(fallback,fallbackRetain,now()):null;
+    const row=previous||unavailableExtension(symbol);mem.set(symbol,{until:now()+30000,row,retainUntil:previous?fallbackRetain:0});return row;
+   }finally{clearTimeout(timer);}
   })();flights.set(symbol,f);try{return await f;}finally{flights.delete(symbol);}
  }
- return async()=>Promise.all([...Object.keys(EIA),...Object.keys(SPOT)].map(source));
+ return async(onEach=()=>{})=>Promise.all(PUBLIC_EXTENSION_SYMBOLS.map(symbol=>source(symbol,onEach).then(row=>{onEach(row);return row;})));
 }

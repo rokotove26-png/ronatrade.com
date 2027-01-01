@@ -26,73 +26,50 @@ body[data-role="agent"]>.top>.who>#ronaReturnAdmin{flex:none;display:inline-flex
 @media(min-width:901px) and (max-width:1500px){body[data-role="agent"]>.top>.who>#ronaReturnAdmin{width:64px;font-size:11px;padding-inline:4px}}
 @media(max-width:480px){body[data-role="agent"]>.top>.who>#ronaReturnAdmin{width:62px;max-width:19vw;padding-inline:4px;font-size:11px}}
 
-/* Agent Prices & КП visual-only setup. Native terminal/component colors,
-   typography, controls and sizes remain sourced from app.css/agent.css.
-   The canvas fill is the native quotes() rgb/alpha stops; no fake plot. */
-body[data-role="agent"][data-lens="prices"][data-state="agent-price-empty"][data-cooperation="active"]{--side:clamp(326px,30vw,470px)!important}
-body[data-role="agent"][data-lens="prices"][data-state="agent-price-empty"][data-cooperation="active"] .term{background:linear-gradient(90deg,var(--sec),transparent 60%) 0 0/100% 2px no-repeat,linear-gradient(160deg,rgba(40,56,88,.78),rgba(14,22,38,.88) 45%,rgba(8,13,23,.93))}
-body[data-role="agent"][data-lens="prices"][data-state="agent-price-empty"][data-cooperation="active"] .plot{display:flex;align-items:center;justify-content:center;min-height:0}
-body[data-role="agent"][data-lens="prices"][data-state="agent-price-empty"][data-cooperation="active"] .agent-price-empty{text-align:center;color:var(--mu);display:grid;justify-items:center;gap:12px;padding:24px 12px;max-width:100%}
-body[data-role="agent"][data-lens="prices"][data-state="agent-price-empty"][data-cooperation="active"] .agent-price-empty .glyph{width:clamp(100px,17vw,220px);height:auto;aspect-ratio:1}
-body[data-role="agent"][data-lens="prices"][data-state="agent-price-empty"][data-cooperation="active"] .agent-price-empty h2{color:var(--figure);font:var(--w-title) clamp(17px,2vw,24px)/1.2 var(--d)}
-body[data-role="agent"][data-lens="prices"][data-state="agent-price-empty"][data-cooperation="active"] .agent-price-empty p{font-size:14px;max-width:32em;line-height:1.4}
-@media(min-width:901px){
- body[data-role="agent"][data-lens="prices"][data-state="agent-price-empty"][data-cooperation="active"]>main{grid-template-columns:var(--side) minmax(0,1fr)!important}
- body[data-role="agent"][data-lens="prices"][data-state="agent-price-empty"][data-cooperation="active"]>main>:is(.left,.mid){margin-top:24px;max-height:calc(100% - 24px)}
-}
-@media(max-width:900px){
- body[data-role="agent"][data-lens="prices"][data-state="agent-price-empty"][data-cooperation="active"]>main>.mid{order:-1}
- body[data-role="agent"][data-lens="prices"][data-state="agent-price-empty"][data-cooperation="active"] .plot{order:-1;min-height:200px}
-}
-
-@media(max-width:900px){
-}
-body[data-role="agent"][data-lens="prices"][data-state="agent-price-empty"][data-cooperation="active"] .keys.two .key{white-space:normal;min-width:0;line-height:1.15}
-
 /* Published sales projection only: use native terminal, selected-cell and pin colors.
    Fixed price line represents the exact validity interval, never historical quotes. */
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] {--portal-content-base:calc(max(calc(var(--portal-header-bottom) + 10px),calc(var(--portal-nav-top) + var(--portal-nav-height) + 10px)) + 18px);}
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-offers td{overflow-wrap:anywhere;white-space:normal;vertical-align:middle;line-height:1.2;font-size:13px}
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-offers td button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:clamp(12px,1vw,16px)}
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-offers th b,body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-offers th small,body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-offers td small{white-space:normal;overflow-wrap:anywhere}
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-offers{table-layout:fixed}
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .facts dd{overflow-wrap:anywhere;white-space:normal}
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .market .goods{flex-wrap:wrap}
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .market .goods .key{white-space:normal;overflow-wrap:anywhere}
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-terminal .last{max-width:100%;min-width:0}
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-terminal .last b{font-size:clamp(23px,2.65vw,38px);white-space:normal;overflow-wrap:anywhere;line-height:1.08}
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-terminal .tick{min-width:0;max-width:100%;overflow-wrap:anywhere}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] {--portal-content-base:calc(max(calc(var(--portal-header-bottom) + 10px),calc(var(--portal-nav-top) + var(--portal-nav-height) + 10px)) + 18px);}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .published-offers td{overflow-wrap:anywhere;white-space:normal;vertical-align:middle;line-height:1.2;font-size:13px}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .published-offers td button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:clamp(12px,1vw,16px)}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .published-offers th b,body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .published-offers th small,body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .published-offers td small{white-space:normal;overflow-wrap:anywhere}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .published-offers{table-layout:fixed}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .facts dd{overflow-wrap:anywhere;white-space:normal}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .market .goods{flex-wrap:wrap}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .market .goods .key{white-space:normal;overflow-wrap:anywhere}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .published-terminal .last{max-width:100%;min-width:0}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .published-terminal .last b{font-size:clamp(23px,2.65vw,38px);white-space:normal;overflow-wrap:anywhere;line-height:1.08}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .published-terminal .tick{min-width:0;max-width:100%;overflow-wrap:anywhere}
 @media(max-width:900px){
- body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"]>main{padding-top:calc(var(--portal-content-top) + 260px)!important;padding-bottom:18px!important}
- body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"]>main>.mid{order:-1}
+ body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"]>main{padding-top:calc(var(--portal-content-top) + 260px)!important;padding-bottom:18px!important}
+ body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"]>main>.mid{order:-1}
 }
 /* Native Demo plot is rendered on the original #fx canvas; the chart title,
    grid, observations, pulse and #pins are the accepted native primitives. */
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-terminal .last b{font-weight:var(--w-hero);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-passport-action{align-self:stretch;margin-top:8px;white-space:normal;line-height:1.2}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .published-terminal .last b{font-weight:var(--w-hero);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .published-passport-action{align-self:stretch;margin-top:8px;white-space:normal;line-height:1.2}
 body[data-role="agent"][data-lens="prices"] .published-passport-action{margin-top:8px;white-space:normal;line-height:1.2}
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-role-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-role-actions .key{min-width:0;white-space:normal;line-height:1.2;margin:0}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .published-role-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .published-role-actions .key{min-width:0;white-space:normal;line-height:1.2;margin:0}
 @media(max-width:900px){
- body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"]>#fx,body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"]>#pins{height:calc(var(--portal-content-top) + 260px)}
+ body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"]>#fx,body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"]>#pins{height:calc(var(--portal-content-top) + 260px)}
 }
 
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .terms time{white-space:nowrap;font-variant-numeric:tabular-nums}
-@media(max-width:480px){body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] .published-role-actions{grid-template-columns:1fr}}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .terms time{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:480px){body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] .published-role-actions{grid-template-columns:1fr}}
 
 /* Agent's Demo price-card three-key row: primary red, two ordinary glass.
    Restore the native key treatments even while the business actions remain
    disabled. Do not alter availability, passport styling, or other controls. */
-body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="agent-price-empty"])[data-cooperation="active"] #L .keys.two .key:disabled{background:var(--k-glass);box-shadow:var(--k-glass-sh);color:#eef4ff;font-weight:var(--w-name);opacity:1;cursor:not-allowed;filter:none;translate:none;text-align:center;justify-content:center}
-body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="agent-price-empty"])[data-cooperation="active"] #L .keys.two .key.r:disabled{background:var(--k-act);box-shadow:var(--k-act-sh);color:#fff;font-weight:500}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] #L .keys.two .key:disabled{background:var(--k-glass);box-shadow:var(--k-glass-sh);color:#eef4ff;font-weight:var(--w-name);opacity:1;cursor:not-allowed;filter:none;translate:none;text-align:center;justify-content:center}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] #L .keys.two .key.r:disabled{background:var(--k-act);box-shadow:var(--k-act-sh);color:#fff;font-weight:500}
 /* Selected published offer passport retains the approved blue treatment. */
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] [data-published-passport]:not(:disabled){background:linear-gradient(145deg,#204b69,#15324b);border:1px solid #69c5ed76;color:#c5edff;box-shadow:0 0 12px #63bde320,inset 0 1px #bdeaff2b;font-weight:550}
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] [data-published-passport]:not(:disabled):hover{filter:brightness(1.16)}
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] [data-published-passport]:not(:disabled):focus-visible{outline:2px solid #c2eaff;outline-offset:2px}
-@media(prefers-reduced-motion:reduce){body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] [data-published-passport]{transition:none;animation:none}}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] [data-published-passport]:not(:disabled){background:linear-gradient(145deg,#204b69,#15324b);border:1px solid #69c5ed76;color:#c5edff;box-shadow:0 0 12px #63bde320,inset 0 1px #bdeaff2b;font-weight:550}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] [data-published-passport]:not(:disabled):hover{filter:brightness(1.16)}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] [data-published-passport]:not(:disabled):focus-visible{outline:2px solid #c2eaff;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] [data-published-passport]{transition:none;animation:none}}
 
 /* Price-panel ordinary controls: center every wrapped line, not just the flex item. Keep table rows, menu entries, sizes and status rules unchanged. */
-body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"] :is(.keys .key,[data-published-passport],.market :is(.goods,.lands) .key,.via .key,.thead .key,.cmp .key){text-align:center;justify-content:center}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] :is(.keys .key,[data-published-passport],.market :is(.goods,.lands) .key,.via .key,.thead .key,.cmp .key){text-align:center;justify-content:center}
 
 /* Agent cannot submit requests: exactly the two native offer controls, without an empty third track. */
-body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="agent-price-empty"])[data-cooperation="active"] #L .keys.two{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] #L .keys.two{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}

@@ -22,6 +22,9 @@ function paint(next) {
   // The canonical company directory stays available before a firm is selected.
   setInert(n,lock);
  }
+ // The Prices source header moves the existing navigation into header while
+ // access is pending. Restore/lock that same node in either location.
+ const nav=doc.getElementById('N');if(nav)setInert(nav,lock);
  for(const n of doc.querySelectorAll('header button'))if(!n.matches('#exit,#ronaReturnAdmin'))setInert(n,lock);
  if(lock)for(const d of doc.querySelectorAll('dialog[open]'))d.close();
  overlay.hidden=!lock;
