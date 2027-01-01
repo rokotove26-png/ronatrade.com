@@ -146,3 +146,24 @@ test('monthly validity is a label only, localized; single-date and multi-month e
   }
  }
 });
+
+test('native producer continuation preserves every character, short label and actual delimiter',()=>{
+ const h=globalThis.RONA_PRICES_DESIGN_V1.producerHeadingParts;
+ const p=h('QA Country','QA Group, Long synthetic producer name without abbreviation',' · ','Current');
+ assert.equal(p.head,'QA Country · QA Group,');assert.equal(p.tail,'Long synthetic producer name without abbreviation · Current');assert.equal(p.head+' '+p.tail,p.full);
+ const short=h('QA Country','QA Maker',' · ','Current');assert.equal(short.head,short.full);assert.equal(short.tail,'');
+ const q=h('QA Country','Synthetic very long title with multiple words and no comma',', ');assert.equal(q.head+' '+q.tail,q.full);assert.ok(q.tail);
+});
+
+test('native producer header publishes actual selected availability from the effective business day',()=>{
+ for(const role of ['client','agent'])for(const lang of ['ru','en','zh']){
+  const v=view({lang,role,headline:via=>via,transportIcon:()=>''}),upcoming={...row,product:'QA LPG',validFrom:'2030-01-03',availability:'UPCOMING'};
+  v.set(parseJoined(joined([upcoming])));assert.match(v.render().mid,/data-price-availability="UPCOMING"/);assert.match(v.render().mid,lang==='ru'?/Будет действовать/:lang==='en'?/Upcoming/:/即将生效/);assert.equal(v.selectedOffer(),null);
+  v.set(parseJoined(joined([{...row,product:'QA LPG'}])));assert.match(v.render().mid,/data-price-availability="CURRENT"/);
+ }
+});
+
+test('late manufacturer comma never exceeds the native leading title budget',()=>{
+ const h=globalThis.RONA_PRICES_DESIGN_V1.producerHeadingParts,country='QA Country',producer='Synthetic unusually lengthy producer group with many words and an unusually late comma, continued factory name';
+ const p=h(country,producer,', ');assert.ok(p.head.length<=40);assert.equal(p.head+' '+p.tail,p.full);assert.ok(p.tail.includes(', continued factory name'));
+});

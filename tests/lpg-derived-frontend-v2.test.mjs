@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {derivedReferenceFixture,referenceFixture} from './fixtures/lpg-reference-browser-qa.mjs';
+import {derivedReferenceFixture,referenceFixture,plattsReferenceFixture} from './fixtures/lpg-reference-browser-qa.mjs';
 import '../portal-src/ecosystem-v2/assets/price-observation-series-v1.js';
 const ctx={module:{exports:{}},AbortController,Intl};vm.runInNewContext(readFileSync(new URL('../portal-src/ecosystem-v2/assets/lpg-reference-view.js',import.meta.url),'utf8'),ctx);const view=ctx.module.exports;
 const eq=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b);
@@ -18,3 +18,13 @@ test('V2 exact scoped route, latest date not forecast, two native modes, actual 
  for(const [i,span] of [[0,1],[1,3],[2,6]]){click(x.periods[i]);assert.equal(bindings.at(-1).span,span);const values=view.dailyWindow(payload,span).map(o=>o.valueUsdTCents);assert.equal(x.dd[0].textContent,view.centsText(Math.min(...values)));assert.equal(x.dd[1].textContent,view.centsText(Math.max(...values)));}click(x.kinds[0]);assert.equal(bindings.at(-1).kind,'bars');click(x.kinds[1]);assert.equal(bindings.at(-1).kind,'line');click(x.kinds[0]);assert.equal(bindings.at(-1).kind,'bars');assert.equal(reads,1);
  payload=derivedReferenceFixture(100);version=2;a.hint(2);await settle();assert.equal(reads,2);assert.equal(updates.length,2);assert.equal(updates[1].changed,true);assert.equal(updates[1].asOf,'2027-01-01');assert.equal(a.active(),true);a.hint(2);await settle();assert.equal(reads,2);assert.equal(updates.length,2);
  click(x.dedicated);assert.equal(a.active(),false);assert.equal(x.last.textContent,'731.125');version=3;a.hint(3);await settle();assert.equal(a.active(),false);assert.equal(updates.length,2,'unchanged fingerprint never generates a fake source notification');a.attach({...row,border:'QA BORDER'});assert.equal(x.dedicated.hidden,true);assert.equal(a.active(),false);assert.ok(clears>0);scope='QA_SCOPE_B';a.attach(row);await settle();assert.equal(updates.at(-1).changed,false);scope=null;a.attach(row);assert.equal(a.hasBaseline(),false);assert.equal(a.active(),false);assert.equal(x.dedicated.hidden,true);});
+
+test('V3 producer heading uses the ordinary business-day status including upcoming, never invents current',async()=>{
+ for(const locale of ['ru','en','zh'])for(const role of ['client','agent','admin'])for(const [availability,expected] of [['UPCOMING',{ru:'Будет действовать',en:'Upcoming',zh:'即将生效'}[locale]],['CURRENT',{ru:'Действует',en:'Current',zh:'有效'}[locale]],['', '']]){
+  const x=ui();x.D.body={dataset:{role}};if(availability)x.sub.dataset.priceAvailability=availability;let status;
+  const window={RONA_PRICES_DESIGN_V1:{setProducerHeading:(h,c,p,sep,s)=>{status=s;x.sub.textContent=c+sep+p+(s?' · '+s:'');return {full:x.sub.textContent};}}},ctx={window,module:{exports:{}},AbortController,Intl};
+  vm.runInNewContext(readFileSync(new URL('../portal-src/ecosystem-v2/assets/lpg-reference-view.js',import.meta.url),'utf8'),ctx);
+  const a=ctx.module.exports.create({D:x.D,C:x.C,locale,scope:()=>role,autoReference:true,getToggle:()=>x.dedicated,read:async()=>({payload:plattsReferenceFixture(),version:1}),restore:()=>{},clearNative:()=>{},selectReference:()=>true,roll:()=>{}});
+  a.joined();a.attach({...row,originCountryCode:'BY',validFrom:availability==='UPCOMING'?'2030-01-03':row.validFrom});await settle();assert.equal(a.active(),true);assert.equal(status,role==='admin'?'':expected);assert.match(x.sub.title,/Platts/);
+ }
+});
