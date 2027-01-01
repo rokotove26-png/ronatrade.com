@@ -1,0 +1,11 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "55990619dae5e5afa05b3d37660c4057801a57f7",
+  "purpose": "Owner 01.01.2027 approved correcting an existing registered personal agent CP under the same request and registry number, with only the corrected current document available. This exact technical delta adds bounded immutable private proof stages and atomic registry/version/current PDF correction, strict canonical source and passport proof, unchanged direct/target-bound admin scope, no old fallback, event invalidation, documentation and synthetic QA. No business data, documents, credentials, price changes, access grants, unrelated visual changes or real publication actions in the source release. The prior cabinet event manifest remains frozen.",
+  "files": {
+    "docs/AGENT_CP_CORRECTIVE_REVISION_V1.md": "583424b7a4f4bc2ec3a08e8b0cbdbe17376bb7f5dfa8c1a86211b88b9b9d813a",
+    "scripts/qa-owner-approved-release-scope.mjs": "364ad2a4ae2840b6d36622aba721fb98b7826f814e4a1c163e96f7afc0f88e56",
+    "supabase/migrations/20270101020000_agent_cp_corrective_revision_v1.sql": "2b2ea6dd1a0fadbf1728261145379f649dc36bd52d178ca9133a4b7b84e36034",
+    "tests/agent-personal-cp-sql-v1.test.mjs": "dd31d6156f54fc7bb80688f4d566d5d6dbb63240997fc4f3a372725147aad8df"
+  }
+}
