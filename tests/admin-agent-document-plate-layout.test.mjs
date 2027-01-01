@@ -8,16 +8,17 @@ const input=(ui,sel,attrs)=>ui.event({type:'input',target:{closest(){return null
 const legends=s=>Array.from(s.matchAll(/<legend>([^<]+)<\/legend>/g)).map(x=>x[1]);
 const fieldNames=s=>Array.from(s.matchAll(/\bname="([^"\s]+)"/g)).map(x=>x[1]).sort();
 const formBody=s=>s.match(/<form id="agent-card-create" class="fset">([\s\S]*?)<\/form>/)[1];
-test('source document mode has one grid with kit plus four source fieldsets; manual fields/actions unchanged',async()=>{
+test('new document mode has kit and four source fieldsets, Work directly below Agent; manual fields/actions unchanged',async()=>{
  const ui=makeAgentRegister({read:async()=>({data:{agents:[]}}),render(){},companies:()=>[{client_id:'c1',legal_name:'ООО Тест',lifecycle_state:'ACTIVE'}],open(){},back(){},esc:String,t:s=>s,pwText:s=>s});
  globalThis.document={querySelector(){return null}};
  try {
  await ui.load(); click(ui,{ar:'new'});
- const manual=ui.form(),manualBody=formBody(manual);assert.deepEqual(legends(manualBody),['Агент','Банк','Контакты','Работа с RONA']);assert.doesNotMatch(manualBody,/agent-form-column/);
+ const manual=ui.form(),manualBody=formBody(manual);assert.deepEqual(legends(manualBody),['Агент','Работа с RONA','Банк','Контакты']);assert.doesNotMatch(manualBody,/agent-form-column/);
  assert.match(ui.form(),/data-ar="picker-toggle"/);assert.doesNotMatch(ui.form(),/data-ar-pick=|data-ar-percent=|data-ar-picker-search/);
  click(ui,{arWay:'docs'});const docs=ui.form(),body=formBody(docs);
- assert.match(body,/^<div class="kit">/);assert.deepEqual(legends(body),['Агент','Банк','Контакты','Работа с RONA']);
- assert.deepEqual([...body.matchAll(/<fieldset class="(f[1-4])">/g)].map(x=>x[1]),['f1','f2','f3','f4']);
+ assert.match(body,/^<div class="kit">/);assert.deepEqual(legends(body),['Агент','Работа с RONA','Банк','Контакты']);
+ assert.deepEqual([...body.matchAll(/<fieldset class="(f[1-4])">/g)].map(x=>x[1]),['f1','f4','f2','f3']);
+ assert.match(body,/<div class="new-card-primary"><fieldset class="f1">[\s\S]*?<\/fieldset><fieldset class="f4">[\s\S]*?<\/fieldset><\/div><fieldset class="f2">/);
  assert.match(body,/<fieldset class="f4">[\s\S]*name="contractNumber"[\s\S]*data-ar="picker-toggle"/);
  assert.match(body,/aria-haspopup="dialog"/);assert.match(body,/Выбрано: 0/);assert.doesNotMatch(body,/data-ar-percent|data-ar-picker-search|agent-form-column/);
  assert.deepEqual(fieldNames(body),fieldNames(manualBody));assert.match(docs,/data-ar-file/);assert.doesNotMatch(docs,/data-ar-ocr-lang|data-ar="ocr-local"/);assert.match(docs,/form="agent-card-create"/);
