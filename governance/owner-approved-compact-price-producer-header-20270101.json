@@ -1,0 +1,21 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "eab9c8aec14a64b3a05dd3067e1a7881ae3b557a",
+  "purpose": "Owner requested complete compact ECO-93 producer name with no added interline spacing, up to three lines where required, and identical SUG and ECO-93 country/producer heading in all three roles without a status suffix. Owner approved shifting only lower statistics/period controls on narrow desktop as needed, retaining the native counter and font. Actual availability remains on price card and tooltip, no misleading future status. Preserve existing Companies rollback, other charts, data, prices, CP, roles and actions. Code plus synthetic tests only.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "77fa8a2a7f0b54d83443780f867a501ac73c7e0d700b492d43dc6c1ba18d37ab",
+    "portal-src/ecosystem-v2/agent.html": "032cdb03483eac21b8d319380d03b2955da369bcda0cc169228dd46623217bc8",
+    "portal-src/ecosystem-v2/assets/lpg-reference-view.js": "200f6aeb85b2f0467e2a0b2559c40179ebf9d282b64f96e5b34d5aec03e274cd",
+    "portal-src/ecosystem-v2/assets/published-price-view.js": "a4f6e6528acae4385925f7ff6eb7ce5c9815ca956d4cc45b2557047d1e00f46c",
+    "portal-src/ecosystem-v2/assets/role-prices-design-v1.css": "72dd32712981a8875218c6aea26e62b101bf4f035c22430e75966522ec662cb4",
+    "portal-src/ecosystem-v2/assets/role-prices-design-v1.js": "11a38d8a59e76bf8dd4ea73c459d1deb51a706fb7578961e0624ae8915945097",
+    "portal-src/ecosystem-v2/client.html": "55ec45218281e11da28efb384e78b055f1d19b21b1c8c71b86eaeda3ccafd42f",
+    "scripts/qa-admin-formula-monitor-browser.mjs": "6709153c4302caf62e2cc666f0287a987695331f97aac0f82db2d3b19fa74995",
+    "scripts/qa-owner-approved-release-scope.mjs": "9a84ebf53b5ef755722e1eb510a5cbc8d12e97189a0a12e95c82ab3a36e95a7d",
+    "scripts/qa-role-published-prices-browser.mjs": "4910fc65d4b3fb16fb331193b057d2977c95c41db7726d912dc24c051bab777d",
+    "tests/fixtures/lpg-reference-browser-qa.mjs": "10fbe4657ff703b6ef12625051f72e38370e51d2803e3254a267d8a55ca473ae",
+    "tests/fixtures/price-producer-wrap-qa.mjs": "9258b353bae79575659542544cf25f1171d574ad09ff835219c633dbc2442d37",
+    "tests/lpg-derived-frontend-v2.test.mjs": "cd13815ac99001f74182c7b0610804e233f50dfcfc010d0a28923118c67335bf",
+    "tests/published-price-view.test.mjs": "5a60e15b0e0aa4453d2345ace883bb852284b606a68cd756ac51de351a6284a4"
+  }
+}
