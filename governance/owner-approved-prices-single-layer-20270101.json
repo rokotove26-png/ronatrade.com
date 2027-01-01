@@ -1,0 +1,18 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "d9ab2294084bc3a0d9554cafd0b5d89d8d615852",
+  "purpose": "Owner observed legacy Prices visual layers still briefly showing in all three cabinets. Remove precisely observed old hold/bones/glyph mount paths, late-font old navigation/legacy entrance replay callsites on Prices, remembered route first boot; use neutral existing loading/empty state, preserve approved native price graph, gold counter/animations, monitor and all exact data, authorization, other sections, frozen historical app.css, preserved opening-no-skip session marker. Source + synthetic first-frame tests only, including slow fonts/market and #enter, normal motion, direct/reentry, suspended/empty. No unrelated dead code deletion.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "e7a02e08f752dcddcd813edd0b4c6a05c0c78d7339f633d149034cbf1a436c0e",
+    "portal-src/ecosystem-v2/agent.html": "d7609e3059a073b2800ae2b283ed4bbef7d0b40df24dfbd9222a10b13a82c8b3",
+    "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "92f616a536d90770dc781f0c40de2e63c43b145b2595a850353d1f2f72b73b79",
+    "portal-src/ecosystem-v2/assets/client-canonical-live.js": "9bff06d2ad119708c9a0f11aa285beaca5d7d67172510fe152fcd1ee075b7e9a",
+    "portal-src/ecosystem-v2/assets/role-prices-design-v1.css": "b5ea973844b860d8e06def0260916c0d29cf709483a3a418439fba152d26dc94",
+    "portal-src/ecosystem-v2/assets/role-prices-design-v1.js": "44be46f0f4eb0ae2b50c7c51644b8baa1572211b5ceda79c936a7561cf7164c8",
+    "portal-src/ecosystem-v2/client.html": "139130d240175568d4a01d5ab56faacf3ac9efce04bf660b1ceb023d1ee6fe42",
+    "scripts/qa-agent-prices-shell-browser.mjs": "11b50a305f3525456c621352c744f7fed04f8b1c46792e770a207fedebd99e34",
+    "scripts/qa-owner-approved-release-scope.mjs": "9c026b8566e95c8b6cea3043ce26117198c6a4c8fcf7592bca6d6e860f08f841",
+    "scripts/qa-prices-single-source-browser.mjs": "7dc0c81f972f63abaf633908cbdec4366b9aa9961cbbd10a15d6a2060408d4c2",
+    "scripts/qa-role-published-prices-browser.mjs": "929fc0f1d8b08cbbc3f9c3321531cc3ed5b9435be69816f74e8307e6fcf02418"
+  }
+}

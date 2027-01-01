@@ -10,13 +10,15 @@ const {availability,...sale}=row;
 const id='11111111-1111-4111-8111-111111111111',admin={...sale,id,revision:1,status:'DRAFT',createdAt:'2030-01-01T00:00:00Z',supplier:'QA INTERNAL',supplierPayment:{advancePercent:100,balancePercent:0,balanceTrigger:'PREPAYMENT'},qualityPassportRegistryId:null,sourceReference:null,sourceDate:null};
 const model={kind:'FIXED_LEVEL',currentValue:row.fixedPrice,points:[]};
 let posts=0,mode='published';
+// Default CI exercises the actual previously missed legacy #enter animation and slow font/source path.
+const firstMotion=process.env.QA_PRICE_REDUCED!=='1',enterHash=process.env.QA_PRICE_NO_ENTER_HASH!=='1';
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://127.0.0.1'),send=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
  if(req.method!=='GET'){posts++;return send({},405);}
  if(['/portal/admin','/portal/client','/portal/agent'].includes(u.pathname)){res.writeHead(200,{'Content-Type':'text/html'});return res.end(await fs.readFile('dist'+u.pathname+'.html'));}
  if(u.pathname.startsWith('/assets/portal-ecosystem-v2/')&&!u.pathname.includes('..')){try{const file='dist'+u.pathname,data=await fs.readFile(file);res.writeHead(200,{'Content-Type':({'.js':'text/javascript','.css':'text/css','.webp':'image/webp','.woff':'font/woff','.woff2':'font/woff2','.wasm':'application/wasm'}[path.extname(file)]||'application/octet-stream')});return res.end(data);}catch{}}
- if(u.pathname==='/portal/market-native-v1')return send(nativeMarketFixture(new Date()));
+ if(u.pathname==='/portal/market-native-v1'){if(enterHash)await pause(1500);return send(nativeMarketFixture(new Date()));}
  if(u.pathname.endsWith('/admin-authority/prices/versions')){await pause(300);return send({ok:true,data:{source:'FORMULA_PRICE_VERSIONS_V1',prices:{version:1,updatedAt:pub},publications:{version:1,updatedAt:pub}}});}
  if(u.pathname.endsWith('/admin-authority/prices/formula-monitor')){await pause(500);return send({ok:true,data:{source:'FORMULA_DRAFT_MONITOR_V1',asOf,items:[admin],monitors:{[id]:model}}});}
  if(u.pathname.endsWith('/admin-authority/prices/publication-preview'))return send({ok:true,data:{source:'FORMULA_PRICE_PUBLICATION_PREVIEW_V1',items:[sale],fingerprint:'a'.repeat(64),audience:['CLIENT','AGENT'],publishedAt:pub,alreadyPublished:true}});
@@ -33,21 +35,23 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--disable-webgl']});
 async function open(role,width,height,first='prices'){
- const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),errors=[];
+ const p=await browser.newPage({viewport:{width,height},reducedMotion:firstMotion?'no-preference':'reduce'}),errors=[];
  p.on('pageerror',e=>errors.push(String(e)));
- await p.route('**/*',r=>r.request().url().startsWith(origin+'/')&&r.request().method()==='GET'?r.continue():r.abort());await p.routeWebSocket('**/*',s=>s.close());
+ await p.route('**/*',async r=>{if(!r.request().url().startsWith(origin+'/')||r.request().method()!=='GET')return r.abort();if(firstMotion&&r.request().resourceType()==='font')await pause(1200);return r.continue();});await p.routeWebSocket('**/*',s=>s.close());
  await p.addInitScript(()=>{
   window.__single={bad:[],frames:0,waiting:0};
   const set=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');Object.defineProperty(Element.prototype,'innerHTML',{...set,set(h){
    const b=document.body;
    if(b?.dataset.lens==='prices'&&['L','C','R'].includes(this.id)&&typeof h==='string'){
-    if(/data-q=|agent-price-empty/.test(h)||b.dataset.role==='admin'&&/class="hold"/.test(h))__single.bad.push('legacy mount '+this.id+': '+h.slice(0,100));
+    if(/data-q=|agent-price-empty/.test(h)||/class="(?:hold|bones|glyph)"/.test(h))__single.bad.push('legacy mount '+this.id+': '+h.slice(0,100));
    }return set.set.call(this,h);
   }});
   function paint(){
-   const b=document.body;if(b?.dataset.lens==='prices'&&window.RONA_PRICES_DESIGN_V1){
+   const b=document.body;if(b&&document.documentElement.dataset.pricesBoot==='true'&&b.dataset.lens!=='prices'){const nav=document.querySelector('#N');if(nav?.childElementCount&&getComputedStyle(nav).visibility!=='hidden')__single.bad.push('old navigation before font ready');}
+   if(b?.dataset.lens==='prices'&&window.RONA_PRICES_DESIGN_V1){
+    if([...b.querySelectorAll('#N,#L,#C,#R,#fx,#pins')].some(n=>['lit','show','in'].includes(getComputedStyle(n).animationName)))__single.bad.push('legacy html.in entrance animation');
     const c=document.querySelector('#C'),nav=document.querySelector('#N');
-    __single.frames++;if(!c?.querySelector('.term')||b.dataset.role==='admin'&&!b.querySelector('[data-price-already-published]'))__single.waiting++;
+    __single.frames++;if(b.querySelector('#L .bones,#C .hold,#C .glyph,[data-q]'))__single.bad.push('old visible DOM');if(b.dataset.role!=='admin'&&b.dataset.state==='price-published'&&[...b.querySelectorAll('#L,#C')].some(n=>n.classList.contains('in')))__single.bad.push('legacy reveal animation on native content');if(!c?.querySelector('.term')||b.dataset.role==='admin'&&!b.querySelector('[data-price-already-published]'))__single.waiting++;
     if(nav?.parentElement?.tagName!=='HEADER'||!b.hasAttribute('data-prices-source-header'))__single.bad.push('old header');
     if(!getComputedStyle(b).backgroundImage.includes('prices-hall-design-v1.webp'))__single.bad.push('old background');
     for(const n of b.querySelectorAll(':scope > :is(#bg,#map,#gl,.veil)')){const s=getComputedStyle(n);if(s.visibility!=='hidden'&&s.display!=='none')__single.bad.push('visible old canvas '+n.id);}
@@ -55,7 +59,7 @@ async function open(role,width,height,first='prices'){
    }requestAnimationFrame(paint);
   }requestAnimationFrame(paint);
  });
- await p.goto(origin+'/portal/'+role+'?page='+first+'&lang=ru');return {p,errors};
+ await p.goto(origin+'/portal/'+role+'?page='+first+'&lang=ru'+(enterHash?'#enter':''));return {p,errors};
 }
 try{
  for(const role of ['admin','client','agent'])for(const [width,height] of [[1366,768],[390,844]]){
