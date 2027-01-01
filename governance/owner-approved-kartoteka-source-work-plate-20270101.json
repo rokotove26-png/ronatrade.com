@@ -1,0 +1,12 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "d00f85445ddd39d0c1ddb74ebb49bc78c72738d1",
+  "purpose": "Owner requested restore source v3 editor grid, replacing the earlier explicit compact Work with RONA placement exception. Return exact original four native fieldsets and work plate under bank and contacts on manual client editor (and source grid for documents/mobile). Preserve source v3 live backdrop, read-only actual agent chips and truthful risk markers unchanged. No data, API or access changes. Re-enable strict source grid width and style assertions for every editor state.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "83ff618d518bccb7481f3dd8eb3ffba621e60c16738f62dd413455ef872452ca",
+    "portal-src/ecosystem-v2/assets/admin-clients.js": "d0086a09598f0c2e7e0150e195df7518dfccdab08b2364a7f56b7a0ff2c81598",
+    "portal-src/ecosystem-v2/assets/kartoteka-design-v2.css": "63afdd86128261b4a2ed397113d48e6c4b98fb10268e0060b9c84ed40a623576",
+    "scripts/qa-kartoteka-source-editor-parity.mjs": "30f246aa7c4c70f5245611630d114b5a8a7188858ab9b068f92d50debfd7aafb",
+    "scripts/qa-owner-approved-release-scope.mjs": "b253ef4ac80a3a6634ef715069edc083c1d08665f8d904c1c3f63610eb4c93f9"
+  }
+}
