@@ -30,11 +30,23 @@ def fixture(path):
 def job(formula):
  r={"product":"QA PRODUCT","producer":"QA MAKER","originCountryCode":"AA","destinationCountryCode":"BB","destination":"QA DEST","border":"QA BORDER","basis":"DAP","currency":"USD","unit":"TONNE","transport":"RAIL","minimumWagons":1,"formula":None,"fixedPrice":"750","validFrom":"2027-01-01","validTo":"2027-01-31","buyerPayments":[{"advancePercent":100,"balancePercent":0,"balanceTrigger":None}],"paymentDeadlineBankingDays":None}
  if formula:r.update(formula={"indexCode":"QA_INDEX_FOR_TEST","salePremium":"280.123456","pricingDateBasis":"SHIPMENT_DATE"},fixedPrice=None,buyerPayments=[{"advancePercent":20,"balancePercent":80,"balanceTrigger":"DAP_DELIVERY"},{"advancePercent":0,"balancePercent":100,"balanceTrigger":"DAP_DELIVERY"}],paymentDeadlineBankingDays=5)
- j={"masterId":fill.MASTER_ID,"product":r["product"],"recipient":{"company":"QA COMPANY","title":"Генеральный директор","name":"QA NAME"},"offers":[r]};j["saleSha256"]=fill.sha(fill.stable(j["offers"]));return j
+ j={"masterId":fill.MASTER_ID,"product":r["product"],"recipient":{"company":"QA COMPANY","title":"Генеральный директор","name":"Тестов Алексей Петрович"},"offers":[r]};j["saleSha256"]=fill.sha(fill.stable(j["offers"]));return j
 def bad(fn):
  try:fn()
  except ValueError:return
  raise AssertionError("fail-closed check missing")
+assert fill.recipient_salutation({"name":"Тестов Алексей Петрович"})=="Уважаемый Алексей Петрович!"
+assert fill.recipient_salutation({"name":"Тестова Анна Петровна"})=="Уважаемая Анна Петровна!"
+assert fill.recipient_salutation({"name":"Тестов Алексей Ильич"})=="Уважаемый Алексей Ильич!"
+for name in ("Тестов Алексей","Тестов А. П.","Lee Sam","Тестов Алексей Алиев","Тестова Анна","Тестов Алексей Ким"):
+ assert fill.recipient_salutation({"name":name})=="Здравствуйте, "+name+"!"
+review=module(root/"scripts/review-agent-cp-native-pdf-v1.py","review")
+fixed="ОсОО «РОНА Трейд» предлагает Вашей компании поставку нефтепродуктов"
+greeting=fill.recipient_salutation({"name":"Тестов Алексей Петрович"})
+review.verify_rendered_salutation("QA recipient\n"+greeting+"\n"+fixed,greeting)
+review.verify_rendered_salutation("QA recipient\nУважаемый Алексей\nПетрович!\n"+fixed,greeting)
+for wrong in (greeting+"\nQA PRODUCT\n"+fixed,"QA recipient\nНеверное обращение!\n"+fixed,"QA recipient\n"+fixed+"\n"+greeting,"QA recipient\nextra "+greeting+"\n"+fixed):
+ bad(lambda:review.verify_rendered_salutation(wrong,greeting))
 with tempfile.TemporaryDirectory() as td:
  d=Path(td);source=d/"master.docx";fixture(source)
  from reportlab.pdfgen import canvas
@@ -51,7 +63,7 @@ with tempfile.TemporaryDirectory() as td:
   n="formula" if form else "fixed";j=source_context(job(form));output=d/(n+".docx")
   result=fill.fill(source,j,"QA-2027-000001","2027-01-01",output,True,passport);assert result["nonBodyPartsIdentical"] and result["oneProductRow"]
   with ZipFile(output) as z:
-   rootxml=etree.fromstring(z.read("word/document.xml"));txt=" ".join(rootxml.xpath("//w:t/text()",namespaces=fill.NS));assert "QA COMPANY" in txt and "QA NAME" in txt and "QA PRODUCT" in txt and not rootxml.xpath("//w:sdt",namespaces=fill.NS)
+   rootxml=etree.fromstring(z.read("word/document.xml"));txt=" ".join(rootxml.xpath("//w:t/text()",namespaces=fill.NS));assert "QA COMPANY" in txt and "Тестов Алексей Петрович" in txt and "Уважаемый Алексей Петрович!" in txt and "QA PRODUCT" in txt and not rootxml.xpath("//w:sdt",namespaces=fill.NS)
    assert "ГОСТ 1234-2099" in txt and "01–31.01.2027" in txt and "Товар и ж/д доставка до QA DEST (DAP)" in txt and "Паспорт качества RONA-DOC-2099-000001" in txt and "Контактное лицо:" not in txt
    assert len(rootxml.xpath("//w:tr",namespaces=fill.NS))==1 and z.read("word/header1.xml")==b"QA PRIVATE-FREE SOURCE HEADER"
    if form:assert "QA_INDEX_FOR_TEST" in txt and "280.123456" in txt and "на дату отгрузки" in txt

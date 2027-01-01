@@ -64,6 +64,18 @@ def check_job(job):
  elif not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?",r["fixedPrice"]):raise ValueError("CP_PRICE")
  if not r["buyerPayments"] or any(set(p)!=PAY_KEYS or p["advancePercent"]+p["balancePercent"]!=100 or (p["balanceTrigger"] not in PAY_TRIGGER and not (p["advancePercent"]==100 and p["balancePercent"]==0 and p["balanceTrigger"] is None)) for p in r["buyerPayments"]):raise ValueError("CP_PAYMENT")
  return r,rec
+def recipient_salutation(rec):
+ # The immutable input is explicitly FIO (surname, given name, patronymic).
+ # Never infer gender from a given name, job title, or nationality. Only
+ # unambiguous conventional Russian patronymic morphology is automated.
+ parts=rec["name"].split()
+ if len(parts)==3 and all(re.fullmatch(r"[А-ЯЁ][а-яё]+(?:-[А-ЯЁ][а-яё]+)*",p) for p in parts):
+  given,patronymic=parts[1:]
+  if re.fullmatch(r"[А-ЯЁ][а-яё]*(?:ович|евич)",patronymic) or patronymic in {"Ильич","Фомич","Кузьмич","Лукич","Саввич","Никитич"}:
+   return f"Уважаемый {given} {patronymic}!"
+  if re.fullmatch(r"[А-ЯЁ][а-яё]*(?:овна|евна|ична|инична)",patronymic):
+   return f"Уважаемая {given} {patronymic}!"
+ return "Здравствуйте, "+rec["name"]+"!"
 def terms(r):
  result=[]
  for p in r["buyerPayments"]:
@@ -81,6 +93,7 @@ def fill(master,job,number,registered_date,output,synthetic=False,passport_pdf=N
   if policy.get("approved") is not True or policy.get("masterId")!=MASTER_ID or policy.get("masterSha256")!=digest:raise ValueError("CP_MASTER_HASH")
  r,rec=check_job(job)
  locked=source_terms(job,r,passport_pdf)
+ greeting=recipient_salutation(rec)
  if Path(output).exists():raise ValueError("CP_OUTPUT_EXISTS")
  import io
  z=ZipFile(io.BytesIO(raw))
@@ -103,7 +116,7 @@ def fill(master,job,number,registered_date,output,synthetic=False,passport_pdf=N
  # Mandatory terms are source-locked; absence raises CP_SOURCE_HOLD.
  vals={"номер":[number],"дд.мм.гггг":[date(registered_date),date(r["validTo"])],
        "компания":[rec["company"]],"должность, фамилия и инициалы":[rec["title"]+" "+rec["name"]],
-       "тема предложения":[("ТЕСТОВЫЙ ОБРАЗЕЦ — НЕ ДЛЯ ВЫДАЧИ · " if synthetic else "")+r["product"]],
+       "тема предложения":[("ТЕСТОВЫЙ ОБРАЗЕЦ — НЕ ДЛЯ ВЫДАЧИ · " if synthetic else "")+greeting],
        "товар":[r["product"]],"ГОСТ или ТУ, производитель":[r["producer"]],
        "базис":[r["basis"]],"станция или пункт":[r["destination"]+((" · "+r["border"]) if r["border"] else "")],
        "цена":[price],"валюта":["USD"],"паспорт качества, инспекция":[locked["quality"]],
@@ -179,7 +192,7 @@ def fill(master,job,number,registered_date,output,synthetic=False,passport_pdf=N
  with ZipFile(output) as out:
   for n in z.namelist():
    if n!="word/document.xml" and z.read(n)!=out.read(n):raise ValueError("CP_MASTER_NONBODY_CHANGED")
- return {"masterSha256":digest,"docxSha256":sha(Path(output).read_bytes()),"synthetic":synthetic,"oneProductRow":True,"nonBodyPartsIdentical":True,"mandatoryTerms":locked,"mandatoryTermsSha256":sha(stable(locked)),"qualityPassportSha256":job["qualityPassport"]["sha256"],"optionalContactSuppressed":True}
+ return {"masterSha256":digest,"docxSha256":sha(Path(output).read_bytes()),"synthetic":synthetic,"oneProductRow":True,"nonBodyPartsIdentical":True,"mandatoryTerms":locked,"mandatoryTermsSha256":sha(stable(locked)),"qualityPassportSha256":job["qualityPassport"]["sha256"],"optionalContactSuppressed":True,"recipientSalutation":greeting}
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__);p.add_argument("--master",required=True);p.add_argument("--job",required=True);p.add_argument("--number",required=True);p.add_argument("--date",required=True);p.add_argument("--output",required=True);p.add_argument("--synthetic",action="store_true");p.add_argument("--passport-pdf",required=True)
  a=p.parse_args()

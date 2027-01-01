@@ -1,3 +1,5 @@
+import {allowedAgentCp,personalAgentCpInput} from '../supabase/functions/rona-portal-api/personal-agent-cp-v1.mjs';
+import {isAgentCpAccepted,scheduleAgentCpWake} from '../supabase/functions/rona-portal-api/agent-cp-wake-dispatch.mjs';
 import {runInNewContext} from 'node:vm';import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {PGlite} from '@electric-sql/pglite';import {readPersonalAgentCp,submitPersonalAgentCp,personalAgentCpPdf} from '../supabase/functions/rona-portal-api/personal-agent-cp-v1.mjs';
 const file=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8'),q=(db,s,p=[])=>db.query(s,p).then(x=>x.rows),one=(db,s,p=[])=>q(db,s,p).then(x=>x[0]?.j),sha=b=>createHash('sha256').update(b).digest('hex');
 const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',auth='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',sid='cccccccc-cccc-4ccc-8ccc-cccccccccccc',other='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
@@ -337,4 +339,89 @@ test('agent CP notice identity: old read migration, same-job correction once, ex
  notice(empty,role2);assert.equal(notice(legacy,role2).items[0].noticeRevision,'original');assert.equal(unread().length,1,'original first-ready remains unread in separate scope');notice(original,role2);assert.equal(unread().length,1);assert.match(unread()[0].text,/готово/);
  const role3={scope:'QA correction first'};notice(corrected,role3);assert.equal(unread().length,1);const firstCorrectionId=unread()[0].id;assert.equal(notice(legacy,role3).items[0].noticeRevision,revision);assert.equal(events.size,1);assert.equal(unread().length,1);c.window.RONA_READ([firstCorrectionId]);c.reset();assert.equal(notice(legacy,role3).items[0].noticeRevision,revision);assert.equal(unread().length,0,'legacy does not invent an original event when first observed artifact was corrected');
  c.reset();c.impTab='QA preview tab';notice(original,role1);assert.equal(unread().length,1,'target-bound admin preview has separate read scope');c.reset();c.visible=true;notice(corrected,role1);assert.equal(unread().length,0,'viewed prices section marks corrected event read as before');
+});
+
+test('actual authorized CP HTTP intake schedules one committed opaque queue wake; replay, invalid scope, stale and fail-open',async()=>{
+ const {db,old,oldPublished}=await setup();try{
+ await db.exec(`create schema private;create table portal_private.document_ai_requests_v1(id uuid primary key default gen_random_uuid(),status text not null,expires_at timestamptz not null default now()+interval '60 minutes');`);
+ for(const name of ['20261229011400_client_external_check_requests_v1.sql','20261229133500_document_ai_wake_v1.sql','20261230234500_client_external_check_wake_v1.sql','20270101190100_agent_cp_queue_wake_v1.sql'])await db.exec(file('supabase/migrations/'+name));
+ await db.exec("create table private.rona_mail_bridge_runtime_secret(singleton boolean primary key,token text);insert into private.rona_mail_bridge_runtime_secret values(true,'QA_INTERNAL_KEY');");
+ await one(db,'select portal_private.agent_cp_set_policy_v1(true,$1::jsonb,4,$2) j',[JSON.stringify(policy),'QA PRIVATE CONFIG']);
+ const sql=(parts,...args)=>q(db,parts.reduce((s,p,i)=>s+(i?'$'+i:'')+p,''),args);
+ const c={roles:['AGENT'],user:other,actorUser:other,auth:rid(2),actorAuth:rid(2),sid:rid(6),impersonation:null};
+ const body={company:'QA Enterprise',title:'QA Director',name:'QA Person',requestId:rid(1),publishedAt:oldPublished.publishedAt,offer:old.items[0]};
+ const sig=async k=>(await q(db,'select request_id,state from portal_private.agent_cp_wake_signals_v1 where job_key=$1',[k]))[0]??null;
+ const prepare=id=>one(db,'select portal_private.document_ai_wake_prepare_v1($1) j',[id]),claim=id=>q(db,'select * from portal_private.document_ai_wake_claim_v1($1)',[id]),finish=id=>one(db,'select portal_private.document_ai_wake_finish_v1($1,true) j',[id]);
+ const disabled=await submitPersonalAgentCp(sql,c,body);assert.equal(await sig(disabled.key),null);
+ await db.exec("update private.document_ai_wake_config_v1 set enabled=true,recipient='qa-wake@example.invalid'");
+ assert.deepEqual(await submitPersonalAgentCp(sql,c,body),disabled);assert.equal(await sig(disabled.key),null,'no retroactive wake on replay');
+ const source=file('supabase/functions/rona-portal-api/index.ts'),start=source.indexOf("if(['/v1/agent/commercial-proposal-request'"),end=source.indexOf("}if(['/v1/client/published-prices-monitor'",start);assert.ok(start>0&&end>start);
+ let work=[],called=0,received=[],gateResolve;let gate=new Promise(r=>gateResolve=r);
+ const route='/v1/agent/commercial-proposal-request',url='https://qa.invalid'+route;
+ const wake=opts=>scheduleAgentCpWake({...opts,waitUntil:p=>work.push(p),fetcher:async(u,r)=>{
+  called++;assert.equal(u,'https://synthetic.supabase.co/functions/v1/rona-mail-bridge');assert.equal(r.redirect,'error');assert.equal(r.headers['x-rona-mail-internal-key'],'QA_INTERNAL_KEY');
+  const msg=JSON.parse(r.body);assert.deepEqual(Object.keys(msg).sort(),['action','requestId']);assert.equal(msg.action,'document-ai-wake');assert.notEqual(msg.requestId,body.requestId);assert.doesNotMatch(r.body,/QA Enterprise|QA Person|QA Director|QA PRODUCT/);
+  const rows=await q(db,'select s.state,j.state job_state from portal_private.agent_cp_wake_signals_v1 s join portal_private.agent_cp_jobs_v1 j using(job_key) where s.request_id=$1',[msg.requestId]);assert.equal(rows.length,1);assert.equal(rows[0].job_state,'PENDING');
+  await gate;const got=await claim(msg.requestId);assert.deepEqual(got,[{recipient:'qa-wake@example.invalid'}]);assert.equal(await finish(msg.requestId),true);received.push(msg.requestId);return new Response(null,{status:200});
+ }});
+ const handler=runInNewContext('(async(req,c,sql)=>{const url=new URL(req.url),route=url.pathname,origin=null,headers=()=>({}),reply=(n,b)=>new Response(JSON.stringify(b),{status:n});'+source.slice(start,end)+'}})',{Response,URL,Error,allowedAgentCp,personalAgentCpInput,submitPersonalAgentCp,readPersonalAgentCp,personalAgentCpPdf,scheduleAgentCpWake:wake,SUPA_URL:'https://synthetic.supabase.co'});
+ const post=(data,ctx=c)=>handler(new Request(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)}),ctx,sql);
+ // Exact authorized result must be the same original accepted DTO; no wake UUID in HTTP.
+ const b={...body,company:'QA SECOND Enterprise',requestId:rid(2)};
+ let res=await post(b);assert.equal(res.status,202);const accepted=(await res.json()).data;assert.deepEqual(Object.keys(accepted).sort(),['key','source','state']);assert.ok(isAgentCpAccepted(route,'POST',accepted));assert.equal(work.length,1);
+ const signal=await sig(accepted.key);assert.ok(signal&&signal.request_id!==b.requestId);assert.equal(signal.state,'QUEUED');
+ // The response resolves even while the transport is intentionally held.
+ gateResolve();await Promise.all(work);assert.equal(called,1);assert.equal(received[0],signal.request_id);assert.equal((await sig(accepted.key)).state,'SENT');
+ work=[];res=await post({...b,requestId:rid(3)});assert.equal(res.status,202);assert.deepEqual((await res.json()).data,accepted);await Promise.all(work);assert.equal(called,1);
+ work=[];res=await post({...b,company:'<bad>'});assert.equal(res.status,400);assert.equal(work.length,0);
+ res=await post(b,{...c,roles:['CLIENT']});assert.equal(res.status,403);assert.equal(work.length,0);
+ res=await post({...b,requestId:rid(4),publishedAt:'2026-01-01T00:00:00Z'});assert.equal(res.status,409);assert.equal(work.length,0);
+ // Same authenticated ADMIN_ENTITY route creates exactly one additional job+signal.
+ const impId='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',corr='aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa';
+ await q(db,"insert into portal_private.admin_impersonation_sessions values($1,$2,$3,$4,$2,'AGENT',null,$5,$6,'ACTIVE',now()-interval '1 minute',now()+interval '10 minutes',null,'{\"subjectMode\":\"ADMIN_ENTITY\"}')",[impId,owner,auth,sid,rid(8),corr]);
+ const admin={roles:['AGENT'],user:owner,actorUser:owner,actorRoles:['ADMIN'],auth,actorAuth:auth,sid,impersonation:{id:impId,effectiveRole:'AGENT',targetAgentPersonKey:rid(8),targetClientKey:null,effectiveUserId:owner,subjectMode:'ADMIN_ENTITY',readOnly:true}};
+ const adminBody={...b,company:'QA ADMIN Enterprise',requestId:rid(5)};res=await post(adminBody,admin);assert.equal(res.status,202);const a=(await res.json()).data;await Promise.all(work);assert.equal(called,2);assert.equal((await sig(a.key)).state,'SENT');
+ // Reject permission and collisions before dispatch/claim, even if the colliding source lacks its own signal.
+ const pending=await submitPersonalAgentCp(sql,c,{...b,company:'QA Collision Enterprise',requestId:rid(6)}),p=await sig(pending.key);
+ await q(db,"insert into portal_private.document_ai_requests_v1(id,status) values($1,'UPLOADING')",[p.request_id]);assert.equal(await prepare(p.request_id),false);assert.deepEqual(await claim(p.request_id),[]);
+ const suspended=await submitPersonalAgentCp(sql,c,{...b,company:'QA Suspended Enterprise',requestId:rid(7)}),s=await sig(suspended.key);assert.equal(await prepare(s.request_id),true);await q(db,"update portal_private.qa_agent set suspended=true where id=$1",[rid(4)]);assert.deepEqual(await claim(s.request_id),[]);await q(db,"update portal_private.qa_agent set suspended=false where id=$1",[rid(4)]);
+ const processing=await submitPersonalAgentCp(sql,c,{...b,company:'QA Processing Enterprise',requestId:rid(8)}),pr=await sig(processing.key);await one(db,'select portal_private.agent_cp_claim_v1($1,$2) j',[processing.key,'QA WORKER']);assert.equal(await prepare(pr.request_id),false);assert.deepEqual(await claim(pr.request_id),[]);
+
+ // A failed SMTP/HTTP attempt never repeats, even on an accepted replay.
+ const netBody={...b,company:'QA Network Enterprise',requestId:'12345678-1111-4111-8111-111111111111'},netJob=await submitPersonalAgentCp(sql,c,netBody);
+ let attempts=0,netWork;const net={sql,projectUrl:'https://synthetic.supabase.co',path:route,method:'POST',data:netJob,waitUntil:p=>{netWork=p;},fetcher:async()=>{attempts++;throw Error('QA transport unavailable');}};
+ assert.equal(scheduleAgentCpWake(net),true);await netWork;assert.equal((await sig(netJob.key)).state,'FAILED');assert.equal(scheduleAgentCpWake(net),true);await netWork;assert.equal(attempts,1);
+ // A rollback loses the signal along with its job, no out-of-transaction side effect.
+ await db.exec('begin');const rolled=await submitPersonalAgentCp(sql,c,{...b,company:'QA Rolled Back Enterprise',requestId:'12345678-2222-4222-8222-222222222222'});assert.ok(await sig(rolled.key));await db.exec('rollback');assert.equal(await sig(rolled.key),null);assert.equal((await q(db,'select count(*)::int n from portal_private.agent_cp_jobs_v1 where job_key=$1',[rolled.key]))[0].n,0);
+ // Test-only adjustment to a source validity date exercises the actual wake check.
+ const expired=await submitPersonalAgentCp(sql,c,{...b,company:'QA Expired Enterprise',requestId:'12345678-3333-4333-8333-333333333333'}),ex=await sig(expired.key);
+ await db.exec('alter table portal_private.agent_cp_jobs_v1 disable trigger agent_cp_job_transition_v1');await q(db,"update portal_private.agent_cp_jobs_v1 set valid_until=(now() at time zone 'Asia/Bishkek')::date-1 where job_key=$1",[expired.key]);await db.exec('alter table portal_private.agent_cp_jobs_v1 enable trigger agent_cp_job_transition_v1');assert.equal(await prepare(ex.request_id),false);assert.deepEqual(await claim(ex.request_id),[]);
+ // Both prior source queues retain exactly their existing semantics under V3 resolver.
+ const doc=(await q(db,"insert into portal_private.document_ai_requests_v1(status) values('UPLOADING') returning id"))[0].id;await q(db,"update portal_private.document_ai_requests_v1 set status='PENDING' where id=$1",[doc]);assert.equal(await prepare(doc),true);assert.deepEqual(await claim(doc),[{recipient:'qa-wake@example.invalid'}]);assert.equal(await finish(doc),true);
+ const ext=(await q(db,"insert into portal_private.client_external_check_requests_v1(requested_by,legal_name,registration_country) values($1,'QA COMPANY','QA') returning id",[owner]))[0].id;assert.equal(await prepare(ext),true);assert.deepEqual(await claim(ext),[{recipient:'qa-wake@example.invalid'}]);assert.equal(await finish(ext),true);
+ // Disabled configuration before claim revokes the notification, not business job.
+ const stopped=await submitPersonalAgentCp(sql,c,{...b,company:'QA Disabled Enterprise',requestId:'12345678-4444-4444-8444-444444444444'}),st=await sig(stopped.key);assert.equal(await prepare(st.request_id),true);await db.exec('update private.document_ai_wake_config_v1 set enabled=false');assert.deepEqual(await claim(st.request_id),[]);await db.exec('update private.document_ai_wake_config_v1 set enabled=true');
+ // A wake table trigger error cannot prevent ordinary CP acceptance.
+ await db.exec("alter table portal_private.agent_cp_wake_signals_v1 add constraint qa_fail check(state<>'QUEUED') not valid");
+ const failOpen=await submitPersonalAgentCp(sql,c,{...b,company:'QA Fallback Enterprise',requestId:rid(9)});assert.equal(failOpen.state,'ACCEPTED');assert.equal(await sig(failOpen.key),null);
+ // The original job can become stale after the initial acceptance. The wake
+ // query revalidates the current publication at prepare AND claim.
+ await db.exec('alter table portal_private.agent_cp_wake_signals_v1 drop constraint qa_fail');
+ const staleJob=await submitPersonalAgentCp(sql,c,{...b,company:'QA Stale Publication Enterprise',requestId:'12345678-5555-4555-8555-555555555555'}),staleSignal=await sig(staleJob.key);
+ const lateJob=await submitPersonalAgentCp(sql,c,{...b,company:'QA Late Publication Enterprise',requestId:'12345678-6666-4666-8666-666666666666'}),lateSignal=await sig(lateJob.key);assert.equal(await prepare(lateSignal.request_id),true);
+ await create(db,{...row,producer:'QA NEW PRODUCER'},2);const next=await preview(db);await publish(db,next.fingerprint);assert.equal(await prepare(staleSignal.request_id),false);assert.deepEqual(await claim(lateSignal.request_id),[]);
+
+ for(const role of ['anon','authenticated','service_role']){await db.exec('set role '+role);await assert.rejects(q(db,'select * from portal_private.agent_cp_wake_signals_v1'),/permission denied/);await assert.rejects(q(db,'select portal_private.agent_cp_wake_id_v1($1)',[accepted.key]),/permission denied/);await db.exec('reset role');}
+ }finally{await db.close();}
+});
+
+test('CP wake boundary validates accepted response only, defaults to Edge waitUntil, migration absent/transport unavailable fail-open',async()=>{
+ const data={source:'AGENT_CP_REQUEST_V1',key:'a'.repeat(64),state:'ACCEPTED'},path='/v1/agent/commercial-proposal-request';
+ let queried=0,work=null;
+ const opt={sql:async()=>{queried++;throw Error('QA migration absent');},projectUrl:'https://synthetic.supabase.co',path,method:'POST',data,fetcher:()=>{throw Error('must not fetch');}};
+ for(const [p,m,d] of [[path,'GET',data],[path+'/', 'POST',data],[path,'POST',{...data,state:'PENDING'}],[path,'POST',{...data,key:'bad'}],[path,'POST',{...data,requestId:rid(1)}]])assert.equal(isAgentCpAccepted(p,m,d),false);
+ assert.equal(scheduleAgentCpWake(opt),false);assert.equal(queried,0);
+ const old=globalThis.EdgeRuntime;try{globalThis.EdgeRuntime={waitUntil(p){assert.equal(this,globalThis.EdgeRuntime);work=p;}};
+  assert.equal(scheduleAgentCpWake(opt),true);await work;assert.equal(queried,1);
+ }finally{if(old===undefined)delete globalThis.EdgeRuntime;else globalThis.EdgeRuntime=old;}
 });
