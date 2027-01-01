@@ -317,7 +317,45 @@ test('supervised same-registry CP correction: immutable v2 evidence, atomic v3, 
  for(const role of ['anon','authenticated','service_role']){await db.exec('set role '+role);await assert.rejects(db.exec('select * from portal_private.agent_cp_corrective_revisions_v1'),/permission denied/);await assert.rejects(run(),/permission denied/);await assert.rejects(stageU(),/permission denied/);await assert.rejects(stageS(),/permission denied/);await db.exec('reset role');}
  await assert.rejects(db.exec('update portal_private.agent_cp_corrective_revisions_v1 set filename=filename'),/IMMUTABLE_RECORD/);await assert.rejects(db.exec('delete from portal_private.agent_cp_corrective_revisions_v1'),/IMMUTABLE_RECORD/);await assert.rejects(db.exec('delete from portal_private.agent_cp_correction_unsigned_stage_v1'),/IMMUTABLE_RECORD/);await assert.rejects(db.exec('delete from portal_private.agent_cp_correction_signed_stage_v1'),/IMMUTABLE_RECORD/);
  await q(db,"update portal_private.qa_agent set suspended=true where id=$1",[rid(4)]);assert.equal(await readPersonalAgentCp(sql,c,created.key),null);assert.equal(await readPersonalAgentCp(sql,admin,created.key),null);await q(db,"update portal_private.qa_agent set suspended=false where id=$1",[rid(4)]);
- // An invalid future lineage never falls back to original signed bytes.
+ // Install additive v4 workflow after v3 is already committed and verified.
+ await db.exec(file('supabase/migrations/20270101190200_agent_cp_second_corrective_revision_v2.sql'));
+ const priorCorrection=await q(db,'select to_jsonb(c) j from portal_private.agent_cp_corrective_revisions_v1 c where job_key=$1',[created.key]);
+ const priorVersions=await q(db,'select to_jsonb(v) j from portal_private.assistant_document_versions_v1 v where document_registry_id=$1 order by version_number',[e.registry]);
+ const priorVersion=priorVersions[2].j.id;
+ assert.equal((await readPersonalAgentCp(sql,c,created.key)).sha256,ss);
+ const secondUnsigned=Buffer.from('%PDF-1.7\nSynthetic second greeting unsigned\n%%EOF'),secondSigned=Buffer.from('%PDF-1.7\nSynthetic second greeting signed\n%%EOF'),u2=sha(secondUnsigned),s2=sha(secondSigned);
+ const secondQA={...qa,unsignedSha256:u2,signedSha256:s2},secondUProof={...unsignedProof,unsignedSha256:u2};
+ const secondSource={...sourceProof,unsignedSha256:u2,signedSha256:s2,nativeProofSha256:sha('QA second native proof')};
+ const u2args=[created.key,e.registry,priorVersion,ss,u2,secondUnsigned,JSON.stringify(secondUProof),s2,JSON.stringify(secondSource),'QA OWNER SECOND APPROVAL '+s2,'QA NATIVE GREETING ONLY '+s2,true];
+ const s2args=[created.key,u2,s2,secondSigned,JSON.stringify(secondQA),true];
+ const f2args=[created.key,e.registry,priorVersion,ss,s2,policy.approvedDriveFolderId,'QA_NEW_FILE_00002','QA_NEW_REVISION_2','QA SECOND DRIVE AUDIT',true];
+ const stageU2=(a=u2args)=>one(db,'select portal_private.agent_cp_stage_correction_unsigned_v2($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9::jsonb,$10,$11,$12) j',a);
+ const stageS2=(a=s2args)=>one(db,'select portal_private.agent_cp_stage_correction_signed_v2($1,$2,$3,$4,$5::jsonb,$6) j',a);
+ const finish2=(a=f2args)=>one(db,'select portal_private.agent_cp_correct_registered_v2($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) j',a);
+ await assert.rejects(finish2(),/STAGES_REQUIRED/);
+ await assert.rejects(stageU2(change(u2args,2,e.version)),/PRIOR_MISMATCH/);
+ await assert.rejects(stageU2(change(u2args,3,e.signed)),/PRIOR_MISMATCH/);
+ const changedTerms={...terms,quality:'QA different quality'};
+ const changedProof={...secondSource,terms:changedTerms,mandatoryTermsSha256:sha(JSON.stringify(Object.fromEntries(Object.entries(changedTerms).sort(([a],[b])=>a.localeCompare(b)))))};
+ await assert.rejects(stageU2(change(u2args,8,JSON.stringify(changedProof))),/SOURCE_REQUIRED/);
+ assert.equal(await stageU2(),true);assert.equal(await stageU2(),true);
+ assert.equal(await stageS2(),true);assert.equal(await stageS2(),true);
+ await q(db,"update portal_private.qa_agent set suspended=true where id=$1",[rid(4)]);
+ await assert.rejects(stageU2(),/SCOPE_REQUIRED/);await assert.rejects(stageS2(),/SCOPE_REQUIRED/);await assert.rejects(finish2(),/SCOPE_REQUIRED/);
+ await q(db,"update portal_private.qa_agent set suspended=false where id=$1",[rid(4)]);
+ await assert.rejects(finish2(change(f2args,6,e.driveFile)),/DUPLICATE_SOURCE/);
+ await assert.rejects(q(db,"insert into portal_private.assistant_document_versions_v1(id,document_registry_id,version_number,authoritative_filename,drive_file_id,drive_revision_id,sha256,source_ref) values(gen_random_uuid(),$1,4,$2,$3,$4,$5,$6)",[e.registry,e.filename,'QA_ILLEGAL_FILE_2','QA_REV',s2,'AGENT_PERSONAL_CP_JOB:'+created.key]),/CORRECTION_WORKFLOW_REQUIRED/);
+ assert.equal(await marker(),before+1);assert.equal((await readPersonalAgentCp(sql,c,created.key)).sha256,ss);
+ const secondKey=await finish2();assert.ok(secondKey);assert.equal(await finish2(),secondKey);assert.equal(await marker(),before+2);
+ assert.deepEqual(await q(db,'select to_jsonb(c) j from portal_private.agent_cp_corrective_revisions_v1 c where job_key=$1',[created.key]),priorCorrection);
+ assert.deepEqual(await q(db,'select to_jsonb(v) j from portal_private.assistant_document_versions_v1 v where document_registry_id=$1 and version_number<=3 order by version_number',[e.registry]),priorVersions);
+ assert.equal((await q(db,'select count(*)::int n from portal_private.assistant_document_versions_v1 where document_registry_id=$1',[e.registry]))[0].n,4);
+ assert.equal((await readPersonalAgentCp(sql,c,created.key)).sha256,s2);assert.equal((await readPersonalAgentCp(sql,admin,created.key)).sha256,s2);assert.equal(await readPersonalAgentCp(sql,foreign,created.key),null);
+ const list2=await readPersonalAgentCp(sql,c);assert.equal(list2.items.length,1);assert.equal(list2.items[0].key,created.key);assert.notEqual(list2.items[0].noticeRevision,correctedList.items[0].noticeRevision);assert.match(list2.items[0].noticeRevision,/^[a-f0-9]{64}$/);assert.deepEqual((await readPersonalAgentCp(sql,admin)).items,list2.items);
+ for(const role of ['anon','authenticated','service_role']){await db.exec('set role '+role);await assert.rejects(db.exec('select * from portal_private.agent_cp_corrective_revisions_v2'),/permission denied/);await assert.rejects(finish2(),/permission denied/);await assert.rejects(stageU2(),/permission denied/);await assert.rejects(stageS2(),/permission denied/);await db.exec('reset role');}
+ await assert.rejects(db.exec('delete from portal_private.agent_cp_corrective_revisions_v2'),/IMMUTABLE_RECORD/);
+ await assert.rejects(q(db,"insert into portal_private.assistant_document_versions_v1(id,document_registry_id,version_number,authoritative_filename,drive_file_id,drive_revision_id,sha256,source_ref) values(gen_random_uuid(),$1,5,$2,$3,$4,$5,$6)",[e.registry,e.filename,'QA_ILLEGAL_FILE_3','QA_REV',s2,'AGENT_PERSONAL_CP_JOB:'+created.key]),/CORRECTION_WORKFLOW_REQUIRED/);
+  // An invalid future lineage never falls back to original signed bytes.
  await assert.rejects(q(db,'update portal_private.assistant_document_register_v1 set sha256=$2 where id=$1',[e.registry,e.signed]),/CORRECTION_WORKFLOW_REQUIRED/);await q(db,'update portal_private.assistant_document_versions_v1 set sha256=$2 where id=$1',[e.version,ss]);assert.equal(await readPersonalAgentCp(sql,c,created.key),null);assert.equal((await readPersonalAgentCp(sql,c)).items.length,0);
  }finally{await db.close();}});
 
