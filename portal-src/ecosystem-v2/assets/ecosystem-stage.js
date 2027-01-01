@@ -80,14 +80,16 @@ function invalidatePublication(){publicationModule?.invalidatePricePublication()
 async function refreshPublication(items){
  const g=priceDraftGeneration;
  try{
-  publicationModuleLoad??=import(new URL('./price-publication.js?v=0a4efb1ad20e33b7',location.origin+'/assets/portal-ecosystem-v2/ecosystem-stage.js').href);
+  publicationModuleLoad??=import(new URL('./price-publication.js?v=04d6e87a14e107e0',location.origin+'/assets/portal-ecosystem-v2/ecosystem-stage.js').href);
   publicationModule=await publicationModuleLoad;
   if(g!==priceDraftGeneration||!priceSessionLive()||priceEventPending)return;
   await publicationModule.refreshPricePublication(items,{locale,isCurrent:()=>g===priceDraftGeneration&&priceSessionLive()&&!priceEventPending,canOpen:monitorVisible,onState:applyPublicationState,onDenied:()=>stopPriceEvents(true),onPublished:()=>{if(g===priceDraftGeneration&&priceSessionLive())void readPriceVersions();}});
  }catch{publicationModuleLoad=null;if(g===priceDraftGeneration&&priceSessionLive())invalidatePublication();}
 }
 function cancelPriceDrafts(){closePricePassport();publicationModule?.closePricePublicationDialog();priceMouse=null;}
-function pricePremiumText(code,premium){return code+(premium.startsWith('-')?' − '+premium.slice(1):' + '+premium);}
+function priceIndexDisplay(code){return code==='AAWZA00'?'Platts':code;}
+function priceIndexDetail(code){return code==='AAWZA00'?'Platts FOB Med (Italy) · Prem Unl 10 ppm':code;}
+function pricePremiumText(code,premium){return priceIndexDisplay(code)+(premium.startsWith('-')?' − '+premium.slice(1):' + '+premium);}
 function priceSaleText(row){return row.formula?pricePremiumText(row.formula.indexCode,row.formula.salePremium):row.fixedPrice;}
 // Presentation alias only: exact delivery destination and border stay in the offer.
 const priceRouteLabel=(basis,destination)=>basis==='DAP'&&destination==='Фарап — Ходжа-Давлет'?'DAP Фарап':basis+' '+destination;
@@ -260,7 +262,7 @@ function renderPriceDrafts(items){
   body.replaceChildren(...groups.map((g,i)=>{
    const tr=priceNode('tr'),th=priceNode('th'),active=[...g.cells.values()].some(x=>x.id===selected);
    tr.classList.toggle('on',active);tr.style.setProperty('--l',active?(selectedOffer?.formula?'#ff5a48':'#ffce82'):'rgb('+PRICE_SERIES_COLORS[(i+1)%PRICE_SERIES_COLORS.length]+')');th.scope='row';th.append(priceNode('b',priceCountryName(g.row.originCountryCode)),priceNode('small',g.row.producer));
-   tr.append(th,...routes.map(route=>{const td=priceNode('td'),row=g.cells.get(route);if(row){const b=priceNode('button');b.type='button';b.dataset.priceOfferId=row.id;b.setAttribute('aria-pressed',String(row.id===selected));const comparable=row.formula===null?minima.get(comparisonKey(row)):null,delta=comparable?.count>1?micros(row.fixedPrice)-comparable.value:null;const note=routes.length>1&&delta!==null?(delta===0?_t('минимум'):'+'+String(delta/1e6)):'USD/t'+(row.formula?' · '+priceText.shipment:'');b.classList.toggle('low',delta===0);b.append(priceNode('span',priceSaleText(row)),priceNode('small',note));b.style.whiteSpace='normal';b.style.overflowWrap='anywhere';b.onclick=()=>{selected=row.id;display();};td.append(b);}else td.append(priceNode('span','—','no'));return td;}));return tr;
+   tr.append(th,...routes.map(route=>{const td=priceNode('td'),row=g.cells.get(route);if(row){const b=priceNode('button');b.type='button';b.dataset.priceOfferId=row.id;b.setAttribute('aria-pressed',String(row.id===selected));if(row.formula?.indexCode==='AAWZA00'){b.title=priceIndexDetail(row.formula.indexCode)+priceSaleText(row).slice('Platts'.length)+' USD/t';b.setAttribute('aria-label',b.title);}const comparable=row.formula===null?minima.get(comparisonKey(row)):null,delta=comparable?.count>1?micros(row.fixedPrice)-comparable.value:null;const note=routes.length>1&&delta!==null?(delta===0?_t('минимум'):'+'+String(delta/1e6)):'USD/t'+(row.formula?' · '+priceText.shipment:'');b.classList.toggle('low',delta===0);b.append(priceNode('span',priceSaleText(row)),priceNode('small',note));b.style.whiteSpace='normal';b.style.overflowWrap='anywhere';b.onclick=()=>{selected=row.id;display();};td.append(b);}else td.append(priceNode('span','—','no'));return td;}));return tr;
   }));
   priceSelection={mode,product,country,selected};details(rows.find(x=>x.id===selected)||null);
   if(!rows.length)priceDraftStatus(priceText.empty);
@@ -411,7 +413,7 @@ function drawPricesBackdrop() {
   if(!isFixed)tag(date9(i)[0],clamp(xx,x0+26,x1-26),yB+15,'#e9f0f9');if(!isFixed&&mouse[1]<y1)tag(round(lo+(y1-mouse[1])/(y1-y0)*(hi-lo)),x0+24,mouse[1],'#e9f0f9');f.fillStyle=`rgb(${col})`;f.beginPath();f.arc(xx,Y(v),5,0,TAU);f.fill();
   const head=D.createElement('b');head.textContent=isFixed?row.validFrom+' — '+row.validTo:date9(i)[0]+'.'+date9(i)[3].slice(0,4);
   const tipRow=(label,value,cls)=>{const p=D.createElement('p'),s=D.createElement('span'),b=D.createElement('b');if(cls)p.className=cls;s.textContent=label;b.textContent=value;p.append(s,b);return p;};
-  const data=isFixed?[tipRow(nativeQuoteWords.level,model.currentValue,'p0')]:[tipRow(nativeQuoteWords.observation,byDay.get(i).value,'p0'),tipRow(monitorText.benchmark+' '+model.indexCode,byDay.get(i).indexValue,'p1')];for(const [j,p] of peers.entries()){const pv=isFixed?p.value:p.values[i];if(Number.isFinite(pv))data.push(tipRow(p.name,String(pv),'p'+((j+1)%PRICE_SERIES_COLORS.length)));}
+  const data=isFixed?[tipRow(nativeQuoteWords.level,model.currentValue,'p0')]:[tipRow(nativeQuoteWords.observation,byDay.get(i).value,'p0'),tipRow(monitorText.benchmark+' '+priceIndexDisplay(model.indexCode),byDay.get(i).indexValue,'p1')];if(!isFixed&&model.indexCode==='AAWZA00')data[1].title=priceIndexDetail(model.indexCode);for(const [j,p] of peers.entries()){const pv=isFixed?p.value:p.values[i];if(Number.isFinite(pv))data.push(tipRow(p.name,String(pv),'p'+((j+1)%PRICE_SERIES_COLORS.length)));}
   if(!isFixed){const prev=[...byDay.keys()].filter(q=>q<i).at(-1);if(prev!==undefined){const d=round((v-M[prev])*10)/10;data.push(tipRow(nativeQuoteWords.prev,(d>0?'+':d<0?'−':'')+String(abs9(d)),d>=0?'ok':'er'));}}
   const signature=head.textContent+'|'+data.map(n=>n.textContent).join('|');if(tip.dataset.signature!==signature){tip.dataset.signature=signature;tip.replaceChildren(head,...data);}
   tip.style.transform=`translate(${round(xx+(xx>(x0+x1)/2?-tip.offsetWidth-18:18)+fr.left)}px,${round(clamp(mouse[1]-70,y0,y1-120)+fr.top)}px)`;

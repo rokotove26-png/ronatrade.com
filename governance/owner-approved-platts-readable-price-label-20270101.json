@@ -1,0 +1,18 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "2e342b8e506d8a16ca2b1129405a5b3fd9f2f4e9",
+  "purpose": "Owner directed no opaque Platts benchmark code in visible price cards (all roles): render known AAWZA00 as Platts plus exact premium, full descriptive Platts FOB Med (Italy) · Prem Unl 10 ppm in existing title/accessibility and publication preview. Preserve exact internal formula code, premium, identity, data, access, actions and canonical dimensions/animations. Existing unrelated index references and prices unchanged. Software and synthetic tests only.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "e5f4480137efda9c7a05333d312f3c752d7b1b91862a4f824ca9755756eba34a",
+    "portal-src/ecosystem-v2/agent.html": "38069fe7a4a56a1de214654ec4966ae032f87ff29d8e237bc4b344c4d6932719",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "48c50007c5b683c3522005a302bd01f515deda99ee9519f0525b21a8842b1934",
+    "portal-src/ecosystem-v2/assets/price-publication.js": "04d6e87a14e107e0024542677de13261f0b1072bc0194e4652281ec1a9daabaf",
+    "portal-src/ecosystem-v2/assets/published-price-view.js": "5e8b4baa4bc6b05b99c8a7bc01f64b9aae5d27cac00424b69b55745f4ea4b3f1",
+    "portal-src/ecosystem-v2/assets/role-prices-design-v1.js": "e7e2f5a484528fecd7ed9eed99a5c003140e438608e786c597715e47a516e824",
+    "portal-src/ecosystem-v2/client.html": "15613ce6397a1e38a355c042e527c13295176133dc2a59b6b2f6b36a51c298b3",
+    "scripts/qa-admin-formula-monitor-browser.mjs": "f2a7da87069177205ca8eba716059cfd029f4c818a98ee50b05293ec00bbed7b",
+    "scripts/qa-owner-approved-release-scope.mjs": "3af1113422bdd6b904ed0774c328230bc9701ed26b5f99379226556daa3f1625",
+    "scripts/qa-role-published-prices-browser.mjs": "623d3958ccdea8978e8571635df7080385a7d21edf0e4c5b6f634f9e0d5b2a7a",
+    "tests/published-price-view.test.mjs": "ac1fc53ad397ddc8aa28775af8dee37717eaaa83a443fbaaaf16eceac506f8fd"
+  }
+}

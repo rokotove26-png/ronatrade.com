@@ -164,6 +164,8 @@ const ACCEPTED_LPG_NATIVE_REFERENCE_HEAD='e259d18169ba7aedc9ace9460d1e870d73b154
 const PRICE_CARD_LABELS_APPROVAL_FILE='governance/owner-approved-price-card-labels-20270101.json';
 const ACCEPTED_PRICE_CARD_LABELS_HEAD='fec0eaf428b973dc5e6475edbe0d0a381ae42c01';
 const LPG_DERIVED_DAILY_APPROVAL_FILE='governance/owner-approved-lpg-derived-daily-reference-20270101.json';
+const ACCEPTED_LPG_DERIVED_DAILY_HEAD='2e342b8e506d8a16ca2b1129405a5b3fd9f2f4e9';
+const PLATTS_READABLE_LABEL_APPROVAL_FILE='governance/owner-approved-platts-readable-price-label-20270101.json';
 function verifyExact(base,head,approvalFile){
  assert.match(base,/^[0-9a-f]{40}$/);assert.match(head,/^[0-9a-f]{40}$/);
  const approval=JSON.parse(blob(head,approvalFile).toString('utf8'));
@@ -423,7 +425,10 @@ export function verifyOwnerApprovedReleaseScope(base,head=git('rev-parse','HEAD'
  const priceCardLabels=verifyExact(ACCEPTED_LPG_NATIVE_REFERENCE_HEAD,ACCEPTED_PRICE_CARD_LABELS_HEAD,PRICE_CARD_LABELS_APPROVAL_FILE);
  if(head===ACCEPTED_PRICE_CARD_LABELS_HEAD)return priceCardLabels;
  assert.equal(digest(blob(head,PRICE_CARD_LABELS_APPROVAL_FILE)),digest(blob(ACCEPTED_PRICE_CARD_LABELS_HEAD,PRICE_CARD_LABELS_APPROVAL_FILE)),'accepted price card labels manifest remains byte-identical');
- const current=verifyExact(ACCEPTED_PRICE_CARD_LABELS_HEAD,head,LPG_DERIVED_DAILY_APPROVAL_FILE);
+ const daily=verifyExact(ACCEPTED_PRICE_CARD_LABELS_HEAD,ACCEPTED_LPG_DERIVED_DAILY_HEAD,LPG_DERIVED_DAILY_APPROVAL_FILE);
+ if(head===ACCEPTED_LPG_DERIVED_DAILY_HEAD)return daily;
+ assert.equal(digest(blob(head,LPG_DERIVED_DAILY_APPROVAL_FILE)),digest(blob(ACCEPTED_LPG_DERIVED_DAILY_HEAD,LPG_DERIVED_DAILY_APPROVAL_FILE)),'accepted daily LPG manifest remains byte-identical');
+ const current=verifyExact(ACCEPTED_LPG_DERIVED_DAILY_HEAD,head,PLATTS_READABLE_LABEL_APPROVAL_FILE);
  return {...current,priceCardLabels,lpgNative,nativePrices,corrected,sectionEvents,previous,visual,requestedBase:base,historical:historic,contact,risk,cooperation,callCenter,manualSuspension,roleCallCenter,sanctionDialog,roleVisual,rolePolish,ciEfficiency,agentContract,pricesVisual,ciDurable,legacyRetirement,priceDrafts,publicMessengers,priceMonitor,contactsLayout,monitorExact,pricePassport,rolePricesShell,salesPublication,priceDemo,exactFilename,priceLabel,marketTerminal,goldTerminal,sessionTransport,priceMa20,marketProxy,marketSourceRuntime,marketFred,marketPriceFlow,marketEiaApi,marketEiaDenial,marketCfdPreview,marketCfdRouteCadence};
 }
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){const proof=verifyOwnerApprovedReleaseScope(process.argv[2],process.argv[3]||undefined);console.log('OWNER_APPROVED_EXACT_RELEASE_DELTA=PASS',JSON.stringify(proof));}

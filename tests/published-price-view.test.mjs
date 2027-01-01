@@ -119,3 +119,9 @@ test('short Farap display preserves exact destinations, offer identities and pay
  for(const role of ['client','agent']){const v=view({lang:'ru',role,headline:via=>via,transportIcon:()=>''});v.set(parseJoined(joined([a,b])));const rendered=v.render();assert.match(rendered.left,/DAP Фарап/);assert.doesNotMatch(rendered.left,/Ходжа-Давлет/);assert.match(rendered.left,/QA BORDER/);assert.match(rendered.left,/<dt>Оплата<\/dt><dd>Опция<\/dd>/);assert.equal(v.selectedOffer().destination,a.destination);assert.equal(v.selectedOffer().border,a.border);assert.deepEqual(v.selectedOffer().buyerPayments,a.buyerPayments);assert.equal(v.click('row:1'),true);assert.equal(v.selectedOffer().destination,b.destination);}
  const ring=globalThis.RONA_PRICES_DESIGN_V1.project(parse(make([a,b])),'ru');assert.match(ring[0].detail,/DAP Фарап$/);assert.doesNotMatch(ring[0].detail,/Ходжа-Давлет/);assert.match(ring[1].detail,/QA TERMINAL/);
 });
+
+test('known Platts index has readable presentation and retains exact internal formula in all locales',()=>{
+ const offer={...row,formula:{indexCode:'AAWZA00',salePremium:'42.125',pricingDateBasis:'SHIPMENT_DATE'},fixedPrice:null};
+ for(const role of ['client','agent'])for(const lang of ['ru','en','zh']){const raw=joined([offer]),parsed=parseJoined(raw),v=view({lang,role,headline:via=>via,transportIcon:()=>''});v.set(parsed);const d=v.render();assert.equal(parsed.items[0].formula.indexCode,'AAWZA00');assert.match(d.left,/Platts \+ 42\.125/);assert.match(d.left,/title="Platts FOB Med \(Italy\) · Prem Unl 10 ppm \+ 42\.125 USD\/t"/);assert.doesNotMatch(d.left,/AAWZA00/);}
+ const projected=globalThis.RONA_PRICES_DESIGN_V1.project(make([offer]),'ru');assert.match(projected[0].value,/Platts \+42\.125/);assert.doesNotMatch(projected[0].value,/AAWZA00/);
+});
