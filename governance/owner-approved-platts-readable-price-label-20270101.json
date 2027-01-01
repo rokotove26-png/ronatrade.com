@@ -11,7 +11,7 @@
     "portal-src/ecosystem-v2/assets/role-prices-design-v1.js": "e7e2f5a484528fecd7ed9eed99a5c003140e438608e786c597715e47a516e824",
     "portal-src/ecosystem-v2/client.html": "15613ce6397a1e38a355c042e527c13295176133dc2a59b6b2f6b36a51c298b3",
     "scripts/qa-admin-formula-monitor-browser.mjs": "f2a7da87069177205ca8eba716059cfd029f4c818a98ee50b05293ec00bbed7b",
-    "scripts/qa-owner-approved-release-scope.mjs": "3af1113422bdd6b904ed0774c328230bc9701ed26b5f99379226556daa3f1625",
+    "scripts/qa-owner-approved-release-scope.mjs": "774bb0c62c8fceb61b875d9e5c9d338b5b345d08d781c019a8ce00024c1245c3",
     "scripts/qa-role-published-prices-browser.mjs": "623d3958ccdea8978e8571635df7080385a7d21edf0e4c5b6f634f9e0d5b2a7a",
     "tests/published-price-view.test.mjs": "ac1fc53ad397ddc8aa28775af8dee37717eaaa83a443fbaaaf16eceac506f8fd"
   }
