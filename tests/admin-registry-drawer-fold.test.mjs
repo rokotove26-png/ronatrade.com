@@ -4,21 +4,20 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {makeAgentRegister} from '../portal-src/ecosystem-v2/assets/agent-register-ui.js';
 const src=readFileSync(new URL('../portal-src/ecosystem-v2/assets/admin-clients.js',import.meta.url),'utf8');
-const foldSource=src.slice(src.indexOf('const collapsedDrawers='),src.indexOf('function sizeRegistryRails()'));
+const foldSource=src.slice(src.indexOf('const openDrawers='),src.indexOf('function sizeRegistryRails()'));
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const box=()=>{const ctx={esc,pwText:ru=>ru,riskPriority:()=>0,requestAnimationFrame:f=>f(),C:()=>null};vm.createContext(ctx);vm.runInContext(foldSource,ctx);return ctx;};
-test('numbered drawers expose actual first/last initial only in alphabetic sort, and unique semantic controls',()=>{
- const ctx=box(),group=['А','Б','Э'],keys=['first','second','third'],letter=x=>x;
- const c=ctx.drawerMarkup('client',2,group,keys,letter,true,'<li>folder</li>'),a=ctx.drawerMarkup('agent',2,group,keys,letter,true,'<li>folder</li>');
- assert.match(c,/aria-controls="registry-client-2"/);assert.match(a,/aria-controls="registry-agent-2"/);assert.match(c,/Реестр 02/);assert.match(a,/Реестр 02/);assert.match(c,/class="drawer-range" aria-hidden="true" title="[^"]+">А–Э/);assert.match(a,/class="drawer-range" aria-hidden="true" title="[^"]+">А–Э/);
- assert.doesNotMatch(ctx.drawerMarkup('client',2,group,keys,letter,false,''),/class="drawer-range"/);
- assert.doesNotMatch(ctx.drawerMarkup('client',1,[],[],letter,true,''),/class="drawer-range"/);
- assert.match(ctx.drawerMarkup('agent',1,['Б','Б'],keys.slice(0,2),letter,true,''),/class="drawer-range" aria-hidden="true" title="[^"]+">Б</);assert.equal(ctx.drawerRange(['Т','Я','A','B','F'],letter,true),'Т–Я · A–F');
+const box=()=>{const ctx={esc,pwText:ru=>ru,riskVisualStatus:()=> 'PENDING',requestAnimationFrame:f=>f(),C:()=>null};vm.createContext(ctx);vm.runInContext(foldSource,ctx);return ctx;};
+test('source v2 register sizes and single mounted drawer per independent registry',()=>{
+ const ctx=box();const sizes=vm.runInContext('[drawerSize(0),drawerSize(40),drawerSize(41),drawerSize(240),drawerSize(241),drawerSize(1200)]',ctx);assert.deepEqual(Array.from(sizes),[5,5,20,20,50,50]);
+ const group=Array.from({length:11},(_,i)=>({id:String(i),client_id:'C'+i,name:'A'+i})),id=x=>x.id,letter=x=>x.name[0],markup=rows=>rows.map(x=>'<li data-native-card="'+x.id+'"></li>').join('');
+ let html=ctx.nativeStack('client',group,id,letter,true,markup);assert.equal((html.match(/data-registry-toggle/g)||[]).length,3);assert.equal((html.match(/aria-expanded="true"/g)||[]).length,1);assert.equal((html.match(/data-native-card/g)||[]).length,5);
+ vm.runInContext('openDrawers.client=1',ctx);html=ctx.nativeStack('client',group,id,letter,true,markup);assert.match(html,/data-box="client:1"[^>]*aria-expanded="true"/);assert.match(html,/data-native-card="5"/);assert.doesNotMatch(html,/data-native-card="0"/);
+ assert.match(ctx.nativeStack('agent',group,id,letter,true,markup),/data-box="agent:0"[^>]*aria-expanded="true"/);
+ vm.runInContext('openDrawers.client=-1',ctx);html=ctx.nativeStack('client',group,id,letter,true,markup);assert.doesNotMatch(html,/data-native-card|aria-expanded="true"/);assert.match(html,/class="stk shut"/);
+ assert.equal(ctx.drawerRange(['Т','Я','A','B','F'],x=>x,true),'Т–Я · A–F');
 });
-test('collapsed state is isolated per registry and exact group; folds remove keyboard access and persist through repaint',()=>{
- const ctx=box(),k=JSON.stringify(['client','same']),attrs=new Map([['aria-expanded','true']]),fattrs=new Map(),classes=new Set();
- const fold={inert:false,setAttribute:(k,v)=>fattrs.set(k,v),removeAttribute:k=>fattrs.delete(k)};const button={getAttribute:k=>attrs.get(k),setAttribute:(k,v)=>attrs.set(k,v),closest:()=>node};const node={dataset:{registryDrawer:k},classList:{toggle:(k,on)=>on?classes.add(k):classes.delete(k),contains:k=>classes.has(k),add:k=>classes.add(k),remove:k=>classes.delete(k)},querySelector:s=>s==='.drawer-fold'?fold:button};ctx.toggleDrawer(button);assert.equal(attrs.get('aria-expanded'),'false');assert.equal(fold.inert,true);assert.equal(fattrs.get('aria-hidden'),'true');assert.ok(classes.has('drawer-collapsed'));assert.match(ctx.drawerMarkup('client',1,['A'],['same'],x=>x,true,''),/drawer-collapsed/);assert.doesNotMatch(ctx.drawerMarkup('agent',1,['A'],['same'],x=>x,true,''),/drawer-collapsed/);assert.doesNotMatch(ctx.drawerMarkup('client',1,['A'],['other'],x=>x,true,''),/drawer-collapsed/);
- ctx.revealDrawer({closest:()=>node});assert.equal(attrs.get('aria-expanded'),'true');assert.equal(fold.inert,false);assert.equal(fattrs.has('aria-hidden'),false);assert.equal(classes.has('drawer-collapsed'),false);
+test('source v2 1000-card registry mounts 50 rows, all other boxes remain semantic controls',()=>{
+ const ctx=box(),group=Array.from({length:1000},(_,i)=>({id:String(i),name:'A'+i}));const html=ctx.nativeStack('agent',group,x=>x.id,x=>x.name[0],true,rows=>rows.map(x=>'<li data-native-card="'+x.id+'"></li>').join(''));assert.equal((html.match(/data-registry-toggle/g)||[]).length,20);assert.equal((html.match(/data-native-card/g)||[]).length,50);assert.match(html,/class="rack n4"/);assert.equal((html.match(/aria-expanded="true"/g)||[]).length,1);
 });
 test('agent alphabetic grouping sorts the visible compact name, supports alternate sort and locale',async()=>{
  const agents=[{id:'a',kind:'LEGAL_ENTITY',name:'ООО «Бета»',country:'AA'},{id:'b',kind:'INDIVIDUAL',name:'«Альфа»',country:'ZZ'},{id:'c',kind:'INDIVIDUAL',name:'Aardvark',country:'BB'}];let groups=[];

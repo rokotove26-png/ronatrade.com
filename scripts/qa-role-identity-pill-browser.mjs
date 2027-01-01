@@ -46,16 +46,16 @@ async function geometry(page,role,view,preview,lens){
   const actualSection=main.getBoundingClientRect().top+parseFloat(style.paddingTop);
   const boundary=innerWidth>900?Math.max(actualSection,xs.length?Math.min(...xs):actualSection):logical;
   const key=document.querySelector('body>.firm'),span=key.querySelector('#firm');
-  return {top:pill.top,bottom:pill.bottom,left:pill.left,right:pill.right,edge,boundary,upper:pill.top-edge,lower:boundary-pill.bottom,hit:document.elementFromPoint(pill.left+pill.width/2,pill.top+pill.height/2)?.closest('body>.firm')===key,headerRight:who.right,overflow:document.documentElement.scrollWidth>innerWidth+1,height:pill.height,width:pill.width,label:span.textContent,title:key.title,action:key.dataset.go,position:getComputedStyle(key).position,actualSection};
+  return {top:pill.top,bottom:pill.bottom,left:pill.left,right:pill.right,edge,boundary,upper:pill.top-edge,lower:boundary-pill.bottom,hit:document.elementFromPoint(pill.left+pill.width/2,pill.top+pill.height/2)?.closest('body>.firm')===key,headerRight:who.right,overflow:document.documentElement.scrollWidth>innerWidth+1,height:pill.height,width:pill.width,label:span.textContent,title:key.title,action:key.dataset.go,position:getComputedStyle(key).position,actualSection,headerLayout:document.body.dataset.topNavLayout};
  });
  assert.ok(proof.upper>=7&&proof.lower>=7&&Math.abs(proof.upper-proof.lower)<=1.5,JSON.stringify({role,view,preview,lens,proof}));
  assert.ok(proof.hit&&proof.right<=view.width-8&&proof.left>=8&&!proof.overflow&&proof.position==='fixed',JSON.stringify({role,view,preview,lens,proof}));
- if(view.width<=900)assert.ok(proof.actualSection>=proof.bottom-1,JSON.stringify({role,view,preview,lens,proof}));
+ if(view.width<=900){assert.equal(proof.headerLayout,'stacked');assert.ok(proof.actualSection>=proof.bottom-1,JSON.stringify({role,view,preview,lens,proof}));}else if(view.width>=1366)assert.equal(proof.headerLayout,'inline',JSON.stringify({role,view,preview,lens,proof}));
  assert.equal(proof.label,names[role]);assert.equal(proof.title,names[role]);assert.equal(proof.action,role==='client'?'firms':'me');
  return proof;
 }
 try{
- for(const role of Object.keys(lenses))for(const view of [{width:1440,height:900},{width:1366,height:768},{width:390,height:844}])for(const preview of [false,true]){
+ for(const role of Object.keys(lenses).filter(r=>!process.env.QA_ROLE_IDENTITY_ROLE||r===process.env.QA_ROLE_IDENTITY_ROLE))for(const view of [{width:1440,height:900},{width:1366,height:768},{width:390,height:844}].filter(v=>!process.env.QA_ROLE_IDENTITY_WIDTH||String(v.width)===process.env.QA_ROLE_IDENTITY_WIDTH))for(const preview of [false,true]){
   const page=await browser.newPage({viewport:view,reducedMotion:'reduce'});page.on('pageerror',e=>errors.push(String(e)));
   await page.routeWebSocket('**/*',ws=>ws.close());await page.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
   await page.goto(origin+'/portal/'+role+(preview?'?impSession='+tab:''),{waitUntil:'domcontentloaded'});

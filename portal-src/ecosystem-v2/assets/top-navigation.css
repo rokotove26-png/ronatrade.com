@@ -1,6 +1,5 @@
-/* Shared section navigation and announcement ribbon. The visual runtime
-   measures the real header bounds. Client and Agent retain the original
-   native sizes; Admin has one scoped visual header definition below. */
+/* Shared source-approved cabinet header and announcement ribbon. One measured
+   visual definition for every authorized role; retain each role's actual tabs. */
 body[data-role]{
  --portal-nav-top:calc(20px + clamp(170px,14vw,220px)*.4828125 + 6px);
  --portal-nav-height:70px;
@@ -56,63 +55,68 @@ body[data-role="admin"][data-lens="prices"][data-state="setup"] .offers .price-u
  body[data-role="admin"][data-lens="prices"][data-state="setup"]>#fx{height:calc(var(--portal-content-top) + 260px)}
 }
 
-/* ADMIN-only header. The original brand asset, real navigation links,
+/* Shared approved header. The original brand asset, real navigation links,
    status and action controls are retained. The dock uses the available space
    between the brand and controls instead of assuming they are symmetric. */
-body[data-role="admin"]:not([data-top-nav-layout])>.dock{visibility:hidden}
-body[data-role="admin"]>.top{
+body[data-role]:not([data-top-nav-layout])>.dock{visibility:hidden}
+body[data-role]>.top{
  padding:clamp(18px,1.3vw,34px) clamp(20px,1.56vw,40px) 0;
  gap:12px;
 }
-body[data-role="admin"]>.top>.logo{width:clamp(180px,13.3vw,224px);flex:none}
-body[data-role="admin"]>.top>.who{
+body[data-role]>.top>.logo{width:clamp(180px,13.3vw,224px);flex:none}
+body[data-role]>.top>.who{
  flex:none;gap:clamp(8px,.72vw,18px);font-size:clamp(13px,.83vw,17px)
 }
-body[data-role="admin"]>.top>.who>.link{display:flex;gap:7px}
-body[data-role="admin"][data-lens]>.top :is(#back,.tongue>.key){
+body[data-role]>.top>.who>.link{display:flex;gap:7px}
+body[data-role][data-lens]>.top :is(#back,.tongue>.key,#ronaReturnAdmin){
  min-height:clamp(43px,2.4vw,50px);padding:0 clamp(10px,.8vw,20px);border-radius:16px;
  font-size:clamp(13px,.8vw,17px);font-weight:500;
  color:#f0f5ff;
  background:linear-gradient(180deg,rgba(114,143,190,.34),rgba(40,56,86,.74));
  box-shadow:inset 0 1px 0 rgba(219,234,255,.32),inset 0 0 0 1px rgba(181,205,245,.24),0 7px 14px rgba(0,8,20,.36)
 }
-body[data-role="admin"][data-lens]>.top :is(#back,.tongue>.key):hover{filter:brightness(1.15)}
-body[data-role="admin"][data-lens]>.top :is(#back,.tongue>.key):active{translate:0 2px}
-body[data-role="admin"]>.top>.who>.power{width:clamp(52px,3.2vw,65px);height:clamp(52px,3.2vw,65px)}
-body[data-role="admin"]>.top>.who>.power svg{width:clamp(25px,1.55vw,31px)}
-body[data-role="admin"]>.dock{
+body[data-role][data-lens]>.top :is(#back,.tongue>.key,#ronaReturnAdmin):hover{filter:brightness(1.15)}
+body[data-role][data-lens]>.top :is(#back,.tongue>.key,#ronaReturnAdmin):active{translate:0 2px}
+body[data-role]>.top>.who>.power{width:clamp(52px,3.2vw,65px);height:clamp(52px,3.2vw,65px)}
+body[data-role]>.top>.who>.power svg{width:clamp(25px,1.55vw,31px)}
+body[data-role]>.dock{
  gap:2px;padding:7px;border-radius:28px;
  background:linear-gradient(180deg,rgba(118,151,202,.50),rgba(46,66,106,.55) 54%,rgba(33,49,82,.70));
  box-shadow:inset 0 1px 0 rgba(215,230,255,.45),inset 0 0 0 1px rgba(175,206,251,.24),0 14px 28px rgba(1,8,18,.48);
  width:max-content;
 }
-body[data-role="admin"][data-top-nav-layout="inline"]>.dock{
- left:var(--admin-nav-left);right:auto;margin:0;
+body[data-role][data-top-nav-layout="inline"]>.dock{
+ left:var(--portal-nav-left,var(--admin-nav-left));right:auto;margin:0;
 }
-body[data-role="admin"]>.dock button{
+body[data-role]>.dock button{
  min-width:clamp(50px,4.35vw,78px);padding:7px clamp(4px,.45vw,12px) 8px;gap:6px;border-radius:19px;
  font-size:clamp(12px,.75vw,15px);line-height:1.15;
  min-height:clamp(62px,3.65vw,72px);align-content:center;
 }
-body[data-role="admin"]>.dock button span{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:nowrap}
-body[data-role="admin"]>.dock svg{width:clamp(23px,1.45vw,28px);height:clamp(23px,1.45vw,28px)}
+body[data-role]>.dock button span{position:static;width:auto;height:auto;overflow:visible;clip-path:none;white-space:nowrap}
+body[data-role]>.dock svg{width:clamp(23px,1.45vw,28px);height:clamp(23px,1.45vw,28px)}
 body[data-role="admin"]>.dock [data-go="people"]{--admin-nav-accent:#7cc4c8}
 body[data-role="admin"]>.dock [data-go="people"]:not([aria-current=page]) svg{color:#a7e4e6}
-body[data-role="admin"]>.dock [aria-current=page]{
+body[data-role]>.dock [aria-current=page]{
  background:linear-gradient(155deg,color-mix(in srgb,var(--admin-nav-accent,var(--s)) 58%,#425773),color-mix(in srgb,var(--admin-nav-accent,var(--s)) 28%,#25364d));
  box-shadow:inset 0 1px 0 rgba(227,245,255,.62),inset 0 0 0 1px color-mix(in srgb,var(--admin-nav-accent,var(--s)) 65%,#a7c3d6),0 5px 16px rgba(4,17,31,.38);
 }
-body[data-role="admin"]>.dock [aria-current=page] svg{color:color-mix(in srgb,var(--admin-nav-accent,var(--s)) 65%,#fff)}
+body[data-role]>.dock [aria-current=page] svg{color:color-mix(in srgb,var(--admin-nav-accent,var(--s)) 65%,#fff)}
 @media(max-width:900px){
- body[data-role="admin"]>.top{padding:10px 12px 0;gap:6px;flex-wrap:wrap;justify-content:space-between}
- body[data-role="admin"]>.top>.logo{width:112px;margin-right:auto}
- body[data-role="admin"]>.top>.who{gap:6px;white-space:nowrap;font-size:11px;max-width:100%}
- body[data-role="admin"]>.top>.who>.link{gap:4px}
- body[data-role="admin"]>.top>.who>.link>.lamp{width:7px;height:7px}
- body[data-role="admin"][data-lens]>.top :is(#back,.tongue>.key){min-height:44px;padding:0 7px;font-size:12px;border-radius:14px}
- body[data-role="admin"]>.top>.who>.power{width:44px;height:44px}
- body[data-role="admin"]>.top>.who>.power svg{width:22px}
- body[data-role="admin"]>.dock{border-radius:22px;padding:6px}
- body[data-role="admin"]>.dock button{min-width:55px;min-height:60px;padding:7px 8px;font-size:12px}
- body[data-role="admin"]>.dock button:not([aria-current=page]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ body[data-role]>.top{padding:10px 12px 0;gap:6px;flex-wrap:wrap;justify-content:space-between}
+ body[data-role]>.top>.logo{width:112px;margin-right:auto}
+ body[data-role]>.top>.who{gap:6px;white-space:nowrap;font-size:11px;max-width:100%}
+ body[data-role]>.top>.who>.link{gap:4px}
+ body[data-role]>.top>.who>.link>.lamp{width:7px;height:7px}
+ body[data-role][data-lens]>.top :is(#back,.tongue>.key,#ronaReturnAdmin){min-height:44px;padding:0 7px;font-size:12px;border-radius:14px}
+ body[data-role]>.top>.who>.power{width:44px;height:44px}
+ body[data-role]>.top>.who>.power svg{width:22px}
+ body[data-role]>.dock{border-radius:22px;padding:6px}
+ body[data-role]>.dock button{min-width:55px;min-height:60px;padding:7px 8px;font-size:12px}
+ body[data-role]>.dock button:not([aria-current=page]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+
+@media(max-width:900px){
+ body:is([data-role="client"],[data-role="agent"])[data-lens]>.top #back{min-width:44px;width:44px;font-size:0;padding:0}
+ body:is([data-role="client"],[data-role="agent"])[data-lens]>.top #back::before{content:'‹';font:var(--w-title) 27px/1 var(--d);translate:0 -2px}
 }

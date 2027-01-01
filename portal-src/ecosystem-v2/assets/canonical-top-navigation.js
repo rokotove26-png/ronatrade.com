@@ -8,20 +8,24 @@ function syncPortalHeader(){
  if(!portalHeader||!portalNav||!portalLogo||!portalWho)return;
  const h=portalHeader.getBoundingClientRect(),n=portalNav.getBoundingClientRect(),l=portalLogo.getBoundingClientRect(),w=portalWho.getBoundingClientRect();
  const headerBottom=Math.ceil(h.bottom),navHeight=Math.ceil(n.height),centeredLeft=(D.documentElement.clientWidth-n.width)/2,centeredRight=centeredLeft+n.width;
- // A native-sized centered dock shares the original logo/control row only if
- // its actual bounds fit both sides. Otherwise keep a safe second row.
- const inline=innerWidth>900&&l.width>0&&w.width>0&&centeredLeft>=l.right+12&&centeredRight<=w.left-12;
+ // The approved dock is centered where possible and clamped within the
+ // actual safe gap, exactly as the administrator header. Never hide a label
+ // to pretend a clipped desktop dock fits; stack when the measured gap is smaller.
+ const leftEdge=l.right+10,rightEdge=w.left-10;
+ const navLeft=Math.max(leftEdge,Math.min(centeredLeft,rightEdge-n.width));
+ const inline=innerWidth>900&&l.width>0&&w.width>0&&rightEdge-leftEdge>=n.width&&portalNav.scrollWidth<=portalNav.clientWidth+1;
+ const actualNavLeft=inline?navLeft:centeredLeft,actualNavRight=actualNavLeft+n.width;
  const next=inline?Math.max(0,Math.round((l.top+l.bottom-n.height)*50)/100):headerBottom+6;
  // Reserve an identity row only when the authentic existing control is visible.
  // Its upper boundary is the right action row, or the dock/brand when their
  // horizontal footprint crosses the pill. No overlap, even with a long name.
  const i=portalIdentity?.getBoundingClientRect(),visible=!!(i?.width&&i.height);
- const edge=visible?Math.max(w.bottom,i.left<centeredRight&&i.right>centeredLeft?next+navHeight:0,i.left<l.right&&i.right>l.left?l.bottom:0):0;
+ const edge=visible?Math.max(w.bottom,i.left<actualNavRight&&i.right>actualNavLeft?next+navHeight:0,i.left<l.right&&i.right>l.left?l.bottom:0):0;
  const minimum=visible?Math.ceil(edge+i.height+16):0;
- const key=[next,headerBottom,navHeight,inline,edge,i?.height||0,minimum].join('/');
+ const key=[next,headerBottom,navHeight,inline,inline?navLeft:0,edge,i?.height||0,minimum].join('/');
  if(key!==portalLayoutKey){
   portalLayoutKey=key;D.body.dataset.topNavLayout=inline?'inline':'stacked';
-  set('--portal-nav-top',next+'px');set('--portal-header-bottom',headerBottom+'px');set('--portal-nav-height',navHeight+'px');
+  set('--portal-nav-top',next+'px');set('--portal-header-bottom',headerBottom+'px');set('--portal-nav-height',navHeight+'px');set('--portal-nav-left',navLeft+'px');
   if(portalIdentity){set('--portal-identity-edge',edge+'px');set('--portal-identity-height',(i?.height||0)+'px');set('--portal-identity-min-top',minimum+'px');}
   window.dispatchEvent(new Event('resize'));
  }

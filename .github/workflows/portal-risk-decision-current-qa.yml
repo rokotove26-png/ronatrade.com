@@ -48,6 +48,17 @@ on:
       - 'supabase/migrations/*admin_formula_price_passport*'
       - 'scripts/qa-admin-formula-passport-browser.mjs'
       - 'scripts/qa-role-published-prices-browser.mjs'
+      - 'functions/portal/market-native*'
+      - 'portal-src/ecosystem-v2/assets/market-native-view-v1.*'
+      - 'portal-src/ecosystem-v2/assets/lpg-reference-view.*'
+      - 'supabase/migrations/*market_native_public*'
+      - 'supabase/migrations/*lpg_*reference*'
+      - 'supabase/migrations/*agent_cp_notice_revision*'
+      - 'tests/market-native-reference-v1.test.mjs'
+      - 'tests/market-native-view-v1.test.mjs'
+      - 'tests/lpg-reference-publication-event-v1.test.mjs'
+      - 'tests/native-portal-edge-wrapper-parity-v1.test.mjs'
+      - 'tests/fixtures/lpg-reference-browser-qa.mjs'
       - 'supabase/migrations/*admin_formula_price_monitor*'
       - 'supabase/migrations/*admin_formula_price_events*'
       - 'scripts/qa-admin-formula-monitor-browser.mjs'
@@ -97,6 +108,8 @@ jobs:
           node scripts/qa-current-price-retirement-v1.mjs
       - name: Owner-only new price drafts (isolated SQL and exact gateway)
         run: node --test --test-concurrency=1 tests/admin-formula-price-drafts-v1.test.mjs tests/admin-formula-price-monitor-v1.test.mjs tests/admin-formula-price-passport-v1.test.mjs tests/admin-formula-price-publication-v1.test.mjs tests/published-price-view.test.mjs tests/admin-price-procurement-details-v1.test.mjs tests/published-price-role-assets-v1.test.mjs tests/client-external-check-wake-v1.test.mjs tests/document-ai-wake.test.mjs
+      - name: Native external references and verified current Edge wrappers (synthetic only)
+        run: node --test --test-concurrency=1 tests/market-native-reference-v1.test.mjs tests/market-native-view-v1.test.mjs tests/lpg-reference-publication-event-v1.test.mjs tests/native-portal-edge-wrapper-parity-v1.test.mjs
       - name: Agent personal commercial proposal protected request and durable retry
         run: node --test --test-concurrency=1 tests/agent-personal-cp-sql-v1.test.mjs tests/agent-cp-source-terms-sql-v1.test.mjs tests/published-price-view.test.mjs
       - name: Owner manual resume and active-only group scope SQL regression
@@ -129,6 +142,10 @@ jobs:
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-monitor-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-passport-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-published-prices-browser.mjs
+          QA_LPG_REFERENCE_ONLY=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-published-prices-browser.mjs
+          QA_LPG_REFERENCE_ONLY=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-monitor-browser.mjs
+          QA_NATIVE_MOTION=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-role-published-prices-browser.mjs
+          QA_ADMIN_NATIVE_ONLY=1 QA_ADMIN_NATIVE_MOTION=1 QA_ADMIN_PRICE_WIDTH=1366 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-monitor-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-publication-browser.mjs
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-prices-canonical-visual.mjs
       - uses: actions/setup-python@v5

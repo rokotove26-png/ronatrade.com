@@ -901,6 +901,18 @@ Deno.serve(async (req) => {
   if (!ctx) return send(403, { ok: false, code: "ADMIN_SESSION_REQUIRED" });
   const path = pathOf(req);
   try {
+    if(path==="/prices/lpg-market-reference"){
+      if(req.method!=="GET")return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});
+      if(ctx.email!=="office_kg@ronaoil.com"||ctx.portalIdentity!=="OWNER_ADMIN")return send(403,{ok:false,code:"OWNER_REQUIRED"});
+      if(new URL(req.url).search)return send(400,{ok:false,code:"INVALID_LPG_REFERENCE_SCOPE"});
+      try{
+        const rows=await sql`with a as (select portal_private.formula_price_draft_owner_v1(${ctx.user}::uuid,${ctx.auth}::uuid,${ctx.sid}::uuid) allowed) select allowed,case when allowed then portal_private.lpg_market_reference_current_v1() end data,case when allowed then (select version from public.rona_admin_operations_invalidation_v1 where domain='LPG_REFERENCE_PUBLICATIONS') end reference_version from a`;
+        if(rows.length!==1||rows[0].allowed!==true)return send(403,{ok:false,code:"OWNER_REQUIRED"});
+        if(rows[0].data?.source!=="RONA_LPG_MARKET_REFERENCE_V1")return send(404,{ok:false,code:"LPG_REFERENCE_UNAVAILABLE"});
+        const referenceVersion=Number(rows[0].reference_version);if(!Number.isSafeInteger(referenceVersion)||referenceVersion<1)return send(503,{ok:false,code:'LPG_REFERENCE_UNAVAILABLE'});
+        return send(200,{ok:true,data:rows[0].data,referenceVersion});
+      }catch{return send(503,{ok:false,code:"LPG_REFERENCE_UNAVAILABLE"});}
+    }
     if(path==="/prices/versions"){
       if(req.method!=="GET")return send(405,{ok:false,code:"METHOD_NOT_ALLOWED"});
       if(ctx.email!=="office_kg@ronaoil.com"||ctx.portalIdentity!=="OWNER_ADMIN")return send(403,{ok:false,code:"OWNER_REQUIRED"});

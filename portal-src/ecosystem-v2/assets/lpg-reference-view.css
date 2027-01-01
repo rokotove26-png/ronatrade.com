@@ -1,0 +1,17 @@
+/* One source-native control and in-plot overlay only; never restyle the ring,
+   hall, native chart frame, price matrix or existing controls. */
+body[data-lens="prices"] #C .cmp [data-lpg-reference-toggle="true"][hidden]{display:none!important}
+body[data-lens="prices"] #C .cmp [data-lpg-reference-toggle="true"]{flex:0 0 auto;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+body[data-lens="prices"] #C .cmp [data-lpg-reference-toggle="true"][aria-pressed="true"]{color:#f3d9a4;border-color:#c3a36a}
+body[data-lens="prices"] #C .plot:has(>.lpg-reference-chart){position:relative}
+body[data-lens="prices"] #C .plot>.lpg-reference-chart{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;min-width:0;min-height:0;padding:4px 5px 8px;overflow:hidden;pointer-events:auto;font:400 12px "Golos Text",Arial,sans-serif;color:#c1d1e5}
+body[data-lens="prices"] #C .plot>.lpg-reference-chart svg{width:100%;height:100%;min-height:0;display:block;overflow:visible}
+body[data-lens="prices"] #C .plot .lpg-reference-legend{display:flex;flex-wrap:wrap;align-items:center;gap:5px 18px;font-size:12px;margin:0;padding:0 4px;line-height:1.25}
+body[data-lens="prices"] #C .plot .lpg-reference-legend span{display:inline-flex;align-items:center;gap:6px}
+body[data-lens="prices"] #C .plot .lpg-reference-legend span:before{content:"";width:16px;border-top:2px solid #9bd8f3}
+body[data-lens="prices"] #C .plot .lpg-reference-legend .lpg-forecast{color:#f3d9a4}
+body[data-lens="prices"] #C .plot .lpg-reference-legend .lpg-forecast:before{border-top:2px dashed #f3d9a4}
+body[data-lens="prices"] #C .plot .lpg-reference-source{margin:0;padding:0 4px;color:#b1c3d9;line-height:1.32;overflow-wrap:anywhere;font-size:11px}
+body[data-lens="prices"] #C .plot .lpg-reference-source a{color:#abd9f4;text-decoration:underline;text-underline-offset:2px}
+body[data-lens="prices"] #C .plot .lpg-reference-source a:focus-visible,body[data-lens="prices"] #C .plot svg [tabindex]:focus-visible{outline:2px solid #f3d9a4;outline-offset:2px}
+@media(max-width:900px){body[data-lens="prices"] #C .plot>.lpg-reference-chart{gap:4px;padding:3px 1px 5px}body[data-lens="prices"] #C .plot .lpg-reference-legend{font-size:11px;gap:4px 12px}body[data-lens="prices"] #C .plot .lpg-reference-source{font-size:10px}}
