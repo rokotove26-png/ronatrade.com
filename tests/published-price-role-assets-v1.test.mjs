@@ -243,7 +243,7 @@ test('dedicated LPG consumer graph mounts exactly one scoped SVG and restores na
  // A genuinely newer marker during flight must cause exactly one followup.
  automatic.reset();scope='QA_CLIENT_CONTRACT_E';payload=referenceFixture();referenceVersion=1;let release=null,delayRead=false,oldAbort=false;
  const coalesced=view.create({D,C,autoReference:true,locale:'ru',scope:()=>scope,getToggle:()=>dedicated,read:async signal=>{reads++;const reply={payload,version:referenceVersion};if(delayRead){delayRead=false;signal.addEventListener('abort',()=>{oldAbort=true;});return new Promise(r=>release=r);}return reply;},restore:nativeValue,clearNative:()=>{}});
- const baseReads=reads;coalesced.attach(row);await settle();assert.equal(reads,baseReads+1);
+ const baseReads=reads;coalesced.joined();coalesced.attach(row);await settle();assert.equal(reads,baseReads+1);
  coalesced.leave();coalesced.invalidate({refresh:false});referenceVersion=2;delayRead=true;coalesced.resume();coalesced.attach(row);coalesced.hint(2);coalesced.hint(2);assert.equal(reads,baseReads+2);assert.equal(oldAbort,false);release({payload,version:2});await settle();assert.equal(reads,baseReads+2);assert.equal(coalesced.active(),true);coalesced.hint(2);await settle();assert.equal(reads,baseReads+2);
  delayRead=true;referenceVersion=3;coalesced.hint(3);assert.equal(reads,baseReads+3);payload={...payload,retrievedOn:'2027-01-03'};referenceVersion=4;coalesced.hint(4);coalesced.hint(4);assert.equal(oldAbort,false);release({payload:referenceFixture(),version:3});await settle();assert.equal(reads,baseReads+4);assert.equal(coalesced.active(),true);coalesced.hint(3);coalesced.hint(4);await settle();assert.equal(reads,baseReads+4);
  D.visibilityState='hidden';referenceVersion=5;coalesced.hint(5,{refresh:false});assert.equal(reads,baseReads+4);D.visibilityState='visible';coalesced.resume();await settle();assert.equal(reads,baseReads+5);assert.equal(coalesced.active(),true);
@@ -256,7 +256,18 @@ test('dedicated LPG consumer graph mounts exactly one scoped SVG and restores na
  coalesced.disconnected();coalesced.leave();coalesced.invalidate({refresh:false});coalesced.joined();await settle();assert.equal(reads,gapBase+3);
  // Scope reset drops the gap and old flight. A late old-scope response can
  // never replace the new role/contract's authoritative result.
- coalesced.attach(row);delayRead=true;oldAbort=false;coalesced.disconnected();coalesced.invalidate({preserveMode:true,refresh:true});assert.equal(reads,gapBase+4);const late=release;scope='QA_CLIENT_CONTRACT_G';coalesced.attach(row);await settle();assert.equal(oldAbort,true);assert.equal(reads,gapBase+5);coalesced.joined();late({payload:referenceFixture(),version:6});await settle();assert.equal(reads,gapBase+5);assert.equal(coalesced.active(),true);
+ coalesced.attach(row);delayRead=true;oldAbort=false;coalesced.disconnected();coalesced.invalidate({preserveMode:true,refresh:true});assert.equal(reads,gapBase+4);const late=release;scope='QA_CLIENT_CONTRACT_G';coalesced.attach(row);await settle();assert.equal(oldAbort,true);assert.equal(reads,gapBase+5);coalesced.joined();late({payload:referenceFixture(),version:6});await settle();assert.equal(reads,gapBase+6);assert.equal(coalesced.active(),true);
+ // Initial ACK may precede or follow first scope/HTTP. Scope reset clears
+ // the old obligation; the new authorized scope tracks its own pre-ACK read.
+ const initial=view.create({D,C,locale:'ru',scope:()=>scope,getToggle:()=>dedicated,read:async()=>{reads++;return {payload,version:referenceVersion};},restore:nativeValue,clearNative:()=>{}});
+ const start=reads;initial.joined();initial.attach(row);await settle();initial.joined();await settle();assert.equal(reads,start+1);
+ initial.disconnected();initial.reset();scope='QA_INITIAL_NEW';initial.attach(row);await settle();assert.equal(reads,start+2);initial.joined();await settle();assert.equal(reads,start+3);
+ initial.disconnected();initial.reset();initial.joined();scope='QA_INITIAL_AFTER_ACK';initial.attach(row);await settle();assert.equal(reads,start+4);initial.joined();await settle();assert.equal(reads,start+4);
+ const cold=view.create({D,C,locale:'ru',scope:()=>scope,getToggle:()=>dedicated,read:async()=>{reads++;return {payload,version:referenceVersion};},restore:nativeValue,clearNative:()=>{}});
+ cold.attach(row);await settle();assert.equal(reads,start+5);cold.joined();await settle();assert.equal(reads,start+6);cold.joined();await settle();assert.equal(reads,start+6);
+ // A temporary null authority during the reconnect ACK must preserve the
+ // same exact scope's gap until authorized again, not leak across scopes.
+ const same=scope;cold.disconnected();scope=null;cold.joined();await settle();assert.equal(reads,start+6);scope=same;cold.attach(row);await settle();assert.equal(reads,start+7);cold.attach(row);await settle();assert.equal(reads,start+7);
 
 
 

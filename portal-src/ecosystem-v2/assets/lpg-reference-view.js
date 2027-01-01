@@ -31,7 +31,7 @@
  // role-scoped reference exists; the caller handles authoritative event/cache
  // integration and restores the original price view on exit.
  function create({D,C,locale,scope,read,restore,clearNative,onChange=()=>{},getToggle=()=>null,onReference=()=>{},onUnavailable=()=>{},autoReference=false}){
-  const t=labels[locale]||labels.ru;let key=null,payload=null,flight=null,generation=0,selected=null,selection='',mode=false,attempted=false,observer=null,plot=null,chart=null,desiredMode=false,lastFingerprint=null,pending=false,modeChoice=null,acceptedVersion=0,pendingVersion=0,gapScope=null,readDuringGap=false;
+  const t=labels[locale]||labels.ru;let key=null,payload=null,flight=null,generation=0,selected=null,selection='',mode=false,attempted=false,observer=null,plot=null,chart=null,desiredMode=false,lastFingerprint=null,pending=false,modeChoice=null,acceptedVersion=0,pendingVersion=0,subscriptionReady=false,gapScope=null;
   const node=(tag,text,cls)=>{const n=D.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
   const fmt=v=>String(v),shortMonth=date=>new Intl.DateTimeFormat(locale==='zh'?'zh-CN':locale==='en'?'en-US':'ru-RU',{month:'short',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
   const stamp=date=>locale==='ru'?date.slice(8,10)+'.'+date.slice(5,7)+'.'+date.slice(0,4):date;
@@ -40,7 +40,7 @@
   function fingerprint(p){return JSON.stringify([p.source,p.method,p.densityKgM3,p.retrievedOn,p.observations.map(o=>[o.period,o.valueUsdT,o.plnCentsPerM3,o.fxPlnPerUsdX10000,o.fxDate]),[p.forecast.date,p.forecast.asOf,p.forecast.valueUsdT,p.forecast.lowUsdT,p.forecast.highUsdT,p.forecast.plnCentsPerM3,p.forecast.fxPlnPerUsdX10000]]);}
   function toggle(){const b=getToggle();return b?.getAttribute('data-lpg-reference-toggle')==='true'?b:null;}
   function hideToggle(){const b=toggle();if(b){b.disabled=true;b.hidden=true;b.onclick=null;b.setAttribute('aria-pressed','false');}}
-  function reset(){generation++;flight?.abort();flight=null;key=payload=selected=null;selection='';mode=attempted=desiredMode=pending=false;lastFingerprint=modeChoice=null;acceptedVersion=pendingVersion=0;gapScope=null;readDuringGap=false;detach();hideToggle();}
+  function reset(){generation++;flight?.abort();flight=null;key=payload=selected=null;selection='';mode=attempted=desiredMode=pending=false;lastFingerprint=modeChoice=null;acceptedVersion=pendingVersion=0;gapScope=null;detach();hideToggle();}
   function invalidate({preserveMode=false,refresh=false}={}){const was=mode||desiredMode,row=selected,oldKey=key;generation++;flight?.abort();flight=null;payload=null;attempted=false;pending=!!oldKey;mode=false;desiredMode=!!(preserveMode&&row&&scope()===oldKey&&modeChoice!=='sale'&&(was||(autoReference&&modeChoice===null)));detach();hideToggle();if(was)restore();if(refresh&&scope()===oldKey){if(row)attach(row);else if(lastFingerprint!==null)requestRead();}}
   // Atomically returned referenceVersion is the scoped authority watermark.
   // Never abort/restart a current light probe merely for an announced marker;
@@ -51,13 +51,18 @@
    if(flight)return;
    invalidate({preserveMode:true,refresh});
   }
-  // A read begun before the new subscription is acknowledged cannot close
-  // the interval in which the source changes without an observable marker.
-  // Keep the gap separate from pending/version: an HTTP success must not
-  // accidentally clear it. Acknowledgment re-probes exactly once if needed.
-  function disconnected(){if(key&&scope()===key&&gapScope!==key){gapScope=key;readDuringGap=false;}}
-  function joined(){const recheck=!!key&&gapScope===key&&scope()===key&&readDuringGap;gapScope=null;readDuringGap=false;if(recheck)invalidate({preserveMode:true,refresh:true});else resume();}
-  function resume(){if(!pending||!key||scope()!==key)return;if(selected)attach(selected);else if(lastFingerprint!==null)requestRead();}
+  // Subscription readiness is independent of selection/scope and starts
+  // unacknowledged, even before the first exact role/contract is attached.
+  // A pre-ACK read or retained baseline across a gap cannot prove that no
+  // publication was missed. Clear that obligation only on a current ACK;
+  // scope reset clears just the old scope's obligation, not live transport.
+  function disconnected(){subscriptionReady=false;if(key)gapScope=key;}
+  // Authority may temporarily be unavailable during ACK (e.g. owner marker
+  // revalidation). Keep the exact key's obligation until it becomes valid;
+  // never clear it merely because the scope resolver currently returns null.
+  function recheckGap(){if(!subscriptionReady||!key||gapScope!==key||scope()!==key)return false;gapScope=null;invalidate({preserveMode:true,refresh:true});return true;}
+  function joined(){if(subscriptionReady)return;subscriptionReady=true;resume();}
+  function resume(){if(recheckGap())return;if(!pending||!key||scope()!==key)return;if(selected)attach(selected);else if(lastFingerprint!==null)requestRead();}
   function leave(){generation++;flight?.abort();flight=null;attempted=!!payload;mode=desiredMode=false;modeChoice=null;selected=null;selection='';detach();hideToggle();}
   function active(){return mode&&!!payload&&!!key&&scope()===key&&product(selected?.product)&&!!plot?.isConnected;}
   const eligible=()=>scope()===key&&product(selected?.product)&&!!C.querySelector('.plot');
@@ -86,6 +91,7 @@
   function attach(row){const s=scope();if(!s||!product(row?.product)){if(!s)reset();else{mode=desiredMode=false;modeChoice=null;selected=null;selection='';detach();hideToggle();}return;}
    if(key!==s){reset();key=s;}const r=rowKey(row);if(selection!==r){mode=false;modeChoice=null;desiredMode=!!autoReference;detach();selection=r;}selected=row;
    if(!toggle()){hideToggle();return;}
+   if(recheckGap())return;
    if(payload){mode=desiredMode;if(mode){render();onChange();}else setupButtons();return;}requestRead();
   }
   function unavailable(){payload=null;desiredMode=false;lastFingerprint=null;acceptedVersion=pendingVersion=0;pending=false;hideToggle();onUnavailable();}
@@ -95,7 +101,7 @@
   }
   function readCurrent(retried=false){
    if(!key||scope()!==key||attempted||flight||D.visibilityState==='hidden')return;
-   if(gapScope===key)readDuringGap=true;attempted=true;pending=false;const id=generation,c=new AbortController();flight=c;
+   if(!subscriptionReady)gapScope=key;else if(gapScope===key)gapScope=null;attempted=true;pending=false;const id=generation,c=new AbortController();flight=c;
    let followup=false;
    void (async()=>{try{
     const reply=await read(c.signal);if(id!==generation||scope()!==key)return;

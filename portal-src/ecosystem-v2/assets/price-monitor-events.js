@@ -1,6 +1,6 @@
 /* Owner-approved technical PRICES version marker only; no business data.
  * Active view only. WebSocket heartbeats/reconnect are transport, not API polling. */
-export function makePriceMonitorEvents({socketFactory,isVisible,joined,changed,lpgReference=false,later=setTimeout,cancel=clearTimeout,interval=setInterval,clearEvery=clearInterval}){
+export function makePriceMonitorEvents({socketFactory,isVisible,joined,changed,disconnected=()=>{},lpgReference=false,later=setTimeout,cancel=clearTimeout,interval=setInterval,clearEvery=clearInterval}){
  const topic='realtime:rona-price-monitor-updates',path='wss://sxawrwzeobaqwwmlkzws.supabase.co/realtime/v1/websocket?apikey=sb_publishable_W2MxTx00ILiugSyZKp8uyQ_zBzcyorL&vsn=1.0.0';
  let socket=null,joinRef='',seq=0,active=false,versions={PRICES:0,PRICE_PUBLICATIONS:0,...(lpgReference?{LPG_REFERENCE_PUBLICATIONS:0}:{})},heartbeat=0,reconnect=0,joinTimeout=0,failures=0;
  function stop(){cancel(reconnect);reconnect=0;cancel(joinTimeout);joinTimeout=0;clearEvery(heartbeat);heartbeat=0;active=false;const old=socket;socket=null;if(old)try{old.close();}catch{};}
@@ -21,7 +21,7 @@ export function makePriceMonitorEvents({socketFactory,isVisible,joined,changed,l
    if(!Object.hasOwn(versions,r.domain)||!Number.isSafeInteger(v)||v<=versions[r.domain])return;versions[r.domain]=v;changed(r.domain,v);
   };
   ws.onerror=()=>{if(socket===ws)try{ws.close();}catch{};};
-  ws.onclose=()=>{if(socket!==ws)return;socket=null;active=false;cancel(joinTimeout);joinTimeout=0;clearEvery(heartbeat);heartbeat=0;retry();};
+  ws.onclose=()=>{if(socket!==ws)return;socket=null;active=false;cancel(joinTimeout);joinTimeout=0;clearEvery(heartbeat);heartbeat=0;disconnected();retry();};
  }
  return {connect,stop};
 }
