@@ -2,6 +2,8 @@
 (() => {
 'use strict';
 const D = document, W = window, R = D.documentElement;
+/* A direct visit to any public section already counts as a site visit. */
+try { sessionStorage.setItem('rona-opening', 1); } catch { /* storage may be unavailable */ }
 const $ = (s, r = D) => r.querySelector(s), $$ = (s, r = D) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const phone = matchMedia('(max-width: 820px)');
