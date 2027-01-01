@@ -7,21 +7,23 @@ if(!L||!R||!V||!['admin','client','agent'].includes(role))return;
 const reduce=window.matchMedia('(prefers-reduced-motion: reduce)'),lang=()=>['en','zh'].includes(window.RONA_LANG?.lang)?window.RONA_LANG.lang:'ru';
 const active=()=>B.dataset.lens==='prices'&&!B.classList.contains('held')&&(role==='admin'||B.dataset.cooperation==='active')&&!!L.querySelector('.market');
 const visible=()=>active()&&D.visibilityState==='visible';
-let layout=null,data=null,normalized=null,flight=null,timer=null,queued=false,wasActive=false,lastRead=0,failed=false,error='',slide=0,slideTimer=null,mounted=false,signature='';
+let layout=null,data=null,normalized=null,flight=null,timer=null,queued=false,wasActive=false,lastRead=0,failed=false,error='',slide=0,slideTimer=null,freshnessTimer=null,mounted=false,signature='';
 const errorText=()=>({ru:{auth:'Сессия истекла · обновите кабинет',authAuthority:'Сервис авторизации недоступен',network:'Связь с источником недоступна'},en:{auth:'Session expired · refresh cabinet',authAuthority:'Session authority unavailable',network:'Source connection unavailable'},zh:{auth:'会话已过期 · 刷新页面',authAuthority:'会话验证服务不可用',network:'来源连接不可用'}}[lang()][error]||'');
+function cancelFreshness(){if(freshnessTimer!==null)clearTimeout(freshnessTimer);freshnessTimer=null;}
+function armFreshness(){cancelFreshness();if(!mounted||!visible())return;const delay=V.updateGoldFreshness(R,normalized,{lang:lang()});if(delay!==null)freshnessTimer=setTimeout(armFreshness,delay);}
 function render(){
  if(!mounted||!active())return;
  const next=JSON.stringify([lang(),slide,normalized?.instruments||null,failed,error]);
- if(next===signature&&R.querySelector(':scope > .rona-native-monitor'))return;
+ if(next===signature&&R.querySelector(':scope > .rona-native-monitor')){armFreshness();return;}
  signature=next;const focused=R.contains(D.activeElement)?D.activeElement?.dataset.marketSlide:null;
  V.render(R,data,{slide,lang:lang(),onSlide:n=>toggleSlide(n,true),message:errorText()});
- if(focused!=null)R.querySelector('[data-market-slide="'+focused+'"]')?.focus({preventScroll:true});
+ if(focused!=null)R.querySelector('[data-market-slide="'+focused+'"]')?.focus({preventScroll:true});armFreshness();
 }
 function toggleSlide(n,manual=false){slide=(n+3)%3;if(manual)resetSlides();render();}
 function resetSlides(){if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;if(!visible())return;slideTimer=setTimeout(()=>{slideTimer=null;if(!visible())return;const paused=reduce.matches||R.matches(':hover')||R.contains(D.activeElement);if(!paused)toggleSlide(slide+1);resetSlides();},15000);}
 R.addEventListener('pointerenter',()=>{if(mounted)resetSlides();});R.addEventListener('pointerleave',()=>{if(mounted)resetSlides();});
 R.addEventListener('focusin',()=>{if(mounted)resetSlides();});R.addEventListener('focusout',()=>{if(mounted)queueMicrotask(resetSlides);});
-function removeStack(){
+function removeStack(){cancelFreshness();
  if(mounted)V.unmount(R);
  if(layout?.parentNode===L){while(layout.firstChild)L.insertBefore(layout.firstChild,layout);layout.remove();}
  L.removeAttribute('data-market-terminal-stack');R.removeAttribute('data-prices-market-host');layout=null;mounted=false;signature='';slide=0;if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;
@@ -39,7 +41,7 @@ function mount(){
  R.dataset.pricesMarketHost='true';if(mounted&&R.querySelector(':scope > .rona-native-monitor'))return;
  mounted=true;render();resetSlides();
 }
-function cancel(){if(timer!==null)clearTimeout(timer);timer=null;if(flight){flight.abort();flight=null;}if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;}
+function cancel(){cancelFreshness();if(timer!==null)clearTimeout(timer);timer=null;if(flight){flight.abort();flight=null;}if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;}
 function schedule(wait=60000){if(timer!==null)clearTimeout(timer);timer=null;if(!visible())return;timer=setTimeout(()=>{timer=null;void refresh();},wait);}
 async function refresh(){
  if(!visible()||flight)return;const ac=new AbortController();flight=ac;const timeout=setTimeout(()=>ac.abort(),15000);
@@ -47,7 +49,7 @@ async function refresh(){
  catch(e){if(flight!==ac||!visible())return;data=normalized=null;failed=true;error=['auth','authAuthority'].includes(e?.message)?e.message:'network';lastRead=Date.now();render();}
  finally{clearTimeout(timeout);if(flight===ac){flight=null;schedule(failed?120000:60000);}}
 }
-function sync(){queued=false;const is=active();mount();if(!is||!visible()){cancel();wasActive=false;if(!is){data=normalized=null;failed=false;error='';lastRead=0;}return;}if(!wasActive){wasActive=true;resetSlides();if(!data||Date.now()-lastRead>60000)void refresh();else{render();schedule(Math.max(1000,60000-(Date.now()-lastRead)));}}else if(!flight&&timer===null)schedule();}
+function sync(){queued=false;const is=active();mount();if(!is||!visible()){cancel();wasActive=false;if(!is){data=normalized=null;failed=false;error='';lastRead=0;}return;}if(!wasActive){wasActive=true;resetSlides();render();if(!data||Date.now()-lastRead>60000)void refresh();else schedule(Math.max(1000,60000-(Date.now()-lastRead)));}else if(!flight&&timer===null)schedule();}
 function queue(){if(!queued){queued=true;queueMicrotask(sync);}}
 const observer=new MutationObserver(queue);observer.observe(L,{childList:true});
 const bodyObserver=new MutationObserver(queue);bodyObserver.observe(B,{attributes:true,attributeFilter:['data-lens','data-state','data-cooperation','class']});

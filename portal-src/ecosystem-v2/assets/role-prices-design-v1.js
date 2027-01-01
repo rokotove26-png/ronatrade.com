@@ -28,7 +28,17 @@ function project(data,lang='ru'){
  }
  out=[...new Map(out.map(x=>[JSON.stringify(x),x])).values()].slice(0,48).map(Object.freeze);memo={data,lang,day:effective,rows:Object.freeze(out)};return memo.rows;
 }
-let lastLayout='',cachedBelt=null,lastRows='',flashAt=-1e9;
+let lastLayout='',cachedBelt=null,publication=null,flashAt=-1e9;
+// A settled, scoped publication receipt is the only trigger. Invalidation's
+// transient empty canvas, localization and selecting another offer are not.
+function observePublication({scope,version,publishedAt,hasRows,time}={}){
+ if(typeof scope!=='string'||!scope||!Number.isSafeInteger(version)||version<1||!(publishedAt===null||typeof publishedAt==='string'&&Number.isFinite(Date.parse(publishedAt)))||!Number.isFinite(time))return;
+ if(!publication||publication.scope!==scope){publication={scope,version,publishedAt};flashAt=-1e9;return;}
+ if(version<=publication.version)return;
+ if(hasRows&&publishedAt&&publishedAt!==publication.publishedAt)flashAt=time;
+ publication={scope,version,publishedAt};
+}
+function resetPublication(){publication=null;flashAt=-1e9;}
 function layout(width,height,offsetTop){
  const vh=root.innerHeight||height,mobile=width<=900,scale=mobile?vh*.62/IH:Math.max(width/IW,vh/IH);
  const ox=(width-IW*scale)/2;
@@ -56,11 +66,11 @@ function draw(ctx,{width,height,rows=[],time=0,reducedMotion=false,offsetTop,rol
  const c=layout(width,height,offsetTop),{scale,ox,oy,mobile}=c;
  c.eye=(X,Y,Z)=>[ox+(X/Z+1)/2*IW*scale,oy+(1-((Y/Z-.10)*ASP+1)/2)*IH*scale];
  ctx.save();
- const rowSig=JSON.stringify(rows);if(lastRows&&lastRows!==rowSig)flashAt=time;lastRows=rowSig;const flashAge=time-flashAt;
+ const flashAge=time-flashAt,flashing=!reducedMotion&&flashAge>=0&&flashAge<2.4;
  const v=belt(ctx,rows,lang);if(v){ctx.font=FONT;ctx.textAlign='center';ctx.textBaseline='middle';
   const move=reducedMotion?0:(Number.isFinite(time)?time:0)*.13,edge=mobile?1.1:Math.min(.59,((root.document?.querySelector('.who,.firm')?.getBoundingClientRect().left||width)-12)/(width/2)-1);
-  for(const [ch,kind,s] of v.letters){if(ch===' ')continue;let d=((s*EM-move)%v.length+v.length)%v.length;if(d>v.length/2)d-=v.length;const a=d/RR;if(Math.abs(a)>1.12)continue;const Z=1+RR*Math.cos(a),X=RR*Math.sin(a),e=Math.abs(X/Z)/(width/(IW*scale)),al=clamp((edge-e)/.12);if(!al)continue;const [x,y]=c.eye(X,2.665,Z),[x1,y1]=anglePoint(c,a+.01,2.665),q=EM/100/(.01*RR);ctx.save();ctx.translate(x,y);ctx.transform((x1-x)*q,(y1-y)*q,0,IW*scale/(2*Z)*EM/100,0,0);ctx.globalAlpha=al*(kind===2?.62:.96);const g=flashAge<2.4?Math.exp(-(((Math.abs(a)-flashAge*.75)/.12)**2)):0;ctx.fillStyle=g>.3?'#fff':kind===1?'#ffd693':kind===2?'#a9c2e6':'#eaf2ff';ctx.fillText(ch,0,0);ctx.restore();}
-  if(!reducedMotion){const a=(time*.16%3.4)-1.5,glow='255,196,150';for(let i=0;i<14;i++){const u=a-i*.42/14,b=a-(i+1)*.42/14;if(Math.abs(u)>1.2)continue;const p=anglePoint(c,u,2.462),q=anglePoint(c,b,2.462);ctx.strokeStyle='rgba('+glow+','+((1-i/14)**2*.9)+')';ctx.lineWidth=2.4*(1-i/20);ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke();}}
+  for(const [ch,kind,s] of v.letters){if(ch===' ')continue;let d=((s*EM-move)%v.length+v.length)%v.length;if(d>v.length/2)d-=v.length;const a=d/RR;if(Math.abs(a)>1.12)continue;const Z=1+RR*Math.cos(a),X=RR*Math.sin(a),e=Math.abs(X/Z)/(width/(IW*scale)),al=clamp((edge-e)/.12);if(!al)continue;const [x,y]=c.eye(X,2.665,Z),[x1,y1]=anglePoint(c,a+.01,2.665),q=EM/100/(.01*RR);ctx.save();ctx.translate(x,y);ctx.transform((x1-x)*q,(y1-y)*q,0,IW*scale/(2*Z)*EM/100,0,0);ctx.globalAlpha=al*(kind===2?.62:.96);const g=flashing?Math.exp(-(((Math.abs(a)-flashAge*.75)/.12)**2)):0;ctx.fillStyle=g>.3?'#fff':kind===1?'#ffd693':kind===2?'#a9c2e6':'#eaf2ff';ctx.fillText(ch,0,0);ctx.restore();}
+  if(!reducedMotion){ctx.globalCompositeOperation='lighter';const glow=(a,len,col,wd)=>{for(let i=0;i<14;i++){const u=a-i*len/14,b=u-len/14;if(Math.abs(u)>1.2)continue;const p=anglePoint(c,u,2.462),q=anglePoint(c,b,2.462);ctx.strokeStyle='rgba('+col+','+((1-i/14)**2*.9)+')';ctx.lineWidth=wd*(1-i/20);ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke();}};glow((time*.16%3.4)-1.5,.42,'255,196,150',2.4);if(flashing){glow(flashAge*.75,.5,'255,226,170',4);glow(-flashAge*.75,-.5,'255,226,170',4);}}
  }
  ctx.restore();
 }
@@ -117,7 +127,7 @@ function liveMotion(ctx,{x0,x1,y0,y1,runs,col,fixed,phone,time,age,reducedMotion
  if(end)spark(ctx,end[0]+2,end[1],24+(reducedMotion?0:5*Math.sin(time*2.2)),.95*al);ctx.restore();
 }
 function roll(last){if(!last)return;const b=last.querySelector('b.prices-hero-number,b:not(.prices-hero-formula)');if(!b||b.classList.contains('prices-native-num'))return;const text=b.textContent.trim();if(!/^[\d\s.,]+$/.test(text))return;const d=last.ownerDocument,n=d.createElement('span');n.className='num prices-native-num';n.setAttribute('role','img');n.setAttribute('aria-label',text+' USD');n.dataset.priceValue=text;let was=rolls.get(d)||'';for(let i=0;i<text.length;i++){const c=text[i],it=d.createElement('i');if(/\d/.test(c)){it.style.setProperty('--k',i);it.style.transform='translateY(-'+(/\d/.test(was[i]||'')?was[i]:0)+'em)';it.dataset.v=c;for(const digit of '0123456789'){const glyph=d.createElement('s');glyph.textContent=digit;it.append(glyph);}}else{it.style.width='.3em';const glyph=d.createElement('s');glyph.textContent=c;it.append(glyph);}n.append(it);}b.replaceWith(n);rolls.set(d,text);n.offsetWidth;for(const it of n.querySelectorAll('i[data-v]'))it.style.transform='translateY(-'+it.dataset.v+'em)';}
-function reset(){if(root.document)rolls.delete(root.document);cachedBelt=null;memo=null;lastRows='';flashAt=-1e9;staticLayers=new WeakMap();}
-root.RONA_PRICES_DESIGN_V1=Object.freeze({draw,layout,project,wallArcs,actualLineAt,heat,thread,liveMotion,beginLayer,roll,reset});
+function reset(){if(root.document)rolls.delete(root.document);cachedBelt=null;memo=null;staticLayers=new WeakMap();}
+root.RONA_PRICES_DESIGN_V1=Object.freeze({draw,layout,project,wallArcs,actualLineAt,heat,thread,liveMotion,beginLayer,roll,reset,observePublication,resetPublication});
 
 })(typeof window==='undefined'?globalThis:window);
