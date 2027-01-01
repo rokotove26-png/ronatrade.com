@@ -193,6 +193,15 @@ export async function onRequest(context){
   if(path==='/v1/client/context')response=await enrichClientExecutionExitAtEdge(response,access,query,request,impersonationToken,impersonationTab);
   response=await sanitize(path,response);
   const h=secureHeaders(response.headers);
+  // The personal CP reader requires an explicit private, no-store PDF. The
+  // generic portal security policy must not erase the upstream private marker.
+  // A malformed successful upstream response remains fail-closed and cannot
+  // be treated as an authorized document just because it crossed this gateway.
+  if(path==='/v1/agent/commercial-proposal-file'&&response.ok){
+    const cc=(response.headers.get('cache-control')||'').toLowerCase().split(',').map(x=>x.trim());
+    if(request.method!=='GET'||response.status!==200||!cc.includes('private')||!cc.includes('no-store')||!/^application\/pdf(?:;|$)/i.test(response.headers.get('content-type')||'')||!/^[a-f0-9]{64}$/.test(response.headers.get('x-rona-pdf-sha256')||'')||!/(?:^|;)\s*filename\*=UTF-8''[^;]+/i.test(response.headers.get('content-disposition')||''))return json({ok:false,code:'AGENT_CP_UNAVAILABLE'},502,setCookies);
+    h.set('cache-control','private, no-store, no-cache, must-revalidate');
+  }
   if(isClientCloseoutPath(path)){
     h.set('x-rona-portal-backend-slot','client-closeout-service');
     h.set('x-rona-portal-backend-function','rona-owner-acceptance');

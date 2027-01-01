@@ -1,0 +1,11 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "64810a9706889801dc29c2cd4b495169df45d5a8",
+  "purpose": "Owner 01.01.2027 requested personal CP preview/download; real protected request was registered and PDF exists, gateway removed verified private cache marker. Restore only exact route after validating successful upstream private/no-store PDF, SHA256 and original filename; fail closed on malformed response. Code and synthetic tests only, no commercial data, authorization changes, or document change; freeze earlier accepted visual manifest.",
+  "files": {
+    "functions/portal/api/[[path]].js": "74daa6dc025391423710d4123ca65085fa0dcfd5e47f0d20d1894e808e3df10b",
+    "scripts/qa-owner-approved-release-scope.mjs": "2d3a97ad97dc025df4e7f0c170cdc49b3f23a277dce9dd5fcb0ffd809fd96884",
+    "scripts/qa-role-published-prices-browser.mjs": "6e850111fae028458f0c3fc98b665cf18e9a44d240ffe9b9b4c2cc8abbfefc06",
+    "tests/agent-cp-pdf-gateway.test.mjs": "71bddde8b1ea6f6af102d9e9fcf55f3591c06def0d83b4da3b2863d75f437ee0"
+  }
+}
