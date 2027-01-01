@@ -15,6 +15,7 @@
     "scripts/qa-owner-approved-release-scope.mjs": "da7c486759f8a1b4f2579f7fe9980a5fe076268f605ba22ffd5f34d115c1eac9",
     "scripts/qa-role-published-prices-browser.mjs": "4bd8525c15fd81f3733aab1274cdb07a128246a2b42631e19560aac6560a7c2d",
     "tests/fixtures/lpg-reference-browser-qa.mjs": "c799241117936b1c9ffa9501525478801f03f47454b8f47c7802c400d806a8a6",
+    "tests/lpg-derived-frontend-v2.test.mjs": "21d02b3cadeec2a7189bb838dd3c958476b3143b79c11e06734bb2072ae37d78",
     "tests/published-price-view.test.mjs": "b4d5f6540f0e2f1cb9da5e0a38ce2fa56d882d24fae3b06e9333ef2680617b2f"
   }
 }
