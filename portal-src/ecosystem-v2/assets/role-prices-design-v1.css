@@ -2,6 +2,11 @@
    are loading. Removed synchronously when the actual section is selected. */
 html[data-prices-boot=true] body[data-lens=home]{background:#04070d url(prices-hall-design-v1.webp) center top/cover no-repeat fixed}
 html[data-prices-boot=true] body[data-lens=home]>:is(#bg,#map,#gl,#fx,.veil){visibility:hidden!important}
+/* The current Prices hall uses a neutral text-only status while data is unavailable. */
+body[data-lens=prices]:has(#C>[data-prices-wait])>main{display:grid;grid-template-columns:minmax(0,1fr);padding-top:var(--prices-layout-top);align-items:center}
+body[data-lens=prices]:has(#C>[data-prices-wait])>main>:is(#L,#R){display:none}
+body[data-lens=prices] #C>[data-prices-wait]{text-align:center;align-self:center;max-width:min(100%,36rem);padding:12px;pointer-events:auto}
+body[data-lens=prices] #C>[data-prices-wait]>.key{margin-top:12px}
 /* Approved round trading hall — Client and Agent only. Existing native
    business controls and actual selling plot remain the sole data renderer. */
 body:is([data-role="client"],[data-role="agent"])[data-lens="prices"]{
