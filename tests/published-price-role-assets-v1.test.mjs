@@ -1,3 +1,4 @@
+import {plattsReferenceFixture} from './fixtures/lpg-reference-browser-qa.mjs';
 import { validLpgReferenceDto } from '../supabase/functions/_shared/lpg-reference-dto-v2.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -283,7 +284,7 @@ test('all three Prices consumers mount dedicated reference using exact source ro
 
 // The production role and owner endpoint guards must accept the exact V2 DTO
 // from the actual immutable SQL ledger, not just mocked browser responses.
-test('daily derived V2 traverses real scoped client, agent and admin reader routes without leaking raw data',async()=>{const db=await setup();try{
+test('daily derived V2 and V3 traverse real scoped client, agent and admin reader routes without leaking raw data',async()=>{const db=await setup();try{
  await db.exec(file('supabase/migrations/20270101015500_lpg_reference_event_marker_v1.sql'));
  await db.exec(file('supabase/migrations/20270101151628_lpg_derived_daily_reference_v2.sql'));
  const sha=async x=>(await q(db,"select encode(sha256(convert_to(($1::jsonb)::text,'UTF8')),'hex') h",[JSON.stringify(x)]))[0].h;
@@ -302,4 +303,19 @@ test('daily derived V2 traverses real scoped client, agent and admin reader rout
  const adminEdge=vm.runInNewContext('(async(req,ctx,sql)=>{const path="/prices/lpg-market-reference",send=(status,body)=>new Response(JSON.stringify(body),{status});'+admin.slice(i,j)+'})',{Response,URL,validLpgReferenceDto});const ctx={email:'office_kg@ronaoil.com',portalIdentity:'OWNER_ADMIN',user:owner,auth,sid};
  const ownerReq=new Request('https://qa.invalid/prices/lpg-market-reference');res=await adminEdge(ownerReq,ctx,sql);assert.equal(res.status,200);assert.deepEqual(await res.json(),{ok:true,data:dto,referenceVersion:3});assert.equal((await adminEdge(ownerReq,{...ctx,portalIdentity:'OTHER'},sql)).status,403);assert.equal((await adminEdge(new Request(ownerReq.url+'?x=1'),ctx,sql)).status,400);assert.equal((await adminEdge(new Request(ownerReq.url,{method:'POST'}),ctx,sql)).status,405);
  const invalid={...dto,rawSourcePrice:123};assert.equal(validLpgReferenceDto(invalid),false);assert.equal(await readClientPublishedPriceAssets(async()=>[{client_id:'QA-B',contract_id:'QC-B',data:invalid,reference_version:3}],c,'QA-B','QC-B','LPG_REFERENCE'),null);assert.equal(await readAgentPublishedPriceAssets(async()=>[{agent_person_id:'QA-AGENT',data:invalid,reference_version:3}],a,'LPG_REFERENCE'),null);assert.equal((await adminEdge(ownerReq,ctx,async()=>[{allowed:true,data:invalid,reference_version:3}])).status,404);
+ await db.exec(file('supabase/migrations/20270101190000_lpg_platts_derived_reference_v3.sql'));
+ const projected=plattsReferenceFixture(),h3=await sha(projected),pr3={...proof,approvedScope:'ONE_DERIVED_PLATTS_PROPANE_CIF_NWE_M1_MOZYR_DAP_KIRGILI_DAILY_2026_2027_01_01',operatorReviewType:'EXACT_PLATTS_DERIVED_DTO_SOURCE_NETBACK_REVIEW',payloadSha256:h3,priorPayloadSha256:hash,priorPublicationRevision:'2'};
+ const before=await q(db,'select count(*)::int n from portal_private.formula_price_publications_v1');
+ await q(db,'select portal_private.lpg_market_reference_publish_platts_worker_v3($1::jsonb,$2,$3::jsonb,$4,true)',[JSON.stringify(projected),h3,JSON.stringify(pr3),await sha(pr3)]);
+ assert.deepEqual(await q(db,'select count(*)::int n from portal_private.formula_price_publications_v1'),before);
+ const wanted={ok:true,data:projected,referenceVersion:4};
+ path='/v1/client/lpg-market-reference';req=new Request('https://qa.invalid'+path+'?clientId=QA-B&contractId=QC-B');res=await edge(req,c,path,sql);assert.equal(res.status,200);assert.deepEqual(await res.json(),wanted);
+ assert.equal(await readClientPublishedPriceAssets(sql,c,'QA-A','QC-A','LPG_REFERENCE'),null);assert.equal(await readClientPublishedPriceAssets(sql,c,'QA-B','QC-A','LPG_REFERENCE'),null);
+ path='/v1/agent/lpg-market-reference';req=new Request('https://qa.invalid'+path);res=await edge(req,a,path,sql);assert.equal(res.status,200);assert.deepEqual(await res.json(),wanted);assert.equal((await edge(req,c,path,sql)).status,403);
+ assert.equal(await readAgentPublishedPriceAssets(sql,{...a,impersonation:{effectiveRole:'AGENT',subjectMode:'PORTAL_USER',targetAgentPersonKey:contextB}},'LPG_REFERENCE'),null);
+ await db.exec('update portal_private.qa_agent set suspended=true');assert.equal(await readAgentPublishedPriceAssets(sql,a,'LPG_REFERENCE'),null);
+ res=await adminEdge(ownerReq,ctx,sql);assert.equal(res.status,200);assert.deepEqual(await res.json(),wanted);
+ const forged=structuredClone(projected);forged.observations.at(-1).valueUsdTCents++;
+ assert.equal(await readClientPublishedPriceAssets(async()=>[{client_id:'QA-B',contract_id:'QC-B',data:forged,reference_version:4}],c,'QA-B','QC-B','LPG_REFERENCE'),null);assert.equal(await readAgentPublishedPriceAssets(async()=>[{agent_person_id:'QA-AGENT',data:forged,reference_version:4}],a,'LPG_REFERENCE'),null);assert.equal((await adminEdge(ownerReq,ctx,async()=>[{allowed:true,data:forged,reference_version:4}])).status,404);
+
  }finally{await db.close();}});
