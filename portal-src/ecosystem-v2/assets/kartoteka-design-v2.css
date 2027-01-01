@@ -539,6 +539,7 @@ body[data-role=admin][data-lens=people] .mono.company-logo.logo-paper{background
 body[data-role=admin][data-lens=people] .mono.company-logo.logo-ready img{width:100%;height:100%;inset:0;object-fit:contain;position:absolute;z-index:2;border:0;box-shadow:none;padding:0}
 body[data-role=admin][data-lens=people] .mono.company-logo.logo-ready>span{visibility:hidden}
 body[data-role=admin][data-lens=people] .cd .ss .risk-card-badge{font-size:.78rem;line-height:1.2;white-space:normal;display:flex;align-items:center}
+body[data-role=admin][data-lens=people] .cd .ss .risk-card-badge.risk-suspended-badge{white-space:nowrap}
 body[data-role=admin][data-lens=people] .risk-card-badge.risk-accepted-badge{color:var(--am)}
 body[data-role=admin][data-lens=people] .bars i.er{background:var(--er);opacity:1;box-shadow:0 0 .5rem var(--er)}
 body[data-role=admin][data-lens=people] .rad{position:relative;margin-top:1.05rem;overflow:hidden}
