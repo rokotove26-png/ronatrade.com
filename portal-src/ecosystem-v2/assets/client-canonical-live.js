@@ -812,7 +812,9 @@ D.addEventListener('keydown', e => { if(lens==='firms'&&!isHeld()&&!$('#box[open
 // Prices now scroll with the document. Reduced-motion mode has no continuous
 // animation frame, so refresh its existing canvas/pins once per scroll frame.
 let priceScrollFrame=0;
-addEventListener('scroll',()=>{if(!calm||D.body.dataset.lens!=='prices'||priceScrollFrame)return;priceScrollFrame=requestAnimationFrame(now=>{priceScrollFrame=0;frame(now);});},{passive:true});
+function schedulePriceGeometryFrame(){if(!calm||D.body.dataset.lens!=='prices'||priceScrollFrame)return;priceScrollFrame=requestAnimationFrame(now=>{priceScrollFrame=0;if(D.body.dataset.lens==='prices')frame(now);});}
+addEventListener('scroll',schedulePriceGeometryFrame,{passive:true});
+if(calm)window.RONA_PRICES_DESIGN_V1?.watchReducedPriceGeometry({D,active:()=>D.body.dataset.lens==='prices'&&D.body.dataset.cooperation==='active'&&['price-published','price-native-empty'].includes(D.body.dataset.state),schedule:schedulePriceGeometryFrame});
 addEventListener('resize', () => { size(); if (isHeld()) return aim(); lanes(); aim(); if (lens === 'rail' && G3) Object.assign(G3.cam, goal(view || 'route')); }); L.addEventListener('scroll', lanes);
 const Q = new URLSearchParams(location.search), first = Q.get('page') || RONA_LANG.back(); if (idx(Q.get('deal')) >= 0) sel = idx(Q.get('deal')); D.fonts.ready.then(() => { L.firstElementChild ? render() : go(TITLE[first] ? first : 'home'); startBootstrap(); /* a section pressed before the fonts came stays open */ if (calm) frame(performance.now()); else requestAnimationFrame(frame); setTimeout(prepare, 1800); });
 if (calm) { const once = () => requestAnimationFrame(() => frame(performance.now())); for (const e of ['click', 'keydown', 'pointermove']) D.addEventListener(e, once); addEventListener('resize', once); setTimeout(once, 400); }

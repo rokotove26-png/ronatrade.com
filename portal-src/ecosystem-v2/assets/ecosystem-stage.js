@@ -541,7 +541,9 @@ syncPortalHeader();if(typeof ResizeObserver==='function'&&portalHeader&&portalNa
 // Prices now scroll with the document. Reduced-motion mode has no continuous
 // animation frame, so refresh its existing canvas/pins once per scroll frame.
 let priceScrollFrame=0;
-addEventListener('scroll',()=>{if(D.body.dataset.lens!=='prices')return;if(role==='admin')D.body.toggleAttribute('data-admin-prices-scrolled',scrollY>4);if(!calm||priceScrollFrame)return;priceScrollFrame=requestAnimationFrame(now=>{priceScrollFrame=0;frame(now);});},{passive:true});
+function schedulePriceGeometryFrame(){if(!calm||D.body.dataset.lens!=='prices'||priceScrollFrame)return;priceScrollFrame=requestAnimationFrame(now=>{priceScrollFrame=0;if(D.body.dataset.lens==='prices')frame(now);});}
+addEventListener('scroll',()=>{if(D.body.dataset.lens!=='prices')return;if(role==='admin')D.body.toggleAttribute('data-admin-prices-scrolled',scrollY>4);schedulePriceGeometryFrame();},{passive:true});
+if(calm&&role==='admin')window.RONA_PRICES_DESIGN_V1?.watchReducedPriceGeometry({D,active:()=>D.body.dataset.lens==='prices'&&!D.body.classList.contains('held'),schedule:schedulePriceGeometryFrame});
 const q=new URLSearchParams(location.search),requested=q.get('page')||RONA_LANG.back()||'home';
 const first=Object.hasOwn(routes,requested)?requested:Object.keys(routes).find(k=>routes[k]===requested)||'home';
 go(first);

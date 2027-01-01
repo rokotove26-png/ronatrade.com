@@ -162,3 +162,8 @@ test('native producer header publishes actual selected availability from the eff
   v.set(parseJoined(joined([{...row,product:'QA LPG'}])));assert.match(v.render().mid,/data-price-availability="CURRENT"/);
  }
 });
+
+test('late manufacturer comma never exceeds the native leading title budget',()=>{
+ const h=globalThis.RONA_PRICES_DESIGN_V1.producerHeadingParts,country='QA Country',producer='Synthetic unusually lengthy producer group with many words and an unusually late comma, continued factory name';
+ const p=h(country,producer,', ');assert.ok(p.head.length<=40);assert.equal(p.head+' '+p.tail,p.full);assert.ok(p.tail.includes(', continued factory name'));
+});

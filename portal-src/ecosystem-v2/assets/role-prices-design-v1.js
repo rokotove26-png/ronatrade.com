@@ -132,8 +132,8 @@ function liveMotion(ctx,{x0,x1,y0,y1,runs,col,fixed,phone,time,age,reducedMotion
 function producerHeadingParts(country,producer,separator=', ',status=''){
  const start=country+separator,base=start+producer,suffix=status?' · '+status:'',full=base+suffix;
  if(base.length<=40)return {head:full,tail:'',full};
- const comma=producer.indexOf(',');let end=comma>0&&producer.slice(comma+1).trim()?comma+1:0;
- if(!end){const bound=Math.max(1,40-start.length);end=producer.lastIndexOf(' ',bound);if(end<1)return {head:country+separator.trimEnd(),tail:producer+suffix,full};}
+ const bound=Math.max(1,40-start.length),comma=producer.indexOf(',');let end=comma>0&&comma+1<=bound&&producer.slice(comma+1).trim()?comma+1:0;
+ if(!end){end=producer.lastIndexOf(' ',bound);if(end<1)return {head:country+separator.trimEnd(),tail:producer+suffix,full};}
  return {head:start+producer.slice(0,end).trimEnd(),tail:producer.slice(end).trimStart()+suffix,full};
 }
 function setProducerHeading(header,country,producer,separator=', ',status=''){
@@ -144,6 +144,23 @@ function setProducerHeading(header,country,producer,separator=', ',status=''){
  return p;
 }
 function roll(last){if(!last)return;const b=last.querySelector('b.prices-hero-number,b:not(.prices-hero-formula)');if(!b||b.classList.contains('prices-native-num'))return;const text=b.textContent.trim();if(!/^[\d\s.,]+$/.test(text))return;const d=last.ownerDocument,n=d.createElement('span');n.className='num prices-native-num';n.setAttribute('role','img');n.setAttribute('aria-label',text+' USD');n.dataset.priceValue=text;let was=rolls.get(d)||'';for(let i=0;i<text.length;i++){const c=text[i],it=d.createElement('i');if(/\d/.test(c)){it.style.setProperty('--k',i);it.style.transform='translateY(-'+(/\d/.test(was[i]||'')?was[i]:0)+'em)';it.dataset.v=c;for(const digit of '0123456789'){const glyph=d.createElement('s');glyph.textContent=digit;it.append(glyph);}}else{it.style.width='.3em';const glyph=d.createElement('s');glyph.textContent=c;it.append(glyph);}n.append(it);}b.replaceWith(n);rolls.set(d,text);n.offsetWidth;for(const it of n.querySelectorAll('i[data-v]'))it.style.transform='translateY(-'+it.dataset.v+'em)';}
+// Reduced-motion Prices have no continuous painter. A settled header,
+// font or content reflow must refresh the existing canvas/pins once, even
+// before the first scroll. Observe only the active price scene.
+function watchReducedPriceGeometry({D,active,schedule}){
+ if(typeof root.ResizeObserver!=='function'||typeof root.MutationObserver!=='function'||!D?.body)return;
+ let bound=false,plot=null,key='',generation=0;
+ const C=D.querySelector('#C'),targets=[D.querySelector('header.top'),D.querySelector('main'),D.querySelector('#L'),C,D.querySelector('#fx')].filter(Boolean);
+ const check=(force=false)=>{if(!bound||!active())return;const p=C?.querySelector('.plot');if(p!==plot){if(plot)resize.unobserve(plot);plot=p;if(p)resize.observe(p);}if(!p)return;
+  const next=[p,D.querySelector('#fx'),D.querySelector('#pins')].map(e=>{const r=e?.getBoundingClientRect();return r?[r.x,r.y,r.width,r.height].join(','):'';}).join('|');
+  if(force||next!==key){key=next;schedule();}
+ };
+ const resize=new root.ResizeObserver(()=>check()),content=new root.MutationObserver(()=>check()),font=()=>check(true);
+ const lifecycle=()=>{if(!active()){if(bound){bound=false;generation++;resize.disconnect();content.disconnect();D.fonts?.removeEventListener('loadingdone',font);D.fonts?.removeEventListener('loadingerror',font);plot=null;key='';}return;}
+  if(!bound){bound=true;const observed=++generation;for(const e of targets)resize.observe(e);if(C)content.observe(C,{childList:true,subtree:true});D.fonts?.addEventListener('loadingdone',font);D.fonts?.addEventListener('loadingerror',font);D.fonts?.ready.then(()=>{if(bound&&observed===generation)font();});}check();
+ };
+ new root.MutationObserver(lifecycle).observe(D.body,{attributes:true,attributeFilter:['data-lens','data-state','data-cooperation','style','class']});lifecycle();
+}
 function reset(){if(root.document)rolls.delete(root.document);cachedBelt=null;memo=null;staticLayers=new WeakMap();}
 // The source shell uses the existing role navigation node. No demo routes.
 let syncHeader=()=>{};
@@ -156,6 +173,6 @@ if(root.document?.body&&typeof root.requestAnimationFrame==='function'&&typeof r
  const schedule=()=>{if(!pending){pending=true;root.requestAnimationFrame(sync);}};
  new MutationObserver(schedule).observe(b,{attributes:true,attributeFilter:['data-lens','data-state','data-cooperation']});root.addEventListener('resize',schedule);D.fonts?.ready.then(schedule);if(top&&root.ResizeObserver)new ResizeObserver(()=>{if(attached)measure()}).observe(top);schedule();
 }
-root.RONA_PRICES_DESIGN_V1=Object.freeze({draw,layout,project,wallArcs,actualLineAt,heat,thread,liveMotion,beginLayer,producerHeadingParts,setProducerHeading,roll,reset,observePublication,resetPublication,syncHeader});
+root.RONA_PRICES_DESIGN_V1=Object.freeze({draw,layout,project,wallArcs,actualLineAt,heat,thread,liveMotion,beginLayer,producerHeadingParts,setProducerHeading,roll,watchReducedPriceGeometry,reset,observePublication,resetPublication,syncHeader});
 
 })(typeof window==='undefined'?globalThis:window);

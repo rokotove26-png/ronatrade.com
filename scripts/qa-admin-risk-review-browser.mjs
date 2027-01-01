@@ -76,8 +76,8 @@ try{
    }
    assert.fail('Risk fixture did not settle before trusted decision; pending='+riskReads.size);
   };
-  const stableFooterClick=async(action,token,position)=>{
-   const selector=`.counterparty-card-footer [data-risk-action="${action}"][data-risk-accept-fingerprint="${token}"]`,a=page.locator(selector),deadline=performance.now()+15000;
+  const stableRiskClick=async(selector,position)=>{
+   const a=page.locator(selector),deadline=performance.now()+15000;
    let ready=false;
    while(performance.now()<deadline&&!ready){
     await settleRiskReads();const epoch=riskEpoch;
@@ -96,6 +96,7 @@ try{
    assert.equal(ready,true,'exact decision center unobstructed with settled fixture projection');
    await a.click(position?{position}:{}); // exactly one real trusted click
   };
+  const stableFooterClick=(action,token,position)=>stableRiskClick(`.counterparty-card-footer [data-risk-action="${action}"][data-risk-accept-fingerprint="${token}"]`,position);
   const brandedDecision=async(trigger,yes=true,escape=false)=>{await settleRiskReads();await trigger();const m=page.locator('#box.counterparty-sanction-dialog');await m.waitFor();assert.equal(await m.locator('[data-sanction-confirm]').count(),1);assert.equal(await m.locator('[data-sanction-cancel]').count(),1);assert.match(await m.locator('.counterparty-retirement-name').innerText(),/Тестов/);const confirm=m.locator('[data-sanction-confirm]');const color=await confirm.evaluate(n=>getComputedStyle(n).color);assert.equal(color,(await confirm.innerText())==='EXCOMMUNICADO'?'rgb(255, 210, 212)':'rgb(180, 255, 207)');assert.equal(await m.locator('[data-sanction-cancel]').evaluate(n=>document.activeElement===n),true);if(yes){await settleRiskReads();await confirm.click();}else if(escape)await page.keyboard.press('Escape');else await m.locator('[data-sanction-cancel]').click();await m.waitFor({state:'detached'});};
   await page.routeWebSocket('**/*',ws=>ws.close());await page.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());await page.goto(origin+'/portal/admin?page=people');
   const isGet=(r,suffix)=>r.request().method()==='GET'&&new URL(r.url()).pathname.endsWith(suffix);
@@ -135,7 +136,7 @@ try{
   const c3=dialog.locator('[data-risk-action="accept"][data-risk-accept-id="QA-C3"]'),c2=dialog.locator('[data-risk-action="accept"][data-risk-accept-id="QA-C2"]');
   assert.equal(await dialog.locator('.risk-detail-item [data-risk-action="accept"]').count(),2);assert.equal(await c3.getAttribute('data-risk-accept-fingerprint'),fpC);assert.equal(await c2.getAttribute('data-risk-accept-fingerprint'),fp);
   let releaseAccept;acceptHold=new Promise(r=>releaseAccept=r);try{
-   const [started]=await Promise.all([page.waitForRequest(r=>r.method()==='POST'&&r.url().endsWith('/companies/risk-monitor/accept')&&r.postDataJSON()?.id==='QA-C3'),c3.click()]);
+   const [started]=await Promise.all([page.waitForRequest(r=>r.method()==='POST'&&r.url().endsWith('/companies/risk-monitor/accept')&&r.postDataJSON()?.id==='QA-C3'),stableRiskClick(`#risk-monitor-dialog [data-risk-action="accept"][data-risk-accept-id="QA-C3"][data-risk-accept-fingerprint="${fpC}"]`)]);
    assert.deepEqual(started.postDataJSON(),{kind:'client',id:'QA-C3',issueFingerprint:fpC,confirm:true});for(let i=0;i<100&&acceptedCalls<2;i++)await page.waitForTimeout(20);assert.equal(acceptedCalls,2);
    assert.ok(await c3.isDisabled());assert.ok(await c2.isDisabled());await c2.evaluate(b=>b.click());assert.equal(acceptedCalls,2,'other risk cannot be accepted during held exact POST');
   }finally{releaseAccept();acceptHold=null;}await dialog.locator('.risk-detail-item').filter({hasText:'Тестовая компания Гамма'}).getByText('Риски приняты',{exact:false}).first().waitFor();assert.equal(acceptedCalls,2);
