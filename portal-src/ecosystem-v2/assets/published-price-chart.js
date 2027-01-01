@@ -1,25 +1,27 @@
 /* Native RONA Demo price chart renderer, taken from the accepted admin
  * ecosystem-stage.js chart (release #1392). Role-safe exact computed selling
- * observations only; never raw benchmark, source, supplier or invented OHLC. */
+ * observations only; candles are exact observed intervals, never exchange OHLC or invented prices. */
 (function(root){'use strict';
 function createPublishedChart({D,C,fx,f,phone,calm,locale,getWidth,getMouse}){
  const {min,max,round}=Math,abs9=Math.abs,TAU=2*Math.PI,clamp=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t;
  const tr=(ru,en,zh)=>({en,zh}[locale]||ru),_t=k=>k==='Изменение'?tr('Изменение','Change','变动'):k;
  const nativeQuoteWords={level:tr('Уровень предложения — не история','Offer level — not history','报价水平（非历史行情）'),validity:tr('Период действия','Validity period','有效期'),prev:tr('К пред. оценке','Vs previous observation','较前次评估'),observation:tr('Расчёт цены продажи','Calculated selling price','计算销售价格')};
  const monitorText={empty:tr('Нет наблюдений в выбранном периоде','No observations in this period','所选期间无观测'),missing:tr('Подтверждённая история недоступна','Confirmed history unavailable','暂无已确认历史')};
- let nativeQuoteWin=0,nativeQuoteLo=0,nativeQuoteHi=0,nativeQuoteLast=0,nativePricePin=null,nativePriceTip=null,priceSelectedMonitor=null,priceSelectedRow=null,priceMonitorData=null,priceSpan=1,priceMonitorBorn=0,signature='';
- const monitorStart=(asOf,months)=>{const d=new Date(asOf+'T00:00:00Z'),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-months);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(min(day,last));return d.toISOString().slice(0,10);};
+ let nativeQuoteWin=0,nativeQuoteLo=0,nativeQuoteHi=0,nativeQuoteLast=0,nativePricePin=null,nativePriceTip=null,priceSelectedMonitor=null,priceSelectedRow=null,priceMonitorData=null,priceSpan=6,priceMonitorBorn=0,signature='',priceKind='line',peerSeries=[],peerPins=[],comparison='land',toneIndex=0;
+ const palette=['#ff5a48','#a0d0ff','#dfe8f4','#be96ff'],colors=['255,90,72','160,208,255','223,232,244','190,150,255'];
+ const monitorStart=(asOf,months)=>new Date(Date.parse(asOf+'T00:00:00Z')-(({1:31,3:92,6:183}[months]||183)-1)*86400000).toISOString().slice(0,10);
  const pricePoints=()=>priceSelectedMonitor?.kind==='FORMULA_HISTORY'&&priceMonitorData?priceSelectedMonitor.points.filter(p=>p.date>=monitorStart(priceMonitorData.asOf,priceSpan)):[];
  const nativeDateLabel=date=>{const d=new Date(date+'T00:00:00Z');return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0');};
- function hideDecorations(){nativePricePin?.remove();nativePriceTip?.remove();nativePricePin=nativePriceTip=null;}
+ function hideDecorations(){nativePricePin?.remove();nativePriceTip?.remove();peerPins.forEach(p=>p.remove());peerPins=[];nativePricePin=nativePriceTip=null;}
  function clear(){root.RONA_PRICES_DESIGN_V1?.reset();hideDecorations();priceSelectedRow=priceSelectedMonitor=priceMonitorData=null;signature='';nativeQuoteWin=nativeQuoteLo=nativeQuoteHi=0;}
- function select(row,model,asOf,span){
-  const next=JSON.stringify([row,model,asOf,span]);if(next!==signature){signature=next;priceMonitorBorn=performance.now();nativeQuoteWin=nativeQuoteLo=nativeQuoteHi=0;}
-  priceSelectedRow=row;priceSelectedMonitor=model;priceMonitorData=asOf?{asOf}:null;priceSpan=span;
+ function select(row,model,asOf,span,kind='line',series=[],compare='land',selectedTone=0,pinName=''){
+  const next=JSON.stringify([row,model,asOf,span,kind,series,compare,selectedTone,pinName]);if(next!==signature){signature=next;priceMonitorBorn=performance.now();nativeQuoteWin=nativeQuoteLo=nativeQuoteHi=0;}
+  priceSelectedRow=row;priceSelectedMonitor=model;priceMonitorData=asOf?{asOf}:null;priceSpan=span;priceKind=model?.kind==='FORMULA_HISTORY'&&kind==='bars'?'bars':'line';peerSeries=model?.kind==='FORMULA_HISTORY'?series:[];comparison=compare;toneIndex=selectedTone;peerPins.forEach(p=>p.remove());peerPins=[];
   const value=model?.kind==='FIXED_LEVEL'?model.currentValue:pricePoints().at(-1)?.value,box=D.querySelector('#pins');
   if(!box||!value){nativePricePin?.remove();nativePriceTip?.remove();nativePricePin=nativePriceTip=null;return;}
   if(!nativePricePin?.isConnected){nativePricePin=D.createElement('div');nativePricePin.className='pin price p0 sel';nativePricePin.dataset.publishedPricePin='true';box.append(nativePricePin);}
-  const b=D.createElement('b'),s=D.createElement('span');b.textContent=value;s.textContent=row?.producer||tr('USD/т','USD/t','USD/吨');nativePricePin.replaceChildren(b,s);nativePricePin.title=(row?.producer||'')+' · '+tr('USD/т','USD/t','USD/吨');nativePricePin.style.setProperty('--c',model?.kind==='FIXED_LEVEL'?'#ffce82':'#ff5a48');
+  const b=D.createElement('b'),s=D.createElement('span');b.textContent=value;s.textContent=pinName||row?.producer||tr('USD/т','USD/t','USD/吨');nativePricePin.replaceChildren(b,s);nativePricePin.title=(row?.producer||'')+' · '+tr('USD/т','USD/t','USD/吨');nativePricePin.className='pin price p'+toneIndex+' sel';nativePricePin.style.setProperty('--c',model?.kind==='FIXED_LEVEL'?'#ffce82':palette[toneIndex]);nativePricePin.style.setProperty('--prices-pin-tone',model?.kind==='FIXED_LEVEL'?'#ffce82':palette[toneIndex]);
+  for(const [i,p] of peerSeries.entries()){const pin=D.createElement('div'),b=D.createElement('b'),s=D.createElement('span'),tone=palette[p.colorIndex];pin.className='pin price p'+p.colorIndex;pin.dataset.publishedPeerPin='true';pin.style.setProperty('--c',tone);pin.style.setProperty('--prices-pin-tone',tone);s.textContent=p.name||p.row.producer;pin.title=p.row.producer+' · '+p.row.destination;b.textContent=p.model.points.filter(x=>x.date>=monitorStart(asOf,span)).at(-1)?.value||'—';pin.append(b,s);box.append(pin);peerPins.push(pin);}
   if(!nativePriceTip?.isConnected){nativePriceTip=D.createElement('div');nativePriceTip.className='tipc';nativePriceTip.dataset.publishedPriceTip='true';box.append(nativePriceTip);}nativePriceTip.classList.remove('on');
  }
 const nativePriceLiveContext=f;
@@ -47,19 +49,21 @@ function drawPricesBackdrop() {
  const X=i=>x0+(x1-x0)*(i-first+.5)/win,i0=max(0,Math.floor(first)),date9=i=>{const d=new Date(start+i*DAY),code=d.toISOString().slice(0,10);return [nativeDateLabel(code),d.getUTCMonth(),d.getUTCDate(),code];};
  // Sparse data is explicit: missing dates do not receive a price.
  const M=Array(DAYS).fill(null),byDay=new Map();if(!isFixed)for(const p of full){const i=Math.round((asTime(p.date)-start)/DAY);if(i>=0&&i<DAYS){M[i]=Number(p.value);byDay.set(i,p);}}
- const fixedValue=isFixed?Number(model.currentValue):null,visible=isFixed?[fixedValue]:M.slice(max(0,DAYS-span9)).filter(Number.isFinite);
+ const peers=peerSeries.map((p,j)=>{const v=Array(DAYS).fill(null);for(const q of p.model.points){const i=Math.round((asTime(q.date)-start)/DAY);if(i>=0&&i<DAYS)v[i]=Number(q.value);}return {v,col:colors[p.colorIndex],pin:peerPins[j],row:p.row,entryIndex:p.entryIndex,colorIndex:p.colorIndex};});
+ const barData=!isFixed&&priceKind==='bars'?(root.RONA_PRICE_OBSERVATION_SERIES_V1?.observationBars(full,{asOf,spanMonths:priceSpan})||[]):[],maData=!isFixed?(root.RONA_PRICE_OBSERVATION_SERIES_V1?.movingAverage20(full)||[]):[],MA=Array(DAYS).fill(null);for(const p of maData){const i=Math.round((asTime(p.date)-start)/DAY);if(i>=0&&i<DAYS)MA[i]=p.value;}
+ const fixedValue=isFixed?Number(model.currentValue):null,visible=isFixed?[fixedValue]:[...M.slice(max(0,DAYS-span9)),...peers.flatMap(p=>p.v.slice(max(0,DAYS-span9))),...MA.slice(max(0,DAYS-span9)),...barData.filter(p=>asTime(p.end)>=finish-(span9-1)*DAY).flatMap(p=>[p.low,p.high])].filter(Number.isFinite);
  if(!visible.length)return;let a=min(...visible),b=max(...visible);
  {const m=isFixed?max(8,b*.017):max((b-a)*.09,.1);a-=m;b+=m*(isFixed?.85:1);}
  if(!nativeQuoteHi){nativeQuoteLo=a;nativeQuoteHi=b;}nativeQuoteLo+=(a-nativeQuoteLo)*k;nativeQuoteHi+=(b-nativeQuoteHi)*k;if(abs9(nativeQuoteLo-a)+abs9(nativeQuoteHi-b)<.05){nativeQuoteLo=a;nativeQuoteHi=b;}
- const lo=nativeQuoteLo,hi=nativeQuoteHi,Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0),show=nativeQuoteEase(age/1.5),xs=mix(x0,x1+4,show),col=isFixed?'255,206,130':'255,90,72',UP='72,214,150',DN='255,88,74';
+ const lo=nativeQuoteLo,hi=nativeQuoteHi,Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0),show=nativeQuoteEase(age/1.5),xs=mix(x0,x1+4,show),col=isFixed?'255,206,130':colors[toneIndex],UP='72,214,150',DN='255,100,84';
  const segments=(v,from=i0)=>{const result=[];let current=[],previous=-99;for(let i=max(0,from);i<DAYS;i++)if(Number.isFinite(v[i])){if(i-previous>7&&current.length){result.push(current);current=[];}current.push(i);previous=i;}if(current.length)result.push(current);return result;};
  const sharp=(v,rows=segments(v))=>{f.beginPath();for(const rr of rows){f.moveTo(X(rr[0]),Y(v[rr[0]]));for(const i of rr.slice(1))f.lineTo(X(i),Y(v[i]));}};
  const line=()=>{if(isFixed){f.beginPath();f.moveTo(x0,Y(fixedValue));f.lineTo(x1,Y(fixedValue));}else sharp(M);};
  const realRuns=isFixed?[[[x0,Y(fixedValue)],[x1,Y(fixedValue)]]]:segments(M).map(rr=>rr.map(i=>[X(i),Y(M[i])]));
- let wall=[],goldThread=null;
+ let wall=[],goldThread=null,peerThreads=[];
  const cellRect=D.querySelector('#L .offers tbody button[aria-pressed=true]')?.getBoundingClientRect(),cardRect=D.querySelector('#L .rm-price-tile')?.getBoundingClientRect();
- const layer=visual?.beginLayer(nativePriceLiveContext,{key:JSON.stringify([priceMonitorBorn,priceSpan,isFixed,start,finish,x0,x1,y0,y1,yB,lo,hi,win,fr.width,fr.height,nativePriceLiveContext.canvas.width,nativePriceLiveContext.canvas.height,cellRect?.top,cellRect?.left,cardRect?.right,locale]),stable:calm||(age>1.7&&nativeQuoteWin===span9&&nativeQuoteLo===a&&nativeQuoteHi===b)});
- if(layer?.hit){wall=layer.meta.wall;goldThread=layer.meta.thread;layer.blit();}
+ const layer=visual?.beginLayer(nativePriceLiveContext,{key:JSON.stringify([priceMonitorBorn,priceSpan,priceKind,comparison,isFixed,start,finish,x0,x1,y0,y1,yB,lo,hi,win,fr.width,fr.height,nativePriceLiveContext.canvas.width,nativePriceLiveContext.canvas.height,cellRect?.top,cellRect?.left,cardRect?.right,peers.map(p=>D.querySelector(`[data-published-price="row:${p.entryIndex}"]`)?.getBoundingClientRect()?.top),locale]),stable:calm||(age>1.7&&nativeQuoteWin===span9&&nativeQuoteLo===a&&nativeQuoteHi===b)});
+ if(layer?.hit){wall=layer.meta.wall;goldThread=layer.meta.thread;peerThreads=layer.meta.peerThreads||[];layer.blit();}
  else{
  if(layer)f=layer.context;
  wall=visual?.wallArcs(f,{x0,x1,y0,y1,fixed:isFixed,frame:fr,phone:ph})||[];
@@ -78,30 +82,38 @@ function drawPricesBackdrop() {
  const fill=()=>{const q=f.createLinearGradient(0,y0,0,y1);q.addColorStop(0,'rgba('+col+',.20)');q.addColorStop(.7,'rgba('+col+',.03)');q.addColorStop(1,'rgba('+col+',0)');f.fillStyle=q;f.fill();};
  if(isFixed){line();f.lineTo(x1,y1);f.lineTo(x0,y1);f.closePath();fill();}
  else for(const rr of segments(M))if(rr.length>1){sharp(M,[rr]);f.lineTo(X(rr.at(-1)),y1);f.lineTo(X(rr[0]),y1);f.closePath();fill();}
- /* Original Demo line mode, never synthesize OHLC from previous close. */
- for(const [w,al] of [[16,.09],[8,.20],[3.2,.9]]){line();f.strokeStyle='rgba('+col+','+al+')';f.lineWidth=w;f.stroke();}line();f.strokeStyle='rgba(255,250,238,.95)';f.lineWidth=1.1;f.stroke();if(!isFixed){f.fillStyle=`rgb(${col})`;for(const rr of segments(M))if(rr.length===1){f.beginPath();f.arc(X(rr[0]),Y(M[rr[0]]),3,0,TAU);f.fill();}}
+ /* Original native comparison line style, same authorized snapshot only. */
+ for(const p of peers){sharp(p.v);f.strokeStyle=`rgba(${p.col},.12)`;f.lineWidth=6;f.stroke();f.strokeStyle=`rgba(${p.col},.74)`;f.lineWidth=1.4;f.stroke();f.fillStyle=`rgb(${p.col})`;for(const rr of segments(p.v))if(rr.length===1){f.beginPath();f.arc(X(rr[0]),Y(p.v[rr[0]]),3,0,TAU);f.fill();}}
+ if(priceKind==='bars'&&!isFixed){const g=priceSpan===6?3:priceSpan===3?2:1,bw=(x1-x0)/win*g;for(const p of barData){const e=Math.round((asTime(p.end)-start)/DAY);if(e<i0||e>=DAYS)continue;const o=p.open,c=p.close,up=c>=o,col=up?'72,214,150':'255,100,84',x=(X(e)+X(e-g+1))/2,w=max(2.4,min(bw*.62,17)),top=min(Y(o),Y(c)),hh=max(1.6,abs9(Y(o)-Y(c)));f.fillStyle=`rgba(${col},.95)`;f.fillRect(round(x)-.5,Y(p.high)-(g>1?3:0),1.2,Y(p.low)-Y(p.high)+(g>1?6:0));f.fillStyle=`rgba(${col},.16)`;f.beginPath();f.roundRect(x-w/2-3,top-3,w+6,hh+6,5);f.fill();const q=f.createLinearGradient(x-w/2,0,x+w/2,0);q.addColorStop(0,`rgba(${col},1)`);q.addColorStop(.42,`rgba(${col},.86)`);q.addColorStop(1,`rgba(${col},.5)`);f.fillStyle=q;f.beginPath();f.roundRect(x-w/2,top,w,hh,min(2,hh/2));f.fill();}}
+ else{for(const [w,al] of [[16,.09],[8,.20],[3.2,.9]]){line();f.strokeStyle='rgba('+col+','+al+')';f.lineWidth=w;f.stroke();}line();f.strokeStyle='rgba(255,250,238,.95)';f.lineWidth=1.1;f.stroke();if(!isFixed){f.fillStyle=`rgb(${col})`;for(const rr of segments(M))if(rr.length===1){f.beginPath();f.arc(X(rr[0]),Y(M[rr[0]]),3,0,TAU);f.fill();}}}
+ /* Source MA20 stroke. Missing dates are never imputed; no mean with fewer than seven actual observations. */
+ if(!isFixed){const rr=segments(MA);if(rr.length){f.setLineDash([6,5]);sharp(MA,rr);f.strokeStyle='rgba(255,206,120,.92)';f.lineWidth=1.4;f.stroke();f.setLineDash([]);f.fillStyle='rgba(255,206,120,.92)';for(const r of rr)if(r.length===1){f.beginPath();f.arc(X(r[0]),Y(MA[r[0]]),1.4,0,TAU);f.fill();}}}
  if(!isFixed){const obs=[...byDay.keys()].sort((a,b)=>a-b);
-  if(chH){const mid=yB-chH/2,w=max(1.4,(x1-x0)/win*.58),changes=[];for(let n=1;n<obs.length;n++)if(obs[n]>=i0)changes.push({i:obs[n],d:M[obs[n]]-M[obs[n-1]]});const mx=max(.1,...changes.map(q=>abs9(q.d)));for(const q of changes){const d=q.d/mx*chH/2,x=X(q.i);f.fillStyle=`rgba(${d>=0?UP:DN},.68)`;f.fillRect(x-w/2,d>=0?mid-d:mid,w,max(1,abs9(d)));}ln([[x0,mid],[x1,mid]],'rgba(190,214,246,.26)',1);}
+  if(chH){const mid=yB-chH/2,w=max(1.4,(x1-x0)/win*.58),changes=[];for(let n=1;n<obs.length;n++)if(obs[n]>=i0)changes.push({i:obs[n],d:M[obs[n]]-M[obs[n-1]]});const mx=max(.1,...changes.map(q=>abs9(q.d)));for(const q of changes){const d=q.d/mx*chH/2,x=X(q.i);f.fillStyle=`rgba(${d>=0?UP:DN},.66)`;f.fillRect(x-w/2,d>=0?mid-d:mid,w,max(1,abs9(d)));}ln([[x0,mid],[x1,mid]],'rgba(190,214,246,.26)',1);}
  }
  f.restore();
  goldThread=visual?.thread(f,{frame:fr,runs:realRuns,age,reducedMotion:calm,phone:ph})||null;
+ // Exact source inactive golden links, each bound to its authorized row.
+ for(const [i,p] of peers.entries()){const curve=visual?.thread(f,{frame:fr,runs:segments(p.v).map(rr=>rr.map(j=>[X(j),Y(p.v[j])])),age,reducedMotion:calm,phone:ph,rowElement:D.querySelector(`[data-published-price="row:${p.entryIndex}"]`),main:false});if(curve)peerThreads.push({curve,phase:i+(p.colorIndex>=toneIndex?1:0)});}
  if(chH&&!isFixed){lab(_t("Изменение"),x1+12,yB-chH/2-9,'left','rgba(176,194,220,.85)');lab(nativeQuoteWords.prev,x1+12,yB-chH/2+9,'left','rgba(176,194,220,.85)');}
  /* Original scan reveal */
  if(show<1){const q=f.createLinearGradient(xs-70,0,xs,0);q.addColorStop(0,'rgba(190,220,255,0)');q.addColorStop(1,'rgba(190,220,255,.20)');f.fillStyle=q;f.fillRect(max(x0,xs-70),y0-10,min(70,xs-x0),yB-y0+10);}
- /* Original half-year navigator, sparse actual points or one validity level. */
- if(navH){const n0=box9.y+box9.h-navH-4,XX=i=>x0+(x1-x0)*i/max(1,DAYS-1),all=isFixed?[fixedValue]:M.filter(Number.isFinite),mn=min(...all),mx=max(...all),YY=v=>isFixed?n0+navH/2:n0+navH-5-(v-mn)/max(.001,mx-mn)*(navH-12);
-  const way=(rr)=>{f.beginPath();if(isFixed){f.moveTo(x0,YY(fixedValue));f.lineTo(x1,YY(fixedValue));}else{f.moveTo(XX(rr[0]),YY(M[rr[0]]));for(const i of rr.slice(1))f.lineTo(XX(i),YY(M[i]));}};
-  f.fillStyle='rgba(8,13,23,.55)';f.beginPath();f.roundRect(x0,n0,x1-x0,navH,8);f.fill();
-  for(const rr of isFixed?[[0,DAYS-1]]:segments(M,0)){way(rr);f.lineTo(XX(rr.at(-1)),n0+navH);f.lineTo(XX(rr[0]),n0+navH);f.closePath();f.fillStyle='rgba(150,186,236,.15)';f.fill();way(rr);f.strokeStyle='rgba(176,206,248,.55)';f.lineWidth=1.2;f.stroke();}
-  const xa=XX(max(0,first));f.fillStyle=`rgba(${col},.13)`;f.strokeStyle=`rgba(${col},.75)`;f.beginPath();f.roundRect(xa,n0,x1-xa,navH,8);f.fill();f.stroke();f.fillStyle=`rgb(${col})`;f.beginPath();f.roundRect(xa-2,n0+navH/2-9,4,18,2);f.fill();}
- if(layer){layer.finish({wall,thread:goldThread});f=nativePriceLiveContext;}
+ /* Original half-year navigator, sparse actual observations or validity day segments. */
+ if(navH){const n0=box9.y+box9.h-navH-2,XX=i=>x0+(x1-x0)*i/max(1,DAYS-1),box=(x,w,c,s)=>{f.beginPath();f.roundRect(x,n0,w,navH,8);if(c){f.fillStyle=c;f.fill();}if(s){f.strokeStyle=s;f.lineWidth=1;f.stroke();}};
+  box(x0,x1-x0,'rgba(6,11,21,.62)','rgba(176,206,248,.18)');
+  if(isFixed){const cd=Math.round((asTime(asOf)-start)/DAY),w=(x1-x0)/DAYS,gap=min(3,w*.22);for(let i=0;i<DAYS;i++){f.fillStyle=i<cd?`rgba(${col},.34)`:i===cd?'#ffe9c6':'rgba(150,182,228,.20)';f.beginPath();f.roundRect(x0+i*w+gap,n0+7,w-2*gap,navH-14,4);f.fill();}lab(tr('Срок','Term','期限'),x1+12,n0+navH/2-8,'left');lab(tr('осталось ','remaining ','剩余 ')+max(0,Math.round((finish-asTime(asOf))/DAY))+tr(' дн.',' days',' 天'),x1+12,n0+navH/2+9,'left','#ffe0ac');}
+  else{const all=M.filter(Number.isFinite),mn=min(...all),mx=max(...all),YY=v=>mx===mn?n0+navH/2:n0+navH-6-(v-mn)/(mx-mn)*(navH-13),way=rr=>{f.beginPath();f.moveTo(XX(rr[0]),YY(M[rr[0]]));for(const i of rr.slice(1))f.lineTo(XX(i),YY(M[i]));};
+   for(const rr of segments(M,0)){if(rr.length===1){f.fillStyle='rgba(176,206,248,.6)';f.beginPath();f.arc(XX(rr[0]),YY(M[rr[0]]),1.6,0,TAU);f.fill();continue;}way(rr);f.lineTo(XX(rr.at(-1)),n0+navH);f.lineTo(XX(rr[0]),n0+navH);f.closePath();f.fillStyle='rgba(150,186,236,.14)';f.fill();way(rr);f.strokeStyle='rgba(176,206,248,.6)';f.lineWidth=1.1;f.stroke();}
+   const xa=XX(max(0,first));box(xa,x1-xa,'rgba(255,206,130,.10)','rgba(255,206,130,.55)');}
+ }
+ if(layer){layer.finish({wall,thread:goldThread,peerThreads});f=nativePriceLiveContext;}
  }
  /* Original price-now pulse and filled DOM price pin. */
  const validIndices=segments(M).flat();if(!isFixed&&!validIndices.length){if(nativePricePin?.isConnected)nativePricePin.style.opacity='0';return;}
  const lastIndex=isFixed?DAYS-1:validIndices.at(-1),lastValue=isFixed?fixedValue:M[lastIndex],yN=Y(lastValue);
- if(show>.98&&Number.isFinite(lastValue))visual?.liveMotion(f,{x0,x1,y0,y1,runs:realRuns,col,fixed:isFixed,phone:ph,time:t,age,reducedMotion:calm,arcs:wall,thread:goldThread,end:[isFixed?x1:X(lastIndex),yN]});
+ if(show>.98&&Number.isFinite(lastValue))visual?.liveMotion(f,{x0,x1,y0,y1,runs:realRuns,col,fixed:isFixed,phone:ph,time:t,age,reducedMotion:calm,arcs:wall,thread:goldThread,end:[isFixed?x1:X(lastIndex),yN],lineBall:isFixed||priceKind==='line',threadPhase:peers.filter(p=>p.colorIndex<toneIndex).length,peerThreads});
  const hp=ph?46:50,py=max(yN-hp/2,y0+6),over=py+hp-(ph?y1+10:yB-chH-2);
- if(nativePricePin?.isConnected){const pinFrame=nativePricePin.parentElement.getBoundingClientRect();nativePricePin.style.transform=`translate(${round(x1+10+fr.left-pinFrame.left)}px,${round(py-max(0,over)+fr.top-pinFrame.top)}px)`;nativePricePin.style.opacity=String(clamp((age-.9)/.4));}
+ if(nativePricePin?.isConnected){const pinFrame=nativePricePin.parentElement.getBoundingClientRect(),labels=[{pin:nativePricePin,y:yN},...peers.map(p=>({pin:p.pin,y:Y(p.v.filter(Number.isFinite).at(-1))})).filter(p=>p.pin&&Number.isFinite(p.y))].sort((a,b)=>a.y-b.y);let prev=-1e9;for(const p of labels){p.py=max(p.y-hp/2,prev+hp+4,y0);prev=p.py;}const shift=max(0,prev+hp-(ph?y1+10:yB-chH-2));for(const p of labels){p.pin.style.transform=`translate(${round(x1+10+fr.left-pinFrame.left)}px,${round(p.py-shift+fr.top-pinFrame.top)}px)`;p.pin.style.opacity=String(clamp((age-.9)/.4));}}
  /* Original crosshair tags and native .tipc card, rebuilt with textContent.
     The closest real observation is shown, never a synthetic missing day. */
  const mouse=getMouse(),tip=nativePriceTip,hover=!!(mouse&&tip&&!ph&&mouse[0]>x0&&mouse[0]<x1&&mouse[1]>y0-12&&mouse[1]<yB&&age>1.1);if(tip)tip.classList.toggle('on',hover);
@@ -112,9 +124,9 @@ function drawPricesBackdrop() {
   if(!isFixed)tag(date9(i)[0],clamp(xx,x0+26,x1-26),yB+15,'#e9f0f9');if(!isFixed&&mouse[1]<y1)tag(round(lo+(y1-mouse[1])/(y1-y0)*(hi-lo)),x0+24,mouse[1],'#e9f0f9');f.fillStyle=`rgb(${col})`;f.beginPath();f.arc(xx,Y(v),5,0,TAU);f.fill();
   const head=D.createElement('b');head.textContent=isFixed?row.validFrom+' — '+row.validTo:date9(i)[0]+'.'+date9(i)[3].slice(0,4);
   const tipRow=(label,value,cls)=>{const p=D.createElement('p'),s=D.createElement('span'),b=D.createElement('b');if(cls)p.className=cls;s.textContent=label;b.textContent=value;p.append(s,b);return p;};
-  const data=isFixed?[tipRow(nativeQuoteWords.level,model.currentValue,'p0')]:[tipRow(nativeQuoteWords.observation,byDay.get(i).value,'p0')];
+  const data=isFixed?[tipRow(nativeQuoteWords.level,model.currentValue,'p0')]:[tipRow(nativeQuoteWords.observation,byDay.get(i).value,'p0')];if(!isFixed&&priceKind==='bars'){const d=date9(i)[3],p=barData.find(q=>q.first<=d&&d<=q.last);if(p)head.title=tr('Наблюдения','Observations','观测')+': '+p.first+' — '+p.last+' · '+tr('Первое / Макс. / Мин. / Последнее','First / High / Low / Last','首值 / 最高 / 最低 / 末值')+': '+[p.open,p.high,p.low,p.close].join(' / ');}for(const p of peers)if(Number.isFinite(p.v[i]))data.push(tipRow(p.row.producer,String(p.v[i])));
   if(!isFixed){const prev=[...byDay.keys()].filter(q=>q<i).at(-1);if(prev!==undefined){const d=round((v-M[prev])*10)/10;data.push(tipRow(nativeQuoteWords.prev,(d>0?'+':d<0?'−':'')+String(abs9(d)),d>=0?'ok':'er'));}}
-  const signature=head.textContent+'|'+data.map(n=>n.textContent).join('|');if(tip.dataset.signature!==signature){tip.dataset.signature=signature;tip.replaceChildren(head,...data);}
+  const signature=head.textContent+'|'+head.title+'|'+data.map(n=>n.textContent).join('|');if(tip.dataset.signature!==signature){tip.dataset.signature=signature;tip.replaceChildren(head,...data);}
   tip.style.transform=`translate(${round(xx+(xx>(x0+x1)/2?-tip.offsetWidth-18:18)+fr.left)}px,${round(clamp(mouse[1]-70,y0,y1-120)+fr.top)}px)`;
  }
 }

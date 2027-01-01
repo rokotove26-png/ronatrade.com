@@ -62,7 +62,7 @@ try{
    assert.ok(await page.evaluate(()=>window.__gold?.state==='FRESH_SPOT'));
    assert.equal(await page.locator('header.top').count(),1);assert.equal(await page.locator('nav#N').count(),1);assert.equal(await page.locator('.rm-shell').count(),1);
    assert.equal(await page.locator('#R iframe.rm-cfd-frame').count(),1);assert.equal(await page.locator('a.rm-source-link').filter({hasText:'TradingView'}).count(),1);
-   assert.equal(await page.locator('.cmp .seg:last-child button:first-child').isDisabled(),true);
+   assert.equal(await page.locator('.cmp .seg:last-child button:first-child').isDisabled(),sample==='fixed','owner-approved real observation candles only for actual history');
    if(sample==='fixed')assert.equal(await page.locator('.thead .seg button:not(:disabled)').count(),0);
    else{await page.locator('.thead .seg button').last().click();assert.equal(await page.locator('.thead .seg button').last().getAttribute('aria-pressed'),'true');}
    await page.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(100);

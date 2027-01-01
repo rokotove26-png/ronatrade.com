@@ -43,11 +43,11 @@ const missingFx=()=>({source:'CBU',state:'UNAVAILABLE',asOf:null,previousAsOf:nu
 const missingQuote=(symbol,unit,source)=>({symbol,unit,source,state:'UNAVAILABLE',value:null,asOf:null,publishedOn:null,change:null,ageSeconds:null,market:'UNKNOWN'});
 const finiteRatio=(x,y)=>positive(x)&&positive(y)&&positive(x/y)?x/y:null;
 /* Rates are UZS per Nominal foreign units. Never combine effective dates. */
-export function parseCbu(raw){
+export function parseCbu(raw,{extraCodes=[]}={}){
   if(!Array.isArray(raw)||raw.length>300)throw Error('CBU_SHAPE');
   const rates=new Map();
   for(const row of raw){
-    const code=row?.Ccy;if(!FX_CODES.includes(code)||code==='UZS')continue;
+    const code=row?.Ccy;if(![...FX_CODES,...extraCodes].includes(code)||code==='UZS')continue;
     if(rates.has(code))throw Error('CBU_DUPLICATE');
     const d=fromDmy(row.Date),n=boundedNumber(row.Nominal),r=boundedNumber(row.Rate);
     if(!d||!positive(n)||!Number.isInteger(n)||!positive(r))continue;
