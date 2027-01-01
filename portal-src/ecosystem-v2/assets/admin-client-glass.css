@@ -451,7 +451,7 @@ body[data-role="admin"][data-lens="people"][data-sub="card"] main:has(> #R.agent
 body[data-role="admin"][data-lens="people"][data-sub="card"] main>:is(#L.left,#R.agent-side){padding:15px 13px}
 body[data-role="admin"][data-lens="people"][data-sub="card"] main>:is(#L.left,#R.agent-side) .head h1{font-size:clamp(20px,1.4vw,27px)}
 }
-@media(max-width:1180px){body[data-role="admin"][data-lens="people"][data-sub="card"] .dossier-card .blks{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(min-width:1101px) and (max-width:1180px){body[data-role="admin"][data-lens="people"][data-sub="card"] .dossier-card .blks{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:900px){body[data-role="admin"][data-lens="people"][data-sub="card"] .dos.dossier-card{margin-top:13px;padding:13px!important}
 
 
