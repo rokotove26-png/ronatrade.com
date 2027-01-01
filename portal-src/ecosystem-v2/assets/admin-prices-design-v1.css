@@ -144,6 +144,11 @@ body[data-role=admin][data-lens=prices] #R .rm-heroes{display:grid;grid-template
 body[data-role=admin][data-lens=prices] #R .rm-hero{padding:3px 5px}
 body[data-role=admin][data-lens=prices] #R .rm-hero-value{font-size:18px}
 body[data-role=admin][data-lens=prices] #R .rm-fx-table{font-size:10px}
+@media(min-width:1101px){
+ body[data-role=admin][data-lens=prices] #R .rm-view:not([data-slide="0"]){align-items:center;grid-template-columns:minmax(100px,.7fr) minmax(0,2fr)}
+ body[data-role=admin][data-lens=prices] #R .rm-fx-table thead th,body[data-role=admin][data-lens=prices] #R .rm-fx-table tbody :is(td,th){padding:1px 2px}
+ body[data-role=admin][data-lens=prices] #R .rm-fx-table .rm-rate{font-size:12px}
+}
 body[data-role=admin][data-lens=prices] #R .rm-foot{
  grid-area:1/4;display:grid;grid-template-rows:auto auto auto;align-content:center;align-items:center;gap:5px;
  padding:5px 9px;border:0;border-left:1px solid #c1d9fa28;font-size:10px;line-height:1.25;color:#bccbe1

@@ -1,14 +1,14 @@
 {
   "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
   "productionBase": "d03f6aba2ef30b581af042d07596865e3627cf43",
-  "purpose": "Owner-approved visual consolidation of Kartoteka, dossiers, Admin header, and prices in all three roles from user-provided exact Claude design with actual price, monitor, passport, request and agent CP behavior; no sensitive data, no authority changes. Retire only expressly rejected five-minute decorative idle screensaver runtime and its previous visual-only test; retain EXCOMMUNICADO, session/target authorization, exact trusted published sources and immutable current controls. Preserve validated current ring/FX/TradingView source semantics, no fabricated data, no MA20 or unsupported OHLC, no procurement in roles. Canonical code-only/synthetic test changes, exact archive art only, first-frame/no old layer, exact protected history manifests remain. Owner additionally approved My CP: list of all current ready personal offers, per-row secure PDF download, including multiple recipients for the same product. Correct unique canonical CP issuer anchor when a prospective recipient shares the same job title; retains ambiguity rejection, barcode and 35-mm no-reflow verification; synthetic regression only. Fix measured admin mobile header immediately when Back appears; verified CP ready section event only after scoped list verification, no stale/fake indicators, preserves prior idle removal. Original validity/publication color distinction retained, exact localized date format and one actual market monitor asserted in three locale draft browser tests. Dedicated scoped CP badge browser is part of current CI.",
+  "purpose": "Owner-approved visual consolidation of Kartoteka, dossiers, Admin header, and prices in all three roles from user-provided exact Claude design with actual price, monitor, passport, request and agent CP behavior; no sensitive data, no authority changes. Retire only expressly rejected five-minute decorative idle screensaver runtime and its previous visual-only test; retain EXCOMMUNICADO, session/target authorization, exact trusted published sources and immutable current controls. Preserve validated current ring/FX/TradingView source semantics, no fabricated data, no MA20 or unsupported OHLC, no procurement in roles. Canonical code-only/synthetic test changes, exact archive art only, first-frame/no old layer, exact protected history manifests remain. Owner additionally approved My CP: list of all current ready personal offers, per-row secure PDF download, including multiple recipients for the same product. Correct unique canonical CP issuer anchor when a prospective recipient shares the same job title; retains ambiguity rejection, barcode and 35-mm no-reflow verification; synthetic regression only. Fix measured admin mobile header immediately when Back appears; verified CP ready section event only after scoped list verification, no stale/fake indicators, preserves prior idle removal. Original validity/publication color distinction retained, exact localized date format and one actual market monitor asserted in three locale draft browser tests. Dedicated scoped CP badge browser is part of current CI. Ensure all FX rows fit without scrolling inside the compact desktop tape. Existing monitor tests assert exact new red line, original no-MA20, draw/geometry, provider full viewport minus 12px source footer and all currency rows, with exact compact/mobile layout; no production CSP change.",
   "files": {
     ".github/workflows/portal-admin-risk-monitor-browser-qa.yml": "d80588dc299913fc722ec3586263c8977a70861f974f81fe284ffcdfbc31de63",
-    "portal-src/ecosystem-v2/admin.html": "8f2ca5069e05ab2521fee3d4616866eb2eb00738456c21392b8871770ada9bd2",
+    "portal-src/ecosystem-v2/admin.html": "364010ed552d965932458d9284bc55b646f55d1a3a99fae9db0114868359e672",
     "portal-src/ecosystem-v2/agent.html": "34903cb8f6881d0b829f5ffa4eac17c2ebd780887e8ad25c69911da08a6353c7",
     "portal-src/ecosystem-v2/assets/admin-client-glass.css": "55b02df5d555761812a5219103c0d326f12bea13036f21e4691f72c0194efdc4",
     "portal-src/ecosystem-v2/assets/admin-clients.js": "c226a950fbf8d2f898e1ee07a22520b4482a2c7534c9b8100e53b17cded59a48",
-    "portal-src/ecosystem-v2/assets/admin-prices-design-v1.css": "e5021dee790917b1777fb22f13ca72ddd2115a7c93605c793076bfa23d2b77dd",
+    "portal-src/ecosystem-v2/assets/admin-prices-design-v1.css": "d9ef7a637307314326eb8c1d50b379d5e7aabafd3d8a94e42427514f4a8179fb",
     "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "262e22c20a121122f7403800d2f97a8b46732be4ddf79025ce3d591fce76e6fe",
     "portal-src/ecosystem-v2/assets/agent-register-ui.js": "9dfc8311cd430e1ed1fd5b287b2df51b1987aa3e009496a36fd37cb8985d868a",
     "portal-src/ecosystem-v2/assets/client-canonical-live.js": "5af940900489d8caae89b0a2fa74bbecd3161ee3697f476ea2ad7635e5d494ef",
@@ -25,6 +25,7 @@
     "scripts/build-ecosystem-v2-stage.mjs": "a5501d5e6b1d2b5c03aed57201596ea1b6ee73de5b33dd2b273cca031a04ec78",
     "scripts/finish-agent-cp-master-pdf-v1.py": "8aae34ccf7a7f15ac867be6d093c9d670a051cc7ce7fa43bad63bc663b27cf6f",
     "scripts/qa-admin-formula-draft-browser.mjs": "83bcdd6fa9e9810d91fc0428cb12d9b6b3f5c7ebf68f1c1238a5dbf46afb2e92",
+    "scripts/qa-admin-formula-monitor-browser.mjs": "3c262f3c9337f91b03fdc306eb38401e3d7e06c3eb9a6a6a2db60817e7983d66",
     "scripts/qa-admin-formula-publication-browser.mjs": "c9975e3b808a03f1fd29b60149e8c5803558a107cd8c7d3d1ae7ea7cba984555",
     "scripts/qa-admin-header-preview-browser.mjs": "8738a687897b2d5279becfa66fdd16e444d26a92d17e924cbcc98a8564d1158d",
     "scripts/qa-admin-prices-canonical-visual.mjs": "0fc9d01316488541cf91d206d07ae716c669d2ddb89be04045b995291f0d2c8e",
@@ -46,7 +47,7 @@
     "tests/agent-cp-master-synthetic-v1.py": "b34b492c21eaeffb0fff279c14e5c1b68c3077025cb6a715efade0bbdee4bf49",
     "tests/ecosystem-v2-stage.test.mjs": "bc187719157fa970d48e7652c260430253af85fa304e300c5fa87f28bb0c0ec3",
     "tests/fixtures/market-price-flow-qa.mjs": "349ed20cd7d2e04a7d2807b0b72ba34ef9a423b625f99bb61d3ec935c897f572",
-    "tests/fixtures/market-terminal-carousel-qa.mjs": "fbe056fb953e40f89b5e39e4f9b8722b1d5193ad00310eb00421164f24e6db3f",
+    "tests/fixtures/market-terminal-carousel-qa.mjs": "64df402ef02dfc1d2a30bc3e0cefbccda6661d378271fc50077589492ad71f54",
     "tests/published-price-view.test.mjs": "8c60b8e808a4ff77f8440cf340cd97dc9ffff173c2554ea533566d68c75e513f"
   },
   "removed": {
