@@ -464,7 +464,20 @@ window.RONA_STATE=()=>false; // Stage gate: actual states wired only when sectio
 const portalHeader=$('.top'),portalNav=$('#N'),portalLogo=portalHeader?.querySelector('.logo'),portalWho=portalHeader?.querySelector('.who');let portalLayoutKey='';
 function syncPortalHeader(){
  if(!portalHeader||!portalNav||!portalLogo||!portalWho)return;
- if(role==='admin'&&lens==='people'){const h=portalHeader.getBoundingClientRect(),n=portalNav.getBoundingClientRect();D.body.dataset.topNavLayout=innerWidth>900?'inline':'stacked';D.body.style.setProperty('--kartoteka-header-height',Math.ceil(h.height)+'px');portalLayoutKey='kartoteka:'+h.height+'/'+n.height;return;}
+ if(role==='admin'&&lens==='people'){
+  // Keep the source inline composition whenever it fits. Only stack when real localized controls would clip.
+  delete D.body.dataset.kartotekaHeaderStack;
+  let stacked=innerWidth<=900;
+  if(!stacked){
+   D.body.dataset.topNavLayout='inline';
+   const l=portalLogo.getBoundingClientRect(),n=portalNav.getBoundingClientRect(),w=portalWho.getBoundingClientRect(),h=portalHeader.getBoundingClientRect(),padding=parseFloat(getComputedStyle(portalHeader).paddingRight)||0;
+   stacked=l.left<h.left-1||l.right>n.left+1||n.right>w.left+1||w.right>h.right-padding+1||portalNav.scrollWidth>portalNav.clientWidth+1;
+   if(stacked)D.body.dataset.kartotekaHeaderStack='true';
+  }
+  D.body.dataset.topNavLayout=stacked?'stacked':'inline';
+  const h=portalHeader.getBoundingClientRect(),n=portalNav.getBoundingClientRect();D.body.style.setProperty('--kartoteka-header-height',Math.ceil(h.height)+'px');portalLayoutKey='kartoteka:'+h.height+'/'+n.height;return;
+ }
+ delete D.body.dataset.kartotekaHeaderStack;
  D.body.style.removeProperty('--kartoteka-header-height');
  const h=portalHeader.getBoundingClientRect(),n=portalNav.getBoundingClientRect(),l=portalLogo.getBoundingClientRect(),w=portalWho.getBoundingClientRect();
  const headerBottom=Math.ceil(h.bottom),navHeight=Math.ceil(n.height),centeredLeft=(D.documentElement.clientWidth-n.width)/2,centeredRight=centeredLeft+n.width;

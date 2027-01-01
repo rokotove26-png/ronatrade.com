@@ -780,6 +780,10 @@ body[data-role=admin][data-lens=people] .dos[data-w] .front.low :is(.risk-footer
 body[data-role=admin][data-lens=people] .dos[data-w] .front.low .risk-footer-suspend{background:rgba(20,8,12,.55)!important;box-shadow:inset 0 0 0 1px rgba(255,96,82,.50)!important;color:#ff9d92!important;letter-spacing:.06em}
 body[data-role=admin][data-lens=people] .dos[data-w] .front.low .counterparty-delete{background:linear-gradient(170deg,rgba(150,30,24,.92),rgba(92,10,8,.94))!important;box-shadow:inset 1px 1px 0 rgba(255,190,180,.35),0 2px 0 rgba(40,2,0,.8)!important;color:#ffe6e2!important}
 body[data-role=admin][data-lens=people] .dos[data-w] .front.low .risk-footer-resume{background:rgba(8,20,12,.55)!important;box-shadow:inset 0 0 0 1px rgba(89,218,141,.50)!important;color:#b4ffcf!important}
+/* Original red action width also reserves the same slot in the functional green state. */
+body[data-role=admin][data-lens=people] .dos[data-w] .front.low .risk-footer-resume{display:inline-grid;grid-template-areas:"label";place-content:center;place-items:center}
+body[data-role=admin][data-lens=people] .dos[data-w] .front.low .risk-footer-resume>span,body[data-role=admin][data-lens=people] .dos[data-w] .front.low .risk-footer-resume::before{grid-area:label}
+body[data-role=admin][data-lens=people] .dos[data-w] .front.low .risk-footer-resume::before{content:"EXCOMMUNICADO";visibility:hidden;letter-spacing:.06em}
 @media(prefers-reduced-motion:reduce){body[data-role=admin][data-lens=people] .dos[data-w] .ring *{animation:none!important}}
 @media(min-width:1101px){body[data-role=admin][data-lens=people] .dos[data-w] .figs{margin:1.15rem 0 1rem;padding:0;border-block:1px solid var(--ln)}}
 @media(max-width:1100px){
@@ -882,3 +886,10 @@ body[data-role=admin][data-lens=people]>.top .power:active{translate:none;box-sh
 /* Below the original one-row minimum, preserve every real header control
    without horizontal page overflow. The approved 390+ source geometry is unchanged. */
 @media(max-width:380px){body[data-role=admin][data-lens=people]>.top{grid-template-columns:minmax(0,1fr)}body[data-role=admin][data-lens=people]>.top>.who{grid-column:1;grid-row:2;justify-self:end}body[data-role=admin][data-lens=people]>.top .dock{grid-column:1;grid-row:3;max-width:100%}}
+
+/* Source inline layout stays exact where it fits; a narrow real-control row may require two rows. */
+@media(min-width:901px){
+ body[data-role=admin][data-lens=people][data-kartoteka-header-stack=true]{--portal-content-top:var(--kartoteka-header-height,171px)}
+ body[data-role=admin][data-lens=people][data-kartoteka-header-stack=true]>.top{height:auto;grid-template-columns:1fr auto;gap:.9rem;padding:1rem var(--pad)}
+ body[data-role=admin][data-lens=people][data-kartoteka-header-stack=true]>.top .dock{grid-column:1/-1;grid-row:2;min-width:0;overflow-x:auto;scrollbar-width:none;justify-self:center;max-width:100%}
+}

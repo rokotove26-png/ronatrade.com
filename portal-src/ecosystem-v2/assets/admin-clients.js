@@ -161,7 +161,7 @@ function riskCheckReason(c){
  const reasons={OFFICIAL_SOURCE_UNAVAILABLE:'Официальный источник недоступен',CONFLICTING_OPEN_SIGNALS:'Открытые сведения противоречат друг другу; официального подтверждения нет',SEARCH_FAILED:'Поиск завершился с ошибкой'};
  return reasons[c.reason]||labels[c.status]||'Подробности проверки не записаны';
 }
-function riskDecisionButton(x,action,fp,label,cls=''){return '<button type="button" class="key '+cls+'" data-risk-accept-kind="'+esc(x.kind)+'" data-risk-accept-id="'+esc(x.id)+'" data-risk-accept-fingerprint="'+esc(fp)+'" data-risk-action="'+action+'"'+(riskAcceptBusy?' disabled data-risk-busy':'')+'>'+esc(label)+'</button>';}
+function riskDecisionButton(x,action,fp,label,cls=''){return '<button type="button" class="key '+cls+'" data-risk-accept-kind="'+esc(x.kind)+'" data-risk-accept-id="'+esc(x.id)+'" data-risk-accept-fingerprint="'+esc(fp)+'" data-risk-action="'+action+'"'+(riskAcceptBusy?' disabled data-risk-busy':'')+'>'+(cls.includes('risk-footer-resume')?'<span>'+esc(label)+'</span>':esc(label))+'</button>';}
 function riskAcceptButton(x,includeSuspension=true){
  if(riskAvailability!=='ready')return '';
  if(riskSuspended(x))return includeSuspension&&x.review?.resumeFingerprint?riskDecisionButton(x,'resume',x.review.resumeFingerprint,'Снять приостановку','risk-resume-button'):'';
@@ -175,7 +175,7 @@ function riskFooterResume(kind,id){
  const action=suspended?'resume':'manual-suspend',fp=suspended?x.review?.resumeFingerprint:x.manualSuspendFingerprint,cls=suspended?'risk-resume-button risk-footer-resume':'risk-suspend-button risk-footer-suspend';
  if(riskAvailability==='ready'&&fp)return riskDecisionButton(x,action,fp,label,cls);
  const why=pwText('Обновите данные карточки.','Refresh the counterparty data.','请刷新交易对手资料。');
- return '<button type="button" class="key '+cls+'" disabled title="'+esc(why)+'" aria-label="'+esc(label+' · '+why)+'">'+esc(label)+'</button>';
+ return '<button type="button" class="key '+cls+'" disabled title="'+esc(why)+'" aria-label="'+esc(label+' · '+why)+'">'+(suspended?'<span>'+esc(label)+'</span>':esc(label))+'</button>';
 }
 function riskDetailsBody(x,dossier=false){
  const status=effectiveRiskStatus(x),checks=x.review?.checks||{};
