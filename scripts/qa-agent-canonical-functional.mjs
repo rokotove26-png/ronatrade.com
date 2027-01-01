@@ -22,15 +22,15 @@ const wait=async(fn)=>{for(let i=0;i<100;i++){if(await fn())return;await new Pro
 try{
  const p=await browser.newPage({reducedMotion:'reduce'});await p.routeWebSocket('**/*',ws=>ws.close());p.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
  await p.goto(base+'/portal/agent?impSession='+TAB+'&page=clients');
- await p.waitForSelector('#L .deal',{timeout:15000});
- assert.equal(await p.locator('#L .deal').count(),2);assert.match(await p.locator('#L').textContent(),/Synthetic <client>/);assert.equal(await p.locator('#L img').count(),0);
+ await p.waitForSelector('#L .firms button',{timeout:15000});
+ assert.equal(await p.locator('#L .firms button').count(),2);assert.match(await p.locator('#L').textContent(),/Synthetic <client>/);assert.equal(await p.locator('#L img').count(),0);
  assert.match(await p.locator('#R').textContent(),/CLIENT-QA/);assert.match(await p.locator('#R').textContent(),/Сведения недоступны/);
- await p.locator('#L [data-x="open:1"]').click();assert.match(await p.locator('#R').textContent(),/CLIENT-QB/);
- for(const tab of ['docs','work','log','info']){await p.locator('#R [data-x="tab:'+tab+'"]').click();assert.doesNotMatch(await p.locator('#R').textContent(),/OLD-DEAL|Legacy-only/);}
+ await p.locator('#L [data-client-i="1"]').click();assert.match(await p.locator('#R').textContent(),/CLIENT-QB/);
+ for(const tab of ['docs','work','log','info']){await p.locator('#R [data-client-tab="'+tab+'"]').click();assert.doesNotMatch(await p.locator('#R').textContent(),/OLD-DEAL|Legacy-only/);}
  assert.deepEqual(seen,[{path:'/portal/api/v1/agent/bootstrap',method:'GET',imp:TAB},{path:'/portal/api/v1/agent/cooperation-status',method:'GET',imp:TAB}]);
  for(const section of ['home','deals','prices','rail','econ','reward','msgs','stats','news','people']){await p.locator('#N [data-go="'+section+'"]').click();await wait(()=>p.locator('body').getAttribute('data-lens').then(v=>v===section));assert.doesNotMatch(await p.locator('main').textContent(),/DEMO-|Legacy-only|OLD-DEAL|Раздел подготовлен|Рабочее пространство агента/);}
  await p.locator('.firm').click();await wait(()=>p.locator('body').getAttribute('data-lens').then(v=>v==='me'));assert.match(await p.locator('#R').textContent(),/AGENT-QA/);assert.match(await p.locator('#R').textContent(),/Synthetic Legal/);
  assert.equal(errors.length,0,errors.join('\n'));await p.close();
- for(const [m,want] of [['empty','empty'],['missing','error'],['denied','denied']]){mode=m;const b=await browser.newPage({reducedMotion:'reduce'});await b.routeWebSocket('**/*',ws=>ws.close());b.on('pageerror',e=>errors.push(String(e)));await b.goto(base+'/portal/agent?page=people');await wait(()=>b.locator('body').getAttribute('data-state').then(v=>v===want));assert.equal(await b.locator('#L .deal').count(),0);await b.close();}
+ for(const [m,want] of [['empty','empty'],['missing','error'],['denied','denied']]){mode=m;const b=await browser.newPage({reducedMotion:'reduce'});await b.routeWebSocket('**/*',ws=>ws.close());b.on('pageerror',e=>errors.push(String(e)));await b.goto(base+'/portal/agent?page=people');await wait(()=>b.locator('body').getAttribute('data-state').then(v=>v===want));assert.equal(await b.locator('#L .firms button').count(),0);assert.equal(await b.locator('body.agent-clients-native').count(),m==='empty'?1:0);await b.close();}
  assert.equal(errors.length,0,errors.join('\n'));console.log('AGENT_CANONICAL_FUNCTIONAL=PASS');
 }finally{await browser.close();await new Promise(r=>server.close(r));}
