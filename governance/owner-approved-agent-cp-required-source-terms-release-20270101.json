@@ -1,0 +1,18 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "b5ff7c6e2d6faa49ddffd67292f25b0aee9b050c",
+  "purpose": "Owner 01.01.2027 approved mandatory source-locked terms for each personal agent CP: exact immutable sale and registered linked quality passport, actual shipment/price-includes terms, no placeholders, omit unconfirmed optional contact, upper verified registration Code128, exact active canonical overlay proof. A missing required source creates a private idempotent retryable hold and owner notification acknowledgment; only explicit verified source resolution resumes the same request without duplicate registry. New private source-review and signed-proof gates retain exact historical proofs and previously issued immutable records, with no public role grant, business data, protected assets, documents, actual issuance, price/access changes or unrelated visuals. Prior correction and all historical release manifests remain frozen.",
+  "files": {
+    ".github/workflows/portal-risk-decision-current-qa.yml": "7efc7f33afcaadf01f047f9746db2737e1ff90a2e0ff40dc1dd5c02b318178da",
+    "docs/agent-cp-required-source-terms-v1.md": "fbbdf76a6f209883b8d25e8a95f942ce63c59b2f3c81b3051fc58bee76dc7029",
+    "scripts/agent_cp_source_terms_v1.py": "c7b313cc96d12a039f1d83dbc86313ffdbffaa50a23fb7ab37e478073d5b1fc8",
+    "scripts/compose-agent-cp-worker-proof-v1.py": "9dc5bb64448f13e646abd4301c4958711b10bff9e10c789441652e39c14bf87f",
+    "scripts/fill-agent-commercial-proposal-master-v1.py": "e94e2191ceccb9ce5a02f6ca66334278fc47be9b789e667bbd758e33e398a7f8",
+    "scripts/finish-agent-cp-master-pdf-v1.py": "3bd1fa3ab63f53cc1150395fba9119de2e1c024a374a416847e4b83572007e1f",
+    "scripts/qa-owner-approved-release-scope.mjs": "628c3a69c2b52a47b8ceefb65314e6a2c67afea0a7fc7844cd913c1026b836fa",
+    "scripts/review-agent-cp-native-pdf-v1.py": "2e2c97f9d3534ef37116c227d436695c9ab4f278d1e4625274e5305d8379e80d",
+    "supabase/migrations/20270101020100_agent_cp_required_source_terms_v1.sql": "8058143cb7b41452b4e8a4fa08a1b83c2151632c47f1c4e40d0efe012a76c302",
+    "tests/agent-cp-master-synthetic-v1.py": "67769e7c66cd23ea3b9e057b0daaaa44abe63c6431360e69a12181dc99331fda",
+    "tests/agent-cp-source-terms-sql-v1.test.mjs": "d90bf3ec5e03c5f3b92b3c92fcb5aa1a0b3d51454a7f0f6161d5c803c7c3a74f"
+  }
+}

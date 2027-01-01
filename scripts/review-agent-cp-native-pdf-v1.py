@@ -19,8 +19,9 @@ def exact_body_only(a,b):
   if sorted(x.namelist())!=sorted(y.namelist()):raise ValueError("CP_SOURCE_PARTS_CHANGED")
   for n in x.namelist():
    if n!="word/document.xml" and x.read(n)!=y.read(n):raise ValueError("CP_SOURCE_NONBODY_CHANGED")
-def review(job,master,filled,source_pdf,number,registered_date,visual_reviewed,synthetic=False):
+def review(job,master,filled,source_pdf,number,registered_date,visual_reviewed,synthetic=False,passport_pdf=None):
  row,rec=fill.check_job(job)
+ locked=fill.source_terms(job,row,passport_pdf)
  if visual_reviewed is not True:raise ValueError("CP_ACTUAL_VISUAL_REVIEW_REQUIRED")
  master_sha=fill.sha(Path(master).read_bytes());exact_body_only(master,filled)
  if not synthetic:
@@ -34,6 +35,8 @@ def review(job,master,filled,source_pdf,number,registered_date,visual_reviewed,s
  expected=[number,fill.date(registered_date),fill.date(row["validTo"]),rec["company"],rec["title"],rec["name"],row["product"],row["producer"],row["basis"],row["destination"],row["currency"]]
  if row["border"]:expected.append(row["border"])
  expected.append(fill.terms(row))
+ expected.extend(locked.values())
+ if "Контактное лицо:" in plain:raise ValueError("CP_UNCONFIRMED_CONTACT_LABEL")
  if row["formula"]:
   expected.extend([row["formula"]["indexCode"],row["formula"]["salePremium"].lstrip("-"),"на дату отгрузки"])
   # Check the minus/plus direction separately in the actual rendered price.
@@ -53,10 +56,14 @@ def review(job,master,filled,source_pdf,number,registered_date,visual_reviewed,s
  for s in ss:
   box=fitz.Rect(s["bbox"])
   if box.x0<0 or box.y0<0 or box.x1>page.rect.width+.5 or box.y1>page.rect.height+.5:raise ValueError("CP_PAGE_TEXT_OVERFLOW")
- finish.locate(page)
+ bar,_,_=finish.locate(page)
+ finish.require_blank_barcode_zone(page,bar)
  # No supplier-cost fields can enter because the validated canonical sale
  # DTO is exact-key and the filled source is master-only with one price row.
- return {"sourcePdfSha256":fill.sha(Path(source_pdf).read_bytes()),"sourceMasterSha256":master_sha,"masterId":fill.MASTER_ID,"filledDocxSha256":fill.sha(Path(filled).read_bytes()),"saleSha256":job["saleSha256"],"recipientSha256":fill.sha(fill.stable(rec)),"registryNumber":number,"pageCount":1,"renderer":"NATIVE_WORD","allPagesReviewed":True,"saleFieldsVerified":True,"recipientVerified":True,"noPrivateFields":True,"fontLayoutVerified":True,"masterLayoutVerified":True,"noSignatureOrSeal":True,"synthetic":synthetic,"result":"PASS"}
+ return {"sourcePdfSha256":fill.sha(Path(source_pdf).read_bytes()),"sourceMasterSha256":master_sha,"masterId":fill.MASTER_ID,"filledDocxSha256":fill.sha(Path(filled).read_bytes()),"saleSha256":job["saleSha256"],"recipientSha256":fill.sha(fill.stable(rec)),"registryNumber":number,"pageCount":1,"renderer":"NATIVE_WORD","allPagesReviewed":True,"saleFieldsVerified":True,"recipientVerified":True,"noPrivateFields":True,"fontLayoutVerified":True,"masterLayoutVerified":True,"noSignatureOrSeal":True,"synthetic":synthetic,"result":"PASS","mandatoryTermsVerified":True,"mandatoryTerms":locked,"mandatoryTermsSha256":fill.sha(fill.stable(locked)),"qualityPassportSha256":job["qualityPassport"]["sha256"],"qualityPassportRegistryVersionId":job["qualityPassport"]["registryVersionId"],"barcodeUpperSpaceVerified":True,"optionalContactSuppressed":True}
 if __name__=="__main__":
- p=argparse.ArgumentParser(description=__doc__);p.add_argument("--master",required=True);p.add_argument("--filled",required=True);p.add_argument("--source-pdf",required=True);p.add_argument("--job",required=True);p.add_argument("--number",required=True);p.add_argument("--date",required=True);p.add_argument("--visual-reviewed",action="store_true");p.add_argument("--synthetic",action="store_true");a=p.parse_args()
- print(json.dumps(review(json.loads(Path(a.job).read_text()),a.master,a.filled,a.source_pdf,a.number,a.date,a.visual_reviewed,a.synthetic),ensure_ascii=False,sort_keys=True))
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument("--master",required=True);p.add_argument("--filled",required=True);p.add_argument("--source-pdf",required=True);p.add_argument("--job",required=True);p.add_argument("--number",required=True);p.add_argument("--date",required=True);p.add_argument("--visual-reviewed",action="store_true");p.add_argument("--synthetic",action="store_true");p.add_argument("--passport-pdf",required=True);a=p.parse_args()
+ try:print(json.dumps(review(json.loads(Path(a.job).read_text()),a.master,a.filled,a.source_pdf,a.number,a.date,a.visual_reviewed,a.synthetic,a.passport_pdf),ensure_ascii=False,sort_keys=True))
+ except fill.SourceHold as e:
+  import sys
+  print(json.dumps(e.payload,ensure_ascii=False,sort_keys=True),file=sys.stderr);sys.exit(3)

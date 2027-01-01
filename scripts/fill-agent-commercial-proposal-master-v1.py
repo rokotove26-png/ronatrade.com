@@ -12,6 +12,7 @@ from collections import Counter
 from pathlib import Path
 from zipfile import ZipFile
 from lxml import etree
+from agent_cp_source_terms_v1 import SourceHold, source_terms
 
 MASTER_ID = "RONA-DOC-2026-000081"
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -70,7 +71,7 @@ def terms(r):
   else:result.append(f"{p['advancePercent']}/{p['balancePercent']} "+PAY_TRIGGER[p["balanceTrigger"]])
  if r["paymentDeadlineBankingDays"]:result.append(f"{r['paymentDeadlineBankingDays']} банк. дн.")
  return "; ".join(result)
-def fill(master,job,number,registered_date,output,synthetic=False):
+def fill(master,job,number,registered_date,output,synthetic=False,passport_pdf=None):
  raw=Path(master).read_bytes();digest=sha(raw)
  if synthetic:
   if not number.startswith("QA-"):raise ValueError("CP_SYNTHETIC_NUMBER")
@@ -79,6 +80,7 @@ def fill(master,job,number,registered_date,output,synthetic=False):
   policy=job.get("policy",{}).get("approvedAssets",{})
   if policy.get("approved") is not True or policy.get("masterId")!=MASTER_ID or policy.get("masterSha256")!=digest:raise ValueError("CP_MASTER_HASH")
  r,rec=check_job(job)
+ locked=source_terms(job,r,passport_pdf)
  if Path(output).exists():raise ValueError("CP_OUTPUT_EXISTS")
  import io
  z=ZipFile(io.BytesIO(raw))
@@ -98,17 +100,16 @@ def fill(master,job,number,registered_date,output,synthetic=False):
  price=r["fixedPrice"] if r["formula"] is None else r["formula"]["indexCode"]+(" − " if r["formula"]["salePremium"].startswith("-") else " + ")+r["formula"]["salePremium"].lstrip("-")
  transport=f"ЖД; минимум {r['minimumWagons']} ваг." if r["transport"]=="RAIL" else ("Автомобильный" if r["transport"]=="ROAD" else "")
  if not transport:raise ValueError("CP_TRANSPORT")
- # Dates are validity dates, never assumed delivery dates. '—' means that
- # no additional statement is present in the published offer.
+ # Mandatory terms are source-locked; absence raises CP_SOURCE_HOLD.
  vals={"номер":[number],"дд.мм.гггг":[date(registered_date),date(r["validTo"])],
        "компания":[rec["company"]],"должность, фамилия и инициалы":[rec["title"]+" "+rec["name"]],
        "тема предложения":[("ТЕСТОВЫЙ ОБРАЗЕЦ — НЕ ДЛЯ ВЫДАЧИ · " if synthetic else "")+r["product"]],
        "товар":[r["product"]],"ГОСТ или ТУ, производитель":[r["producer"]],
        "базис":[r["basis"]],"станция или пункт":[r["destination"]+((" · "+r["border"]) if r["border"] else "")],
-       "цена":[price],"валюта":["USD"],"паспорт качества, инспекция":["—"],
-       "вид вагонов, норма загрузки":[transport],"период или число дней":["—"],
-       "налоги, тариф, пошлины":["—"],"аванс, остаток, срок":[terms(r)],
-       "перечень для покупателя":["—"],"имя, телефон, e-mail":["—"]}
+       "цена":[price],"валюта":["USD"],"паспорт качества, инспекция":[locked["quality"]],
+       "вид вагонов, норма загрузки":[transport],"период или число дней":[locked["shipment"]],
+       "налоги, тариф, пошлины":[locked["priceIncludes"]],"аванс, остаток, срок":[terms(r)],
+       "перечень для покупателя":[locked["documents"]],"имя, телефон, e-mail":["—"]}
  if r["formula"] is not None:
   # Keep the fixed design of the price tile. Place the actual reference/date
   # within it; never mislabel quote pricing date as shipment timing.
@@ -166,13 +167,23 @@ def fill(master,job,number,registered_date,output,synthetic=False):
     elem.set(tag("val"),val)
  if q(doc,'//w:sdt') or q(doc,'//w:t[contains(text(),"[") and contains(text(),"]")]'):
   raise ValueError("CP_MASTER_UNRESOLVED_PLACEHOLDERS")
+ # Do not publish an unavailable optional contact as a dash or invent one.
+ contact=[x for x in q(doc,"//w:p") if any("Контактное лицо" in (t.text or "") for t in q(x,".//w:t"))]
+ if len(contact)!=1:raise ValueError("CP_MASTER_OPTIONAL_CONTACT_STRUCTURE")
+ ts=q(contact[0],".//w:t")
+ if "".join(t.text or "" for t in ts)!="Контактное лицо:\xa0—":raise ValueError("CP_MASTER_OPTIONAL_CONTACT_VALUE")
+ for t in ts:t.text=""
  xml=etree.tostring(doc,xml_declaration=True,encoding="UTF-8",standalone=True)
  with ZipFile(output,"x") as out:
   for info in z.infolist():out.writestr(copy.copy(info),xml if info.filename=="word/document.xml" else z.read(info.filename))
  with ZipFile(output) as out:
   for n in z.namelist():
    if n!="word/document.xml" and z.read(n)!=out.read(n):raise ValueError("CP_MASTER_NONBODY_CHANGED")
- return {"masterSha256":digest,"docxSha256":sha(Path(output).read_bytes()),"synthetic":synthetic,"oneProductRow":True,"nonBodyPartsIdentical":True}
+ return {"masterSha256":digest,"docxSha256":sha(Path(output).read_bytes()),"synthetic":synthetic,"oneProductRow":True,"nonBodyPartsIdentical":True,"mandatoryTerms":locked,"mandatoryTermsSha256":sha(stable(locked)),"qualityPassportSha256":job["qualityPassport"]["sha256"],"optionalContactSuppressed":True}
 if __name__=="__main__":
- p=argparse.ArgumentParser(description=__doc__);p.add_argument("--master",required=True);p.add_argument("--job",required=True);p.add_argument("--number",required=True);p.add_argument("--date",required=True);p.add_argument("--output",required=True);p.add_argument("--synthetic",action="store_true")
- a=p.parse_args();print(json.dumps(fill(a.master,json.loads(Path(a.job).read_text()),a.number,a.date,a.output,a.synthetic),sort_keys=True))
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument("--master",required=True);p.add_argument("--job",required=True);p.add_argument("--number",required=True);p.add_argument("--date",required=True);p.add_argument("--output",required=True);p.add_argument("--synthetic",action="store_true");p.add_argument("--passport-pdf",required=True)
+ a=p.parse_args()
+ try:print(json.dumps(fill(a.master,json.loads(Path(a.job).read_text()),a.number,a.date,a.output,a.synthetic,a.passport_pdf),sort_keys=True))
+ except SourceHold as e:
+  import sys
+  print(json.dumps(e.payload,ensure_ascii=False,sort_keys=True),file=sys.stderr);sys.exit(3)
