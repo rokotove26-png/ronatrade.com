@@ -23,7 +23,7 @@
     "portal-src/ecosystem-v2/client.html": "153ffae1e5752ff3642e5e37021860190e5569642e029b8924cc70011537fb7a",
     "scripts/build-ecosystem-v2-stage.mjs": "baa243d3ae926b89c68d450e8bcc59445ccfeafa6e9110bb2ad46cd86ed56ed1",
     "scripts/qa-admin-formula-monitor-browser.mjs": "5522dea0f2a38e1ffe0adcdcfe8db8324380154efda1345e9f51c1caff9ca0c6",
-    "scripts/qa-admin-prices-design-browser.mjs": "ddf48a47fda3e07c08410e461fe75e0027677f3d6f8d93142a65ca35ebfcc798",
+    "scripts/qa-admin-prices-design-browser.mjs": "0cb879076ee347f811b317fb9f6f849e2eacbcb117feec966aabc7e1ac7b43ed",
     "scripts/qa-admin-prices-native-observation-browser.mjs": "01683bc969094ff677661b43bc86d79409a654dce9dd59e7e294201b2b26a6a3",
     "scripts/qa-agent-price-action-canon.mjs": "27c66c76cf20bc391a9acc1162b36c51b6845b8cbc568a83ca9b702501e78963",
     "scripts/qa-owner-approved-release-scope.mjs": "c66c0d4d76502833ef1b934234a754de56b0e9436954feb60dc58ac8c51d1ec3",
