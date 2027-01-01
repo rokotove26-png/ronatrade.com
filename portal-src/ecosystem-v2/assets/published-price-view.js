@@ -119,12 +119,12 @@ const farapDisplay=r=>r.basis==='DAP'&&deliveryPoint(r)==='Фарап — Ход
 const deliveryText=r=>farapDisplay(r)?'DAP Фарап':r.basis+' '+deliveryPoint(r);
 const buyerPaymentType=(lang,r)=>r.buyerPayments.every(p=>p.advancePercent===100&&p.balancePercent===0&&p.balanceTrigger==='PREPAYMENT')?'100% '+tr(lang,'PREPAYMENT'):tr(lang,'paymentOption');
 function view({lang,role,headline,transportIcon}){
- let data=null,transport='RAIL',product='',origin='',selected=null,span=6,kind='bars',compare='land';
+ let data=null,transport='RAIL',product='',origin='',selected=null,span=6,kind='line',compare='land';
  const day=()=>[data?.asOf||'',businessDay(Date.now())].sort().at(-1),availableNow=r=>r.validTo>=day(),statusFor=r=>r.validFrom<=day()?'CURRENT':'UPCOMING';
  const t=k=>esc(tr(lang,k)),selectedButton=(kind,i,label,on,disabled=false)=>`<button class="key" type="button" data-published-price="${kind}:${i}" aria-pressed="${on}"${disabled?' disabled':''}>${esc(label)}</button>`,inactive=label=>`<button class="key" type="button" disabled>${label}</button>`,group=(html,cls='')=>`<div class="seg ${cls}">${html}</div>`,uniq=a=>[...new Set(a)],available=()=>data?.items.filter(r=>r.transport===transport&&availableNow(r))||[],products=()=>uniq(available().map(r=>r.product)),origins=()=>uniq(available().filter(r=>r.product===product).map(r=>r.originCountryCode)),rows=()=>available().filter(r=>r.product===product&&(!origin||r.originCountryCode===origin));
  function settle(){if(!products().includes(product))product=products()[0]||'';if(origin&&!origins().includes(origin))origin='';const candidates=rows();if(!candidates.includes(selected))selected=candidates.find(r=>statusFor(r)==='CURRENT')||candidates[0]||null;}
  function set(next){if(data!==next){const previous=selected?JSON.stringify(selected):null;data=next;selected=next.items.find(r=>JSON.stringify(r)===previous)||null;if(!available().length)transport=next.items.find(availableNow)?.transport||'RAIL';settle();}}
- function reset(){data=null;transport='RAIL';product='';origin='';selected=null;span=6;kind='bars';compare='land';}
+ function reset(){data=null;transport='RAIL';product='';origin='';selected=null;span=6;kind='line';compare='land';}
  const baseKey=x=>JSON.stringify([x.basis,x.destination,x.border]),originKey=x=>JSON.stringify([x.originCountryCode,x.producer]);
  const toneFor=(r,by)=>Math.max(0,uniq(rows().map(by==='base'?baseKey:originKey)).indexOf((by==='base'?baseKey:originKey)(r)))%4;
  const pinName=(r,by)=>by==='base'?deliveryText(r):country(lang,r.originCountryCode)+(uniq(rows().filter(x=>x.originCountryCode===r.originCountryCode).map(x=>x.producer)).length>1?', '+r.producer.toLocaleLowerCase(lang):'');
@@ -168,7 +168,7 @@ function view({lang,role,headline,transportIcon}){
   const aria=fixed?t('terms')+' '+esc(r.fixedPrice)+' '+esc(unit(lang))+' · '+esc(r.validFrom+' — '+r.validTo):history?t('computed')+(last?' · '+esc(last.date)+' · '+esc(last.value):' · '+historyLabel):historyLabel;
   return {left,mid:`<div class="term published-terminal">${head}${cmp}<div class="plot" role="img" aria-label="${aria}"></div></div>`,row:r,model,asOf:data.asOf,span,kind:chartKind,series,compare:activeCompare,selectedTone:r?toneFor(r,activeCompare):0,pinName:r?pinName(r,activeCompare):''};
  }
- return Object.freeze({set,reset,click,render,passport,selectedOffer:()=>selected&&statusFor(selected)==='CURRENT'&&availableNow(selected)?selected:null,currentOffers:()=>data?.items.filter(r=>statusFor(r)==='CURRENT'&&availableNow(r))||[]});
+ return Object.freeze({set,reset,defaultChart:()=>{kind='line';},click,render,passport,selectedOffer:()=>selected&&statusFor(selected)==='CURRENT'&&availableNow(selected)?selected:null,currentOffers:()=>data?.items.filter(r=>statusFor(r)==='CURRENT'&&availableNow(r))||[]});
 }
 function publicationEvents({socketFactory,isVisible,joined,changed,disconnected=()=>{},agentCp=false,lpgReference=false,later=setTimeout,cancel=clearTimeout,interval=setInterval,clearEvery=clearInterval}){
  const topic='realtime:rona-price-publication-updates',path='wss://sxawrwzeobaqwwmlkzws.supabase.co/realtime/v1/websocket?apikey=sb_publishable_W2MxTx00ILiugSyZKp8uyQ_zBzcyorL&vsn=1.0.0';
