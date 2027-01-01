@@ -42,7 +42,7 @@ def locate(page):
  # Yusupov). Locate the exact standalone issuer title in the canonical
  # issuer block, not a substring or the first occurrence in reading order.
  # The company and signatory share a row, with the title just above them
- # and the contact immediately below. Reject multiple viable blocks.
+ # and the optional contact (if present) immediately below. Reject multiple viable blocks.
  boxes=lambda predicate:[fitz.Rect(s["bbox"]) for s in ss if predicate(s["text"].strip())]
  directors=boxes(lambda t:t=="Генеральный директор")
  issuers=boxes(lambda t:t=="ОсОО «РОНА Трейд»")
@@ -54,8 +54,12 @@ def locate(page):
    if abs(i.x0-l.x0)>2 or not 5<=i.y0-l.y0<=22:continue
    for n in names:
     if n.x0-i.x1<100 or abs(n.y0-i.y0)>3:continue
-    for c in contacts:
-     if abs(c.x0-i.x0)<=2 and 8<=c.y0-i.y0<=30:candidates.append((l,n,c))
+    # Optional contact paragraph may be entirely absent. The independent
+    # canonical issuer company/title/name and designated line remain mandatory.
+    if not contacts:candidates.append((l,n,None))
+    else:
+     for c in contacts:
+      if abs(c.x0-i.x0)<=2 and 8<=c.y0-i.y0<=30:candidates.append((l,n,c))
  if len(candidates)!=1:raise ValueError("CP_MASTER_SIGNATURE_ANCHORS")
  l,n,c=candidates[0]
  lines=[d["rect"] for d in page.get_drawings() if abs(d["rect"].height)<1 and d["rect"].width>100 and l.x1+8<d["rect"].x0 and d["rect"].x1<n.x0+2 and n.y0-10<d["rect"].y0<n.y1+8]
@@ -68,12 +72,22 @@ def locate(page):
  sig=fitz.Rect(left,line.y0-sz*.40,left+sz,line.y0+sz*.60)
  seal=fitz.Rect(left+sz-overlap,line.y0-sz*.35,right,line.y0+sz*.65)
  if any((sig.intersects(fitz.Rect(s["bbox"])) or seal.intersects(fitz.Rect(s["bbox"]))) for s in ss):raise ValueError("CP_MASTER_OVERLAY_TEXT_COLLISION")
- # Register number is already printed in the source master. Place its
- # machine-readable code directly below the signing area in free paper.
- y=max(c.y1,sig.y1,seal.y1)+12
- bar=fitz.Rect(l.x0,y,l.x0+65*mm,y+8.5*mm)
- if bar.y1>page.rect.height-90 or any(bar.intersects(fitz.Rect(s["bbox"])) for s in ss):raise ValueError("CP_MASTER_BARCODE_SPACE")
+ # Place the code opposite the addressee, never in the signature/footer.
+ address=boxes(lambda t:re.sub(r"\s+","",t)=="КОМУ")
+ if len(address)!=1:raise ValueError("CP_MASTER_BARCODE_ADDRESS_ANCHOR")
+ a=address[0];y=a.y0+3
+ if not page.rect.height*.20<y<page.rect.height*.40:raise ValueError("CP_MASTER_BARCODE_UPPER_ZONE")
+ x=max(a.x0+198, max((s["bbox"][2]+7 for s in ss if y-5<s["bbox"][3] and s["bbox"][1]<y+8.5*mm+5 and s["bbox"][0]<a.x0+198),default=0))
+ bar=fitz.Rect(x,y,x+65*mm,y+8.5*mm)
+ quiet=fitz.Rect(bar.x0-5,bar.y0-5,bar.x1+5,bar.y1+5)
+ if quiet.x1>page.rect.width*.75 or any(quiet.intersects(fitz.Rect(s["bbox"])) for s in ss):raise ValueError("CP_MASTER_BARCODE_SPACE")
  return bar,sig,seal
+def require_blank_barcode_zone(page,box):
+ # Embedded full-width artwork requires pixel verification as well as text.
+ quiet=fitz.Rect(box.x0-5,box.y0-5,box.x1+5,box.y1+5)
+ pix=page.get_pixmap(matrix=fitz.Matrix(3,3),clip=quiet,colorspace=fitz.csGRAY,alpha=False)
+ if min(pix.samples)<250:raise ValueError("CP_MASTER_BARCODE_ARTWORK_COLLISION")
+ return True
 def image_of(p):
  pix=p.get_pixmap(matrix=fitz.Matrix(2,2),alpha=False)
  return Image.frombytes("RGB",(pix.width,pix.height),pix.samples)
@@ -137,7 +151,7 @@ def prepare(source,number,out,review,synthetic=False):
   if not REG.fullmatch(number) or review.get("sourcePdfSha256")!=sha(raw) or review.get("masterLayoutVerified") is not True or review.get("fontLayoutVerified") is not True or review.get("allPagesReviewed") is not True:raise ValueError("CP_RENDER_REVIEW_REQUIRED")
  d=fitz.open(stream=raw,filetype="pdf")
  if len(d)!=1 or (synthetic and "НЕ ДЛЯ ВЫДАЧИ" not in d[0].get_text()) or number not in d[0].get_text():raise ValueError("CP_SINGLE_PAGE_REGISTRY")
- bar,sig,seal=locate(d[0]);place_code(d[0],bar,number);d.save(out,garbage=4,deflate=True)
+ bar,sig,seal=locate(d[0]);require_blank_barcode_zone(d[0],bar);place_code(d[0],bar,number);d.save(out,garbage=4,deflate=True)
  before=fitz.open(stream=raw,filetype="pdf");after=fitz.open(out);compare(before,after,[bar]);scan_code(after[0],bar,number)
  return {"unsignedSha256":sha(Path(out).read_bytes()),"synthetic":synthetic,"barcodeVerified":True,"barcodeRect":list(bar),"signatureRect":list(sig),"sealRect":list(seal),"registryNumber":number}
 def overlay(unsigned,signature,seal_png,profile,approval,out,synthetic=False):

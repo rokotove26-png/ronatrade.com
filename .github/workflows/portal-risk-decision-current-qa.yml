@@ -35,8 +35,11 @@ on:
       - 'supabase/migrations/*client_external_check_wake*'
       - 'tests/published-price-view.test.mjs'
       - 'tests/agent-personal-cp-sql-v1.test.mjs'
+      - 'tests/agent-cp-source-terms-sql-v1.test.mjs'
       - 'tests/agent-cp-master-synthetic-v1.py'
       - 'scripts/*agent-cp*'
+      - 'scripts/agent_cp_source_terms_v1.py'
+      - 'supabase/migrations/*agent_cp_required_source_terms*'
       - 'scripts/fill-agent-commercial-proposal-master-v1.py'
       - 'supabase/migrations/*agent_personal_commercial_proposal*'
       - 'supabase/migrations/*agent_cp_scoped_admin_impersonation*'
@@ -95,7 +98,7 @@ jobs:
       - name: Owner-only new price drafts (isolated SQL and exact gateway)
         run: node --test --test-concurrency=1 tests/admin-formula-price-drafts-v1.test.mjs tests/admin-formula-price-monitor-v1.test.mjs tests/admin-formula-price-passport-v1.test.mjs tests/admin-formula-price-publication-v1.test.mjs tests/published-price-view.test.mjs tests/admin-price-procurement-details-v1.test.mjs tests/published-price-role-assets-v1.test.mjs tests/client-external-check-wake-v1.test.mjs tests/document-ai-wake.test.mjs
       - name: Agent personal commercial proposal protected request and durable retry
-        run: node --test --test-concurrency=1 tests/agent-personal-cp-sql-v1.test.mjs tests/published-price-view.test.mjs
+        run: node --test --test-concurrency=1 tests/agent-personal-cp-sql-v1.test.mjs tests/agent-cp-source-terms-sql-v1.test.mjs tests/published-price-view.test.mjs
       - name: Owner manual resume and active-only group scope SQL regression
         run: node --test --test-concurrency=1 tests/risk-monitor-owner-resume-v6.test.mjs
       - name: Owner manual suspension independent of risk or KYC (isolated SQL and gateway)
