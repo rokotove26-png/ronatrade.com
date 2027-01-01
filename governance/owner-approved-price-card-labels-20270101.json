@@ -11,6 +11,7 @@
     "portal-src/ecosystem-v2/client.html": "751bc02653eada61b7a64d940f7f4ca8c694e318372be68d54c2c6084234e746",
     "scripts/qa-admin-formula-monitor-browser.mjs": "9c539c88e9db0abb34f69a1d6d6145ab22825db2a2c71586968cb5ba7482c5c6",
     "scripts/qa-owner-approved-release-scope.mjs": "917c99d172e94ab877dfd91b5b5d02245e3f4455bf60a5ad10d14a383b9f94c7",
-    "tests/published-price-view.test.mjs": "9de8d3af59cb051c3575684091ed6a5a6b70778df8c7b242bd6032165232dcab"
+    "tests/published-price-view.test.mjs": "9de8d3af59cb051c3575684091ed6a5a6b70778df8c7b242bd6032165232dcab",
+    "scripts/qa-admin-formula-draft-browser.mjs": "dcc8289e9bddb61668084da198008f333a30c811bd31991f5d08db8e0bef4d59"
   }
 }
