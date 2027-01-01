@@ -1,0 +1,14 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "38ff0855e020f516d1526fc78169f2ea04d504d2",
+  "purpose": "Owner-requested final targeted Kartoteka refinements: existing client manual/document edit Work with RONA directly below Company at equal column width; existing legal agent edit external public-source check button and live state immediately under Agent, preserve native Work panel, existing contract/rights/company assignment untouched; central suspended status uses native active/KYC row typography, circumference, gap and spacing with red color, preserve full tooltip, status logic and side badges. Creation, risk and OCR functionality retained. No business data or authorization changes.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "83c25dacf8523f8410000a4964e5526d17121f0de8ef2dcb69f71c9e6c837f4b",
+    "portal-src/ecosystem-v2/assets/admin-clients.js": "a55e5efee9071deb65ea86b4231ab6d851493d9c4c57924c5d946b641a47e28a",
+    "portal-src/ecosystem-v2/assets/agent-register-ui.js": "2a82c8fb87847602a2ea396049e3f887bcaa33f87a4249ed0b996a433fc355d8",
+    "portal-src/ecosystem-v2/assets/kartoteka-design-v2.css": "3f4defba37247d89e11ce95dd7fb8fc3adfa97e1da325d8c96d6f6547fda8aa6",
+    "scripts/qa-kartoteka-risk-marks-browser.mjs": "f18cae985691ae5e0ef0c6117892c8e89ee02cd060ace39a07f8c71e317cc0c3",
+    "scripts/qa-kartoteka-source-editor-parity.mjs": "095da1b12889e05fad28a1162d6e2ef78e17be125bbf072ee11b8d6206834543",
+    "scripts/qa-owner-approved-release-scope.mjs": "30422bda59bc7436b659cc401e5c5197fd7f6d09ce4b7df1651952f75b85fef6"
+  }
+}
