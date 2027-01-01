@@ -15,11 +15,14 @@
     "scripts/qa-admin-formula-monitor-browser.mjs": "713c99197442906c2b3242dedbe388662a7a2119d30f1f736751056d2629ce80",
     "scripts/qa-owner-approved-release-scope.mjs": "564ccb600f7e4691859cdf64c8b1615ecd058e6b0687c913b778dea83d81e906",
     "scripts/qa-role-published-prices-browser.mjs": "d13e4487b071f607f196021be9d1627ef1ab2ecf4d225d72c2b6e7ffb833b651",
+    "supabase/functions/_shared/lpg-reference-dto-v2.mjs": "4a16277c66cbc0b75c58ca9cd92c971e27a27c933187b8350f3d4da993fd3dad",
+    "supabase/functions/rona-admin-control-plane/index.ts": "af4da4d471bb8dece7a178a4809aff1bed68288461b1e153c2b264e3e42124ef",
+    "supabase/functions/rona-portal-api/published-price-assets-v1.mjs": "6da1f5b0610c227397703c3f1d2df388654ba3f419c892f2dead7136776c9861",
     "supabase/migrations/20270101151628_lpg_derived_daily_reference_v2.sql": "c1abd81404be73ef22c2ea31332dc2a6ce45a50dcabc0db29ff281e19455333e",
     "tests/fixtures/lpg-reference-browser-qa.mjs": "94dd3d464928745440a5aa26303e1e97cd803536f1a7e7d2612dc9410c496823",
     "tests/lpg-derived-frontend-v2.test.mjs": "c281f1397fff78ba3455be014c016b23257ed227ab97d9290e5456802274b01f",
     "tests/lpg-reference-derived-publication-v2.test.mjs": "cf1d2ec85e8c6a2bf6904ed5dc04b27bb43c1ca25c0bb86ea120a74a16b5aeab",
     "tests/lpg-reference-publication-event-v1.test.mjs": "74c6a0ffe0dda16b2089e70fc39b6a7c1747d65f733a2577ed8f5ecce0cfb90e",
-    "tests/published-price-role-assets-v1.test.mjs": "613fa09066ffd3ad544a92573a532d06593f7c460f03a2f46c584228fb1865d9"
+    "tests/published-price-role-assets-v1.test.mjs": "907005d1860bd1253bc9d0727be192e0ad74f0bfabd06ff493672d1ece4c10ef"
   }
 }

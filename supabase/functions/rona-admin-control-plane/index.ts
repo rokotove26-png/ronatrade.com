@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { createAdminEntityControl } from "./admin-entity-control-v1.ts";
 import {clientLoginAddress} from "./client-login-address.js";
 import {createAgentCardService} from "./agent-card-service.mjs";
+import { validLpgReferenceDto } from "../_shared/lpg-reference-dto-v2.mjs";
 
 const DB = Deno.env.get("SUPABASE_DB_URL");
 const SUPA_URL = Deno.env.get("SUPABASE_URL");
@@ -908,7 +909,7 @@ Deno.serve(async (req) => {
       try{
         const rows=await sql`with a as (select portal_private.formula_price_draft_owner_v1(${ctx.user}::uuid,${ctx.auth}::uuid,${ctx.sid}::uuid) allowed) select allowed,case when allowed then portal_private.lpg_market_reference_current_v1() end data,case when allowed then (select version from public.rona_admin_operations_invalidation_v1 where domain='LPG_REFERENCE_PUBLICATIONS') end reference_version from a`;
         if(rows.length!==1||rows[0].allowed!==true)return send(403,{ok:false,code:"OWNER_REQUIRED"});
-        if(rows[0].data?.source!=="RONA_LPG_MARKET_REFERENCE_V1")return send(404,{ok:false,code:"LPG_REFERENCE_UNAVAILABLE"});
+        if(!validLpgReferenceDto(rows[0].data))return send(404,{ok:false,code:"LPG_REFERENCE_UNAVAILABLE"});
         const referenceVersion=Number(rows[0].reference_version);if(!Number.isSafeInteger(referenceVersion)||referenceVersion<1)return send(503,{ok:false,code:'LPG_REFERENCE_UNAVAILABLE'});
         return send(200,{ok:true,data:rows[0].data,referenceVersion});
       }catch{return send(503,{ok:false,code:"LPG_REFERENCE_UNAVAILABLE"});}

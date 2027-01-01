@@ -1,8 +1,10 @@
 // Role-scoped computed selling history and reviewed passport. The same
 // authorized contract/card and suspension predicates as published sales.
+import { validLpgReferenceDto } from "../_shared/lpg-reference-dto-v2.mjs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const valid=(v,max)=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=max;
-const source=k=>k==='LPG_REFERENCE'?'RONA_LPG_MARKET_REFERENCE_V1':k==='MONITOR'?'FORMULA_PRICE_PUBLISHED_MONITOR_V1':k==='VERSIONS'?'FORMULA_PRICE_PUBLISHED_VERSIONS_V1':'FORMULA_PRICE_PUBLISHED_PASSPORT_V1';
+const source=k=>k==='MONITOR'?'FORMULA_PRICE_PUBLISHED_MONITOR_V1':k==='VERSIONS'?'FORMULA_PRICE_PUBLISHED_VERSIONS_V1':'FORMULA_PRICE_PUBLISHED_PASSPORT_V1';
+const validSource=(kind,data)=>kind==='LPG_REFERENCE'?validLpgReferenceDto(data):data?.source===source(kind);
 const validRequest=(kind,key)=>['MONITOR','VERSIONS','LPG_REFERENCE'].includes(kind)?key===null:kind==='PASSPORT'&&typeof key==='string'&&/^[a-f0-9]{64}$/.test(key);
 // Marker and public reference originate from the same authorized SQL snapshot.
 function projection(kind,row){if(kind!=='LPG_REFERENCE')return row.data;const version=Number(row.reference_version);return Number.isSafeInteger(version)&&version>=1?{payload:row.data,referenceVersion:version}:null;}
@@ -37,7 +39,7 @@ export async function readClientPublishedPriceAssets(db,c,clientId,contractId,ki
     and exists(select 1 from portal_private.client_card_profiles cp where cp.client_key=cl.id)
    limit 2
  `;
- if(rows.length!==1||rows[0].client_id!==clientId||rows[0].contract_id!==contractId||rows[0].data?.source!==source(kind))return null;
+ if(rows.length!==1||rows[0].client_id!==clientId||rows[0].contract_id!==contractId||!validSource(kind,rows[0].data))return null;
  return projection(kind,rows[0]);
 }
 /** @param {string|null} [key] */
@@ -45,7 +47,7 @@ export async function readAgentPublishedPriceAssets(db,c,kind,key=null){
  const scope=roleScope(c,'AGENT');if(!scope||!validRequest(kind,key))return null;
  const rows=await db`select a.agent_person_id,case when not portal_private.risk_monitor_agent_suspended_v1(a.agent_card_id) then case when ${kind}='LPG_REFERENCE' then portal_private.lpg_market_reference_current_v1() when ${kind}='MONITOR' then portal_private.formula_price_published_monitor_v1('AGENT') when ${kind}='VERSIONS' then portal_private.formula_price_published_versions_v1('AGENT') else portal_private.formula_price_published_passport_v1('AGENT',${key}) end end data,case when ${kind}='LPG_REFERENCE' then (select version from public.rona_admin_operations_invalidation_v1 where domain='LPG_REFERENCE_PUBLICATIONS') end reference_version
   from portal_private.risk_monitor_agent_card_scope_v7(${c.user}::uuid,${scope.bound}::uuid,${scope.adminEntity}::boolean) a limit 2`;
- if(rows.length!==1||!valid(rows[0].agent_person_id,160)||rows[0].data?.source!==source(kind))return null;
+ if(rows.length!==1||!valid(rows[0].agent_person_id,160)||!validSource(kind,rows[0].data))return null;
  return projection(kind,rows[0]);
 }
 
