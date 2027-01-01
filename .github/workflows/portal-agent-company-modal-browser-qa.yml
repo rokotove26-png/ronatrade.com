@@ -10,6 +10,9 @@ on:
       - 'tests/agent-legacy-fresh-card.test.mjs'
       - 'scripts/qa-agent-company-modal-browser.mjs'
       - 'scripts/qa-registry-drawers-browser.mjs'
+      - 'scripts/qa-kartoteka-motion-v2.mjs'
+      - 'portal-src/ecosystem-v2/assets/kartoteka-design-v2.css'
+      - 'portal-src/ecosystem-v2/assets/kartoteka-motion-v2.js'
       - 'tests/admin-registry-drawer-fold.test.mjs'
       - '.github/workflows/portal-agent-company-modal-browser-qa.yml'
   workflow_dispatch:
@@ -30,3 +33,4 @@ jobs:
       - run: npm install --no-save --ignore-scripts playwright@1.54.2
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-agent-company-modal-browser.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-registry-drawers-browser.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-kartoteka-motion-v2.mjs

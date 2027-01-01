@@ -2,17 +2,17 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {makeAgentRegister} from '../portal-src/ecosystem-v2/assets/agent-register-ui.js';
-const css=readFileSync(new URL('../portal-src/ecosystem-v2/assets/admin-client-glass.css',import.meta.url),'utf8');
+const css=readFileSync(new URL('../portal-src/ecosystem-v2/assets/kartoteka-design-v2.css',import.meta.url),'utf8');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const card={id:'a1',agent_id:'S-011',kind:'LEGAL_ENTITY',name:'Общество с ограниченной ответственностью «TEST» (ООО «TEST»)',country:'Узбекистан',address:'Тестовый адрес',tax:'TAX',registration:'REG',representative:'Имя представителя',profile:{phone:'PHONE',email:'safe@example.test',bank:'BANK',account:'ACCOUNT',bic:'SWIFT',contractFilename:'test.pdf'},kyc_state:'REVIEW',contract_number:'TEST-CONTRACT',signed:true,clients:[{id:'C01',name:'Клиент Тест',percent:'12.5'}]};
 const click=(ui,dataset)=>ui.event({type:'click',target:{closest(){return {dataset}}},preventDefault(){}});
 async function dossier(x){const ui=makeAgentRegister({read:async()=>({data:{agents:[x]}}),render(){},companies:()=>[],open(){},back(){},esc,t:s=>s,pwText:s=>s});await ui.load();click(ui,{arCard:x.id});return ui.dossier()}
 test('agent saved dossier matches shared client geometry and includes actual profile, contract and assigned companies',async()=>{
  const html=await dossier(card);assert.match(html,/class="dos dossier-card agent-dossier"/);assert.match(html,/<h1>TEST<\/h1>/);assert.match(html,/class="mono company-logo"/);assert.match(html,/S-011/);assert.match(html,/Узбекистан/);assert.match(html,/data-ar="edit">Изменить/);
- assert.deepEqual(Array.from(html.matchAll(/<section class="blk (b\d)"><header><h2>([^<]+)<\/h2>/g)).map(m=>m.slice(1)),[['b1','Сведения и реквизиты'],['b2','Проверка KYC'],['b6','Доступ в кабинет'],['b3','Договоры'],['b4','Закреплённые компании'],['b5','Заявки и сделки'],['b7','История']]);
+ assert.deepEqual(Array.from(html.matchAll(/<section class="blk (b\d)"><header><h2>([^<]+)<\/h2>/g)).map(m=>m.slice(1)),[['b1','Сведения и реквизиты'],['b2','Проверка KYC'],['b6','Доступ в кабинет'],['b7','История'],['b3','Договоры'],['b4','Закреплённые компании'],['b5','Заявки и сделки']]);
  for(const field of ['Тестовый адрес','TAX','REG','Имя представителя','PHONE','safe@example.test','BANK','ACCOUNT','SWIFT','TEST-CONTRACT','Клиент Тест','C01','12.5%','На проверке'])assert.ok(html.includes(field),field);
  assert.match(html,/href="\/portal\/admin-authority\/agents\/cards\/a1\/contract">Скачать PDF/);
- assert.match(html,/<div class="figs"><div><b>1<\/b>Закреплённые компании<\/div><div><b>1<\/b>Подписанный договор<\/div><div><b>—<\/b>Сделки в работе<\/div><div><b>—<\/b>Вознаграждения/);
+ assert.match(html,/<div class="figs"><div><b>1<\/b><span>Закреплённые компании<\/span><\/div><div><b>1<\/b><span>Подписанный договор<\/span><\/div><div class="nil"><b>—<\/b><span>Сделки в работе<\/span><\/div><div class="nil"><b>—<\/b><span>Вознаграждения/);
  assert.equal((html.match(/Сведения не переданы реестром/g)||[]).length,3);assert.doesNotMatch(html,/Пользователей пока нет|Нет записей|Заявок и сделок пока нет/);
 });
 test('no fabricated KYC, users, contract download, history or percentages; escaping remains safe',async()=>{
@@ -25,9 +25,12 @@ test('actual access and history records are displayed only when projection provi
  assert.doesNotMatch(html,/Сведения не переданы реестром/);
 });
 test('saved agent dossier cobalt overrides are scoped and reuse shared client class geometry',()=>{
- for(const selector of ['.dossier-card.agent-dossier::before','.dossier-card.agent-dossier::after','.dossier-card.agent-dossier>.figs>div','.dossier-card.agent-dossier .blk'])assert.ok(css.includes('body[data-role="admin"][data-lens="people"] '+selector),selector);
- assert.match(css,/\.dos\.dossier-card\.agent-dossier\{background:transparent!important\}/);
- assert.match(css,/linear-gradient\(155deg,#243d70 0%,#1a2e52 38%,#14243e 80%,#1a2d50\)/);
+ assert.match(css,/\.dos\[data-w=ag\]\{--a:var\(--ag\)\}/);
+ assert.match(css,/\.dos\[data-w=co\]\{--a:var\(--co\)\}/);
+ assert.match(css,/\.dos\[data-w\]>.tab\{[^}]*width:6\.4rem/);
+ assert.match(css,/\.dos \.blks\{display:grid;grid-template-columns:1\.12fr 1fr 1fr/);
+ assert.match(css,/\.dos\[data-w\] :is\(\.blk,\.fset fieldset,\.kit\)\{background:linear-gradient\(165deg/);
+
 });
 test('agent dossier and side use the normal compact title, active contacts and real client card links',async()=>{
  const ui=makeAgentRegister({read:async()=>({data:{agents:[card]}}),render(){},companies:()=>[{client_id:'C01',legal_name:'Клиент Тест',lifecycle_state:'ACTIVE'}],open(){},back(){},esc,t:s=>s,pwText:s=>s});

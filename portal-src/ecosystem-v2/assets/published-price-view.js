@@ -154,13 +154,13 @@ function view({lang,role,headline,transportIcon}){
   const heroNumber=fixed?r.fixedPrice:last?last.value:null;
   const hero=heroNumber!==null?`<b class="prices-hero-number">${esc(heroNumber)}</b><small class="prices-hero-unit"> ${esc(unit(lang))}</small>`:`<b class="prices-hero-formula">${esc(headValue)}</b>`;
   const head=`<div class="thead"><div class="tick"><h2>${r?esc(r.product):t('price')}</h2><span>${r?esc(label(lang,r))+' · '+status:msg}</span></div><div class="last" title="${last?t('computed'):fixed?t('terms'):historyLabel}">${hero}${detail}</div><dl><dt>${t('low')}</dt><dd>${esc(low)}</dd><dt>${t('high')}</dt><dd>${esc(high)}</dd></dl>${period}</div>`;
-  const cmp=`<div class="cmp">${group(inactive(r?esc(deliveryText(r)):t('countries'))+inactive(history?t('calc'):fixed?t('offerLevel'):historyLabel))}${history?'':`<span class="avg">${fixed?t('terms'):historyLabel}</span>`}${group(`<button class="key" type="button" title="${t('noOHLC')}" disabled>${t('candles')}</button><button class="key" type="button" aria-pressed="${!!(history||fixed)}" disabled>${t('line')}</button>`)}</div>`;
+  const cmp=`<div class="cmp">${group(inactive(r?esc(deliveryText(r)):t('countries'))+inactive(history?t('calc'):fixed?t('offerLevel'):historyLabel))}${history?'':`<span class="avg">${fixed?t('terms'):historyLabel}</span>`}<button class="key lpg-reference-toggle" type="button" data-lpg-reference-toggle="true" hidden disabled aria-pressed="false"></button>${group(`<button class="key" type="button" title="${t('noOHLC')}" disabled>${t('candles')}</button><button class="key" type="button" aria-pressed="${!!(history||fixed)}" disabled>${t('line')}</button>`)}</div>`;
   const aria=fixed?t('terms')+' '+esc(r.fixedPrice)+' '+esc(unit(lang))+' · '+esc(r.validFrom+' — '+r.validTo):history?t('computed')+(last?' · '+esc(last.date)+' · '+esc(last.value):' · '+historyLabel):historyLabel;
   return {left,mid:`<div class="term published-terminal">${head}${cmp}<div class="plot" role="img" aria-label="${aria}"></div></div>`,row:r,model,asOf:data.asOf,span};
  }
  return Object.freeze({set,reset,click,render,passport,selectedOffer:()=>selected&&statusFor(selected)==='CURRENT'&&availableNow(selected)?selected:null,currentOffers:()=>data?.items.filter(r=>statusFor(r)==='CURRENT'&&availableNow(r))||[]});
 }
-function publicationEvents({socketFactory,isVisible,joined,changed,disconnected=()=>{},agentCp=false,later=setTimeout,cancel=clearTimeout,interval=setInterval,clearEvery=clearInterval}){
+function publicationEvents({socketFactory,isVisible,joined,changed,disconnected=()=>{},agentCp=false,lpgReference=false,later=setTimeout,cancel=clearTimeout,interval=setInterval,clearEvery=clearInterval}){
  const topic='realtime:rona-price-publication-updates',path='wss://sxawrwzeobaqwwmlkzws.supabase.co/realtime/v1/websocket?apikey=sb_publishable_W2MxTx00ILiugSyZKp8uyQ_zBzcyorL&vsn=1.0.0';
  let socket=null,joinRef='',seq=0,active=false,versions={},heartbeat=0,reconnect=0,joinTimeout=0,failures=0;
  function stop(){cancel(reconnect);reconnect=0;cancel(joinTimeout);joinTimeout=0;clearEvery(heartbeat);heartbeat=0;active=false;const old=socket;socket=null;if(old)try{old.close();}catch{};}
@@ -170,7 +170,7 @@ function publicationEvents({socketFactory,isVisible,joined,changed,disconnected=
   let ws;try{ws=socketFactory(path);}catch{retry();return;}
   socket=ws;active=false;joinRef=String(++seq);
   joinTimeout=later(()=>{if(socket===ws){try{ws.close();}catch{};if(socket===ws){stop();retry();}}},15000);
-  ws.onopen=()=>{if(socket!==ws)return;try{ws.send(JSON.stringify({topic,event:'phx_join',payload:{config:{broadcast:{ack:false,self:false},presence:{enabled:false},postgres_changes:[{event:'UPDATE',schema:'public',table:'rona_admin_operations_invalidation_v1',filter:'domain=eq.PRICE_PUBLICATIONS'},{event:'UPDATE',schema:'public',table:'rona_admin_operations_invalidation_v1',filter:'domain=eq.PRICE_PUBLICATION_ASSETS'},...(agentCp?[{event:'UPDATE',schema:'public',table:'rona_admin_operations_invalidation_v1',filter:'domain=eq.AGENT_CP'}]:[])],private:false}},ref:joinRef,join_ref:joinRef}));}catch{try{ws.close();}catch{};return;}
+  ws.onopen=()=>{if(socket!==ws)return;try{ws.send(JSON.stringify({topic,event:'phx_join',payload:{config:{broadcast:{ack:false,self:false},presence:{enabled:false},postgres_changes:[{event:'UPDATE',schema:'public',table:'rona_admin_operations_invalidation_v1',filter:'domain=eq.PRICE_PUBLICATIONS'},{event:'UPDATE',schema:'public',table:'rona_admin_operations_invalidation_v1',filter:'domain=eq.PRICE_PUBLICATION_ASSETS'},...(agentCp?[{event:'UPDATE',schema:'public',table:'rona_admin_operations_invalidation_v1',filter:'domain=eq.AGENT_CP'}]:[]),...(lpgReference?[{event:'UPDATE',schema:'public',table:'rona_admin_operations_invalidation_v1',filter:'domain=eq.LPG_REFERENCE_PUBLICATIONS'}]:[])],private:false}},ref:joinRef,join_ref:joinRef}));}catch{try{ws.close();}catch{};return;}
    heartbeat=interval(()=>{if(socket===ws&&ws.readyState===1)try{ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++seq),join_ref:null}));}catch{try{ws.close();}catch{}}},25000);
   };
   ws.onmessage=e=>{if(socket!==ws||!isVisible())return;let m;try{m=JSON.parse(String(e.data||''));}catch{return;}
@@ -178,7 +178,7 @@ function publicationEvents({socketFactory,isVisible,joined,changed,disconnected=
    if(m.topic!==topic)return;
    if(m.event==='phx_error'||m.event==='phx_close'){try{ws.close();}catch{};return;}
    if(!active||m.event!=='postgres_changes')return;const r=m.payload?.data?.record||m.payload?.record||{},v=Number(r.version);
-   if(!(versionField(r.domain)||agentCp&&r.domain==='AGENT_CP')||!Number.isSafeInteger(v)||v<1||v<=(versions[r.domain]||0))return;versions[r.domain]=v;changed(r.domain,v);
+   if(!(versionField(r.domain)||agentCp&&r.domain==='AGENT_CP'||lpgReference&&r.domain==='LPG_REFERENCE_PUBLICATIONS')||!Number.isSafeInteger(v)||v<1||v<=(versions[r.domain]||0))return;versions[r.domain]=v;changed(r.domain,v);
   };
   ws.onerror=()=>{if(socket===ws)try{ws.close();}catch{};};
   ws.onclose=()=>{if(socket!==ws)return;socket=null;active=false;cancel(joinTimeout);joinTimeout=0;clearEvery(heartbeat);heartbeat=0;disconnected();retry();};

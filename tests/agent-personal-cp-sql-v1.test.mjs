@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {PGlite} from '@electric-sql/pglite';import {readPersonalAgentCp,submitPersonalAgentCp,personalAgentCpPdf} from '../supabase/functions/rona-portal-api/personal-agent-cp-v1.mjs';
+import {runInNewContext} from 'node:vm';import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {PGlite} from '@electric-sql/pglite';import {readPersonalAgentCp,submitPersonalAgentCp,personalAgentCpPdf} from '../supabase/functions/rona-portal-api/personal-agent-cp-v1.mjs';
 const file=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8'),q=(db,s,p=[])=>db.query(s,p).then(x=>x.rows),one=(db,s,p=[])=>q(db,s,p).then(x=>x[0]?.j),sha=b=>createHash('sha256').update(b).digest('hex');
 const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',auth='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',sid='cccccccc-cccc-4ccc-8ccc-cccccccccccc',other='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const rid=i=>`${String(i).repeat(8)}-${String(i).repeat(4)}-4${String(i).repeat(3)}-8${String(i).repeat(3)}-${String(i).repeat(12)}`;
@@ -244,6 +244,7 @@ test('supervised same-registry CP correction: immutable v2 evidence, atomic v3, 
  const roleSource=file('supabase/migrations/20261230231500_published_price_role_assets_v1.sql');
  await db.exec(roleSource.slice(roleSource.indexOf('create table portal_private.formula_price_passport_role_review_v1'),roleSource.indexOf('create function portal_private.formula_price_role_passport_key_v1')));
  await db.exec(file('supabase/migrations/20270101020000_agent_cp_corrective_revision_v1.sql'));
+ await db.exec(file('supabase/migrations/20270101020500_agent_cp_notice_revision_v1.sql'));
  const passportRegistry=rid(1),passportVersion=rid(2),passportBytes=Buffer.from('%PDF-1.7\nSynthetic quality passport\n%%EOF'),passportSha=sha(passportBytes),passportDrive='QA_PASSPORT_DRIVE_1',passportRevision='QA_PASSPORT_REVISION_1';
  await q(db,'insert into portal_private.assistant_document_register_v1(id,registry_number,document_type,status,mime_type,authoritative_filename,drive_file_id,drive_revision_id,sha256,source_ref) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',[passportRegistry,'RONA-DOC-2030-000099','QUALITY_PASSPORT / RONA_TRADE','REGISTERED','application/pdf','QA passport.pdf',passportDrive,passportRevision,passportSha,'RONA PASSPORT ORIGINAL']);
  await q(db,'insert into portal_private.assistant_document_versions_v1(id,document_registry_id,version_number,authoritative_filename,drive_file_id,drive_revision_id,sha256,source_ref) values($1,$2,1,$3,$4,$5,$6,$7)',[passportVersion,passportRegistry,'QA passport.pdf',passportDrive,passportRevision,passportSha,'RONA PASSPORT ORIGINAL']);
@@ -267,6 +268,7 @@ test('supervised same-registry CP correction: immutable v2 evidence, atomic v3, 
  const origArtifact=await q(db,'select to_jsonb(a) j from portal_private.agent_cp_artifacts_v1 a where job_key=$1',[created.key]);
  const origVersions=await q(db,'select to_jsonb(v) j from portal_private.assistant_document_versions_v1 v where document_registry_id=$1 order by version_number',[e.registry]);
  assert.equal((await readPersonalAgentCp(sql,c,created.key)).sha256,e.signed);
+ const originalList=await readPersonalAgentCp(sql,c);assert.equal(originalList.items.length,1);assert.equal(originalList.items[0].noticeRevision,'original');assert.deepEqual((await readPersonalAgentCp(sql,admin)).items,originalList.items);assert.equal((await readPersonalAgentCp(sql,foreign)).items.length,0);
  const cpUnsigned=Buffer.from('%PDF-1.7\nSynthetic corrected unsigned\n%%EOF'),cpSigned=Buffer.from('%PDF-1.7\nSynthetic corrected signed\n%%EOF'),us=sha(cpUnsigned),ss=sha(cpSigned);
  const unsignedProof={...e.unsignedProof,unsignedSha256:us},qa={...e.qa,unsignedSha256:us,signedSha256:ss};
  const terms={quality:'QA verified quality passport',documents:'QA documents',shipment:'QA shipment date',priceIncludes:'QA price included'};
@@ -304,7 +306,9 @@ test('supervised same-registry CP correction: immutable v2 evidence, atomic v3, 
  const versions=await q(db,'select version_number,sha256 from portal_private.assistant_document_versions_v1 where document_registry_id=$1 order by version_number',[e.registry]);assert.equal(versions.length,3);assert.equal(versions[2].sha256,ss);
  assert.equal((await q(db,'select count(*)::int n from portal_private.assistant_document_register_v1'))[0].n,2);
  assert.equal((await q(db,'select sha256 from portal_private.assistant_document_register_v1 where id=$1',[e.registry]))[0].sha256,ss);
- assert.equal((await readPersonalAgentCp(sql,c)).items.length,1);assert.equal((await readPersonalAgentCp(sql,c)).items[0].key,created.key);assert.equal((await readPersonalAgentCp(sql,admin)).items.length,1);
+ const correctedList=await readPersonalAgentCp(sql,c);assert.equal(correctedList.items.length,1);assert.equal(correctedList.items[0].key,created.key);assert.match(correctedList.items[0].noticeRevision,/^[a-f0-9]{64}$/);assert.notEqual(correctedList.items[0].noticeRevision,ss);assert.notEqual(correctedList.items[0].noticeRevision,e.signed);assert.deepEqual({...correctedList.items[0],noticeRevision:'original'},originalList.items[0]);assert.deepEqual((await readPersonalAgentCp(sql,admin)).items,correctedList.items);assert.deepEqual((await readPersonalAgentCp(sql,c)).items,correctedList.items);
+ for(const items of [[{...correctedList.items[0],noticeRevision:'BAD'}],[{...correctedList.items[0],rawSha:ss}],[correctedList.items[0],correctedList.items[0]]])assert.equal(await readPersonalAgentCp(async()=>[{data:{...correctedList,items}}],c),null);
+ const {noticeRevision:_,...legacyItem}=originalList.items[0];assert.deepEqual((await readPersonalAgentCp(async()=>[{data:{...originalList,items:[legacyItem]}}],c)).items,[legacyItem]);
  const current=await readPersonalAgentCp(sql,c,created.key);assert.equal(current.sha256,ss);assert.ok(Buffer.from(current.bytes64,'base64').equals(cpSigned));assert.equal((await personalAgentCpPdf(current)).headers.get('cache-control'),'private,no-store');
  assert.equal((await readPersonalAgentCp(sql,admin,created.key)).sha256,ss);assert.equal(await readPersonalAgentCp(sql,foreign,created.key),null);assert.equal((await readPersonalAgentCp(sql,foreign)).items.length,0);
  assert.equal(await readPersonalAgentCp(sql,{...admin,impersonation:{...admin.impersonation,targetAgentPersonKey:rid(8)}},created.key),null);
@@ -314,3 +318,23 @@ test('supervised same-registry CP correction: immutable v2 evidence, atomic v3, 
  // An invalid future lineage never falls back to original signed bytes.
  await assert.rejects(q(db,'update portal_private.assistant_document_register_v1 set sha256=$2 where id=$1',[e.registry,e.signed]),/CORRECTION_WORKFLOW_REQUIRED/);await q(db,'update portal_private.assistant_document_versions_v1 set sha256=$2 where id=$1',[e.version,ss]);assert.equal(await readPersonalAgentCp(sql,c,created.key),null);assert.equal((await readPersonalAgentCp(sql,c)).items.length,0);
  }finally{await db.close();}});
+
+
+test('agent CP notice identity: old read migration, same-job correction once, exact scope and unchanged row',()=>{
+ const source=file('portal-src/ecosystem-v2/assets/agent-canonical-live.js');
+ const segment=source.slice(source.indexOf('let cpNoticeScope='),source.indexOf('const cpCanonical='));assert.match(segment,/previousCpNoticeRead/);
+ const key='a'.repeat(64),revision='b'.repeat(64),role1={scope:'QA exact role 1'},role2={scope:'QA exact role 2'},stored=new Map([['rona-agent-cp-read-v1:agent:'+role1.scope,JSON.stringify([key])]]),events=new Map(),other=[];
+ const make=()=>{const context={window:{RONA_EVENT:e=>events.set(e.id,e),RONA_EVENT_REMOVE:ids=>ids.forEach(x=>events.delete(x)),RONA_READ:ids=>other.push(...ids)},sessionStorage:{getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v)},impTab:'',visible:false,agentPriceVisible:()=>context.visible,translate:ru=>ru};runInNewContext(segment+'\n;globalThis.sync=syncCpNotice;globalThis.reset=resetCpNotice;',context);return context;};
+ let c=make();const original={items:[{key,noticeRevision:'original',filename:'QA.pdf'}]},corrected={items:[{...original.items[0],noticeRevision:revision}]},legacy={items:[{key,filename:'QA.pdf'}]},empty={items:[]};
+ const unread=()=>[...events.values()].filter(x=>!x.read),notice=(list,scope=role1)=>c.sync(list,scope);
+ assert.equal(notice(legacy).items[0].noticeRevision,'original');assert.equal(unread().length,0,'legacy original read is preserved');notice(original);assert.equal(unread().length,0);assert.equal(events.size,1);
+ notice(corrected);assert.equal(events.size,1);assert.equal(unread().length,1);assert.match(unread()[0].text,/обновлено/);const id=unread()[0].id;assert.equal(id,'agent-cp-ready:'+key+':'+revision);assert.equal(corrected.items.length,1);assert.equal(corrected.items[0].key,key);
+ notice(corrected);assert.equal(unread().length,1);assert.equal(events.size,1);assert.equal(notice(legacy).items[0].noticeRevision,revision);assert.equal(unread().length,1);assert.equal(events.size,1);c.window.RONA_READ([id,'unrelated-existing']);assert.deepEqual(other,['unrelated-existing']);
+ c.reset();assert.equal(notice(legacy).items[0].noticeRevision,revision);assert.equal(unread().length,0,'legacy after known corrected read never replays original');notice(corrected);assert.equal(events.size,1);assert.equal(unread().length,0,'same revision remains read on socket reconnect');
+ notice(empty,role2);assert.equal(events.size,0,'unrelated agent scope receives no badge');notice(corrected,role1);assert.equal(unread().length,0);
+ c.reset();c=make();assert.equal(notice(legacy).items[0].noticeRevision,revision);assert.equal(unread().length,0,'read persists through page reload even with legacy reply');notice(corrected);assert.equal(unread().length,0);
+ for(const value of [null,undefined,'bad',123])assert.equal(notice({items:[{key,noticeRevision:value}]}),null,'present malformed revision never normalized');assert.equal(notice({items:[legacy.items[0],legacy.items[0]]}),null);assert.equal(events.size,1);assert.equal(unread().length,0);
+ notice(empty,role2);assert.equal(notice(legacy,role2).items[0].noticeRevision,'original');assert.equal(unread().length,1,'original first-ready remains unread in separate scope');notice(original,role2);assert.equal(unread().length,1);assert.match(unread()[0].text,/готово/);
+ const role3={scope:'QA correction first'};notice(corrected,role3);assert.equal(unread().length,1);const firstCorrectionId=unread()[0].id;assert.equal(notice(legacy,role3).items[0].noticeRevision,revision);assert.equal(events.size,1);assert.equal(unread().length,1);c.window.RONA_READ([firstCorrectionId]);c.reset();assert.equal(notice(legacy,role3).items[0].noticeRevision,revision);assert.equal(unread().length,0,'legacy does not invent an original event when first observed artifact was corrected');
+ c.reset();c.impTab='QA preview tab';notice(original,role1);assert.equal(unread().length,1,'target-bound admin preview has separate read scope');c.reset();c.visible=true;notice(corrected,role1);assert.equal(unread().length,0,'viewed prices section marks corrected event read as before');
+});

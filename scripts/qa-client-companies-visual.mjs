@@ -59,12 +59,12 @@ try {
   assert.deepEqual(reads,['QA-0','QA-1','QA-0']);
   await assert.rejects(async()=>page.evaluate(()=>window.RONA_CLIENT_CONTEXT.select('NO','NO')));
   await page.evaluate(()=>window.scrollTo(0,0));
-  await page.waitForFunction(()=>document.fonts.status==='loaded');
+  await page.waitForFunction(()=>document.fonts.status==='loaded');await page.locator('.top .logo img').evaluate(e=>e.decode());
   const metrics=await page.evaluate(()=>{
    const rect=x=>x.getBoundingClientRect(),get=s=>document.querySelector(s),style=x=>getComputedStyle(x);
-   const header=rect(get('.top')),nav=rect(get('#N')),logo=rect(get('.top .logo')),left=get('#L'),right=get('#R'),badge=get('body>.firm');
+   const header=rect(get('.top')),nav=rect(get('#N')),logo=rect(get('.top .logo')),logoImg=get('.top .logo img'),image=rect(logoImg),who=rect(get('.top .who')),left=get('#L'),right=get('#R'),badge=get('body>.firm');
    const boxes=[...document.querySelectorAll('#L .deal b,#L .deal small,#R h1,#R .facts dd,#firm')];
-   return {headerBottom:header.bottom,navBottom:nav.bottom,navCentre:(nav.left+nav.right)/2,logoWidth:logo.width,leftTop:rect(left).top,rightTop:rect(right).top,rightBottom:rect(right).bottom,
+   return {headerBottom:header.bottom,navBottom:nav.bottom,navCentre:(nav.left+nav.right)/2,logoWidth:logo.width,logoHeight:logo.height,logoImageWidth:image.width,logoImageHeight:image.height,logoIntrinsicWidth:logoImg.naturalWidth,logoIntrinsicHeight:logoImg.naturalHeight,logoLeft:logo.left,logoRight:logo.right,logoTop:logo.top,logoBottom:logo.bottom,logoControlGap:Math.max(who.left-logo.right,who.top-logo.bottom),leftTop:rect(left).top,rightTop:rect(right).top,rightBottom:rect(right).bottom,
     badgeRight:rect(badge).right,badgeTop:rect(badge).top,badgeBottom:rect(badge).bottom,badgeHeight:rect(badge).height,
     background:style(left).backgroundImage,nameSize:parseFloat(style(get('#L .deal b')).fontSize),titleSize:parseFloat(style(get('#R h1')).fontSize),
     overflow:boxes.filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.textContent),
@@ -73,7 +73,10 @@ try {
   const upper=Math.max(metrics.headerBottom,metrics.navBottom);
   assert.ok(metrics.leftTop>=upper+15 && metrics.rightTop>=upper+15,JSON.stringify(metrics));
   assert.ok(Math.abs(metrics.navCentre-width/2)<3,JSON.stringify(metrics));
-  assert.ok(metrics.logoWidth>115);
+  const expectedLogoWidth=width<=900?112:Math.min(224,Math.max(180,width*.133));
+  assert.ok(Math.abs(metrics.logoWidth-expectedLogoWidth)<=.75&&metrics.logoWidth>=111.25,JSON.stringify(metrics));
+  assert.ok(metrics.logoIntrinsicWidth>0&&metrics.logoIntrinsicHeight>0&&Math.abs(metrics.logoHeight-expectedLogoWidth*309/640)<=.75&&Math.abs(metrics.logoImageWidth-metrics.logoWidth)<=.75&&Math.abs(metrics.logoImageHeight-metrics.logoHeight)<=.75,JSON.stringify(metrics));
+  assert.ok(metrics.logoLeft>=0&&metrics.logoRight<=width&&metrics.logoTop>=0&&metrics.logoBottom<=metrics.headerBottom+.75&&metrics.logoControlGap>=5,JSON.stringify(metrics));
   assert.ok(metrics.badgeRight<=width-5&&metrics.badgeHeight<=52,JSON.stringify(metrics));
   assert.ok(metrics.badgeBottom<=Math.min(metrics.leftTop,metrics.rightTop)-7,JSON.stringify(metrics));
   if(width<=900)assert.ok(metrics.badgeTop>=metrics.navBottom+7,JSON.stringify(metrics));

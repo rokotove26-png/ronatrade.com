@@ -45,7 +45,7 @@ test('admin company register and draft creation stay behind server authority',()
 test('all three emitted role HTML market-terminal and role runtime URLs stamp the exact shipped bytes',()=>{
  for(const role of ['admin','client','agent']){
   const source=fs.readFileSync(src+'/'+role+'.html','utf8'),built=fs.readFileSync('dist/portal/'+role+'.html','utf8');
-  for(const name of ['market-terminal-v1.js','market-terminal-v1.css',role==='admin'?'ecosystem-stage.js':role+'-canonical-live.js']){
+  for(const name of ['market-terminal-v1.js','market-terminal-v1.css','market-native-view-v1.js','market-native-view-v1.css','role-prices-design-v1.js','role-prices-design-v1.css',role==='admin'?'ecosystem-stage.js':role+'-canonical-live.js']){
    const prefix='/assets/portal-ecosystem-v2/'+name+'?v=',expected=sha(dir+'/'+name).slice(0,16);
    assert.equal(sha(dir+'/'+name),sha(src+'/assets/'+name));
    for(const html of [source,built]){assert.equal(html.split(prefix).length,2);assert.ok(html.includes(prefix+expected+'"'),role+' '+name);}
@@ -93,4 +93,10 @@ test('all cabinet sections have explicit real-source or dormant event registrati
  const runtime=['published-price-view.js','price-monitor-events.js','risk-registry-events.js'];for(const n of runtime)assert.match(fs.readFileSync(dir+'/'+n,'utf8'),/postgres_changes/);
  const real=fs.readdirSync(src+'/assets').filter(n=>/\.js$/.test(n)&&/postgres_changes/.test(fs.readFileSync(src+'/assets/'+n,'utf8'))).sort();assert.deepEqual(real,[...runtime].sort(),'a new realtime source must explicitly map its section and add scoped read/diff tests');
  const consumers=fs.readdirSync(src+'/assets').filter(n=>/\.js$/.test(n)&&/new WebSocket\(/.test(fs.readFileSync(src+'/assets/'+n,'utf8'))).sort();assert.deepEqual(consumers,['admin-clients.js','agent-canonical-live.js','client-canonical-live.js','ecosystem-stage.js'],'a new realtime consumer must use the scoped section event contract and a browser test');
+});
+test('company picker dynamic module import carries exact current bytes, not old modal CSS behavior',()=>{
+ const source=fs.readFileSync('portal-src/ecosystem-v2/assets/admin-clients.js','utf8');
+ const expected=crypto.createHash('sha256').update(fs.readFileSync('portal-src/ecosystem-v2/assets/agent-register-ui.js')).digest('hex').slice(0,16);
+ const refs=[...source.matchAll(/agent-register-ui\.js\?v=([a-f0-9]{16})/g)];
+ assert.equal(refs.length,1);assert.equal(refs[0][1],expected);
 });

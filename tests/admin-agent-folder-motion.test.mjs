@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {makeAgentRegister} from '../portal-src/ecosystem-v2/assets/agent-register-ui.js';
 const src=readFileSync(new URL('../portal-src/ecosystem-v2/assets/admin-clients.js',import.meta.url),'utf8');
 const css=readFileSync(new URL('../portal-src/ecosystem-v2/assets/admin-client-glass.css',import.meta.url),'utf8');
-const motionSource=src.match(/^let filePage=.*$/m)[0]+'\n'+src.slice(src.indexOf('function stopCardMotion(){'),src.indexOf('\nfunction filingSortControls()'));
+const motionSource=src.match(/^let fileMotion=.*$/m)[0]+'\n'+src.slice(src.indexOf('function stopCardMotion(){'),src.indexOf('\nfunction filingSortControls()'));
 const click=(ui,b)=>ui.event({type:'click',target:{closest(){return b}},preventDefault(){}});
 const card=(id,kind='folder')=>({kind,dataset:{arCard:id},style:{},classList:{contains:s=>kind==='folder'&&s==='filing-card'},focusCalls:0,focus(o){assert.equal(o.preventScroll,true);this.focusCalls++},getBoundingClientRect(){return {top:50,bottom:120}},scrollIntoView(o){this.scrolled=o},animate(k,o){this.animation=o}});
 function fixture(reduced=false,available=true){

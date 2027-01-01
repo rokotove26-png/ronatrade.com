@@ -15,7 +15,7 @@ if(role==='client')titles.firms=_t('Мои компании');
 const locale=RONA_LANG.lang;
 const words={ru:{ready:'Раздел подготовлен',next:'Подключение данных и операций — следующий этап.',ann:'Объявления: подключение',agent:'Профиль',client:'Компании',event:'События',eventPending:'Подключение событий — следующий этап.'},en:{ready:'Section ready',next:'Data and operations will be connected in the next stage.',ann:'Announcements: setup',agent:'Profile',client:'Companies',event:'Events',eventPending:'Event integration is the next stage.'},zh:{ready:'页面已就绪',next:'下一阶段将接入真实数据和业务操作。',ann:'公告：待接入',agent:'个人资料',client:'公司',event:'动态',eventPending:'下一阶段将接入动态。'}}[locale]||{};
 function put(n,h){n.classList.remove('in');n.innerHTML=h;n.scrollTop=0;}
-function size(){ground();const r=fx.getBoundingClientRect();W=round(r.width);H=round(r.height);dp=min(devicePixelRatio||1,1.5);if(fx.width!==round(W*dp)||fx.height!==round(H*dp)){fx.width=round(W*dp);fx.height=round(H*dp);}}
+function size(){if(lens==='prices')window.RONA_PRICES_DESIGN_V1?.layout(innerWidth,innerHeight);else ground();const r=fx.getBoundingClientRect();W=round(r.width);H=round(r.height);dp=min(devicePixelRatio||1,1.5);if(fx.width!==round(W*dp)||fx.height!==round(H*dp)){fx.width=round(W*dp);fx.height=round(H*dp);}}
 /* Native visual functions from owner-approved archive. */
 const bgc = $('#bg'); let cells = [], nets = [], groundKey = '';
 function ground() { const w = innerWidth, h = innerHeight, Q = window.RONA_WORLD_DATA, key = w + 'x' + h; if (!Q || key === groundKey) return; groundKey = key; const q = min(devicePixelRatio || 1, 1.5), c = bgc.getContext('2d', { willReadFrequently: true }), st = 9, sx = max(w / 150, h / 88), mer = la => -log(Math.tan(PI / 4 + clamp(la, -78, 82) * PI / 360)) * 180 / PI, y0 = mer(47), at = (lo, la) => [w / 2 + (lo - 62) * sx, h * .47 + (mer(la) - y0) * sx]; bgc.width = round(w * q); bgc.height = round(h * q); c.setTransform(q, 0, 0, q, 0, 0); c.clearRect(0, 0, w, h);
@@ -59,35 +59,6 @@ function drawFilingTracery(t,age){
   f.strokeStyle=g;f.lineWidth=.85;f.shadowColor=`rgba(${col},.32)`;f.shadowBlur=5;f.stroke();
  } f.restore();
 }
-/* Gold is reserved for actual current directory relationships. The overlay has
-   no hit targets and emits no events. Its curves never enter either card. */
-let filingLinkLayer=null,filingLinkKey='',filingLinkLast=0;
-const svgNS='http://www.w3.org/2000/svg';
-function clearFilingLinks(){if(filingLinkLayer)filingLinkLayer.remove();filingLinkLayer=null;filingLinkKey='';filingLinkLast=0;}
-function drawFilingLinks(now,force=false){
- if(role!=='admin'||lens!=='people'||D.body.dataset.sub!=='list'||D.body.classList.contains('held')||innerWidth<=1180) {clearFilingLinks();return;}
- if(!force&&now-filingLinkLast<90)return;filingLinkLast=now;
- const pairs=window.RONA_CLIENT_REGISTER?.filingLinks?.()||[];
- const visible=e=>e&&!e.closest('[inert],.drawer-collapsed')&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
- const client=new Map([...D.querySelectorAll('.filing-reg:not(.agent-filing) .filing-card[data-company]')].filter(visible).map(e=>[e.dataset.company,e.getBoundingClientRect()]));
- const agent=new Map([...D.querySelectorAll('.agent-filing .filing-card[data-ar-card]')].filter(visible).map(e=>[e.dataset.arCard,e.getBoundingClientRect()]));
- const top=D.querySelector('.dock')?.getBoundingClientRect().bottom||0;
- const coords=[],seen=new Set();for(const [cid,aid] of pairs){const key=JSON.stringify([cid,aid]);if(seen.has(key))continue;seen.add(key);
-  const c=client.get(cid),a=agent.get(aid);if(!c||!a||c.right+8>=a.left)continue;
-  const cy=c.top+c.height*.31,ay=a.top+a.height*.31;
-  if(cy<top+8||ay<top+8||cy>innerHeight-8||ay>innerHeight-8)continue;
-  coords.push([c.right,cy,a.left,ay]);
- }
- const key=JSON.stringify([innerWidth,innerHeight,coords.map(c=>c.map(x=>Math.round(x*2)/2))]);if(key===filingLinkKey)return;filingLinkKey=key;
- if(!coords.length){filingLinkLayer?.remove();filingLinkLayer=null;return;}
- if(!filingLinkLayer){filingLinkLayer=D.createElementNS(svgNS,'svg');filingLinkLayer.classList.add('filing-link-layer');filingLinkLayer.setAttribute('aria-hidden','true');filingLinkLayer.setAttribute('focusable','false');D.body.append(filingLinkLayer);}
- filingLinkLayer.setAttribute('viewBox',`0 0 ${innerWidth} ${innerHeight}`);filingLinkLayer.replaceChildren();
- for(const [x,y,X,Y] of coords){const path=D.createElementNS(svgNS,'path'),dx=(X-x)*.47;
-  path.setAttribute('d',`M ${x} ${y} C ${x+dx} ${y} ${X-dx} ${Y} ${X} ${Y}`);path.classList.add('filing-gold-link');filingLinkLayer.append(path);
-  for(const [cx,cy] of [[x,y],[X,Y]]){const dot=D.createElementNS(svgNS,'circle');dot.setAttribute('cx',cx);dot.setAttribute('cy',cy);dot.setAttribute('r','1.65');dot.classList.add('filing-gold-pin');filingLinkLayer.append(dot);}
- }
-}
-window.addEventListener('scroll',()=>drawFilingLinks(performance.now(),true),{passive:true});
 /* Owner-approved Demo Prices terminal: exact component classes and transport icon paths.
    Owner-only private drafts and exact owner-confirmed publication; no legacy binding.
    Never import demo offers, prices or generated history. */
@@ -175,16 +146,23 @@ function monitorStart(asOf,months){
  const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(min(day,last));return d.toISOString().slice(0,10);
 }
 function monitorVisible(){return role==='admin'&&lens==='prices'&&!D.hidden;}
+// Independent public reference. Existing owner authority read must succeed;
+// scope is local generation of that exact authority, never a guessed identity.
+const adminLpgScope=()=>priceSessionLive()&&priceMarkerReady?'admin-owner|'+priceDraftGeneration:null;
+const adminLpgReference=window.RONA_LPG_REFERENCE?.create({D,C,autoReference:true,locale,scope:adminLpgScope,getToggle:()=>C.querySelector('[data-lpg-reference-toggle="true"]'),read:async signal=>{const r=await fetch('/portal/admin-authority/prices/lpg-market-reference',{method:'GET',credentials:'same-origin',cache:'no-store',signal,headers:{accept:'application/json'}});if(!r.ok){const e=Error('LPG_REFERENCE_UNAVAILABLE');e.denied=[401,403,404,409].includes(r.status);throw e;}const j=await r.json();if(j?.ok!==true)throw Error('LPG_REFERENCE_INVALID');return {payload:j.data,version:j.referenceVersion};},restore:()=>{if(monitorVisible()&&priceMonitorData)renderPriceDrafts(priceMonitorData.items);},clearNative:()=>nativePriceDecorations(null,null),onChange:()=>{if(calm&&monitorVisible())frame(performance.now());},onReference:({fingerprint})=>{const scope=adminLpgScope();if(!scope)return;window.RONA_SECTION_EVENTS?.observe('LPG_REFERENCE_PUBLICATIONS',scope,fingerprint);if(lens==='prices')window.RONA_SECTION_EVENTS?.viewed('prices');},onUnavailable:()=>window.RONA_SECTION_EVENTS?.clear('LPG_REFERENCE_PUBLICATIONS')});
+function adminLpgReset(){adminLpgReference?.reset();window.RONA_SECTION_EVENTS?.clear('LPG_REFERENCE_PUBLICATIONS');}
+function adminLpgEvent(version){adminLpgReference?.hint(version,{refresh:!D.hidden});}
+
 function paintPriceUnavailable(){if(!monitorVisible())return;renderPriceDrafts([]);priceDraftStatus(monitorText.unavailable);showPriceMonitor(null);}
-function stopPriceEvents(denied=false){window.RONA_SECTION_EVENTS?.clear('ADMIN_PRICE_DRAFTS');window.RONA_SECTION_EVENTS?.clear('ADMIN_PRICE_PUBLICATIONS');priceMarkerPending=false;priceStopped=denied;priceStarted=false;priceMarkerReady=false;priceReadError=false;priceVersions={PRICES:0,PRICE_PUBLICATIONS:0};priceMarkerFlight?.abort();priceMarkerFlight=null;closePricePassport();invalidatePublication();if(priceEventDebounce!==null)clearTimeout(priceEventDebounce);if(priceFirstReadTimer!==null)clearTimeout(priceFirstReadTimer);priceEventDebounce=priceFirstReadTimer=null;priceEventPending=pricePubPending=false;pricePubFlight=null;priceConnection?.stop();priceDraftAbort?.abort();priceDraftAbort=null;priceDraftGeneration++;priceMonitorData=priceSelectedRow=priceSelectedMonitor=null;priceLastPayload='';priceLastRead=-Infinity;priceMouse=null;priceSelection={};if(denied)paintPriceUnavailable();}
+function stopPriceEvents(denied=false){adminLpgReference?.disconnected();adminLpgReset();window.RONA_SECTION_EVENTS?.clear('ADMIN_PRICE_DRAFTS');window.RONA_SECTION_EVENTS?.clear('ADMIN_PRICE_PUBLICATIONS');priceMarkerPending=false;priceStopped=denied;priceStarted=false;priceMarkerReady=false;priceReadError=false;priceVersions={PRICES:0,PRICE_PUBLICATIONS:0};priceMarkerFlight?.abort();priceMarkerFlight=null;closePricePassport();invalidatePublication();if(priceEventDebounce!==null)clearTimeout(priceEventDebounce);if(priceFirstReadTimer!==null)clearTimeout(priceFirstReadTimer);priceEventDebounce=priceFirstReadTimer=null;priceEventPending=pricePubPending=false;pricePubFlight=null;priceConnection?.stop();priceDraftAbort?.abort();priceDraftAbort=null;priceDraftGeneration++;priceMonitorData=priceSelectedRow=priceSelectedMonitor=null;priceLastPayload='';priceLastRead=-Infinity;priceMouse=null;priceSelection={};if(denied)paintPriceUnavailable();}
 function pumpPriceChanges(){if(!monitorVisible()||!priceSessionLive()||!priceMarkerReady||priceMarkerFlight||priceDraftAbort||pricePubFlight||priceEventDebounce!==null)return;if(priceEventPending){priceEventPending=false;void loadPriceDrafts();return;}if(pricePubPending&&priceMonitorData){pricePubPending=false;if(!priceMonitorData.items.length){invalidatePublication();return;}const g=priceDraftGeneration,p=refreshPublication(priceMonitorData.items);pricePubFlight=p;applyPublicationState(publicationState);void p.finally(()=>{if(pricePubFlight===p){pricePubFlight=null;if(g===priceDraftGeneration){applyPublicationState(publicationState);pumpPriceChanges();}}});}}
 function schedulePriceChanges(){if(!priceSessionLive()||priceEventDebounce!==null)return;priceEventDebounce=setTimeout(()=>{priceEventDebounce=null;pumpPriceChanges();},150);}
 function queuePriceEvent(domain,version){if(!priceSessionLive()||!Object.hasOwn(priceVersions,domain)||!Number.isSafeInteger(version)||version<=priceVersions[domain])return;priceVersions[domain]=version;publicationModule?.closePricePublicationDialog();if(domain==='PRICES'){if(pricePubFlight){pricePubPending=true;invalidatePublication();}priceEventPending=true;}else{pricePubPending=true;invalidatePublication();}applyPublicationState(publicationState);schedulePriceChanges();}
-function priceMarkerHint(domain,version){if(!priceSessionLive()||!Object.hasOwn(priceVersions,domain)||!Number.isSafeInteger(version)||version<=priceVersions[domain])return;if(priceMarkerFlight){priceMarkerPending=true;return;}void readPriceVersions();}
+function priceMarkerHint(domain,version){if(domain==='LPG_REFERENCE_PUBLICATIONS'){adminLpgEvent(version);return;}if(!priceSessionLive()||!Object.hasOwn(priceVersions,domain)||!Number.isSafeInteger(version)||version<=priceVersions[domain])return;if(priceMarkerFlight){priceMarkerPending=true;return;}void readPriceVersions();}
 function validVersionMarker(d){const row=x=>x&&Object.keys(x).sort().join(',')==='updatedAt,version'&&Number.isSafeInteger(x.version)&&x.version>0&&typeof x.updatedAt==='string'&&Number.isFinite(Date.parse(x.updatedAt));return d&&Object.keys(d).sort().join(',')==='prices,publications,source'&&d.source==='FORMULA_PRICE_VERSIONS_V1'&&row(d.prices)&&row(d.publications);}
 async function readPriceVersions(){if(!priceSessionLive()||priceMarkerFlight)return;const g=priceDraftGeneration,ac=new AbortController();priceMarkerFlight=ac;applyPublicationState(publicationState);const wasReady=priceMarkerReady;try{const r=await fetch('/portal/admin-authority/prices/versions',{method:'GET',credentials:'same-origin',cache:'no-store',signal:ac.signal,headers:{accept:'application/json'}});const j=await r.json().catch(()=>null);if(g!==priceDraftGeneration||!priceSessionLive())return;if(r.status===401||r.status===403){stopPriceEvents(true);return;}if(!r.ok||j?.ok!==true||!validVersionMarker(j.data))throw Error('PRICE_VERSIONS_UNAVAILABLE');priceMarkerReady=true;priceReadError=false;if(j.data.prices.version>=priceVersions.PRICES)window.RONA_SECTION_EVENTS?.observe('ADMIN_PRICE_DRAFTS','admin',String(j.data.prices.version));if(j.data.publications.version>=priceVersions.PRICE_PUBLICATIONS)window.RONA_SECTION_EVENTS?.observe('ADMIN_PRICE_PUBLICATIONS','admin',String(j.data.publications.version));queuePriceEvent('PRICES',j.data.prices.version);queuePriceEvent('PRICE_PUBLICATIONS',j.data.publications.version);if(!priceMonitorData)priceEventPending=true;else if(!wasReady&&monitorVisible()&&!priceEventPending)renderPriceDrafts(priceMonitorData.items);applyPublicationState(publicationState);}catch{if(g===priceDraftGeneration&&!ac.signal.aborted&&priceSessionLive()){priceMarkerReady=false;priceReadError=true;publicationModule?.closePricePublicationDialog();applyPublicationState(publicationState);paintPriceUnavailable();}}finally{if(priceMarkerFlight===ac){priceMarkerFlight=null;applyPublicationState(publicationState);pumpPriceChanges();if(priceMarkerPending){priceMarkerPending=false;void readPriceVersions();}}}}
 function openPriceMonitor(){if(role!=='admin'||priceStopped)return;const first=!priceStarted;priceStarted=true;if(!first){if(priceReadError){if(!priceMarkerReady)void readPriceVersions();else if(!priceMonitorData&&!priceDraftAbort){priceEventPending=true;pumpPriceChanges();}}pumpPriceChanges();return;}
- if(priceConnection){priceConnection.connect();}else if(!priceConnectionLoad){priceConnectionLoad=import(new URL('./price-monitor-events.js?v=bab6bfab1d5a0fc9',location.origin+'/assets/portal-ecosystem-v2/ecosystem-stage.js').href).then(({makePriceMonitorEvents})=>{priceConnection=makePriceMonitorEvents({socketFactory:url=>new WebSocket(url),isVisible:priceSessionLive,joined:()=>{if(priceFirstReadTimer!==null){clearTimeout(priceFirstReadTimer);priceFirstReadTimer=null;}void readPriceVersions();},changed:priceMarkerHint});if(priceSessionLive())priceConnection.connect();}).catch(()=>{if(priceSessionLive())void readPriceVersions();}).finally(()=>{priceConnectionLoad=null;});}
+ if(priceConnection){priceConnection.connect();}else if(!priceConnectionLoad){priceConnectionLoad=import(new URL('./price-monitor-events.js?v=5d091aff3a344787',location.origin+'/assets/portal-ecosystem-v2/ecosystem-stage.js').href).then(({makePriceMonitorEvents})=>{priceConnection=makePriceMonitorEvents({socketFactory:url=>new WebSocket(url),isVisible:priceSessionLive,lpgReference:true,joined:()=>{adminLpgReference?.joined();if(priceFirstReadTimer!==null){clearTimeout(priceFirstReadTimer);priceFirstReadTimer=null;}void readPriceVersions();},changed:priceMarkerHint,disconnected:()=>adminLpgReference?.disconnected()});if(priceSessionLive())priceConnection.connect();}).catch(()=>{if(priceSessionLive())void readPriceVersions();}).finally(()=>{priceConnectionLoad=null;});}
  if(priceFirstReadTimer===null)priceFirstReadTimer=setTimeout(()=>{priceFirstReadTimer=null;if(priceSessionLive()&&!priceMarkerReady)void readPriceVersions();},1200);
 }
 function pricePoints(){const m=priceSelectedMonitor;return m?.kind==='FORMULA_HISTORY'&&priceMonitorData?m.points.filter(p=>p.date>=monitorStart(priceMonitorData.asOf,priceSpan)):[];}
@@ -212,6 +190,7 @@ function showPriceMonitor(row){
  const m=priceSelectedMonitor,points=pricePoints(),quote=points.at(-1),history=m?.kind==='FORMULA_HISTORY',fixed=m?.kind==='FIXED_LEVEL';
  const h=C.querySelector('.thead'),tick=h?.querySelector('.tick span'),last=h?.querySelector('.last'),dds=h?.querySelectorAll('dl dd'),spanButtons=h?.querySelectorAll('.seg button'),cmp=C.querySelector('.cmp'),plot=C.querySelector('.plot');
  if(!h||!last||!plot)return;
+ const name=h.querySelector('.tick h2');if(name)name.textContent=row?.product||titles.prices;const labels=h.querySelectorAll('dl dt');if(labels.length>=2){labels[0].textContent=_t('Ниже всего');labels[1].textContent=_t('Выше всего');}
  if(tick&&row){const company=priceCountryName(row.originCountryCode)+', '+row.producer;tick.textContent=nativeShortLabel(company,40);tick.title=company+' · '+priceText.status;}
  const value=history?quote?.value:fixed?m.currentValue:null,b=D.createElement('b');b.textContent=value||'—';
  let detail='';
@@ -220,17 +199,17 @@ function showPriceMonitor(row){
  else if(history&&quote)detail=nativeQuoteWords.calculated;
  em.textContent=detail;
  last.title=history&&quote?monitorText.formula+' · '+quote.date+' · '+pricePremiumText(m.indexCode,m.premium):fixed?monitorText.fixed+' · '+row.validFrom+' — '+row.validTo:monitorText.missing;
- last.replaceChildren(b,...(detail?[em]:[]));
+ last.replaceChildren(b,...(detail?[em]:[]));window.RONA_PRICES_DESIGN_V1?.roll(last);
  if(dds?.length>=2){const sorted=points.slice().sort((a,b)=>Number(a.value)-Number(b.value));dds[0].textContent=sorted[0]?.value||'—';dds[1].textContent=sorted.at(-1)?.value||'—';}
- spanButtons?.forEach((button,i)=>{const span=[1,3,6][i];button.disabled=!history||!m.points.length;button.setAttribute('aria-pressed',String(history&&span===priceSpan));button.onclick=()=>{priceSpan=span;priceMonitorBorn=performance.now()-400;showPriceMonitor(priceSelectedRow);};});
+ spanButtons?.forEach((button,i)=>{const span=[1,3,6][i];button.removeAttribute('title');button.disabled=!history||!m.points.length;button.setAttribute('aria-pressed',String(history&&span===priceSpan));button.onclick=()=>{priceSpan=span;priceMonitorBorn=performance.now()-400;showPriceMonitor(priceSelectedRow);};});
  if(cmp){const comparison=cmp.querySelectorAll('.seg:first-child button');comparison.forEach((v,i)=>{v.disabled=true;v.setAttribute('aria-pressed',String(i===0&&!!row));});
   if(row&&comparison[0]){comparison[0].textContent=row.basis+' '+nativeShortLabel(row.destination,30);comparison[0].title=row.basis+' '+row.destination;}
   if(row&&comparison[1]){comparison[1].textContent=history?nativeQuoteWords.shortNotSales:fixed?nativeQuoteWords.shortLevel:nativeQuoteWords.missing;comparison[1].title=history?pricePremiumText(m.indexCode,m.premium)+' · '+monitorText.formula:fixed?monitorText.fixed:monitorText.missing;}
   const avg=cmp.querySelector('.avg');if(avg){avg.textContent=history?'':fixed?nativeQuoteWords.level:nativeQuoteWords.missing;avg.hidden=history||!row;avg.style.display=avg.hidden?'none':'';avg.title='';}
-  const modes=cmp.querySelectorAll('.seg:last-child button');modes.forEach((v,i)=>{v.disabled=i===0||!(fixed||(history&&m.points.length));v.setAttribute('aria-pressed',String(i===1&&(fixed||history)));if(i===0)v.title=monitorText.noOHLC;});
+  const modes=cmp.querySelectorAll('.seg:last-child button');modes.forEach((v,i)=>{v.disabled=i===0||!(fixed||(history&&m.points.length));v.setAttribute('aria-pressed',String(i===1&&(fixed||history)));if(i===0)v.title=monitorText.noOHLC;else v.removeAttribute('title');});
  }
  plot.setAttribute('aria-label',history?monitorText.formula+(quote?' · '+quote.date+' · '+quote.value:' · '+monitorText.empty):fixed?monitorText.fixed+' · '+m.currentValue+' · '+row.validFrom+' — '+row.validTo:monitorText.missing);
- nativePriceDecorations(row,value);
+ nativePriceDecorations(row,value);adminLpgReference?.attach(row);
  if(calm)frame(performance.now());
 }
 
@@ -238,12 +217,11 @@ function showPriceMonitor(row){
 // verified pending revision must be consumed when this same section resumes.
 // Both visibility and focus can fire, but the pump owns single-flight reads.
 function resumePriceChanges(){if(!monitorVisible()||!priceSessionLive())return;if(priceReadError){paintPriceUnavailable();openPriceMonitor();return;}pumpPriceChanges();}
-D.addEventListener('visibilitychange',()=>{if(role!=='admin'||lens!=='prices')return;if(D.hidden){closePricePassport();publicationModule?.closePricePublicationDialog();return;}if(priceMarkerReady&&priceMonitorData&&!priceEventPending&&!priceDraftAbort&&!priceReadError){renderPriceDrafts(priceMonitorData.items);applyPublicationState(publicationState);}resumePriceChanges();});
+D.addEventListener('visibilitychange',()=>{if(role!=='admin')return;if(D.hidden){adminLpgReference?.leave();adminLpgReference?.invalidate({refresh:false});if(lens==='prices'){closePricePassport();publicationModule?.closePricePublicationDialog();}return;}adminLpgReference?.resume();if(lens!=='prices')return;if(priceMarkerReady&&priceMonitorData&&!priceEventPending&&!priceDraftAbort&&!priceReadError){renderPriceDrafts(priceMonitorData.items);applyPublicationState(publicationState);}resumePriceChanges();});
 window.addEventListener('focus',resumePriceChanges);
 window.addEventListener('pagehide',()=>{if(role==='admin')stopPriceEvents();});
 window.addEventListener('pageshow',e=>{if(role==='admin'&&e.persisted&&lens==='prices')adminPricesVisual();});
 window.addEventListener('rona:formula-price-changed',()=>{if(priceSessionLive())void readPriceVersions();});
-window.addEventListener('rona:market-gold-changed',()=>{if(calm&&monitorVisible())frame(performance.now());});
 window.addEventListener('pointermove',e=>{if(!monitorVisible())return;const r=fx.getBoundingClientRect();priceMouse=[e.clientX-r.left,e.clientY-r.top];if(calm)frame(performance.now());},{passive:true});
 window.addEventListener('pointerleave',()=>{priceMouse=null;if(calm&&monitorVisible())frame(performance.now());},{passive:true});
 
@@ -310,7 +288,7 @@ function adminPricesVisual(){
  const terms='<dl class="facts terms">'+['Действует','Опубликовано','Видят'].map(x=>'<dt>'+_t(x)+'</dt><dd>—</dd>').join('')+'</dl><details data-price-internal hidden><summary>'+({ru:'Закупка',en:'Procurement',zh:'采购'}[locale]||'Закупка')+'</summary><dl class="facts price-internal-terms"></dl></details><div class="keys price-passport-actions" style="margin-top:4px;padding:0;gap:8px;align-items:center"><button class="key r act" type="button" data-price-publish disabled>'+_t("Опубликовать новые")+'</button><button class="key act" type="button" data-price-passport disabled>'+passportButtonText+'</button></div><p class="sub" role="status" data-price-publication-status style="margin:4px 0 0;overflow-wrap:anywhere"></p>';
  put(L,headline(titles.prices,adminSub.prices,transport)+'<div class="market">'+products+countries+offers+'</div>'+terms);
  const thead='<div class="thead"><div class="tick"><h2>'+titles.prices+'</h2><span>'+priceSetup+'</span></div><div class="last"><b>—</b></div><dl><dt>'+_t("Ниже всего")+'</dt><dd>—</dd><dt>'+_t("Выше всего")+'</dt><dd>—</dd></dl>'+priceKeys(['1 мес','3 мес','6 мес'].map(x=>_t(x)))+'</div>';
- const cmp='<div class="cmp">'+priceKeys([_t("Страны на CPT"),_t("Все базисы:")])+'<span class="avg" hidden style="display:none"></span>'+priceKeys(['Свечи','Линия'].map(x=>_t(x)))+'</div>';
+ const cmp='<div class="cmp">'+priceKeys([_t("Страны на CPT"),_t("Все базисы:")])+'<span class="avg" hidden style="display:none"></span><button class="key lpg-reference-toggle" type="button" data-lpg-reference-toggle="true" hidden disabled aria-pressed="false"></button>'+priceKeys(['Свечи','Линия'].map(x=>_t(x)))+'</div>';
  put(C,'<div class="term">'+thead+cmp+'<div class="plot" role="img" aria-label="'+priceText.history+'"></div></div>');
  if(!R.hasAttribute('data-prices-market-host'))R.replaceChildren();R.dataset.pricesMarketHost='true';if(priceStopped)paintPriceUnavailable();else if(priceMarkerReady&&priceMonitorData)renderPriceDrafts(priceMonitorData.items);else if(priceReadError)priceDraftStatus(monitorText.unavailable);openPriceMonitor();applyPublicationState(publicationState);
 }
@@ -320,9 +298,12 @@ function adminPricesVisual(){
  * selected real series, line mode, and a fixed offer validity-level overlay.
  * Native grid/step, area fill, line glow, average, change strip, navigator,
  * price pin, reveal scan and crosshair/tooltip are retained. */
+const nativePriceLiveContext=f;
 const nativeQuoteEase=t=>1-Math.pow(1-clamp(t),3);
 function nativeQuoteBulb(x, y, c, t, r) { const p = calm ? .3 : (t * .55 + r * .1) % 1; f.strokeStyle = `rgba(${c},${(1 - p) * .7})`; f.lineWidth = 1.5; f.beginPath(); f.arc(x, y, r + p * 22, 0, TAU); f.stroke(); const q = f.createRadialGradient(x, y, 0, x, y, r * 4); q.addColorStop(0, `rgba(${c},.55)`); q.addColorStop(1, `rgba(${c},0)`); f.fillStyle = q; f.beginPath(); f.arc(x, y, r * 4, 0, TAU); f.fill(); f.fillStyle = `rgb(${c})`; f.beginPath(); f.arc(x, y, r, 0, TAU); f.fill(); f.fillStyle = 'rgba(255,255,255,.85)'; f.beginPath(); f.arc(x - r * .25, y - r * .3, r * .35, 0, TAU); f.fill(); }
 function drawPricesBackdrop() {
+ if(adminLpgReference?.active())return;
+ let f=nativePriceLiveContext;
  const pl=C.querySelector('.plot');if(!pl)return;
  const model=priceSelectedMonitor,row=priceSelectedRow,isFixed=model?.kind==='FIXED_LEVEL',asOf=priceMonitorData?.asOf;
  const full=model?.points||[],pts=pricePoints(),now=performance.now(),t=calm?0:now/1000,age=calm?2:(now-priceMonitorBorn)/1000,dt=max(0,min(.1,(now-(nativeQuoteLast||now))/1000));nativeQuoteLast=now;
@@ -330,41 +311,52 @@ function drawPricesBackdrop() {
  // The real DOM plot controls its coordinates on desktop and while scrolling
  // on mobile. Canvas is shared with the decorative hall, not a second chart.
  const box9={x:bx.left-fr.left,y:bx.top-fr.top,w:bx.width,h:bx.height};
- const navH=ph?22:34,chH=ph?0:38;
- const x0=box9.x+(ph?29:42),x1=box9.x+box9.w-(ph?82:125),yB=box9.y+box9.h-8-navH-(navH?24:0),y1=yB-chH-(chH?11:0),y0=box9.y+14;
+ const rem=parseFloat(getComputedStyle(D.body).getPropertyValue('--prices-rem'))||14.2,navH=ph?0:40,chH=ph||isFixed||box9.h<330?0:46;
+ const x0=box9.x+(ph?34:46),x1=box9.x+box9.w-(ph?112:9.3*rem),yB=box9.y+box9.h-(navH?navH+32:26),y1=yB-(chH?chH+14:0),y0=box9.y+16;
  if(x1<=x0||y1<=y0)return;
- const lab = (s, x, y, al, c = 'rgba(176,194,220,.92)', w = 500) => { f.font = `${w} 13px "Golos Text",Arial,sans-serif`; f.textAlign = al; f.textBaseline = 'middle'; f.fillStyle = c; f.fillText(String(s), x, y); }, ln = (p, c, w) => { f.beginPath(); p.forEach(q => f.lineTo(q[0], q[1])); f.strokeStyle = c; f.lineWidth = w; f.stroke(); };
+ const visual=window.RONA_PRICES_DESIGN_V1;
+ const lab = (s, x, y, al, c = 'rgba(180,197,222,.92)', w = 400) => { f.font = `${w} ${innerWidth>2100?14:12.5}px "Golos Text",Arial,sans-serif`; f.textAlign = al; f.textBaseline = 'middle'; f.fillStyle = c; f.fillText(String(s), x, y); }, ln = (p, c, w) => { f.beginPath(); p.forEach(q => f.lineTo(q[0], q[1])); f.strokeStyle = c; f.lineWidth = w; f.stroke(); };
  /* Open financial-room stage; chart draws only real observations over the hall. */
- if(!isFixed&&!pts.length){f.setLineDash([1,5]);for(let i=0;i<8;i++){const y=round(y0+(y1-y0)*i/7)+.5;ln([[x0,y],[x1,y]],'rgba(176,204,244,.36)',1);}f.setLineDash([]);lab(model?.kind==='FORMULA_HISTORY'?monitorText.empty:monitorText.missing,(x0+x1)/2,(y0+y1)/2,'center');return;}
+ if(!isFixed&&!pts.length){visual?.wallArcs(f,{x0,x1,y0,y1,fixed:false,frame:fr,phone:ph});f.setLineDash([1,6]);for(let i=0;i<8;i++){const y=round(y0+(y1-y0)*i/7)+.5;ln([[x0,y],[x1,y]],'rgba(176,204,244,.34)',1);}f.setLineDash([]);lab(model?.kind==='FORMULA_HISTORY'?monitorText.empty:monitorText.missing,(x0+x1)/2,(y0+y1)/2,'center');return;}
  const DAY=86400000,asTime=d=>Date.parse(d+'T00:00:00Z'),start=isFixed?asTime(row.validFrom):asTime(monitorStart(asOf,6)),finish=isFixed?asTime(row.validTo):asTime(asOf);
  const DAYS=max(1,Math.round((finish-start)/DAY)+1),span9=isFixed?DAYS:max(1,Math.round((finish-asTime(monitorStart(asOf,priceSpan)))/DAY)+1);
- if(!nativeQuoteWin)nativeQuoteWin=span9;nativeQuoteWin+=(span9-nativeQuoteWin)*k;const win=max(1,nativeQuoteWin),first=DAYS-win;
+ if(!nativeQuoteWin)nativeQuoteWin=span9;nativeQuoteWin+=(span9-nativeQuoteWin)*k;if(abs9(nativeQuoteWin-span9)<.05)nativeQuoteWin=span9;const win=max(1,nativeQuoteWin),first=DAYS-win;
  const X=i=>x0+(x1-x0)*(i-first+.5)/win,i0=max(0,Math.floor(first)),date9=i=>{const d=new Date(start+i*DAY),code=d.toISOString().slice(0,10);return [nativeDateLabel(code),d.getUTCMonth(),d.getUTCDate(),code];};
  // Sparse data is explicit: missing dates do not receive a price.
  const M=Array(DAYS).fill(null),byDay=new Map();if(!isFixed)for(const p of full){const i=Math.round((asTime(p.date)-start)/DAY);if(i>=0&&i<DAYS){M[i]=Number(p.value);byDay.set(i,p);}}
  const fixedValue=isFixed?Number(model.currentValue):null,visible=isFixed?[fixedValue]:M.slice(max(0,DAYS-span9)).filter(Number.isFinite);
  if(!visible.length)return;let a=min(...visible),b=max(...visible);
- {const m=max((b-a)*.09,isFixed?max(2,abs9(a)*.025):max(.1,abs9(a)*.001));a-=m;b+=m;}
- if(!nativeQuoteHi){nativeQuoteLo=a;nativeQuoteHi=b;}nativeQuoteLo+=(a-nativeQuoteLo)*k;nativeQuoteHi+=(b-nativeQuoteHi)*k;
- const lo=nativeQuoteLo,hi=nativeQuoteHi,Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0),show=nativeQuoteEase(age/1.3),xs=mix(x0,x1+4,show),col=isFixed?'255,209,137':'255,110,93',UP='72,214,150',DN='255,88,74';
- /* Original native grid, labels, and scale steps */
- const st = [2, 5, 10, 20, 25, 50].find(s => (hi - lo) / s < 9) || 100; f.setLineDash([1, 5]);
- for(let v=Math.ceil(lo/st)*st;v<hi;v+=st){const y=round(Y(v))+.5;ln([[x0,y],[x1,y]],'rgba(176,204,244,.36)',1);}
- for(let i=i0;i<DAYS;i++){const d=date9(i),w=span9<60?d[2]%7===1:d[2]===1;if(w&&X(i)>x0+4)ln([[round(X(i))+.5,y0-10],[round(X(i))+.5,yB]],'rgba(176,204,244,.30)',1);}f.setLineDash([]);
- for(let v=Math.ceil(lo/st)*st;v<hi;v+=st)if(Y(v)>y0-4&&Y(v)<y1-4)lab(v,x0-(ph?6:10),Y(v),'right','rgba(176,194,220,.85)');
- if(span9<60){for(let i=i0;i<DAYS;i++){const d=date9(i);if(d[2]%7===1&&X(i)>x0+14&&X(i)<x1-14)lab(d[0],X(i),yB+15,'center');}}
- else{const months=new Map();for(let i=i0;i<DAYS;i++){const d=date9(i),p=months.get(d[1])||{sum:0,n:0,code:d[3]};p.sum+=X(i);p.n++;months.set(d[1],p);}for(const p of months.values())if(p.n>9&&p.n*(x1-x0)/win>44)lab(new Intl.DateTimeFormat(locale,{month:ph?'short':'long',timeZone:'UTC'}).format(new Date(p.code+'T00:00:00Z')),p.sum/p.n,yB+15,'center');}
+ {const m=isFixed?max(8,b*.017):max((b-a)*.09,.1);a-=m;b+=m*(isFixed?.85:1);}
+ if(!nativeQuoteHi){nativeQuoteLo=a;nativeQuoteHi=b;}nativeQuoteLo+=(a-nativeQuoteLo)*k;nativeQuoteHi+=(b-nativeQuoteHi)*k;if(abs9(nativeQuoteLo-a)+abs9(nativeQuoteHi-b)<.05){nativeQuoteLo=a;nativeQuoteHi=b;}
+ const lo=nativeQuoteLo,hi=nativeQuoteHi,Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0),show=nativeQuoteEase(age/1.5),xs=mix(x0,x1+4,show),col=isFixed?'255,206,130':'255,90,72',UP='72,214,150',DN='255,88,74';
  const segments=(v,from=i0)=>{const result=[];let current=[],previous=-99;for(let i=max(0,from);i<DAYS;i++)if(Number.isFinite(v[i])){if(i-previous>7&&current.length){result.push(current);current=[];}current.push(i);previous=i;}if(current.length)result.push(current);return result;};
  const sharp=(v,rows=segments(v))=>{f.beginPath();for(const rr of rows){f.moveTo(X(rr[0]),Y(v[rr[0]]));for(const i of rr.slice(1))f.lineTo(X(i),Y(v[i]));}};
  const line=()=>{if(isFixed){f.beginPath();f.moveTo(x0,Y(fixedValue));f.lineTo(x1,Y(fixedValue));}else sharp(M);};
+ const realRuns=isFixed?[[[x0,Y(fixedValue)],[x1,Y(fixedValue)]]]:segments(M).map(rr=>rr.map(i=>[X(i),Y(M[i])]));
+ let wall=[],goldThread=null;
+ const cellRect=D.querySelector('#L .offers tbody button[aria-pressed=true]')?.getBoundingClientRect(),cardRect=D.querySelector('#L .rm-price-tile')?.getBoundingClientRect();
+ const layer=visual?.beginLayer(nativePriceLiveContext,{key:JSON.stringify([priceMonitorBorn,priceSpan,isFixed,start,finish,x0,x1,y0,y1,yB,lo,hi,win,fr.width,fr.height,nativePriceLiveContext.canvas.width,nativePriceLiveContext.canvas.height,cellRect?.top,cellRect?.left,cardRect?.right,locale]),stable:calm||(age>1.7&&nativeQuoteWin===span9&&nativeQuoteLo===a&&nativeQuoteHi===b)});
+ if(layer?.hit){wall=layer.meta.wall;goldThread=layer.meta.thread;layer.blit();}
+ else{
+ if(layer)f=layer.context;
+ wall=visual?.wallArcs(f,{x0,x1,y0,y1,fixed:isFixed,frame:fr,phone:ph})||[];
+ /* Original native grid, labels, and scale steps */
+ const st = [1,2,5,10,20,25,50,100].find(s=>(hi-lo)/s<(ph?6:8))||Math.max(200,Math.pow(10,Math.ceil(Math.log10(Math.max(100,(hi-lo)/8))))); f.setLineDash([1, 6]);
+ for(let v=Math.ceil(lo/st)*st;v<hi;v+=st){const y=round(Y(v))+.5;ln([[x0,y],[x1,y]],'rgba(176,204,244,.34)',1);}
+ for(let i=i0;i<DAYS;i++){const d=date9(i),w=isFixed||span9<60?d[2]%7===1:d[2]===1;if(w&&X(i)>x0+4)ln([[round(X(i))+.5,y0-10],[round(X(i))+.5,yB]],'rgba(176,204,244,.22)',1);}f.setLineDash([]);
+ for(let v=Math.ceil(lo/st)*st;v<hi;v+=st)if(Y(v)>y0-4&&Y(v)<y1-4)lab(v,x0-(ph?6:10),Y(v),'right','rgba(176,194,220,.85)');
+ if(isFixed||span9<60){for(let i=i0;i<DAYS;i++){const d=date9(i);if(d[2]%7===1&&X(i)>x0+14&&X(i)<x1-14)lab(d[0],X(i),yB+15,'center');}}
+ else{const months=new Map();for(let i=i0;i<DAYS;i++){const d=date9(i),p=months.get(d[1])||{sum:0,n:0,code:d[3]};p.sum+=X(i);p.n++;months.set(d[1],p);}for(const p of months.values())if(p.n>9&&p.n*(x1-x0)/win>44)lab(new Intl.DateTimeFormat(locale,{month:ph?'short':'long',timeZone:'UTC'}).format(new Date(p.code+'T00:00:00Z')),p.sum/p.n,yB+15,'center');}
+
  f.save();f.beginPath();f.rect(x0-2,y0-16,xs-x0+2,yB-y0+20);f.clip();
+ visual?.heat(f,{x0,x1,y1,runs:realRuns,col,phone:ph});
  /* Original light under selected series; only real connected observations
     form a historical area. Fixed is a labeled offer level, not dated facts. */
- const fill=()=>{f.save();f.clip();const stride=ph?7:9;for(let y=y0;y<y1+8;y+=stride){const alpha=.46*clamp((y1+8-y)/(y1+8-(isFixed?Y(fixedValue):y0)));f.fillStyle=`rgba(${col},${alpha})`;for(let x=x0;x<x1;x+=stride)f.fillRect(x,y,1.8,1.8);}f.restore();};
- if(isFixed){line();f.lineTo(x1,y1+8);f.lineTo(x0,y1+8);f.closePath();fill();}
- else for(const rr of segments(M))if(rr.length>1){sharp(M,[rr]);f.lineTo(X(rr.at(-1)),y1+8);f.lineTo(X(rr[0]),y1+8);f.closePath();fill();}
+ const fill=()=>{const q=f.createLinearGradient(0,y0,0,y1);q.addColorStop(0,'rgba('+col+',.20)');q.addColorStop(.7,'rgba('+col+',.03)');q.addColorStop(1,'rgba('+col+',0)');f.fillStyle=q;f.fill();};
+ if(isFixed){line();f.lineTo(x1,y1);f.lineTo(x0,y1);f.closePath();fill();}
+ else for(const rr of segments(M))if(rr.length>1){sharp(M,[rr]);f.lineTo(X(rr.at(-1)),y1);f.lineTo(X(rr[0]),y1);f.closePath();fill();}
  /* Original Demo line mode, never synthesize OHLC from previous close. */
- line();f.strokeStyle=`rgba(${col},.12)`;f.lineWidth=13;f.stroke();f.strokeStyle=`rgba(${col},.28)`;f.lineWidth=6;f.stroke();f.strokeStyle=`rgb(${col})`;f.lineWidth=2.4;f.stroke();
+ for(const [w,al] of [[16,.09],[8,.20],[3.2,.9]]){line();f.strokeStyle='rgba('+col+','+al+')';f.lineWidth=w;f.stroke();}line();f.strokeStyle='rgba(255,250,238,.95)';f.lineWidth=1.1;f.stroke();
  // Isolated real days remain visible even if a gap prevented a line.
  if(!isFixed){f.fillStyle=`rgb(${col})`;for(const ii of segments(M).filter(rr=>rr.length===1).flat()){f.beginPath();f.arc(X(ii),Y(M[ii]),3,0,TAU);f.fill();}}
 
@@ -372,19 +364,9 @@ function drawPricesBackdrop() {
   if(chH){const mid=yB-chH/2,w=max(1.4,(x1-x0)/win*.58),changes=[];for(let n=1;n<obs.length;n++)if(obs[n]>=i0)changes.push({i:obs[n],d:M[obs[n]]-M[obs[n-1]]});const mx=max(.1,...changes.map(q=>abs9(q.d)));for(const q of changes){const d=q.d/mx*chH/2,x=X(q.i);f.fillStyle=`rgba(${d>=0?UP:DN},.68)`;f.fillRect(x-w/2,d>=0?mid-d:mid,w,max(1,abs9(d)));}ln([[x0,mid],[x1,mid]],'rgba(190,214,246,.26)',1);}
  }
  f.restore();
- // Gold thread from the selected real offer cell to the first actual drawn
- // observation (or its explicit fixed level). A decorative connection, not a series.
- if(!ph){const cell=L.querySelector('.offers tbody button[aria-pressed=true]')?.getBoundingClientRect();
-  const firstObs=isFixed?null:segments(M).flat()[0];
-  if(cell&&(isFixed||firstObs!==undefined)){
-   const sx0=cell.right-fr.left,sy0=cell.top+cell.height/2-fr.top,tx0=isFixed?x0:X(firstObs),ty0=Y(isFixed?fixedValue:M[firstObs]);
-   if(sx0<tx0&&Number.isFinite(ty0)){f.beginPath();f.moveTo(sx0,sy0);f.bezierCurveTo(sx0+(tx0-sx0)*.68,sy0,tx0-(tx0-sx0)*.55,ty0,tx0,ty0);
-    f.strokeStyle='rgba(255,209,139,.13)';f.lineWidth=7;f.stroke();f.strokeStyle='rgba(255,217,150,.78)';f.lineWidth=1.6;f.stroke();
-   }
-  }
- }
+
+ goldThread=visual?.thread(f,{frame:fr,runs:realRuns,age,reducedMotion:calm,phone:ph})||null;
  if(chH&&!isFixed){lab(_t("Изменение"),x1+12,yB-chH/2-9,'left','rgba(176,194,220,.85)');lab(nativeQuoteWords.prev,x1+12,yB-chH/2+9,'left','rgba(176,194,220,.85)');}
- if(isFixed){lab(nativeQuoteWords.level,(x0+x1)/2,y0+16,'center','rgba(176,194,220,.92)');lab(nativeQuoteWords.validity+' '+adminPriceDay(row.validFrom)+' — '+adminPriceDay(row.validTo),(x0+x1)/2,yB-chH/2,'center','rgba(176,194,220,.85)');}
  /* Original scan reveal */
  if(show<1){const q=f.createLinearGradient(xs-70,0,xs,0);q.addColorStop(0,'rgba(190,220,255,0)');q.addColorStop(1,'rgba(190,220,255,.20)');f.fillStyle=q;f.fillRect(max(x0,xs-70),y0-10,min(70,xs-x0),yB-y0+10);}
  /* Original half-year navigator, sparse actual points or one validity level. */
@@ -401,10 +383,12 @@ function drawPricesBackdrop() {
   f.fillStyle='rgba(8,13,23,.55)';f.beginPath();f.roundRect(x0,n0,x1-x0,navH,8);f.fill();
   for(const rr of isFixed?[[0,DAYS-1]]:segments(M,0)){way(rr);f.lineTo(XX(rr.at(-1)),n0+navH);f.lineTo(XX(rr[0]),n0+navH);f.closePath();f.fillStyle='rgba(150,186,236,.15)';f.fill();way(rr);f.strokeStyle='rgba(176,206,248,.55)';f.lineWidth=1.2;f.stroke();}
   const xa=XX(max(0,first));f.fillStyle=`rgba(${col},.13)`;f.strokeStyle=`rgba(${col},.75)`;f.beginPath();f.roundRect(xa,n0,x1-xa,navH,8);f.fill();f.stroke();f.fillStyle=`rgb(${col})`;f.beginPath();f.roundRect(xa-2,n0+navH/2-9,4,18,2);f.fill();}
+ if(layer){layer.finish({wall,thread:goldThread});f=nativePriceLiveContext;}
+ }
  /* Original price-now pulse and filled DOM price pin. */
  const validIndices=segments(M).flat();if(!isFixed&&!validIndices.length){if(nativePricePin?.isConnected)nativePricePin.style.opacity='0';return;}
  const lastIndex=isFixed?DAYS-1:validIndices.at(-1),lastValue=isFixed?fixedValue:M[lastIndex],yN=Y(lastValue);
- if(show>.98&&Number.isFinite(lastValue)){f.setLineDash([4,5]);ln([[x0,yN],[x1,yN]],`rgba(${col},.6)`,1);f.setLineDash([]);nativeQuoteBulb(isFixed?x1:X(lastIndex),yN,col,t,4);}
+ if(show>.98&&Number.isFinite(lastValue))visual?.liveMotion(f,{x0,x1,y0,y1,runs:realRuns,col,fixed:isFixed,phone:ph,time:t,age,reducedMotion:calm,arcs:wall,thread:goldThread,end:[isFixed?x1:X(lastIndex),yN]});
  const hp=ph?46:50,py=max(yN-hp/2,y0+6),over=py+hp-(ph?y1+10:yB-chH-2);
  if(nativePricePin?.isConnected){const pinFrame=nativePricePin.parentElement.getBoundingClientRect();nativePricePin.style.transform=`translate(${round(x1+10+fr.left-pinFrame.left)}px,${round(py-max(0,over)+fr.top-pinFrame.top)}px)`;nativePricePin.style.opacity=String(clamp((age-.9)/.4));}
  /* Original crosshair tags and native .tipc card, rebuilt with textContent.
@@ -436,13 +420,13 @@ function adminPriceRingRows(){
 }
 function drawAdminPriceHall(now){
  const design=window.RONA_PRICES_DESIGN_V1;if(!design)return;
- const gold=window.RONA_MARKET_GOLD_REFERENCE?.()||null,bodyStyle=getComputedStyle(D.body);
+ const bodyStyle=getComputedStyle(D.body);
  const offsetTop=phone()?Math.max(0,parseFloat(bodyStyle.getPropertyValue('--portal-nav-top'))+parseFloat(bodyStyle.getPropertyValue('--portal-nav-height'))+10):0;
- f.save();if(phone())f.translate(0,-scrollY);design.draw(f,{width:W,height:H,rows:adminPriceRingRows(),gold,time:now/1000,reducedMotion:calm,offsetTop,role:'admin'});f.restore();
+ f.save();if(phone())f.translate(0,-scrollY);design.draw(f,{width:W,height:H,rows:adminPriceRingRows(),time:now/1000,reducedMotion:calm,offsetTop,role:'admin'});f.restore();
 }
 
-let visualBorn=performance.now();
-function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawAdminPriceHall(now);else live(calm?0:now/1000);if(role==='admin'&&lens==='people'&&!D.body.classList.contains('held')){const age=calm?9:max(0,now-visualBorn)/1000;drawClientsBackdrop(calm?0:now/1000,age);drawFilingTracery(calm?0:now/1000,age);}else if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawPricesBackdrop();else glyph(calm?0:now/1000);drawFilingLinks(now,calm);}
+let visualBorn=performance.now(),pricesLastFrame=0;
+function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;if(!calm&&role==='admin'&&lens==='prices'&&!D.body.classList.contains('held')){if(now-pricesLastFrame<=30)return;pricesLastFrame=now;}f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawAdminPriceHall(now);else live(calm?0:now/1000);if(role==='admin'&&lens==='people'&&!D.body.classList.contains('held')){const age=calm?9:max(0,now-visualBorn)/1000;drawClientsBackdrop(calm?0:now/1000,age);drawFilingTracery(calm?0:now/1000,age);}else if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawPricesBackdrop();else glyph(calm?0:now/1000);}
 const ADMIN_HOLD = { empty: {
   home: [_t("Активных сделок нет"), _t("Здесь будет всё, что требует решения."), 'apps', _t("Открыть заявки")], prices: [_t("Прайс не опубликован"), _t("После публикации здесь появятся цены по странам, заводам и базисам.")], apps: [_t("Заявок нет"), _t("Здесь появится первая же заявка клиента.")], deals: [_t("Сделок нет"), _t("Сделка появится, когда вы примете заявку клиента."), 'apps', _t("Открыть заявки")], payments: [_t("Платежей нет"), _t("Здесь будут поступления и ожидаемые оплаты по сделкам."), 'deals', _t("Открыть сделки")], rail: [_t("Груза в пути нет"), _t("Путь появится на карте после погрузки."), 'deals', _t("Открыть сделки")], cash: [_t("Операций нет"), _t("За этот период деньги не приходили и не уходили.")], people: [_t("Клиентов нет"), _t("Здесь будут компании, их договоры и доступы."), 'people:new', _t("Новая компания")], bonus: [_t("Расчётов с агентами нет"), _t("Вознаграждение появится со сделкой, у которой есть агент.")], radio: [_t("Сообщений нет"), _t("Напишите первое: форма рядом.")], stats: [_t("Котировок нет"), _t("График построится, как только придут данные источника.")], news: [_t("Свежих новостей нет"), _t("Выпуск соберётся, когда источник пришлёт первые статьи.")] },
   what: { home: _t("главную"), prices: _t("цены"), apps: _t("заявки"), deals: _t("сделки"), payments: _t("платежи"), rail: _t("движение груза"), cash: _t("операции по счетам"), people: _t("клиентов"), bonus: _t("расчёты с агентами"), radio: _t("сообщения"), stats: _t("котировки"), news: _t("новости"), msgs: _t("сообщения"), firms: _t("компании") } };
@@ -464,9 +448,9 @@ function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k]||(sectionMounted&&k
  // A section change must never retain the previous drawer's screenshot or
  // layout classes. Card-to-card animation remains available within its section.
  if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.leave?.();
- if(role==='admin'&&lens==='prices'){cancelPriceDrafts();delete R.dataset.pricesMarketHost;D.body.removeAttribute('data-admin-prices-scrolled');}
+ if(role==='admin'&&lens==='prices'){adminLpgReference?.leave();cancelPriceDrafts();delete R.dataset.pricesMarketHost;D.body.removeAttribute('data-admin-prices-scrolled');}
  D.body.removeAttribute('data-sub');D.body.removeAttribute('data-filing-multi');
- L.className='left';C.className='mid';R.className='right';
+ L.className='left';C.className='mid';R.className='right';delete L.dataset.w;delete R.dataset.w;window.RONA_KARTOTEKA_MOTION?.clear();
  D.body.classList.remove('news-live');
  D.querySelector('main')?.style.removeProperty('--registry-rail-height');
  f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);

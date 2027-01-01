@@ -29,7 +29,7 @@ language sql stable as $$ select '${owner}'::uuid,array['ADMIN'],true where p_au
  create table portal_private.assistant_document_versions_v1(id uuid primary key,document_registry_id uuid references portal_private.assistant_document_register_v1,version_number integer,authoritative_filename text,drive_file_id text,drive_revision_id text,sha256 text,source_ref text);
  create table portal_private.market_intelligence_source_documents(source_doc_id text primary key,source_family text,data_status text,source_date date);
  create table portal_private.market_intelligence_facts(source_doc_id text,as_of_date date,publication_date date,data_status text,quality_status text,market_family text,value_type text,index_name text,basis text,currency text,unit text,assessment_value numeric);
- `);await db.exec(file('supabase/migrations/20261230223000_admin_formula_price_passport_v1.sql'));await db.exec(file('supabase/migrations/20261230231500_published_price_role_assets_v1.sql'));await db.exec(file('supabase/migrations/20261231094318_published_price_role_assets_exact_filename_v1.sql'));return db;}
+ `);await db.exec(file('supabase/migrations/20261230223000_admin_formula_price_passport_v1.sql'));await db.exec(file('supabase/migrations/20261230231500_published_price_role_assets_v1.sql'));await db.exec(file('supabase/migrations/20261231094318_published_price_role_assets_exact_filename_v1.sql'));await db.exec(file('supabase/migrations/20270101002500_lpg_public_reference_publications_v1.sql'));return db;}
 const list=(db,actor=owner,session=sid)=>q(db,'select portal_private.formula_price_draft_list_v1($1,$2,$3) as j',[actor,auth,session]).then(r=>r[0].j);
 const create=(db,p=fixture(),rid=requestId,confirm=true,actor=owner,session=sid)=>q(db,'select portal_private.formula_price_draft_create_v1($1,$2,$3::jsonb,$4,$5,$6) as j',[rid,confirm,JSON.stringify(p),actor,auth,session]).then(r=>r[0].j);
 
@@ -120,4 +120,162 @@ test('original filename roundtrips exactly; unsafe, absent or generic legacy met
  }
  for(const name of [undefined,'','../QA.pdf','QA\\bad.pdf','QA/control.pdf','QA\nname.pdf','CON.pdf','QA.txt','Q'.repeat(256)+'.pdf'])await assert.rejects(publishedPassportResponse({...base,filename:name}),/QUALITY_PASSPORT_UNAVAILABLE/);
  for(const parser of [clientFilename,adminFilename])for(const h of [null,'inline; filename="generic.pdf"',"inline; filename*=UTF-8''%ZZ.pdf","inline; filename*=UTF-8''..%2FQA.pdf","inline; filename*=UTF-8''QA.pdf; filename*=UTF-8''other.pdf"])assert.throws(()=>parser(h),/QUALITY_PASSPORT_UNAVAILABLE/);
+});
+
+const lpgView=(()=>{const c={module:{exports:{}}};vm.runInNewContext(file('portal-src/ecosystem-v2/assets/lpg-reference-view.js'),c);return c.module.exports;})();
+const lpgRound=(c,x,ceil=false)=>{const a=BigInt(c)*100000n,b=BigInt(x)*541n;return Number(ceil?(a+b-1n)/b:(2n*a+b)/(2n*b));};
+const lpgMonth=(m)=>'2026-'+String(m).padStart(2,'0')+'-01';
+const lpgFxDay=(d)=>{let t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()-1);while([0,6].includes(t.getUTCDay()))t.setUTCDate(t.getUTCDate()-1);return t.toISOString().slice(0,10);};
+// Synthetic input series only. No actual source rows, private tariffs or RONA
+// price in test fixtures. Density is a statutory public conversion convention.
+const referenceFixture=()=>{
+ const observations=Array.from({length:12},(_,i)=>{const date=lpgMonth(i+1),plnCentsPerM3=110500+2500*i+(i%3)*4000,fxPlnPerUsdX10000=39000+i*370;return {date,period:date.slice(0,7),valueUsdT:lpgRound(plnCentsPerM3,fxPlnPerUsdX10000),type:'HISTORICAL_CONVERTED_PUBLIC_REFERENCE',plnCentsPerM3,fxPlnPerUsdX10000,fxDate:lpgFxDay(date)};});
+ const last=observations.at(-1),fxPlnPerUsdX10000=45000,date='2027-01-01',fxDate=lpgFxDay(date),valueUsdT=lpgRound(last.plnCentsPerM3,fxPlnPerUsdX10000),margin=Math.max(...observations.slice(3).map((o,i)=>lpgRound(Math.abs(o.plnCentsPerM3-observations[i+2].plnCentsPerM3),o.fxPlnPerUsdX10000,true)));
+ return {source:'RONA_LPG_MARKET_REFERENCE_V1',status:'PUBLISHED_EXTERNAL_REFERENCE',method:'PL_KAS_VAT_MONTHLY_USD_T_V1',unit:'USD/t',retrievedOn:'2027-01-01',densityKgM3:541,observations,forecast:{date,asOf:fxDate,valueUsdT,lowUsdT:valueUsdT-margin,highUsdT:valueUsdT+margin,type:'FORECAST_SCENARIO',method:'LAST_PLN_M3_CARRY_FORWARD_REVALUE_NBP',intervalKind:'SCENARIO_SENSITIVITY_NOT_CONFIDENCE_INTERVAL',plnCentsPerM3:last.plnCentsPerM3,fxPlnPerUsdX10000,fxDate}};
+};
+test('LPG native KAS PLN/m3 + NBP exact conversion, model and scope; synthetic publication only',async()=>{const db=await setup();try{
+ const p=referenceFixture(),json=JSON.stringify(p),base=await marker(db),saleBefore=await q(db,'select count(*)::int n from portal_private.formula_price_publications_v1');
+ const digest=async x=>(await q(db,"select encode(sha256(convert_to(($1::jsonb)::text,'UTF8')),'hex') sha",[JSON.stringify(x)]))[0].sha;
+ const valid=async x=>(await q(db,'select portal_private.lpg_reference_payload_valid_v1($1::jsonb) v',[JSON.stringify(x)]))[0].v;
+ const current=async()=>(await q(db,'select portal_private.lpg_market_reference_current_v1() j'))[0].j;
+ const release=async(x=p,h=null,actor=owner,session=sid,confirm=true)=>q(db,'select portal_private.lpg_market_reference_publish_v1($1::jsonb,$2,$3,$4,$5,$6,$7,$8) revision',[JSON.stringify(x),h??await digest(x),'QA OWNER EXACT SOURCE DIGEST','QA OFFICIAL SOURCE REVIEW',confirm,actor,auth,session]).then(x=>Number(x[0].revision));
+ assert.equal(await current(),null);assert.equal(await valid(p),true);assert.ok(lpgView.parse(p));assert.notEqual(p.forecast.valueUsdT,p.observations.at(-1).valueUsdT);
+ const rejected=[
+  x=>x.status='REVIEW_ONLY_NOT_PUBLISHED',x=>x.densityKgM3=542,x=>x.forecast.method='LAST_OBSERVATION_CARRY_FORWARD',
+  x=>x.forecast.valueUsdT++,x=>x.forecast.lowUsdT--,x=>x.forecast.highUsdT++,x=>x.forecast.plnCentsPerM3++,x=>x.forecast.fxPlnPerUsdX10000+=500,
+  x=>x.forecast.fxDate='2026-12-01',x=>x.forecast.asOf='2026-12-30',x=>x.forecast.fxDate=x.forecast.asOf='2026-12-27',
+  x=>x.observations[0].valueUsdT++,x=>x.observations[1].fxDate='2026-01-03',x=>x.observations[2].plnCentsPerM3='115000',
+  x=>x.observations[3].fxPlnPerUsdX10000=1.5,x=>x.observations[4].date='2026-04-02',x=>x.observations.pop(),
+  x=>x.observations[0].privateTariff=8,x=>x.forecast.purchasePremium=5,x=>x.procurement={},x=>x.retrievedOn='2026-11-30'
+ ];
+ for(const mutate of rejected){const x=JSON.parse(json);mutate(x);assert.equal(await valid(x),false,JSON.stringify(x));assert.equal(lpgView.parse(x),null);}
+ await assert.rejects(release(p,'0'.repeat(64)),/INVALID_LPG_PUBLIC_REFERENCE_APPROVAL/);await assert.rejects(release(p,null,other),/OWNER_REQUIRED/);await assert.rejects(release(p,null,owner,other),/OWNER_REQUIRED/);await assert.rejects(release(p,null,owner,sid,false),/INVALID_LPG_PUBLIC_REFERENCE_APPROVAL/);
+ await db.exec(file('supabase/migrations/20270101015500_lpg_reference_event_marker_v1.sql'));
+ assert.equal(await release(),1);assert.equal(await release(),1);assert.deepEqual(await current(),p);
+ assert.deepEqual((await marker(db)).filter(x=>x.domain!=='LPG_REFERENCE_PUBLICATIONS'),base);assert.equal((await q(db,"select version::int n from public.rona_admin_operations_invalidation_v1 where domain='LPG_REFERENCE_PUBLICATIONS'"))[0].n,2);assert.deepEqual(await q(db,'select count(*)::int n from portal_private.formula_price_publications_v1'),saleBefore);
+ assert.equal((await q(db,'select count(*)::int n from portal_private.lpg_market_reference_publications_v1'))[0].n,1);
+ for(const role of ['anon','authenticated','service_role']){await db.exec('set role '+role);await assert.rejects(db.exec('select * from portal_private.lpg_market_reference_publications_v1'),/permission denied/);await assert.rejects(current(),/permission denied/);await assert.rejects(release(),/permission denied/);await db.exec('reset role');}
+ await assert.rejects(db.exec('update portal_private.lpg_market_reference_publications_v1 set payload=payload'),/LPG_REFERENCE_IMMUTABLE/);await assert.rejects(db.exec('delete from portal_private.lpg_market_reference_publications_v1'),/LPG_REFERENCE_IMMUTABLE/);
+ const revised=structuredClone(p);revised.retrievedOn='2027-01-02';assert.equal(await release(revised),2);assert.deepEqual(await current(),revised);await assert.rejects(release(),/SUPERSEDED_LPG_REFERENCE/);
+ await scopes(db);const sql=(parts,...args)=>q(db,parts.reduce((s,p,i)=>s+(i?'$'+i:'')+p,''),args),c={roles:['CLIENT'],user:owner},a={roles:['AGENT'],user:owner};
+ assert.deepEqual(await readClientPublishedPriceAssets(sql,c,'QA-B','QC-B','LPG_REFERENCE'),{payload:revised,referenceVersion:3});assert.equal(await readClientPublishedPriceAssets(sql,c,'QA-A','QC-A','LPG_REFERENCE'),null);assert.equal(await readClientPublishedPriceAssets(sql,c,'QA-B','QC-A','LPG_REFERENCE'),null);assert.equal(await readClientPublishedPriceAssets(sql,c,'QA-B','QC-B','LPG_REFERENCE','0'.repeat(64)),null);
+ assert.equal(await readClientPublishedPriceAssets(sql,{...c,impersonation:{effectiveRole:'CLIENT',subjectMode:'PORTAL_USER',targetClientKey:contextA}},'QA-B','QC-B','LPG_REFERENCE'),null);
+ assert.equal(await readAgentPublishedPriceAssets(sql,a,'LPG_REFERENCE'),null);await db.exec('update portal_private.qa_agent set suspended=false');assert.deepEqual(await readAgentPublishedPriceAssets(sql,a,'LPG_REFERENCE'),{payload:revised,referenceVersion:3});
+ assert.equal(await readAgentPublishedPriceAssets(sql,{...a,impersonation:{effectiveRole:'AGENT',subjectMode:'PORTAL_USER',targetAgentPersonKey:contextB}},'LPG_REFERENCE'),null);
+ await db.exec('update portal_private.qa_agent set active=false');assert.equal(await readAgentPublishedPriceAssets(sql,a,'LPG_REFERENCE'),null);
+ const src=file('supabase/functions/rona-portal-api/index.ts'),start=src.indexOf("if(['/v1/client/published-prices-monitor'"),end=src.indexOf('if(route==="/v1/client/published-prices"',start);
+ const handler=vm.runInNewContext('(async(req,c,route,sql)=>{const url=new URL(req.url),origin=null,headers=()=>({}),reply=(status,body)=>new Response(JSON.stringify(body),{status,headers:{"content-type":"application/json"}});'+src.slice(start,end)+'})',{Response,URL,readClientPublishedPriceAssets,readAgentPublishedPriceAssets,publishedPassportResponse});
+ const route='/v1/client/lpg-market-reference',req=(s='',method='GET')=>new Request('https://qa.invalid'+route+s,{method});const result=await handler(req('?clientId=QA-B&contractId=QC-B'),c,route,sql);assert.equal(result.status,200);assert.deepEqual(await result.json(),{ok:true,data:revised,referenceVersion:3});assert.equal((await handler(req('?clientId=QA-B&contractId=QC-B&extra=1'),c,route,sql)).status,400);assert.equal((await handler(req('?clientId=QA-B&contractId=QC-B','POST'),c,route,sql)).status,405);assert.equal((await handler(req('?clientId=QA-B&contractId=QC-B'),{...c,roles:['AGENT']},route,sql)).status,403);
+ assert.equal(lpgView.geometry(lpgView.parse(p),300,160).points.length,12);assert.ok(lpgView.geometry(lpgView.parse(p),300,160).forecast.lowY>lpgView.geometry(lpgView.parse(p),300,160).forecast.highY);assert.equal(lpgView.product('СУГ (СПБТ)'),true);assert.equal(lpgView.product('ECO-93'),false);
+ }finally{await db.close();}});
+
+test('LPG trusted postgres initial worker authority records verified source scope, not fake owner session',async()=>{const db=await setup();try{
+ const p=referenceFixture(),qsha=async x=>(await q(db,"select encode(sha256(convert_to(($1::jsonb)::text,'UTF8')),'hex') sha",[JSON.stringify(x)]))[0].sha;
+ const h=await qsha(p),proof={contract:'RONA_LPG_WORKER_SCOPE_APPROVAL_V1',ownerApprovalType:'VERIFIED_OWNER_VOICE_SOURCE_SCOPE',approvedScope:'ONE_PUBLIC_POLAND_KAS_NBP_2026_JAN_DEC_2027_JAN_SCENARIO',ownerScopeReference:'QA VERIFIED OWNER VOICE SOURCE SCOPE',ownerScopeProofSha256:createHash('sha256').update('QA synthetic voice scope proof').digest('hex'),operatorReviewType:'EXACT_PUBLIC_DTO_SOURCE_REVIEW',operatorReviewReference:'QA EXACT OPERATOR DTO REVIEW',sourceReviewReference:'QA VERIFIED OFFICIAL KAS/NBP SOURCE REVIEW',sourceReviewSha256:createHash('sha256').update('QA synthetic exact source review').digest('hex'),payloadSha256:h};
+ const ph=await qsha(proof),sourceBefore=await q(db,'select count(*)::int n from portal_private.formula_price_publications_v1'),markerBefore=await marker(db);
+ const worker=async(x=p,d=h,a=proof,ah=ph,confirm=true)=>q(db,'select portal_private.lpg_market_reference_publish_worker_v1($1::jsonb,$2,$3::jsonb,$4,$5) revision',[JSON.stringify(x),d,JSON.stringify(a),ah,confirm]).then(x=>Number(x[0].revision));
+ const ownerPath=async(x=p)=>q(db,'select portal_private.lpg_market_reference_publish_v1($1::jsonb,$2,$3,$4,true,$5,$6,$7) revision',[JSON.stringify(x),await qsha(x),'QA EXACT OWNER SESSION APPROVAL','QA SOURCE REVIEW',owner,auth,sid]).then(x=>Number(x[0].revision));
+ assert.deepEqual((await q(db,'select current_user::text a,session_user::text b'))[0],{a:'postgres',b:'postgres'});
+ await q(db,'update auth.sessions set not_after=now()-interval \'1 second\' where id=$1',[sid]);await assert.rejects(ownerPath(),/OWNER_REQUIRED/);
+ for(const a of [{...proof,approvedScope:'RECURRING'},{...proof,ownerApprovalType:'OWNER_APPROVED_NUMERIC_SHA'},{...proof,ownerScopeProofSha256:'not-sha'},{...proof,operatorReviewReference:''},{...proof,sourceReviewReference:' QA '},{...proof,payloadSha256:'0'.repeat(64)},{...proof,ownerSessionId:sid},{...proof,privateUplift:20}])await assert.rejects(worker(p,h,a,await qsha(a)),/INVALID_LPG_WORKER_SCOPE_APPROVAL/);
+ await assert.rejects(worker(p,h,proof,'0'.repeat(64)),/INVALID_LPG_WORKER_SCOPE_APPROVAL/);await assert.rejects(worker(p,'0'.repeat(64)),/INVALID_LPG_WORKER_SCOPE_APPROVAL/);await assert.rejects(worker(p,h,proof,ph,false),/INVALID_LPG_WORKER_SCOPE_APPROVAL/);
+ const revised=structuredClone(p);revised.retrievedOn='2027-01-02';const rh=await qsha(revised),rp={...proof,payloadSha256:rh};await assert.rejects(worker(revised,rh,rp,await qsha(rp)),/INVALID_LPG_WORKER_SCOPE_APPROVAL/);
+ for(const role of ['anon','authenticated','service_role']){await db.exec('set role '+role);await assert.rejects(worker(),/permission denied/);await db.exec('reset role');}
+ // Only in isolated QA, grant EXECUTE to demonstrate explicit invoker identity
+ // guard still rejects a non-postgres current role even with accidental grant.
+ await db.exec('create role qa_worker;grant usage on schema portal_private to qa_worker;grant execute on function portal_private.lpg_market_reference_publish_worker_v1(jsonb,text,jsonb,text,boolean) to qa_worker;set role qa_worker');await assert.rejects(worker(),/TRUSTED_POSTGRES_WORKER_REQUIRED/);await db.exec('reset role');
+ await assert.rejects(worker(),/LPG_REFERENCE_EVENT_NOT_READY/);assert.equal((await q(db,'select count(*)::int n from portal_private.lpg_market_reference_publications_v1'))[0].n,0);
+ // Apply the exact composite production DDL to the isolated database. A
+ // missing trigger must roll back, then the real shared trigger fires once
+ // for both publication authorities.
+ await db.exec(file('supabase/migrations/20270101015500_lpg_reference_event_marker_v1.sql'));
+ await db.exec('alter table portal_private.lpg_market_reference_publications_v1 disable trigger lpg_reference_publication_signal_v1');
+ await assert.rejects(worker(),/LPG_REFERENCE_EVENT_NOT_READY/);assert.equal((await q(db,'select count(*)::int n from portal_private.lpg_market_reference_publications_v1'))[0].n,0);
+ await db.exec('alter table portal_private.lpg_market_reference_publications_v1 enable trigger lpg_reference_publication_signal_v1');
+ const rev=await worker();assert.ok(rev>0);assert.equal(await worker(),rev);
+ const m=(await q(db,"select version::int n from public.rona_admin_operations_invalidation_v1 where domain='LPG_REFERENCE_PUBLICATIONS'"))[0].n;assert.equal(m,2);assert.deepEqual((await marker(db)).filter(x=>x.domain!=='LPG_REFERENCE_PUBLICATIONS'),markerBefore);
+ const row=(await q(db,'select publication_authority,actor_database_role,actor_database_session_role,actor_portal_user_id,actor_auth_user_id,actor_session_id,worker_approval_sha256,worker_approval_proof,payload_sha256 from portal_private.lpg_market_reference_publications_v1'))[0];
+ assert.deepEqual(row,{publication_authority:'TRUSTED_POSTGRES_VOICE_SCOPE',actor_database_role:'postgres',actor_database_session_role:'postgres',actor_portal_user_id:null,actor_auth_user_id:null,actor_session_id:null,worker_approval_sha256:ph,worker_approval_proof:proof,payload_sha256:h});
+ const changed={...proof,operatorReviewReference:'QA OTHER OPERATOR REVIEW'};await assert.rejects(worker(p,h,changed,await qsha(changed)),/LPG_WORKER_INITIAL_SCOPE_ALREADY_USED/);await assert.rejects(ownerPath(),/OWNER_REQUIRED/);
+ assert.deepEqual(await q(db,'select count(*)::int n from portal_private.formula_price_publications_v1'),sourceBefore);assert.deepEqual((await q(db,'select portal_private.lpg_market_reference_current_v1() j'))[0].j,p);
+ await q(db,'update auth.sessions set not_after=now()+interval \'1 day\' where id=$1',[sid]);const r2=await ownerPath(revised);assert.ok(r2>rev);assert.equal((await q(db,"select version::int n from public.rona_admin_operations_invalidation_v1 where domain='LPG_REFERENCE_PUBLICATIONS'"))[0].n,3);
+ await assert.rejects(worker(),/LPG_WORKER_INITIAL_SCOPE_ALREADY_USED/);const current=(await q(db,'select publication_authority,actor_portal_user_id,actor_auth_user_id,actor_session_id,worker_approval_proof from portal_private.lpg_market_reference_publications_v1 order by publication_revision desc limit 1'))[0];assert.deepEqual(current,{publication_authority:'OWNER_PORTAL_SESSION',actor_portal_user_id:owner,actor_auth_user_id:auth,actor_session_id:sid,worker_approval_proof:null});
+ }finally{await db.close();}});
+
+test('unmounted LPG adapter requires dedicated marked control, real scoped event refresh and unchanged fingerprint',async()=>{
+ const ctx={module:{exports:{}},AbortController,Intl};vm.runInNewContext(file('portal-src/ecosystem-v2/assets/lpg-reference-view.js'),ctx);const view=ctx.module.exports;
+ const fakeButton=marked=>({hidden:false,disabled:false,onclick:null,attributes:new Map(marked?[['data-lpg-reference-toggle','true']]:[]),getAttribute(k){return this.attributes.get(k)||null},setAttribute(k,v){this.attributes.set(k,v)}});
+ const native=fakeButton(false),dedicated=fakeButton(true),nativeAction=()=>true;native.onclick=nativeAction;
+ const plot={isConnected:true},C={querySelector:s=>s==='.plot'?plot:null};let selectedControl=native,scopeToken='QA_AGENT_A',reads=0,updates=[];const first=referenceFixture(),later={...first,retrievedOn:'2027-01-02'};let response=first,referenceVersion=1;
+ const adapter=view.create({D:{},C,locale:'ru',scope:()=>scopeToken,getToggle:()=>selectedControl,read:async()=>{reads++;return {payload:response,version:referenceVersion};},restore:()=>{},clearNative:()=>{},onReference:r=>updates.push(r)});const row={product:'СУГ (СПБТ)',id:'QA row'};
+ const settle=()=>new Promise(r=>setTimeout(r,0));adapter.attach(row);await settle();assert.equal(reads,0);assert.equal(native.onclick,nativeAction);assert.equal(native.disabled,false);
+ selectedControl=dedicated;adapter.attach(row);await settle();assert.equal(reads,1);assert.equal(dedicated.hidden,false);assert.equal(dedicated.disabled,false);assert.equal(typeof dedicated.onclick,'function');assert.equal(native.onclick,nativeAction);assert.equal(updates.length,1);assert.equal(updates[0].changed,false);
+ adapter.attach(row);await settle();assert.equal(reads,1);adapter.invalidate({refresh:false});await settle();assert.equal(reads,1);assert.equal(dedicated.hidden,true);
+ response=later;referenceVersion++;adapter.attach(row);await settle();assert.equal(reads,2);assert.equal(updates.length,2);assert.equal(updates[1].changed,true);assert.notEqual(updates[0].fingerprint,updates[1].fingerprint);
+ adapter.invalidate({refresh:true});await settle();assert.equal(reads,3);assert.equal(updates[2].changed,false);assert.equal(native.onclick,nativeAction);
+ scopeToken='QA_AGENT_B';adapter.attach(row);await settle();assert.equal(reads,4);assert.equal(updates[3].changed,false);adapter.leave();assert.equal(dedicated.hidden,true);assert.equal(native.onclick,nativeAction);
+});
+
+test('dedicated LPG consumer graph mounts exactly one scoped SVG and restores native official price',async()=>{
+ const ctx={module:{exports:{}},AbortController,Intl};vm.runInNewContext(file('portal-src/ecosystem-v2/assets/lpg-reference-view.js'),ctx);const view=ctx.module.exports;
+ class E{constructor(tag){this.tagName=tag;this.children=[];this.attrs=new Map();this.style={};this.dataset={};this.hidden=false;this.disabled=false;this.isConnected=true;this.parent=null;this.map={};this.all={};this.textContent='';}setAttribute(k,v){this.attrs.set(k,String(v));}getAttribute(k){return this.attrs.get(k)||null;}append(...xs){for(const x of xs){if(x&&typeof x==='object'){x.parent=this;this.children.push(x);}}}replaceChildren(...xs){this.children=[];this.append(...xs);}remove(){this.isConnected=false;if(this.parent)this.parent.children=this.parent.children.filter(x=>x!==this);}querySelector(k){return this.map[k]||this.children.find(x=>x.tagName===k)||null;}querySelectorAll(k){return this.all[k]||[];}getBoundingClientRect(){return {width:380,height:190};}}
+ const D={createElement:t=>new E(t),createElementNS:(ns,t)=>new E(t),createTextNode:t=>{const n=new E('#text');n.textContent=t;return n;}};
+ const C=new E('root'),head=new E('head'),tick=new E('tick'),heading=new E('h2'),sub=new E('span'),last=new E('last'),dl=new E('dl'),dt1=new E('dt'),dt2=new E('dt'),dd1=new E('dd'),dd2=new E('dd'),cmp=new E('cmp'),plot=new E('plot'),avg=new E('avg'),dedicated=new E('button'),native=new E('button'),period=new E('button'),kind=new E('button');const nativeAction=()=>true;native.onclick=nativeAction;
+ C.map={'.thead':head,'.cmp':cmp,'.plot':plot};head.map={'.tick':tick,'.last':last,'dl':dl};tick.map={'h2':heading,'span':sub};dl.all={'dt':[dt1,dt2],'dd':[dd1,dd2]};head.all={'.seg button':[period]};cmp.map={'.avg':avg};cmp.all={'.seg:last-child button':[kind]};dedicated.setAttribute('data-lpg-reference-toggle','true');
+ const nativeValue=()=>{heading.textContent='QA native LPG';sub.textContent='QA original selling offer';last.textContent='731.125';period.disabled=false;kind.disabled=false;};nativeValue();
+ let reads=0,clears=0,restores=0,updates=[],scope='QA_CLIENT_CONTRACT_A',payload=referenceFixture(),unavailable=0,referenceVersion=1;const row={product:'СУГ (СПБТ)',id:'QA',fixedPrice:'731.125'};
+ const adapter=view.create({D,C,locale:'ru',scope:()=>scope,getToggle:()=>dedicated,read:async()=>{reads++;return {payload,version:referenceVersion};},restore:()=>{restores++;nativeValue();},clearNative:()=>clears++,onReference:r=>updates.push(r),onUnavailable:()=>unavailable++});const settle=()=>new Promise(r=>setTimeout(r,0));
+ adapter.attach(row);await settle();assert.equal(reads,1);assert.equal(dedicated.hidden,false);assert.equal(native.onclick,nativeAction);dedicated.onclick();assert.equal(adapter.active(),true);assert.equal(clears,1);assert.equal(heading.textContent,'Ориентир СУГ · Польша');assert.equal(sub.textContent,'VAT-справочник · не цена RONA');assert.equal(plot.children.length,1);
+ const svg=plot.children[0].querySelector('svg');assert.equal(svg.children.filter(x=>x.getAttribute('data-reference-point')==='observed').length,12);assert.equal(svg.children.filter(x=>x.getAttribute('data-reference-point')==='forecast').length,1);assert.equal(svg.children.filter(x=>x.getAttribute('data-reference-segment')==='forecast')[0].getAttribute('stroke-dasharray'),'6 5');assert.equal(native.onclick,nativeAction);
+ payload={...payload,retrievedOn:'2027-01-02'};referenceVersion++;adapter.invalidate({preserveMode:true,refresh:true});await settle();assert.equal(reads,2);assert.equal(adapter.active(),true);assert.equal(plot.children.length,1);assert.equal(updates.at(-1).changed,true);
+ dedicated.onclick();assert.equal(adapter.active(),false);assert.equal(plot.children.length,0);assert.equal(last.textContent,'731.125');assert.equal(period.disabled,false);assert.equal(kind.disabled,false);assert.equal(native.onclick,nativeAction);
+ adapter.leave();payload={...payload,retrievedOn:'2027-01-03'};referenceVersion++;adapter.invalidate({refresh:false});await settle();assert.equal(reads,2);adapter.resume();adapter.resume();await settle();assert.equal(reads,3);assert.equal(updates.at(-1).changed,true);assert.equal(plot.children.length,0);
+ scope='QA_CLIENT_CONTRACT_B';adapter.attach(row);await settle();assert.equal(reads,4);assert.equal(updates.at(-1).changed,false);payload=null;adapter.invalidate({refresh:true});await settle();assert.equal(unavailable,1);assert.equal(adapter.hasBaseline(),false);assert.equal(dedicated.hidden,true);assert.equal(native.onclick,nativeAction);
+ // Approved SUG UX: valid independent source defaults to the labelled chart;
+ // actual published offer remains in its original native view, directly
+ // accessible with the dedicated toggle. A missing source never invents history.
+ adapter.reset();payload=referenceFixture();scope='QA_CLIENT_CONTRACT_C';nativeValue();const automatic=view.create({D,C,locale:'ru',scope:()=>scope,autoReference:true,getToggle:()=>dedicated,read:async()=>{reads++;return {payload,version:referenceVersion};},restore:nativeValue,clearNative:()=>{},onReference:()=>{}});
+ automatic.attach(row);await settle();assert.equal(automatic.active(),true);assert.equal(dedicated.textContent,'Действующая цена RONA');assert.equal(sub.textContent,'VAT-справочник · не цена RONA');dedicated.onclick();assert.equal(automatic.active(),false);assert.equal(last.textContent,'731.125');
+ payload={...payload,retrievedOn:'2027-01-02'};referenceVersion++;automatic.invalidate({preserveMode:true,refresh:true});await settle();assert.equal(automatic.active(),false,'manual actual-price choice must survive new source event');assert.equal(last.textContent,'731.125');
+ automatic.attach({product:'ECO-93',id:'QA OTHER'});assert.equal(automatic.active(),false);assert.equal(dedicated.hidden,true);automatic.attach({...row,id:'QA SUG SECOND'});assert.equal(automatic.active(),true);
+ automatic.reset();nativeValue();payload=null;scope='QA_CLIENT_CONTRACT_D';automatic.attach(row);await settle();assert.equal(automatic.active(),false);assert.equal(last.textContent,'731.125');assert.equal(dedicated.hidden,true);payload=referenceFixture();automatic.invalidate({preserveMode:true,refresh:true});await settle();assert.equal(automatic.active(),true,'first actual published source can enable default chart after initial absence');
+ // A resume probe and marker for its included version must be one GET.
+ // A genuinely newer marker during flight must cause exactly one followup.
+ automatic.reset();scope='QA_CLIENT_CONTRACT_E';payload=referenceFixture();referenceVersion=1;let release=null,delayRead=false,oldAbort=false;
+ const coalesced=view.create({D,C,autoReference:true,locale:'ru',scope:()=>scope,getToggle:()=>dedicated,read:async signal=>{reads++;const reply={payload,version:referenceVersion};if(delayRead){delayRead=false;signal.addEventListener('abort',()=>{oldAbort=true;});return new Promise(r=>release=r);}return reply;},restore:nativeValue,clearNative:()=>{}});
+ const baseReads=reads;coalesced.joined();coalesced.attach(row);await settle();assert.equal(reads,baseReads+1);
+ coalesced.leave();coalesced.invalidate({refresh:false});referenceVersion=2;delayRead=true;coalesced.resume();coalesced.attach(row);coalesced.hint(2);coalesced.hint(2);assert.equal(reads,baseReads+2);assert.equal(oldAbort,false);release({payload,version:2});await settle();assert.equal(reads,baseReads+2);assert.equal(coalesced.active(),true);coalesced.hint(2);await settle();assert.equal(reads,baseReads+2);
+ delayRead=true;referenceVersion=3;coalesced.hint(3);assert.equal(reads,baseReads+3);payload={...payload,retrievedOn:'2027-01-03'};referenceVersion=4;coalesced.hint(4);coalesced.hint(4);assert.equal(oldAbort,false);release({payload:referenceFixture(),version:3});await settle();assert.equal(reads,baseReads+4);assert.equal(coalesced.active(),true);coalesced.hint(3);coalesced.hint(4);await settle();assert.equal(reads,baseReads+4);
+ D.visibilityState='hidden';referenceVersion=5;coalesced.hint(5,{refresh:false});assert.equal(reads,baseReads+4);D.visibilityState='visible';coalesced.resume();await settle();assert.equal(reads,baseReads+5);assert.equal(coalesced.active(),true);
+ delayRead=true;referenceVersion=6;coalesced.hint(6);assert.equal(reads,baseReads+6);scope='QA_CLIENT_CONTRACT_F';coalesced.attach(row);await settle();assert.equal(oldAbort,true);assert.equal(reads,baseReads+7);release({payload:referenceFixture(),version:6});await settle();assert.equal(reads,baseReads+7);assert.equal(coalesced.active(),true);
+ // A completed HTTP read before the subscription ACK cannot discharge the
+ // gap. A newer source without any delivered notice must be fetched once.
+ const gapBase=reads;coalesced.disconnected();coalesced.invalidate({preserveMode:true,refresh:true});await settle();assert.equal(reads,gapBase+1);
+ payload={...payload,retrievedOn:'2027-01-04'};referenceVersion=7;coalesced.joined();coalesced.joined();coalesced.hint(7);await settle();assert.equal(reads,gapBase+2);assert.equal(coalesced.active(),true);
+ // If no HTTP ran before ACK, resume needs only one read, not two.
+ coalesced.disconnected();coalesced.leave();coalesced.invalidate({refresh:false});coalesced.joined();await settle();assert.equal(reads,gapBase+3);
+ // Scope reset drops the gap and old flight. A late old-scope response can
+ // never replace the new role/contract's authoritative result.
+ coalesced.attach(row);delayRead=true;oldAbort=false;coalesced.disconnected();coalesced.invalidate({preserveMode:true,refresh:true});assert.equal(reads,gapBase+4);const late=release;scope='QA_CLIENT_CONTRACT_G';coalesced.attach(row);await settle();assert.equal(oldAbort,true);assert.equal(reads,gapBase+5);coalesced.joined();late({payload:referenceFixture(),version:6});await settle();assert.equal(reads,gapBase+6);assert.equal(coalesced.active(),true);
+ // Initial ACK may precede or follow first scope/HTTP. Scope reset clears
+ // the old obligation; the new authorized scope tracks its own pre-ACK read.
+ const initial=view.create({D,C,locale:'ru',scope:()=>scope,getToggle:()=>dedicated,read:async()=>{reads++;return {payload,version:referenceVersion};},restore:nativeValue,clearNative:()=>{}});
+ const start=reads;initial.joined();initial.attach(row);await settle();initial.joined();await settle();assert.equal(reads,start+1);
+ initial.disconnected();initial.reset();scope='QA_INITIAL_NEW';initial.attach(row);await settle();assert.equal(reads,start+2);initial.joined();await settle();assert.equal(reads,start+3);
+ initial.disconnected();initial.reset();initial.joined();scope='QA_INITIAL_AFTER_ACK';initial.attach(row);await settle();assert.equal(reads,start+4);initial.joined();await settle();assert.equal(reads,start+4);
+ const cold=view.create({D,C,locale:'ru',scope:()=>scope,getToggle:()=>dedicated,read:async()=>{reads++;return {payload,version:referenceVersion};},restore:nativeValue,clearNative:()=>{}});
+ cold.attach(row);await settle();assert.equal(reads,start+5);cold.joined();await settle();assert.equal(reads,start+6);cold.joined();await settle();assert.equal(reads,start+6);
+ // A temporary null authority during the reconnect ACK must preserve the
+ // same exact scope's gap until authorized again, not leak across scopes.
+ const same=scope;cold.disconnected();scope=null;cold.joined();await settle();assert.equal(reads,start+6);scope=same;cold.attach(row);await settle();assert.equal(reads,start+7);cold.attach(row);await settle();assert.equal(reads,start+7);
+
+
+
+});
+
+test('all three Prices consumers mount dedicated reference using exact source route and existing socket only',()=>{
+ for(const role of ['admin','client','agent']){const shell=file('portal-src/ecosystem-v2/'+role+'.html'),source=file('portal-src/ecosystem-v2/assets/'+(role==='admin'?'ecosystem-stage.js':role+'-canonical-live.js'));assert.match(shell,/lpg-reference-view\.js\?v=[0-9a-f]{16}/);assert.match(shell,/lpg-reference-view\.css\?v=[0-9a-f]{16}/);assert.match(source,/RONA_LPG_REFERENCE\?\.create/);assert.match(source,/autoReference:true/);assert.match(source,/getToggle:\(\)=>C\.querySelector\('\[data-lpg-reference-toggle="true"\]'\)/);assert.match(source,/lpgReference:true/);assert.match(source,/domain==='LPG_REFERENCE_PUBLICATIONS'/);assert.match(source,/observe\('LPG_REFERENCE_PUBLICATIONS',scope,fingerprint\)/);assert.match(source,/clear\('LPG_REFERENCE_PUBLICATIONS'\)/);assert.match(source,/\?\.attach\(/);assert.match(source,/\?\.leave\(\)/);assert.match(source,/\?\.active\(\)/);
+  if(role==='admin'){assert.match(source,/fetch\('\/portal\/admin-authority\/prices\/lpg-market-reference'/);assert.match(source,/drawAdminPriceHall\(now\)/);}else{assert.match(source,new RegExp(role+"PriceRead\\('lpg-market-reference',signal\\)"));assert.match(source,/impTab/);assert.match(source,/RONA_PRICES_DESIGN_V1\?\.draw/);}}
+ const shell=file('portal-src/ecosystem-v2/assets/published-price-view.js');assert.equal((shell.match(/data-lpg-reference-toggle="true"/g)||[]).length,1);assert.match(shell,/data-published-price="row:/);assert.match(file('portal-src/ecosystem-v2/assets/published-price-chart.js'),/hideDecorations/);
+ const stage=file('scripts/build-ecosystem-v2-stage.mjs');assert.match(stage,/'lpg-reference-view.js','lpg-reference-view.css'/);
 });

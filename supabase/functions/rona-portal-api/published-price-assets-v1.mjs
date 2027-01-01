@@ -2,8 +2,10 @@
 // authorized contract/card and suspension predicates as published sales.
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const valid=(v,max)=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=max;
-const source=k=>k==='MONITOR'?'FORMULA_PRICE_PUBLISHED_MONITOR_V1':k==='VERSIONS'?'FORMULA_PRICE_PUBLISHED_VERSIONS_V1':'FORMULA_PRICE_PUBLISHED_PASSPORT_V1';
-const validRequest=(kind,key)=>['MONITOR','VERSIONS'].includes(kind)?key===null:kind==='PASSPORT'&&typeof key==='string'&&/^[a-f0-9]{64}$/.test(key);
+const source=k=>k==='LPG_REFERENCE'?'RONA_LPG_MARKET_REFERENCE_V1':k==='MONITOR'?'FORMULA_PRICE_PUBLISHED_MONITOR_V1':k==='VERSIONS'?'FORMULA_PRICE_PUBLISHED_VERSIONS_V1':'FORMULA_PRICE_PUBLISHED_PASSPORT_V1';
+const validRequest=(kind,key)=>['MONITOR','VERSIONS','LPG_REFERENCE'].includes(kind)?key===null:kind==='PASSPORT'&&typeof key==='string'&&/^[a-f0-9]{64}$/.test(key);
+// Marker and public reference originate from the same authorized SQL snapshot.
+function projection(kind,row){if(kind!=='LPG_REFERENCE')return row.data;const version=Number(row.reference_version);return Number.isSafeInteger(version)&&version>=1?{payload:row.data,referenceVersion:version}:null;}
 function roleScope(c,role){
  if(!c||!Array.isArray(c.roles)||!c.roles.includes(role)||!uuid.test(String(c.user||'')))return null;
  const imp=c.impersonation;if(!imp)return {bound:null,adminEntity:false};
@@ -15,7 +17,7 @@ function roleScope(c,role){
 export async function readClientPublishedPriceAssets(db,c,clientId,contractId,kind,key=null){
  const scope=roleScope(c,'CLIENT');if(!scope||!valid(clientId,80)||!valid(contractId,120)||!validRequest(kind,key))return null;
  const rows=scope.adminEntity?await db`
-   select distinct cl.client_id,ct.contract_id,case when not portal_private.risk_monitor_company_suspended_v1(cl.id) then case when ${kind}='MONITOR' then portal_private.formula_price_published_monitor_v1('CLIENT') when ${kind}='VERSIONS' then portal_private.formula_price_published_versions_v1('CLIENT') else portal_private.formula_price_published_passport_v1('CLIENT',${key}) end end data
+   select distinct cl.client_id,ct.contract_id,case when not portal_private.risk_monitor_company_suspended_v1(cl.id) then case when ${kind}='LPG_REFERENCE' then portal_private.lpg_market_reference_current_v1() when ${kind}='MONITOR' then portal_private.formula_price_published_monitor_v1('CLIENT') when ${kind}='VERSIONS' then portal_private.formula_price_published_versions_v1('CLIENT') else portal_private.formula_price_published_passport_v1('CLIENT',${key}) end end data,case when ${kind}='LPG_REFERENCE' then (select version from public.rona_admin_operations_invalidation_v1 where domain='LPG_REFERENCE_PUBLICATIONS') end reference_version
    from portal_private.clients cl join portal_private.contracts ct on ct.client_key=cl.id
    where cl.id=${scope.bound}::uuid and cl.client_id=${clientId} and ct.contract_id=${contractId}
     and cl.lifecycle_state='ACTIVE' and cl.authority_state in ('CONFIRMED','VERIFIED')
@@ -25,7 +27,7 @@ export async function readClientPublishedPriceAssets(db,c,clientId,contractId,ki
     and exists(select 1 from portal_private.client_card_profiles cp where cp.client_key=cl.id)
    limit 2
  `:await db`
-   select distinct cl.client_id,ct.contract_id,case when not portal_private.risk_monitor_company_suspended_v1(cl.id) then case when ${kind}='MONITOR' then portal_private.formula_price_published_monitor_v1('CLIENT') when ${kind}='VERSIONS' then portal_private.formula_price_published_versions_v1('CLIENT') else portal_private.formula_price_published_passport_v1('CLIENT',${key}) end end data
+   select distinct cl.client_id,ct.contract_id,case when not portal_private.risk_monitor_company_suspended_v1(cl.id) then case when ${kind}='LPG_REFERENCE' then portal_private.lpg_market_reference_current_v1() when ${kind}='MONITOR' then portal_private.formula_price_published_monitor_v1('CLIENT') when ${kind}='VERSIONS' then portal_private.formula_price_published_versions_v1('CLIENT') else portal_private.formula_price_published_passport_v1('CLIENT',${key}) end end data,case when ${kind}='LPG_REFERENCE' then (select version from public.rona_admin_operations_invalidation_v1 where domain='LPG_REFERENCE_PUBLICATIONS') end reference_version
    from portal_private.client_user_bindings b join portal_private.clients cl on cl.id=b.client_key
    join portal_private.contracts ct on ct.id=b.contract_key and ct.client_key=cl.id
    where b.user_id=${c.user}::uuid and cl.client_id=${clientId} and ct.contract_id=${contractId}
@@ -36,15 +38,15 @@ export async function readClientPublishedPriceAssets(db,c,clientId,contractId,ki
    limit 2
  `;
  if(rows.length!==1||rows[0].client_id!==clientId||rows[0].contract_id!==contractId||rows[0].data?.source!==source(kind))return null;
- return rows[0].data;
+ return projection(kind,rows[0]);
 }
 /** @param {string|null} [key] */
 export async function readAgentPublishedPriceAssets(db,c,kind,key=null){
  const scope=roleScope(c,'AGENT');if(!scope||!validRequest(kind,key))return null;
- const rows=await db`select a.agent_person_id,case when not portal_private.risk_monitor_agent_suspended_v1(a.agent_card_id) then case when ${kind}='MONITOR' then portal_private.formula_price_published_monitor_v1('AGENT') when ${kind}='VERSIONS' then portal_private.formula_price_published_versions_v1('AGENT') else portal_private.formula_price_published_passport_v1('AGENT',${key}) end end data
+ const rows=await db`select a.agent_person_id,case when not portal_private.risk_monitor_agent_suspended_v1(a.agent_card_id) then case when ${kind}='LPG_REFERENCE' then portal_private.lpg_market_reference_current_v1() when ${kind}='MONITOR' then portal_private.formula_price_published_monitor_v1('AGENT') when ${kind}='VERSIONS' then portal_private.formula_price_published_versions_v1('AGENT') else portal_private.formula_price_published_passport_v1('AGENT',${key}) end end data,case when ${kind}='LPG_REFERENCE' then (select version from public.rona_admin_operations_invalidation_v1 where domain='LPG_REFERENCE_PUBLICATIONS') end reference_version
   from portal_private.risk_monitor_agent_card_scope_v7(${c.user}::uuid,${scope.bound}::uuid,${scope.adminEntity}::boolean) a limit 2`;
  if(rows.length!==1||!valid(rows[0].agent_person_id,160)||rows[0].data?.source!==source(kind))return null;
- return rows[0].data;
+ return projection(kind,rows[0]);
 }
 
 export async function publishedPassportResponse(data,headers={}){

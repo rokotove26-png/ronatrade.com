@@ -7,7 +7,7 @@ test('passed KYC uses the same label in agent filter, filing pill and saved doss
  try{
  const ui=makeAgentRegister({read:async()=>({data:{agents}}),render(){},companies:()=>[],open(){},back(){},esc:String,t:s=>s,pwText:s=>s});await ui.load();
  const controls=ui.controls();assert.match(controls,/data-ar-kyc="PASSED"[^>]*>.*?<b>KYC пройден<\/b>/);assert.match(controls,/data-ar-kyc="NEED"[^>]*>.*?<b>KYC не завершён<\/b>/);
- const cabinet=ui.cabinet();assert.match(cabinet,/folder-kyc ok[^>]*><i class="lamp"><\/i>KYC пройден/);assert.match(cabinet,/folder-kyc am[^>]*><i class="lamp"><\/i>KYC не завершён/);assert.doesNotMatch(controls+cabinet,/>Проверен</);
+ const cabinet=ui.cabinet();assert.match(cabinet,/st ok[^>]*><i class="lamp"><\/i>KYC пройден/);assert.match(cabinet,/st am[^>]*><i class="lamp"><\/i>KYC не завершён/);assert.doesNotMatch(controls+cabinet,/>Проверен</);
  ui.event({type:'click',target:{closest(){return{dataset:{arCard:'a1'}}}},preventDefault(){}});assert.match(ui.dossier(),/<strong>KYC пройден<\/strong>/);
  }finally{if(prior===undefined)delete globalThis.window;else globalThis.window=prior;}
 });
