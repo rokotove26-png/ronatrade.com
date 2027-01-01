@@ -18,7 +18,7 @@ function createPublishedChart({D,C,fx,f,phone,calm,locale,getWidth,getMouse}){
   const value=model?.kind==='FIXED_LEVEL'?model.currentValue:pricePoints().at(-1)?.value,box=D.querySelector('#pins');
   if(!box||!value){nativePricePin?.remove();nativePriceTip?.remove();nativePricePin=nativePriceTip=null;return;}
   if(!nativePricePin?.isConnected){nativePricePin=D.createElement('div');nativePricePin.className='pin price p0 sel';nativePricePin.dataset.publishedPricePin='true';box.append(nativePricePin);}
-  const b=D.createElement('b'),s=D.createElement('span');b.textContent=value;s.textContent=tr('USD/т','USD/t','USD/吨');nativePricePin.replaceChildren(b,s);nativePricePin.title=row?.producer||'';
+  const b=D.createElement('b'),s=D.createElement('span');b.textContent=value;s.textContent=row?.producer||tr('USD/т','USD/t','USD/吨');nativePricePin.replaceChildren(b,s);nativePricePin.title=(row?.producer||'')+' · '+tr('USD/т','USD/t','USD/吨');nativePricePin.style.setProperty('--c',model?.kind==='FIXED_LEVEL'?'#f3d9a4':D.body.dataset.role==='client'?'#73dccb':'#90c2ff');
   if(!nativePriceTip?.isConnected){nativePriceTip=D.createElement('div');nativePriceTip.className='tipc';nativePriceTip.dataset.publishedPriceTip='true';box.append(nativePriceTip);}nativePriceTip.classList.remove('on');
  }
 const nativeQuoteEase=t=>1-Math.pow(1-clamp(t),3);
@@ -31,12 +31,12 @@ function drawPricesBackdrop() {
  const ph=phone(),k=calm?1:1-Math.exp(-dt*7),bx=pl.getBoundingClientRect(),fr=fx.getBoundingClientRect(),top=parseFloat(getComputedStyle(D.querySelector('main')).paddingTop);
  // Desktop panel/axes are byte-for-byte native geometry. Mobile retains the
  // already accepted top-nav chart reservation rather than the Demo bottom dock.
- const box9=ph?{x:6,y:max(78,top-260),w:W-12,h:240}:{x:bx.left-fr.left,y:bx.top-fr.top,w:bx.width,h:bx.height};
+ const design=!!root.RONA_PRICES_DESIGN_V1;const box9=ph&&!design?{x:6,y:max(78,top-260),w:W-12,h:240}:{x:bx.left-fr.left,y:bx.top-fr.top,w:bx.width,h:bx.height};
  const x0 = box9.x + (ph ? 32 : 42), x1 = box9.x + box9.w - (ph ? 94 : 148), navH = ph ? 0 : 44, chH = ph ? 0 : 52, yB = box9.y + box9.h - (ph ? 26 : 8) - navH - (navH ? 30 : 0), y1 = yB - chH - (chH ? 14 : 0), y0 = box9.y + 14;
  if(x1<=x0||y1<=y0)return;
  const lab = (s, x, y, al, c = 'rgba(176,194,220,.92)', w = 500) => { f.font = `${w} 13px "Golos Text",Arial,sans-serif`; f.textAlign = al; f.textBaseline = 'middle'; f.fillStyle = c; f.fillText(String(s), x, y); }, ln = (p, c, w) => { f.beginPath(); p.forEach(q => f.lineTo(q[0], q[1])); f.strokeStyle = c; f.lineWidth = w; f.stroke(); };
  /* Original terminal screen under the chart */
- if (!ph) { const q = C.querySelector('.term').getBoundingClientRect(), x = q.left - fr.left, y = q.top - fr.top, g0 = f.createLinearGradient(x, y, x + q.width * .35, y + q.height); g0.addColorStop(0, 'rgba(40,56,88,.78)'); g0.addColorStop(.45, 'rgba(14,22,38,.88)'); g0.addColorStop(1, 'rgba(8,13,23,.93)'); f.fillStyle = g0; f.beginPath(); f.roundRect(x, y, q.width, q.height, 24); f.fill(); }
+ if (!ph&&!design) { const q = C.querySelector('.term').getBoundingClientRect(), x = q.left - fr.left, y = q.top - fr.top, g0 = f.createLinearGradient(x, y, x + q.width * .35, y + q.height); g0.addColorStop(0, 'rgba(40,56,88,.78)'); g0.addColorStop(.45, 'rgba(14,22,38,.88)'); g0.addColorStop(1, 'rgba(8,13,23,.93)'); f.fillStyle = g0; f.beginPath(); f.roundRect(x, y, q.width, q.height, 24); f.fill(); }
  if(!isFixed&&!pts.length){f.setLineDash([1,5]);for(let i=0;i<8;i++){const y=round(y0+(y1-y0)*i/7)+.5;ln([[x0,y],[x1,y]],'rgba(176,204,244,.36)',1);}f.setLineDash([]);lab(model?.kind==='FORMULA_HISTORY'?monitorText.empty:monitorText.missing,(x0+x1)/2,(y0+y1)/2,'center');return;}
  const DAY=86400000,asTime=d=>Date.parse(d+'T00:00:00Z'),start=isFixed?asTime(row.validFrom):asTime(monitorStart(asOf,6)),finish=isFixed?asTime(row.validTo):asTime(asOf);
  const DAYS=max(1,Math.round((finish-start)/DAY)+1);if(!Number.isSafeInteger(DAYS)||DAYS>2000)return;const span9=isFixed?DAYS:max(1,Math.round((finish-asTime(monitorStart(asOf,priceSpan)))/DAY)+1);
@@ -48,7 +48,7 @@ function drawPricesBackdrop() {
  if(!visible.length)return;let a=min(...visible),b=max(...visible);
  {const m=max((b-a)*.09,isFixed?max(2,abs9(a)*.025):max(.1,abs9(a)*.001));a-=m;b+=m;}
  if(!nativeQuoteHi){nativeQuoteLo=a;nativeQuoteHi=b;}nativeQuoteLo+=(a-nativeQuoteLo)*k;nativeQuoteHi+=(b-nativeQuoteHi)*k;
- const lo=nativeQuoteLo,hi=nativeQuoteHi,Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0),show=nativeQuoteEase(age/1.3),xs=mix(x0,x1+4,show),col='255,90,72',UP='72,214,150',DN='255,88,74';
+ const lo=nativeQuoteLo,hi=nativeQuoteHi,Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0),show=nativeQuoteEase(age/1.3),xs=mix(x0,x1+4,show),col=design?(isFixed?'243,217,164':D.body.dataset.role==='client'?'115,220,203':'144,194,255'):'255,90,72',UP='72,214,150',DN='255,88,74';
  /* Original native grid, labels, and scale steps */
  const st = [2, 5, 10, 20, 25, 50, 100].find(s => (hi - lo) / s < 9) || Math.pow(10,Math.ceil(Math.log10(Math.max(100,(hi-lo)/9)))); f.setLineDash([1, 5]);
  for(let v=Math.ceil(lo/st)*st;v<hi;v+=st){const y=round(Y(v))+.5;ln([[x0,y],[x1,y]],'rgba(176,204,244,.36)',1);}

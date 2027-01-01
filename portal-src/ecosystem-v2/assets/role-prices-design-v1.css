@@ -1,0 +1,117 @@
+/* Approved round trading hall — Client and Agent only. Existing native
+   business controls and actual selling plot remain the sole data renderer. */
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"]{
+ --prices-role-accent:#83d9cd;--prices-role-rgb:100,204,192;--prices-gold:#f3d9a4;
+ --prices-layout-top:max(var(--portal-content-top),calc(var(--prices-ring-bottom,18vh) + 15px));
+ --prices-monitor-height:112px;--prices-chart-height:max(350px,calc(100dvh - var(--prices-layout-top) - var(--prices-monitor-height) - 30px));
+ background-color:#04070d;background-image:radial-gradient(220px 115px at 90px 42px,#04070d 42%,rgba(4,7,13,.83) 61%,transparent),radial-gradient(265px 112px at calc(100% - 85px) 42px,#04070d 40%,rgba(4,7,13,.68) 63%,transparent),url(prices-hall-design-v1.webp);background-position:0 0,0 0,center var(--prices-hall-top,0px);background-size:100% 210px,100% 210px,var(--prices-hall-size,cover);background-repeat:no-repeat;background-attachment:fixed;
+ height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto;
+}
+body[data-role="agent"][data-lens="prices"][data-state="price-published"][data-cooperation="active"]{--prices-role-accent:#9cc8ff;--prices-role-rgb:127,170,237}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"]>:is(#bg,#map,#gl,.veil){visibility:hidden!important}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"]>main{
+ position:relative!important;inset:auto!important;display:grid;grid-template-columns:clamp(305px,17.2vw,440px) minmax(0,1fr);grid-template-rows:var(--prices-chart-height) var(--prices-monitor-height) minmax(0,auto);
+ gap:12px clamp(22px,2.7vw,72px);align-items:start;padding:var(--prices-layout-top) var(--pad) 18px!important;min-height:100dvh;
+}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"]>main>#L{
+ grid-column:1;grid-row:1/4;align-self:start;height:auto!important;max-height:none!important;
+ border-radius:24px;padding:18px 17px 18px;background:radial-gradient(120% 13rem at 0 0,rgba(var(--prices-role-rgb),.17),transparent 74%),linear-gradient(160deg,rgba(48,62,94,.88),rgba(14,21,36,.94) 46%,rgba(15,22,39,.95));
+ box-shadow:inset 0 1px 0 #cedfff62,inset 0 0 0 1px #bdd4ff2e,0 18px 38px #0006;gap:8px;
+}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #L .rm-price-tile{
+ /* Captured from the card above as one glass surface, no obsolete second card. */
+ gap:10px!important;overflow:visible;
+}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #L .head{gap:9px}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #L .head h1{font-size:clamp(20px,1.5vw,29px);font-weight:400}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #L .badge{background:linear-gradient(150deg,rgba(var(--prices-role-rgb),.96),rgba(var(--prices-role-rgb),.20) 90%);box-shadow:inset 1px 1px 0 #fff8,0 0 21px rgba(var(--prices-role-rgb),.25)}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #L :is(.goods,.via) [aria-pressed=true],
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-terminal .seg [aria-pressed=true]{
+ background:linear-gradient(150deg,rgba(var(--prices-role-rgb),.55),rgba(var(--prices-role-rgb),.18))!important;box-shadow:inset 1px 1px 0 #fff7,inset 0 0 0 1px rgba(var(--prices-role-rgb),.73),0 0 14px rgba(var(--prices-role-rgb),.19);color:#fff
+}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #L .lands [aria-pressed=true]{background:rgba(225,237,251,.90)!important;color:#152036;box-shadow:none}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #L .published-offers tr.on td button[aria-pressed=true]{
+ color:#fff1d2;background:linear-gradient(135deg,#d9bc7545,#75613933)!important;box-shadow:inset 0 0 0 1px #f7d9a477,0 0 14px #b48b3a23;border-radius:12px
+}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #L .published-offers tr.on th{border-left:2px solid #f3d9a4}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #L .published-offers td{font-size:12px}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #L .terms{border-top:1px solid #b9d1f42b;padding-top:14px;margin:8px 0 10px;line-height:1.35}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #L .terms dt{color:#aabbd4}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"]>main>#C{grid-column:2;grid-row:1;min-width:0;height:var(--prices-chart-height)!important;max-height:none!important;align-self:start}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-terminal{
+ display:flex;flex-direction:column;height:100%;
+ background:none!important;box-shadow:none!important;border:0!important;border-radius:0;padding:0;overflow:visible;min-height:0;
+}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-terminal .thead{
+ flex:0 0 auto;gap:10px clamp(12px,1.65vw,31px);border:0;align-items:center;padding:0 0 8px;min-width:0
+}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-terminal .tick h2{font-size:clamp(22px,1.9vw,33px);font-weight:400;color:#eff4ff}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-terminal .last{gap:10px;min-width:0;align-items:baseline;flex-wrap:wrap}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-terminal .last b.prices-hero-number{
+ font-size:clamp(40px,4.0vw,85px);font-weight:250;line-height:.98;color:#ffe1a7;letter-spacing:-.04em;text-shadow:0 0 18px #f5bb6138;white-space:nowrap;overflow-wrap:normal;
+}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-terminal .last b.prices-hero-formula{font-size:clamp(20px,2.6vw,48px);color:#ffe1a7;font-weight:300;line-height:1.1;max-width:100%;overflow-wrap:anywhere}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .prices-hero-unit{color:#b4c5dc;font-size:12px;font-weight:400}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-terminal .cmp{flex:0 0 auto;border:0;padding:6px 0 10px;gap:9px 14px}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-terminal .plot{display:block!important;order:0!important;min-height:170px!important;flex:1 1 0;}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .pin.price.sel{
+ border:1px solid var(--c);border-radius:11px;background:linear-gradient(135deg,#28354de0,#111a2ce8);box-shadow:0 0 20px color-mix(in srgb,var(--c) 30%,transparent);color:#fff;
+}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .pin.price.sel span{max-width:110px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"]>main>#R[data-prices-market-host]{
+ display:block!important;grid-column:2;grid-row:2;align-self:start;min-width:0;min-height:0;height:auto!important;padding:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;border:0;overflow:visible
+}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-shell{
+ background:linear-gradient(150deg,#26354dd9,#0d1829ec);border-radius:18px;border:1px solid #9ebcf243;box-shadow:inset 0 1px 0 #dae9ff29,0 12px 30px #0005;height:var(--prices-monitor-height);padding:9px 12px;gap:8px;
+}
+@media(min-width:901px){
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-shell{display:grid;grid-template-columns:minmax(125px,.83fr) minmax(160px,1.05fr) minmax(200px,2fr) minmax(145px,.95fr);grid-template-rows:minmax(0,1fr);align-items:center}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-head{grid-area:1/1;display:grid;gap:6px;min-width:0}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-light{max-width:100%;font-size:9px}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-name{font-size:14px}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-view[data-slide="0"]{grid-area:1/2;min-height:0;height:100%;display:flex;justify-content:center}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-commodity-grid{display:block;min-height:0;flex:0 1 auto}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-market-row{display:grid;grid-template-columns:minmax(62px,.8fr) minmax(0,1.3fr);justify-content:space-between;align-items:center;border:0;background:transparent;padding:0;gap:4px 7px}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-market-name{min-width:0}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-market-price{min-width:0;align-items:start;justify-items:start;text-align:left}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-market-price b{font-size:clamp(18px,1.95vw,36px)}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-market-meta{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap;justify-content:start}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-cfd-slot{display:none}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-cfd-frame{grid-area:1/3;align-self:center;--rm-cfd-height:88px}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-view:not([data-slide="0"]){grid-area:1/2/2/4;display:grid;grid-template-columns:minmax(105px,.75fr) minmax(0,2fr);gap:8px;align-items:center;height:100%}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-view:not([data-slide="0"]) .rm-heroes{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-hero-value{font-size:17px}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-fx-table{font-size:10px}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-foot{grid-area:1/4;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:6px;border:0;padding:0;min-width:0}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-pager{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-page{font-size:9px;min-height:21px;border-radius:7px;background:#0d1525!important;box-shadow:inset 0 0 0 1px #b4c9ef33;white-space:normal;line-height:1.06}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] #R .rm-page[aria-pressed=true]{background:linear-gradient(150deg,rgba(var(--prices-role-rgb),.55),rgba(var(--prices-role-rgb),.15))!important;color:white;box-shadow:inset 1px 1px 0 #fff6,inset 0 0 0 1px rgba(var(--prices-role-rgb),.72)}
+}
+@media(max-width:900px){
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"]{
+  background-attachment:scroll;--prices-mobile-chart-height:430px;--prices-layout-top:max(var(--portal-content-top),calc(var(--prices-ring-bottom,180px) + 12px));--prices-monitor-height:310px
+ }
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"]>main{display:flex;flex-direction:column;gap:15px;padding:var(--prices-layout-top) 16px 18px!important;align-items:stretch}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"]>main>#C{order:-1;width:100%;height:var(--prices-mobile-chart-height)!important;flex:0 0 var(--prices-mobile-chart-height)}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"]>main>#L{width:100%;flex:0 0 auto;align-self:stretch}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"]>main>#R[data-prices-market-host]{width:100%;order:2;align-self:stretch}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"]>:is(#fx,#pins){position:absolute;height:calc(var(--prices-layout-top) + var(--prices-mobile-chart-height) + 8px)!important;width:100%}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-terminal .thead{gap:6px 12px}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-terminal .last b.prices-hero-number{font-size:40px}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-terminal .tick h2{font-size:23px}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-terminal .cmp{gap:5px 8px;padding:6px 0}
+ body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-terminal .cmp .key,body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-terminal .thead .key{font-size:11px;min-height:25px;padding:4px 7px}
+}
+
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-offers-matrix{max-width:100%;overflow-x:auto;scrollbar-width:thin;margin-top:8px}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-offers-matrix .offers{width:100%;margin:0;border-collapse:separate;border-spacing:0 6px;table-layout:auto!important}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-offers-matrix .offers thead th{padding:0 4px 5px;text-align:right;font-size:12px;line-height:1.2;font-weight:400;min-width:76px;color:#aabbd4}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-offers-matrix .offers thead th:first-child{text-align:left;min-width:87px}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-offers-matrix .offers thead th.on{color:#fff;font-weight:500}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-offers-matrix .offers thead th small{display:block;color:#aabbd4;font-size:10px;font-weight:400;line-height:1.2}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-offers-matrix .offers tr.on{background:transparent!important;box-shadow:none!important}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-offers-matrix .offers td{padding:0 1px;text-align:right;min-width:76px}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-offers-matrix .offers td button{width:100%;min-height:44px;text-align:right;justify-content:end;background:transparent;box-shadow:none;border:0;padding:5px 7px;font-size:clamp(13px,1.3vw,20px)}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-offers-matrix .offers td button small{display:block;font-size:10px;color:#aabbd4;margin-top:2px;font-weight:400;text-align:right}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-offers-matrix .offers .price-matrix-min button:not([aria-pressed=true]),body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-offers-matrix .offers .price-matrix-min small{color:#85dfbb}
+body:is([data-role="client"],[data-role="agent"])[data-lens="prices"][data-cooperation="active"][data-state="price-published"] .published-offers-matrix .offers .price-matrix-missing{color:#8294b0;padding:8px}

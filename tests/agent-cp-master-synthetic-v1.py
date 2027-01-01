@@ -28,7 +28,7 @@ def fixture(path):
 def job(formula):
  r={"product":"QA PRODUCT","producer":"QA MAKER","originCountryCode":"AA","destinationCountryCode":"BB","destination":"QA DEST","border":"QA BORDER","basis":"DAP","currency":"USD","unit":"TONNE","transport":"RAIL","minimumWagons":1,"formula":None,"fixedPrice":"750","validFrom":"2027-01-01","validTo":"2027-01-31","buyerPayments":[{"advancePercent":100,"balancePercent":0,"balanceTrigger":None}],"paymentDeadlineBankingDays":None}
  if formula:r.update(formula={"indexCode":"QA_INDEX_FOR_TEST","salePremium":"280.123456","pricingDateBasis":"SHIPMENT_DATE"},fixedPrice=None,buyerPayments=[{"advancePercent":20,"balancePercent":80,"balanceTrigger":"DAP_DELIVERY"},{"advancePercent":0,"balancePercent":100,"balanceTrigger":"DAP_DELIVERY"}],paymentDeadlineBankingDays=5)
- j={"masterId":fill.MASTER_ID,"product":r["product"],"recipient":{"company":"QA COMPANY","title":"QA DIRECTOR","name":"QA NAME"},"offers":[r]};j["saleSha256"]=fill.sha(fill.stable(j["offers"]));return j
+ j={"masterId":fill.MASTER_ID,"product":r["product"],"recipient":{"company":"QA COMPANY","title":"Генеральный директор","name":"QA NAME"},"offers":[r]};j["saleSha256"]=fill.sha(fill.stable(j["offers"]));return j
 def bad(fn):
  try:fn()
  except ValueError:return
@@ -53,8 +53,14 @@ with tempfile.TemporaryDirectory() as td:
  from reportlab.lib.pagesizes import A4
  pdf=d/"synthetic.pdf";c=canvas.Canvas(str(pdf),pagesize=A4);width,height=A4
  pdfmetrics.registerFont(TTFont("QA","/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"));c.setFont("QA",9)
- for x,y,t in [(57,250,"QA-2027-000001"),(57,300,"СИНТЕТИЧЕСКИЙ ОБРАЗЕЦ — НЕ ДЛЯ ВЫДАЧИ"),(57,580,"Генеральный директор"),(387,592,"Юсупов М.М."),(57,610,"Контактное лицо: —")]:c.drawString(x,height-y,t)
+ for x,y,t in [(57,250,"QA-2027-000001"),(57,290,"QA COMPANY"),(57,300,"СИНТЕТИЧЕСКИЙ ОБРАЗЕЦ — НЕ ДЛЯ ВЫДАЧИ"),(57,320,"Генеральный директор QA NAME"),(57,340,"Генеральный директор"),(57,580,"Генеральный директор"),(57,592,"ОсОО «РОНА Трейд»"),(387,592,"Юсупов М.М."),(57,610,"Контактное лицо: —")]:c.drawString(x,height-y,t)
  c.setLineWidth(.5);c.line(232,height-597,377,height-597);c.showPage();c.save()
+ # Two structurally valid title candidates must fail closed.
+ amb=d/"ambiguous.pdf";ambc=canvas.Canvas(str(amb),pagesize=A4);ambc.setFont("QA",9)
+ for x,y,t in [(57,570,"Генеральный директор"),(57,580,"Генеральный директор"),(57,592,"ОсОО «РОНА Трейд»"),(387,592,"Юсупов М.М."),(57,610,"Контактное лицо: —")]:ambc.drawString(x,height-y,t)
+ ambc.setLineWidth(.5);ambc.line(232,height-597,377,height-597);ambc.showPage();ambc.save()
+ with fitz.open(amb) as ad:
+  bad(lambda:finish.locate(ad[0]))
  u=d/"barcode.pdf";att=finish.prepare(pdf,"QA-2027-000001",u,{},True);assert att["barcodeVerified"]
  for n in ("sig","seal"):
   im=Image.new("RGBA",(350,350));draw=ImageDraw.Draw(im);draw.ellipse((35,35,315,315),outline=(40,65,123,180),width=10);im.save(d/(n+".png"))

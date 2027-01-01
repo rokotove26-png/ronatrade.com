@@ -2,8 +2,8 @@
  * RONA commercial offers; no external browser scripts, mutations or tenant data. */
 (()=>{
 'use strict';
-const D=document,B=D.body,role=B.dataset.role,L=D.getElementById('L');
-if(!L||!['admin','client','agent'].includes(role))return;
+const D=document,B=D.body,role=B.dataset.role,L=D.getElementById('L'),R=D.getElementById('R');
+if(!L||!R||!['admin','client','agent'].includes(role))return;
 const schema='RONA_MARKET_TERMINAL_V4',FX=['USD','RUB','EUR','KZT','KGS','UZS','TJS','TMT','BYN','AED','CNY'],MARKETS=['GOLD'];
 const text={
  ru:{head:'Биржевой монитор',tag:'МИРОВЫЕ РЫНКИ',check:'Проверено',loading:'Получаем котировки…',missing:'Нет данных',stale:'Устарело',ref:'Официальные курсы',close:'Дневные цены',spot:'Индикативный spot',gold:'Золото',gas:'Природный газ',fx:'ВАЛЮТЫ',energy:'СЫРЬЁ',unit:'1 ед.',usd:'USD',rub:'RUB',delta:'Изм. к предыдущей сопоставимой котировке',source:'Источники',notice:'Справочно · не цены и не условия RONA',marketUnknown:'Статус торгов не предоставлен',previous:'пред.',seconds:'с',min:'мин',day:'д',dayQuote:'Дата наблюдения',published:'Публикация',fresh:'СВЕЖИЙ SPOT',staleSpot:'ПОСЛЕДНИЙ SPOT',daily:'ДНЕВНЫЕ',actual:'Дата',basis:'База ЦБ Узбекистана (UZS)'},
@@ -35,6 +35,11 @@ const reasons={ru:{auth:'Сессия истекла · обновите каб�
 const reason=k=>reasons[lang()][k]||reasons[lang()].partial;
 const active=()=>B.dataset.lens==='prices'&&!B.classList.contains('held')&&(role==='admin'||B.dataset.cooperation==='active')&&!!L.querySelector('.market');
 const visible=()=>active()&&D.visibilityState==='visible';
+let goldSignal='';function signalGold(){const next=JSON.stringify(window.RONA_MARKET_GOLD_REFERENCE?.()||null);if(next!==goldSignal){goldSignal=next;window.dispatchEvent(new CustomEvent('rona:market-gold-changed'));}}
+// Existing parsed gold observation, no additional request or provider feed.
+// Ring may reference it only while current; FX and stale/failed observations
+// do not create an apparently live market price.
+window.RONA_MARKET_GOLD_REFERENCE=()=>{const q=data?.commodities.find(v=>v.symbol==='GOLD'),age=q?.asOf?Date.now()-Date.parse(q.asOf):Infinity;return visible()&&!failed&&q?.state==='FRESH_SPOT'&&num(q.value)&&q.value>0&&age>=0&&age<=120000?Object.freeze({value:q.value,asOf:q.asOf,state:q.state}):null;};
 function parse(x){
   if(x?.ok!==true||x.schema!==schema||!stamp(x.checkedAt)||x.fx?.source!=='CBU'||!['DAILY_REFERENCE','STALE','UNAVAILABLE'].includes(x.fx.state)||!Array.isArray(x.fx.rows)||!Array.isArray(x.commodities))throw Error('MARKET_TERMINAL_SHAPE');
   if(x.fx.rows.length!==FX.length||x.commodities.length!==MARKETS.length)throw Error('MARKET_TERMINAL_KEYS');
@@ -68,6 +73,7 @@ function toggleSlide(n,manual=false){slide=(n+3)%3;if(manual)resetSlides();rende
 function resetSlides(){if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;if(!visible())return;slideTimer=setTimeout(()=>{slideTimer=null;if(!visible())return;const paused=reduce.matches||host?.matches(':hover')||host?.contains(D.activeElement);if(!paused)toggleSlide(slide+1);resetSlides();},15000);}
 function render(){
  if(!host?.isConnected)return;
+ signalGold();
  const ownFocus=host.contains(D.activeElement)?D.activeElement?.dataset?.marketSlide:null;
  const d=data,fx=d?.fx,spot=d?.commodities[0],fresh=spot?.state==='FRESH_SPOT'&&!failed&&Date.now()-Date.parse(spot.asOf)<=120000,head=el('header','rm-head'),title=el('div','rm-title');
  title.append(el('span','rm-kicker','RONA · '+tr('tag')),el('h2','rm-name',tr('head')));
@@ -107,7 +113,7 @@ function render(){
 function removeStack(){
   if(host?.isConnected)host.remove();
   if(layout?.parentNode===L){while(layout.firstChild)L.insertBefore(layout.firstChild,layout);layout.remove();}
-  L.removeAttribute('data-market-terminal-stack');host=content=tapeFrame=layout=null;hovered=focused=false;slide=0;if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;
+  L.removeAttribute('data-market-terminal-stack');R.removeAttribute('data-prices-market-host');host=content=tapeFrame=layout=null;hovered=focused=false;slide=0;if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;
 }
 function captureTile(){
   if(!layout)return;
@@ -117,14 +123,19 @@ function captureTile(){
   L.dataset.marketTerminalStack='true';
 }
 function mount(){
-  if(!active()){if(host||L.hasAttribute('data-market-terminal-stack'))removeStack();return;}
-  if(host?.isConnected&&layout?.isConnected)return;
-  // Canonical Prices renderer owns its markup. Relocate existing DOM nodes
-  // intact to a glass tile, preserving text and event handlers.
+ if(!active()){if(host||L.hasAttribute('data-market-terminal-stack'))removeStack();return;}
+ // The genuine provider iframe is persistent across selection / price reflow.
+ // Rewrap the new price card DOM only; mount one independently scoped bottom
+ // host in the existing R section, without cloning or resetting market data.
+ if(!layout?.isConnected){
   L.removeAttribute('data-market-terminal-stack');
-  layout=el('div','rm-price-tile');const nodes=[...L.childNodes];layout.append(...nodes);
-  host=el('section','rm-shell');host.setAttribute('aria-label',tr('head'));host.addEventListener('pointerenter',()=>{hovered=true;resetSlides();});host.addEventListener('pointerleave',()=>{hovered=false;resetSlides();});host.addEventListener('focusin',()=>{focused=true;resetSlides();});host.addEventListener('focusout',()=>{queueMicrotask(()=>{focused=!!host?.contains(D.activeElement);resetSlides();});});
-  content=el('div','rm-render');tapeFrame=el('iframe','rm-cfd-frame');tapeFrame.title='Brent, WTI, natural gas · CFD OANDA — TradingView';tapeFrame.referrerPolicy='no-referrer';tapeFrame.src='/market-cfd-reference/tape';host.append(content,tapeFrame);L.append(layout,host);captureTile();render();resetSlides();
+  layout=el('div','rm-price-tile');layout.append(...L.childNodes);L.append(layout);captureTile();
+ }
+ if(host?.isConnected&&host.parentElement===R){R.dataset.pricesMarketHost='true';return;}
+ host?.remove();
+ host=el('section','rm-shell');host.setAttribute('aria-label',tr('head'));host.addEventListener('pointerenter',()=>{hovered=true;resetSlides();});host.addEventListener('pointerleave',()=>{hovered=false;resetSlides();});host.addEventListener('focusin',()=>{focused=true;resetSlides();});host.addEventListener('focusout',()=>{queueMicrotask(()=>{focused=!!host?.contains(D.activeElement);resetSlides();});});
+ content=el('div','rm-render');tapeFrame=el('iframe','rm-cfd-frame');tapeFrame.title='Brent, WTI, natural gas · CFD OANDA — TradingView';tapeFrame.referrerPolicy='no-referrer';tapeFrame.src='/market-cfd-reference/tape';host.append(content,tapeFrame);
+ R.dataset.pricesMarketHost='true';R.append(host);render();resetSlides();
 }
 function cancel(){if(timer!==null)clearTimeout(timer);timer=null;if(flight){flight.abort();flight=null;}if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;}
 function schedule(wait=60000){if(timer!==null)clearTimeout(timer);timer=null;if(!visible())return;timer=setTimeout(()=>{timer=null;void refresh();},wait);}
@@ -140,7 +151,7 @@ async function refresh(){
 }
 function sync(){
   queued=false;const is=active();mount();
-  if(!is||!visible()){cancel();wasActive=false;if(!is){data=null;failed=false;lastRead=0;}return;}
+  if(!is||!visible()){cancel();wasActive=false;if(!is){data=null;failed=false;lastRead=0;}signalGold();return;}
   if(!wasActive){wasActive=true;resetSlides();if(!data||Date.now()-lastRead>60000)void refresh();else schedule(Math.max(1000,60000-(Date.now()-lastRead)));}else if(!flight&&timer===null)schedule();
 }
 function queue(){if(!queued){queued=true;queueMicrotask(sync);}}

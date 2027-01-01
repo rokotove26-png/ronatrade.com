@@ -37,6 +37,57 @@ function glyph(t) { const c = C.querySelector('.glyph'); if (!c) return; const z
 const headline = (t, s, more = '') => `<div class="head"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true">${I[lens]}</svg></span><div><h1>${t}</h1><p class="sub">${s}</p></div>${more}</div>`;
 /* Exact owner-approved client card-index backdrop (no data or demo dependencies). */
 function drawClientsBackdrop(t, age) { if (phone()) return; const n = 20, u = clamp(age / 1.1), c = rgb(SEC.people), run9 = calm ? .4 : t * .05 % 1; for (let i = 0; i < n; i++) { const z = (i + 1) / n, y = H * (.20 + .86 * Math.pow(z, 1.5)) + (1 - u) * 60 * z, w = W * (.26 + .42 * z), x = W * .52 - w, x1 = W * .52 + w, tw = w * .20, tx = x + (i * 5 % 9) / 9 * (2 * w - tw), th = 5 + 13 * z, d = Math.abs(((z - run9) % 1 + 1.5) % 1 - .5), a = u * (.05 + .10 * z + .30 * Math.exp(-d * d * 260)), q = f.createLinearGradient(0, y - th, 0, y + 58 * z + 8); q.addColorStop(0, `rgba(${c},${a * .55})`); q.addColorStop(1, `rgba(${c},0)`); f.beginPath(); f.moveTo(x, y + 58 * z + 8); f.lineTo(x, y); f.lineTo(tx, y); f.lineTo(tx + th * .7, y - th); f.lineTo(tx + tw - th * .7, y - th); f.lineTo(tx + tw, y); f.lineTo(x1, y); f.lineTo(x1, y + 58 * z + 8); f.closePath(); f.fillStyle = q; f.fill(); f.beginPath(); f.moveTo(x, y); f.lineTo(tx, y); f.lineTo(tx + th * .7, y - th); f.lineTo(tx + tw - th * .7, y - th); f.lineTo(tx + tw, y); f.lineTo(x1, y); f.strokeStyle = `rgba(226,212,255,${a})`; f.lineWidth = 1; f.stroke(); } }
+/* Filing preview: light tracery only, not a projection of network traffic.
+   Draw on the existing background without altering its layers or layout. */
+const filingMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const filingThreads=[
+ [.07,.24,.25,.19,.38,.28,.59,.22],
+ [.44,.13,.61,.09,.75,.22,.93,.16],
+ [.10,.83,.31,.89,.41,.69,.65,.78],
+ [.55,.74,.66,.91,.81,.71,.96,.78],
+];
+function drawFilingTracery(t,age){
+ if(phone()||D.body.dataset.sub!=='list')return;
+ const entered=clamp(age/1.1);f.save();f.lineCap='round';
+ for(let i=0;i<filingThreads.length;i++){
+  const [x0,y0,x1,y1,x2,y2,x3,y3]=filingThreads[i];
+  const a=entered*(.22+.07*((calm||filingMotion.matches) ? .5 : .5+.5*sin(t*.42+i*1.7)));
+  const g=f.createLinearGradient(W*x0,H*y0,W*x3,H*y3);
+  const col=i%2?'166,194,249':'119,216,240';
+  g.addColorStop(0,`rgba(${col},0)`);g.addColorStop(.28,`rgba(${col},${a})`);g.addColorStop(.68,`rgba(${col},${a*.78})`);g.addColorStop(1,`rgba(${col},0)`);
+  f.beginPath();f.moveTo(W*x0,H*y0);f.bezierCurveTo(W*x1,H*y1,W*x2,H*y2,W*x3,H*y3);
+  f.strokeStyle=g;f.lineWidth=.85;f.shadowColor=`rgba(${col},.32)`;f.shadowBlur=5;f.stroke();
+ } f.restore();
+}
+/* Gold is reserved for actual current directory relationships. The overlay has
+   no hit targets and emits no events. Its curves never enter either card. */
+let filingLinkLayer=null,filingLinkKey='',filingLinkLast=0;
+const svgNS='http://www.w3.org/2000/svg';
+function clearFilingLinks(){if(filingLinkLayer)filingLinkLayer.remove();filingLinkLayer=null;filingLinkKey='';filingLinkLast=0;}
+function drawFilingLinks(now,force=false){
+ if(role!=='admin'||lens!=='people'||D.body.dataset.sub!=='list'||D.body.classList.contains('held')||innerWidth<=1180) {clearFilingLinks();return;}
+ if(!force&&now-filingLinkLast<90)return;filingLinkLast=now;
+ const pairs=window.RONA_CLIENT_REGISTER?.filingLinks?.()||[];
+ const visible=e=>e&&!e.closest('[inert],.drawer-collapsed')&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden';
+ const client=new Map([...D.querySelectorAll('.filing-reg:not(.agent-filing) .filing-card[data-company]')].filter(visible).map(e=>[e.dataset.company,e.getBoundingClientRect()]));
+ const agent=new Map([...D.querySelectorAll('.agent-filing .filing-card[data-ar-card]')].filter(visible).map(e=>[e.dataset.arCard,e.getBoundingClientRect()]));
+ const top=D.querySelector('.dock')?.getBoundingClientRect().bottom||0;
+ const coords=[],seen=new Set();for(const [cid,aid] of pairs){const key=JSON.stringify([cid,aid]);if(seen.has(key))continue;seen.add(key);
+  const c=client.get(cid),a=agent.get(aid);if(!c||!a||c.right+8>=a.left)continue;
+  const cy=c.top+c.height*.31,ay=a.top+a.height*.31;
+  if(cy<top+8||ay<top+8||cy>innerHeight-8||ay>innerHeight-8)continue;
+  coords.push([c.right,cy,a.left,ay]);
+ }
+ const key=JSON.stringify([innerWidth,innerHeight,coords.map(c=>c.map(x=>Math.round(x*2)/2))]);if(key===filingLinkKey)return;filingLinkKey=key;
+ if(!coords.length){filingLinkLayer?.remove();filingLinkLayer=null;return;}
+ if(!filingLinkLayer){filingLinkLayer=D.createElementNS(svgNS,'svg');filingLinkLayer.classList.add('filing-link-layer');filingLinkLayer.setAttribute('aria-hidden','true');filingLinkLayer.setAttribute('focusable','false');D.body.append(filingLinkLayer);}
+ filingLinkLayer.setAttribute('viewBox',`0 0 ${innerWidth} ${innerHeight}`);filingLinkLayer.replaceChildren();
+ for(const [x,y,X,Y] of coords){const path=D.createElementNS(svgNS,'path'),dx=(X-x)*.47;
+  path.setAttribute('d',`M ${x} ${y} C ${x+dx} ${y} ${X-dx} ${Y} ${X} ${Y}`);path.classList.add('filing-gold-link');filingLinkLayer.append(path);
+  for(const [cx,cy] of [[x,y],[X,Y]]){const dot=D.createElementNS(svgNS,'circle');dot.setAttribute('cx',cx);dot.setAttribute('cy',cy);dot.setAttribute('r','1.65');dot.classList.add('filing-gold-pin');filingLinkLayer.append(dot);}
+ }
+}
+window.addEventListener('scroll',()=>drawFilingLinks(performance.now(),true),{passive:true});
 /* Owner-approved Demo Prices terminal: exact component classes and transport icon paths.
    Owner-only private drafts and exact owner-confirmed publication; no legacy binding.
    Never import demo offers, prices or generated history. */
@@ -74,8 +125,9 @@ function applyPublicationState(state){
  if(button){const settled=priceMarkerReady&&!priceMarkerFlight&&!priceEventPending&&!priceDraftAbort&&!pricePubPending&&!pricePubFlight;button.disabled=!state?.enabled||!settled;const published=settled&&state?.alreadyPublished===true;button.toggleAttribute('data-price-already-published',published);if(published)button.title=state.message;else button.removeAttribute('title');button.onclick=e=>publicationModule?.openPricePublication(e);}
  if(status){status.textContent=state?.alreadyPublished?'':state?.message||'';status.hidden=!!state?.alreadyPublished;}
  const terms=L.querySelector('.terms'),row=priceSelectedRow,selectedPublished=publicationModule?.isPublishedPriceRow(row,state?.publishedRows);
- if(terms&&row){const dd=terms.querySelectorAll('dd');if(dd.length>2){dd[1].textContent=selectedPublished?publicationModule.businessDate(state.publishedAt):priceText.no;dd[1].classList.toggle('is-published',!!selectedPublished);dd[2].textContent=selectedPublished?state.audience:priceText.owner;dd[2].classList.toggle('is-published',!!selectedPublished);}}
+ if(terms&&row){const dd=terms.querySelectorAll('dd');if(dd.length>2){dd[1].textContent=selectedPublished?adminPriceDay(publicationModule.businessDate(state.publishedAt)):priceText.no;dd[1].classList.toggle('is-published',!!selectedPublished);dd[2].textContent=selectedPublished?state.audience:priceText.owner;dd[2].classList.toggle('is-published',!!selectedPublished);}}
  const tick=C.querySelector('.tick span');if(tick&&row)tick.title=priceCountryName(row.originCountryCode)+' · '+row.producer+' · '+(selectedPublished?priceText.published:priceText.status);
+ if(calm)frame(performance.now());
 }
 function invalidatePublication(){publicationModule?.invalidatePricePublication();publicationState=null;applyPublicationState(null);}
 async function refreshPublication(items){
@@ -102,7 +154,7 @@ function priceDraftShape(row){
  return row&&row.status==='DRAFT'&&row.revision===1&&string(row.id)&&['product','producer','originCountryCode','destinationCountryCode','destination','basis','validFrom','validTo'].every(k=>string(row[k]))&&['supplier','border'].every(k=>row[k]===null||string(row[k]))&&row.currency==='USD'&&row.unit==='TONNE'&&['RAIL','ROAD'].includes(row.transport)&&(row.transport==='RAIL'?Number.isInteger(row.minimumWagons)&&row.minimumWagons>=1:row.minimumWagons===null)&&validPrice&&Array.isArray(row.buyerPayments)&&row.buyerPayments.length>0&&row.buyerPayments.every(p=>payment(p)&&p.balanceTrigger!==null)&&(row.supplierPayment===null||payment(row.supplierPayment))&&(row.paymentDeadlineBankingDays===null||Number.isInteger(row.paymentDeadlineBankingDays)&&row.paymentDeadlineBankingDays>0);
 }
 function pricePaymentText(p,detailed=false,row=null){const pct=p.advancePercent+'/'+p.balancePercent; if(!detailed)return pct;if(p.advancePercent===100&&p.balancePercent===0&&p.balanceTrigger==='PREPAYMENT')return locale==='ru'?'100% предоплата':locale==='zh'?'100% 预付款':'100% prepayment';if(p.balanceTrigger==='DAP_DELIVERY'&&row?.basis==='DAP')return pct;const tr=({DAP_DELIVERY:(locale==='ru'?'при поставке ':locale==='zh'?'交付时 ':'on delivery ')+(row?.destination?(/^DAP(?:\s|$)/i.test(row.destination)?row.destination:'DAP '+row.destination):'DAP'),BORDER_CROSSING:locale==='ru'?'при пересечении границы':'border crossing',SHIPMENT_DATE:priceText.shipment,DELIVERY:locale==='ru'?'при поставке':'delivery',DOCUMENTS_RECEIVED:locale==='ru'?'по получении документов':'receipt of documents',PREPAYMENT:locale==='ru'?'предоплата':'prepayment'})[p.balanceTrigger];return pct+' · '+(tr||priceText.unknown);}
-function priceDraftStatus(text){const body=L.querySelector('.offers tbody');if(!body)return;const tr=priceNode('tr'),td=priceNode('td'),p=priceNode('p',text,'sub price-unbound');td.colSpan=4;p.setAttribute('role','status');td.append(p);tr.append(td);body.replaceChildren(tr);const tick=C.querySelector('.tick span');if(tick)tick.textContent=text;}
+function priceDraftStatus(text){const body=L.querySelector('.offers tbody');if(!body)return;const tr=priceNode('tr'),td=priceNode('td'),p=priceNode('p',text,'sub price-unbound');td.colSpan=Math.max(2,L.querySelector('.offers thead tr')?.children.length||2);p.setAttribute('role','status');td.append(p);tr.append(td);body.replaceChildren(tr);const tick=C.querySelector('.tick span');if(tick)tick.textContent=text;}
 /* Private admin monitor: real daily assessments only; no generated price history. */
 const monitorText=({ru:{formula:'Иллюстративная формула по историческим котировкам · не цены продаж RONA',fixed:'Уровень предложения — не история',missing:'Нет подтверждённых котировок для этого индекса / базиса',empty:'Нет наблюдений в выбранном периоде',change:'К пред. наблюдению',last:'Расчёт на',refresh:'Обновление по событию',unavailable:'Не удалось обновить монитор',noOHLC:'OHLC отсутствует: доступны дневные оценки',level:'Фиксированный уровень',benchmark:'Platts'},
 en:{formula:'Illustrative formula on historical quotes · not RONA sales prices',fixed:'Offer level — not history',missing:'No confirmed quotes for this benchmark / basis',empty:'No observations in this period',change:'Change vs previous quote',last:'Calculated on',refresh:'Event-driven refresh',unavailable:'Unable to refresh monitor',noOHLC:'No OHLC: daily assessments only',level:'Fixed level',benchmark:'Platts'},
@@ -149,6 +201,7 @@ function nativePriceDecorations(row,value){
  if(!nativePriceTip?.isConnected){nativePriceTip=D.createElement('div');nativePriceTip.className='tipc';nativePriceTip.dataset.priceTip='true';box.append(nativePriceTip);}
  nativePriceTip.classList.remove('on');
 }
+function adminPriceDay(value){return locale==='ru'&&monitorDate(value)?value.slice(8,10)+'.'+value.slice(5,7)+'.'+value.slice(0,4):value;}
 function nativeDateLabel(date){const d=new Date(date+'T00:00:00Z');return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0');}
 function nativeShortLabel(text,n){return text.length>n?text.slice(0,n-1)+'…':text;}
 function showPriceMonitor(row){
@@ -185,6 +238,7 @@ window.addEventListener('focus',()=>{if(monitorVisible()&&priceReadError)openPri
 window.addEventListener('pagehide',()=>{if(role==='admin')stopPriceEvents();});
 window.addEventListener('pageshow',e=>{if(role==='admin'&&e.persisted&&lens==='prices')adminPricesVisual();});
 window.addEventListener('rona:formula-price-changed',()=>{if(priceSessionLive())void readPriceVersions();});
+window.addEventListener('rona:market-gold-changed',()=>{if(calm&&monitorVisible())frame(performance.now());});
 window.addEventListener('pointermove',e=>{if(!monitorVisible())return;const r=fx.getBoundingClientRect();priceMouse=[e.clientX-r.left,e.clientY-r.top];if(calm)frame(performance.now());},{passive:true});
 window.addEventListener('pointerleave',()=>{priceMouse=null;if(calm&&monitorVisible())frame(performance.now());},{passive:true});
 
@@ -196,7 +250,7 @@ function renderPriceDrafts(items){
  let mode=available.includes(priceSelection.mode)?priceSelection.mode:available[0]||null,product=priceSelection.product||null,country=priceSelection.country||null,selected=priceSelection.selected||null;
  const tick=C.querySelector('.tick span'),tickName=C.querySelector('.tick h2'),last=C.querySelector('.last b');
  const details=row=>{
-  const data=row?[[priceText.period,row.validFrom+' — '+row.validTo],[priceText.published,priceText.no],[priceText.audience,priceText.owner],[priceText.buyer,row.buyerPayments.map(p=>pricePaymentText(p,true,row)).join(locale==='ru'?' и ':locale==='zh'?'、':' and ')]]:[[priceText.period,'—'],[priceText.published,priceText.no],[priceText.audience,priceText.owner]];
+  const data=row?[[priceText.period,adminPriceDay(row.validFrom)+' — '+adminPriceDay(row.validTo)],[priceText.published,priceText.no],[priceText.audience,priceText.owner],[priceText.buyer,row.buyerPayments.map(p=>pricePaymentText(p,true,row)).join(locale==='ru'?' и ':locale==='zh'?'、':' and ')]]:[[priceText.period,'—'],[priceText.published,priceText.no],[priceText.audience,priceText.owner]];
   const tone=k=>k===priceText.period?'period':k===priceText.published?'publication':k===priceText.audience?'audience':k===priceText.buyer?'payment':k===priceText.deadline?'deadline':'quantity';
   terms.replaceChildren(...data.flatMap(([k,v])=>[priceNode('dt',k),priceNode('dd',v,'price-value price-value-'+tone(k))]));
   const privateDetails=L.querySelector('[data-price-internal]'),privateTerms=privateDetails?.querySelector('dl');
@@ -224,7 +278,7 @@ function renderPriceDrafts(items){
   filters(lands,countries,country,priceText.allCountries,v=>{country=v;display()},priceCountryName);
   const rows=byProduct.filter(x=>country===null||x.originCountryCode===country);
   if(!rows.some(x=>x.id===selected))selected=rows[0]?.id||null;
-  const routes=[...new Set(rows.map(routeKey))];while(routes.length<3)routes.push(null);
+  const routes=[...new Set(rows.map(routeKey))];
   header.replaceChildren(priceNode('th',_t("Откуда")),...routes.map(route=>priceNode('th',route||'—')));
   body.replaceChildren(...rows.map(row=>{
    const tr=priceNode('tr'),th=priceNode('th');
@@ -247,13 +301,13 @@ function adminPricesVisual(){
  const transport='<div class="via" role="group" aria-label="'+_t("Как везём")+'">'+[['rail','ЖД'],['oil','Авто']].map(([key,label])=>'<button class="key" type="button" disabled aria-pressed="false"><svg class="haul" viewBox="0 0 46 20" aria-hidden="true">'+priceIcons[key]+'</svg><span>'+_t(label)+'</span></button>').join('')+'</div>';
  const products=priceKeys([priceText.allProducts],'goods');
  const countries=priceKeys([_t("Все страны")],'lands');
- const offers='<table class="offers"><thead><tr><th>'+_t("Откуда")+'</th><th>—</th><th>—</th><th>—</th></tr></thead><tbody><tr><td colspan="4"><p class="sub price-unbound" role="status">'+priceSetup+'</p></td></tr></tbody></table>';
+ const offers='<table class="offers"><thead><tr><th>'+_t("Откуда")+'</th><th>—</th></tr></thead><tbody><tr><td colspan="2"><p class="sub price-unbound" role="status">'+priceSetup+'</p></td></tr></tbody></table>';
  const terms='<dl class="facts terms">'+['Действует','Опубликовано','Видят'].map(x=>'<dt>'+_t(x)+'</dt><dd>—</dd>').join('')+'</dl><details data-price-internal hidden><summary>'+({ru:'Закупка',en:'Procurement',zh:'采购'}[locale]||'Закупка')+'</summary><dl class="facts price-internal-terms"></dl></details><div class="keys price-passport-actions" style="margin-top:4px;padding:0;gap:8px;align-items:center"><button class="key r act" type="button" data-price-publish disabled>'+_t("Опубликовать новые")+'</button><button class="key act" type="button" data-price-passport disabled>'+passportButtonText+'</button></div><p class="sub" role="status" data-price-publication-status style="margin:4px 0 0;overflow-wrap:anywhere"></p>';
  put(L,headline(titles.prices,adminSub.prices,transport)+'<div class="market">'+products+countries+offers+'</div>'+terms);
  const thead='<div class="thead"><div class="tick"><h2>'+titles.prices+'</h2><span>'+priceSetup+'</span></div><div class="last"><b>—</b></div><dl><dt>'+_t("Ниже всего")+'</dt><dd>—</dd><dt>'+_t("Выше всего")+'</dt><dd>—</dd></dl>'+priceKeys(['1 мес','3 мес','6 мес'].map(x=>_t(x)))+'</div>';
  const cmp='<div class="cmp">'+priceKeys([_t("Страны на CPT"),_t("Все базисы:")])+'<span class="avg" hidden style="display:none"></span>'+priceKeys(['Свечи','Линия'].map(x=>_t(x)))+'</div>';
  put(C,'<div class="term">'+thead+cmp+'<div class="plot" role="img" aria-label="'+priceText.history+'"></div></div>');
- R.replaceChildren();if(priceStopped)paintPriceUnavailable();else if(priceMarkerReady&&priceMonitorData)renderPriceDrafts(priceMonitorData.items);else if(priceReadError)priceDraftStatus(monitorText.unavailable);openPriceMonitor();applyPublicationState(publicationState);
+ if(!R.hasAttribute('data-prices-market-host'))R.replaceChildren();R.dataset.pricesMarketHost='true';if(priceStopped)paintPriceUnavailable();else if(priceMarkerReady&&priceMonitorData)renderPriceDrafts(priceMonitorData.items);else if(priceReadError)priceDraftStatus(monitorText.unavailable);openPriceMonitor();applyPublicationState(publicationState);
 }
 /* Original Admin Demo quotes(t,age,dt), geometry and graphical primitives
  * from the authorized canonical archive assets/app.js (987c9b1d360373e3…).
@@ -268,14 +322,14 @@ function drawPricesBackdrop() {
  const model=priceSelectedMonitor,row=priceSelectedRow,isFixed=model?.kind==='FIXED_LEVEL',asOf=priceMonitorData?.asOf;
  const full=model?.points||[],pts=pricePoints(),now=performance.now(),t=calm?0:now/1000,age=calm?2:(now-priceMonitorBorn)/1000,dt=max(0,min(.1,(now-(nativeQuoteLast||now))/1000));nativeQuoteLast=now;
  const ph=phone(),k=calm?1:1-Math.exp(-dt*7),bx=pl.getBoundingClientRect(),fr=fx.getBoundingClientRect(),top=parseFloat(getComputedStyle(D.querySelector('main')).paddingTop);
- // Desktop panel/axes are byte-for-byte native geometry. Mobile retains the
- // already accepted top-nav chart reservation rather than the Demo bottom dock.
- const box9=ph?{x:6,y:max(78,top-260),w:W-12,h:240}:{x:bx.left-fr.left,y:bx.top-fr.top,w:bx.width,h:bx.height};
- const x0 = box9.x + (ph ? 32 : 42), x1 = box9.x + box9.w - (ph ? 94 : 148), navH = ph ? 0 : 44, chH = ph ? 0 : 52, yB = box9.y + box9.h - (ph ? 26 : 8) - navH - (navH ? 30 : 0), y1 = yB - chH - (chH ? 14 : 0), y0 = box9.y + 14;
+ // The real DOM plot controls its coordinates on desktop and while scrolling
+ // on mobile. Canvas is shared with the decorative hall, not a second chart.
+ const box9={x:bx.left-fr.left,y:bx.top-fr.top,w:bx.width,h:bx.height};
+ const navH=ph?22:34,chH=ph?0:38;
+ const x0=box9.x+(ph?29:42),x1=box9.x+box9.w-(ph?82:125),yB=box9.y+box9.h-8-navH-(navH?24:0),y1=yB-chH-(chH?11:0),y0=box9.y+14;
  if(x1<=x0||y1<=y0)return;
  const lab = (s, x, y, al, c = 'rgba(176,194,220,.92)', w = 500) => { f.font = `${w} 13px "Golos Text",Arial,sans-serif`; f.textAlign = al; f.textBaseline = 'middle'; f.fillStyle = c; f.fillText(String(s), x, y); }, ln = (p, c, w) => { f.beginPath(); p.forEach(q => f.lineTo(q[0], q[1])); f.strokeStyle = c; f.lineWidth = w; f.stroke(); };
- /* Original terminal screen under the chart */
- if (!ph) { const q = C.querySelector('.term').getBoundingClientRect(), x = q.left - fr.left, y = q.top - fr.top, g0 = f.createLinearGradient(x, y, x + q.width * .35, y + q.height); g0.addColorStop(0, 'rgba(40,56,88,.78)'); g0.addColorStop(.45, 'rgba(14,22,38,.88)'); g0.addColorStop(1, 'rgba(8,13,23,.93)'); f.fillStyle = g0; f.beginPath(); f.roundRect(x, y, q.width, q.height, 24); f.fill(); }
+ /* Open financial-room stage; chart draws only real observations over the hall. */
  if(!isFixed&&!pts.length){f.setLineDash([1,5]);for(let i=0;i<8;i++){const y=round(y0+(y1-y0)*i/7)+.5;ln([[x0,y],[x1,y]],'rgba(176,204,244,.36)',1);}f.setLineDash([]);lab(model?.kind==='FORMULA_HISTORY'?monitorText.empty:monitorText.missing,(x0+x1)/2,(y0+y1)/2,'center');return;}
  const DAY=86400000,asTime=d=>Date.parse(d+'T00:00:00Z'),start=isFixed?asTime(row.validFrom):asTime(monitorStart(asOf,6)),finish=isFixed?asTime(row.validTo):asTime(asOf);
  const DAYS=max(1,Math.round((finish-start)/DAY)+1),span9=isFixed?DAYS:max(1,Math.round((finish-asTime(monitorStart(asOf,priceSpan)))/DAY)+1);
@@ -287,7 +341,7 @@ function drawPricesBackdrop() {
  if(!visible.length)return;let a=min(...visible),b=max(...visible);
  {const m=max((b-a)*.09,isFixed?max(2,abs9(a)*.025):max(.1,abs9(a)*.001));a-=m;b+=m;}
  if(!nativeQuoteHi){nativeQuoteLo=a;nativeQuoteHi=b;}nativeQuoteLo+=(a-nativeQuoteLo)*k;nativeQuoteHi+=(b-nativeQuoteHi)*k;
- const lo=nativeQuoteLo,hi=nativeQuoteHi,Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0),show=nativeQuoteEase(age/1.3),xs=mix(x0,x1+4,show),col='255,90,72',UP='72,214,150',DN='255,88,74';
+ const lo=nativeQuoteLo,hi=nativeQuoteHi,Y=v=>y1-(v-lo)/(hi-lo)*(y1-y0),show=nativeQuoteEase(age/1.3),xs=mix(x0,x1+4,show),col=isFixed?'255,209,137':'255,110,93',UP='72,214,150',DN='255,88,74';
  /* Original native grid, labels, and scale steps */
  const st = [2, 5, 10, 20, 25, 50].find(s => (hi - lo) / s < 9) || 100; f.setLineDash([1, 5]);
  for(let v=Math.ceil(lo/st)*st;v<hi;v+=st){const y=round(Y(v))+.5;ln([[x0,y],[x1,y]],'rgba(176,204,244,.36)',1);}
@@ -301,21 +355,43 @@ function drawPricesBackdrop() {
  f.save();f.beginPath();f.rect(x0-2,y0-16,xs-x0+2,yB-y0+20);f.clip();
  /* Original light under selected series; only real connected observations
     form a historical area. Fixed is a labeled offer level, not dated facts. */
- const fill=()=>{const g0=f.createLinearGradient(0,y0,0,y1+8);g0.addColorStop(0,`rgba(${col},.40)`);g0.addColorStop(.6,`rgba(${col},.07)`);g0.addColorStop(1,`rgba(${col},0)`);f.fillStyle=g0;f.fill();};
+ const fill=()=>{f.save();f.clip();const stride=ph?7:9;for(let y=y0;y<y1+8;y+=stride){const alpha=.46*clamp((y1+8-y)/(y1+8-(isFixed?Y(fixedValue):y0)));f.fillStyle=`rgba(${col},${alpha})`;for(let x=x0;x<x1;x+=stride)f.fillRect(x,y,1.8,1.8);}f.restore();};
  if(isFixed){line();f.lineTo(x1,y1+8);f.lineTo(x0,y1+8);f.closePath();fill();}
  else for(const rr of segments(M))if(rr.length>1){sharp(M,[rr]);f.lineTo(X(rr.at(-1)),y1+8);f.lineTo(X(rr[0]),y1+8);f.closePath();fill();}
  /* Original Demo line mode, never synthesize OHLC from previous close. */
  line();f.strokeStyle=`rgba(${col},.12)`;f.lineWidth=13;f.stroke();f.strokeStyle=`rgba(${col},.28)`;f.lineWidth=6;f.stroke();f.strokeStyle=`rgb(${col})`;f.lineWidth=2.4;f.stroke();
+ // Isolated real days remain visible even if a gap prevented a line.
+ if(!isFixed){f.fillStyle=`rgb(${col})`;for(const ii of segments(M).filter(rr=>rr.length===1).flat()){f.beginPath();f.arc(X(ii),Y(M[ii]),3,0,TAU);f.fill();}}
+
  if(!isFixed){const obs=[...byDay.keys()].sort((a,b)=>a-b);
   if(chH){const mid=yB-chH/2,w=max(1.4,(x1-x0)/win*.58),changes=[];for(let n=1;n<obs.length;n++)if(obs[n]>=i0)changes.push({i:obs[n],d:M[obs[n]]-M[obs[n-1]]});const mx=max(.1,...changes.map(q=>abs9(q.d)));for(const q of changes){const d=q.d/mx*chH/2,x=X(q.i);f.fillStyle=`rgba(${d>=0?UP:DN},.68)`;f.fillRect(x-w/2,d>=0?mid-d:mid,w,max(1,abs9(d)));}ln([[x0,mid],[x1,mid]],'rgba(190,214,246,.26)',1);}
  }
  f.restore();
+ // Gold thread from the selected real offer cell to the first actual drawn
+ // observation (or its explicit fixed level). A decorative connection, not a series.
+ if(!ph){const cell=L.querySelector('.offers tbody button[aria-pressed=true]')?.getBoundingClientRect();
+  const firstObs=isFixed?null:segments(M).flat()[0];
+  if(cell&&(isFixed||firstObs!==undefined)){
+   const sx0=cell.right-fr.left,sy0=cell.top+cell.height/2-fr.top,tx0=isFixed?x0:X(firstObs),ty0=Y(isFixed?fixedValue:M[firstObs]);
+   if(sx0<tx0&&Number.isFinite(ty0)){f.beginPath();f.moveTo(sx0,sy0);f.bezierCurveTo(sx0+(tx0-sx0)*.68,sy0,tx0-(tx0-sx0)*.55,ty0,tx0,ty0);
+    f.strokeStyle='rgba(255,209,139,.13)';f.lineWidth=7;f.stroke();f.strokeStyle='rgba(255,217,150,.78)';f.lineWidth=1.6;f.stroke();
+   }
+  }
+ }
  if(chH&&!isFixed){lab(_t("Изменение"),x1+12,yB-chH/2-9,'left','rgba(176,194,220,.85)');lab(nativeQuoteWords.prev,x1+12,yB-chH/2+9,'left','rgba(176,194,220,.85)');}
- if(isFixed){lab(nativeQuoteWords.level,(x0+x1)/2,y0+16,'center','rgba(176,194,220,.92)');lab(nativeQuoteWords.validity+' '+row.validFrom+' — '+row.validTo,(x0+x1)/2,yB-chH/2,'center','rgba(176,194,220,.85)');}
+ if(isFixed){lab(nativeQuoteWords.level,(x0+x1)/2,y0+16,'center','rgba(176,194,220,.92)');lab(nativeQuoteWords.validity+' '+adminPriceDay(row.validFrom)+' — '+adminPriceDay(row.validTo),(x0+x1)/2,yB-chH/2,'center','rgba(176,194,220,.85)');}
  /* Original scan reveal */
  if(show<1){const q=f.createLinearGradient(xs-70,0,xs,0);q.addColorStop(0,'rgba(190,220,255,0)');q.addColorStop(1,'rgba(190,220,255,.20)');f.fillStyle=q;f.fillRect(max(x0,xs-70),y0-10,min(70,xs-x0),yB-y0+10);}
  /* Original half-year navigator, sparse actual points or one validity level. */
- if(navH){const n0=box9.y+box9.h-navH-4,XX=i=>x0+(x1-x0)*i/max(1,DAYS-1),all=isFixed?[fixedValue]:M.filter(Number.isFinite),mn=min(...all),mx=max(...all),YY=v=>isFixed?n0+navH/2:n0+navH-5-(v-mn)/max(.001,mx-mn)*(navH-12);
+ if(navH&&isFixed){
+  // The segmented strip represents the actual validity period, not invented
+  // daily price history. Highlight only the elapsed/current validity days.
+  const n0=box9.y+box9.h-navH-4,periodToday=asTime(asOf),dayIndex=Math.floor((periodToday-start)/DAY),count=Math.min(DAYS,Math.max(1,Math.floor((x1-x0)/9)),120),gap=ph?2:4,w=(x1-x0-8-gap*(count-1))/count;
+  f.fillStyle='rgba(8,13,23,.55)';f.strokeStyle='rgba(180,206,244,.23)';f.beginPath();f.roundRect(x0,n0,x1-x0,navH,8);f.fill();f.stroke();
+  for(let i=0;i<count;i++){const through=Math.ceil((i+1)*DAYS/count)-1,begin=Math.floor(i*DAYS/count),elapsed=dayIndex>=through,current=dayIndex>=begin&&dayIndex<=through;f.fillStyle=current?'#ffe9c3':elapsed?'rgba(234,197,124,.50)':'rgba(171,201,245,.14)';f.beginPath();f.roundRect(x0+4+i*(w+gap),n0+4,w,navH-8,3);f.fill();}
+  const remain=Math.max(0,Math.floor((finish-periodToday)/DAY)),daysTo=Math.max(0,Math.floor((start-periodToday)/DAY));
+  if(!ph){const t=locale==='ru'?(dayIndex<0?'До начала '+daysTo+' дн.':dayIndex>=DAYS?'Истёк':'Осталось '+remain+' дн.'):locale==='zh'?(dayIndex<0?'距开始 '+daysTo+' 日':dayIndex>=DAYS?'已过期':'剩余 '+remain+' 日'):(dayIndex<0?'Starts in '+daysTo+' d.':dayIndex>=DAYS?'Expired':remain+' d. left');lab(t,x1+9,n0+navH/2,'left','#f3d9a4');}
+ }else if(navH){const n0=box9.y+box9.h-navH-4,XX=i=>x0+(x1-x0)*i/max(1,DAYS-1),all=M.filter(Number.isFinite),mn=min(...all),mx=max(...all),YY=v=>n0+navH-5-(v-mn)/max(.001,mx-mn)*(navH-12);
   const way=(rr)=>{f.beginPath();if(isFixed){f.moveTo(x0,YY(fixedValue));f.lineTo(x1,YY(fixedValue));}else{f.moveTo(XX(rr[0]),YY(M[rr[0]]));for(const i of rr.slice(1))f.lineTo(XX(i),YY(M[i]));}};
   f.fillStyle='rgba(8,13,23,.55)';f.beginPath();f.roundRect(x0,n0,x1-x0,navH,8);f.fill();
   for(const rr of isFixed?[[0,DAYS-1]]:segments(M,0)){way(rr);f.lineTo(XX(rr.at(-1)),n0+navH);f.lineTo(XX(rr[0]),n0+navH);f.closePath();f.fillStyle='rgba(150,186,236,.15)';f.fill();way(rr);f.strokeStyle='rgba(176,206,248,.55)';f.lineWidth=1.2;f.stroke();}
@@ -343,8 +419,25 @@ function drawPricesBackdrop() {
  }
 }
 
+/** Read-only projection of an exact already-published sales snapshot.
+ * Formula text is the approved sales formula, not a quotation or purchase.
+ * Unsettled/new drafts and unavailable state do not enter the public ring. */
+function adminPriceRingRows(){
+ const state=publicationState;
+ if(!priceMarkerReady||priceMarkerFlight||priceEventPending||priceDraftAbort||pricePubPending||pricePubFlight||priceReadError||!state?.alreadyPublished||!Array.isArray(state.publishedRows))return [];
+ const today=publicationModule.businessDate(new Date().toISOString());
+ const asOf=priceMonitorData?.asOf,effective=asOf&&asOf>today?asOf:today;
+ return state.publishedRows.filter(row=>row.validFrom<=effective&&row.validTo>=effective).map(row=>({product:row.product,value:row.formula?(({ru:'Формула ',en:'Formula ',zh:'公式 '}[locale]||'Формула ')+pricePremiumText(row.formula.indexCode,row.formula.salePremium)+' USD/t'):row.fixedPrice+' USD/t',detail:priceCountryName(row.originCountryCode)+' · '+row.basis+' '+row.destination,validity:adminPriceDay(row.validFrom)+' — '+adminPriceDay(row.validTo)}));
+}
+function drawAdminPriceHall(now){
+ const design=window.RONA_PRICES_DESIGN_V1;if(!design)return;
+ const gold=window.RONA_MARKET_GOLD_REFERENCE?.()||null,bodyStyle=getComputedStyle(D.body);
+ const offsetTop=phone()?Math.max(0,parseFloat(bodyStyle.getPropertyValue('--portal-nav-top'))+parseFloat(bodyStyle.getPropertyValue('--portal-nav-height'))+10):0;
+ f.save();if(phone())f.translate(0,-scrollY);design.draw(f,{width:W,height:H,rows:adminPriceRingRows(),gold,time:now/1000,reducedMotion:calm,offsetTop,role:'admin'});f.restore();
+}
+
 let visualBorn=performance.now();
-function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden||D.body.dataset.ronaIdle==='on')return;f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);live(calm?0:now/1000);if(role==='admin'&&lens==='people'&&!D.body.classList.contains('held'))drawClientsBackdrop(calm?0:now/1000,calm?9:max(0,now-visualBorn)/1000);else if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawPricesBackdrop();else glyph(calm?0:now/1000);}
+function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawAdminPriceHall(now);else live(calm?0:now/1000);if(role==='admin'&&lens==='people'&&!D.body.classList.contains('held')){const age=calm?9:max(0,now-visualBorn)/1000;drawClientsBackdrop(calm?0:now/1000,age);drawFilingTracery(calm?0:now/1000,age);}else if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawPricesBackdrop();else glyph(calm?0:now/1000);drawFilingLinks(now,calm);}
 const ADMIN_HOLD = { empty: {
   home: [_t("Активных сделок нет"), _t("Здесь будет всё, что требует решения."), 'apps', _t("Открыть заявки")], prices: [_t("Прайс не опубликован"), _t("После публикации здесь появятся цены по странам, заводам и базисам.")], apps: [_t("Заявок нет"), _t("Здесь появится первая же заявка клиента.")], deals: [_t("Сделок нет"), _t("Сделка появится, когда вы примете заявку клиента."), 'apps', _t("Открыть заявки")], payments: [_t("Платежей нет"), _t("Здесь будут поступления и ожидаемые оплаты по сделкам."), 'deals', _t("Открыть сделки")], rail: [_t("Груза в пути нет"), _t("Путь появится на карте после погрузки."), 'deals', _t("Открыть сделки")], cash: [_t("Операций нет"), _t("За этот период деньги не приходили и не уходили.")], people: [_t("Клиентов нет"), _t("Здесь будут компании, их договоры и доступы."), 'people:new', _t("Новая компания")], bonus: [_t("Расчётов с агентами нет"), _t("Вознаграждение появится со сделкой, у которой есть агент.")], radio: [_t("Сообщений нет"), _t("Напишите первое: форма рядом.")], stats: [_t("Котировок нет"), _t("График построится, как только придут данные источника.")], news: [_t("Свежих новостей нет"), _t("Выпуск соберётся, когда источник пришлёт первые статьи.")] },
   what: { home: _t("главную"), prices: _t("цены"), apps: _t("заявки"), deals: _t("сделки"), payments: _t("платежи"), rail: _t("движение груза"), cash: _t("операции по счетам"), people: _t("клиентов"), bonus: _t("расчёты с агентами"), radio: _t("сообщения"), stats: _t("котировки"), news: _t("новости"), msgs: _t("сообщения"), firms: _t("компании") } };
@@ -366,7 +459,7 @@ function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k]||(sectionMounted&&k
  // A section change must never retain the previous drawer's screenshot or
  // layout classes. Card-to-card animation remains available within its section.
  if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.leave?.();
- if(role==='admin'&&lens==='prices')cancelPriceDrafts();
+ if(role==='admin'&&lens==='prices'){cancelPriceDrafts();delete R.dataset.pricesMarketHost;D.body.removeAttribute('data-admin-prices-scrolled');}
  D.body.removeAttribute('data-sub');D.body.removeAttribute('data-filing-multi');
  L.className='left';C.className='mid';R.className='right';
  D.body.classList.remove('news-live');
@@ -382,7 +475,7 @@ function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k]||(sectionMounted&&k
  // a legacy "not connected" or "no data" composition before that state.
  if(liveSection)put(C,'<div class="hold" role="status"><p>'+_t("Загрузка…")+'</p></div>');
  else put(C,`<div class="hold" role="status"><canvas class="glyph" aria-hidden="true"></canvas><h2>${words.ready}</h2><p>${words.next}</p></div>`);
- R.replaceChildren();$('#pins').replaceChildren();if(role==='admin'&&lens==='prices')adminPricesVisual();else if(role==='admin'&&!liveSection)adminEmptyView();size();if(role==='admin'&&lens==='prices'){if(calm)frame(performance.now());}else glyph(calm?0:performance.now()/1000);if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.enter();
+ R.replaceChildren();$('#pins').replaceChildren();if(role==='admin'&&lens==='prices')adminPricesVisual();else if(role==='admin'&&!liveSection)adminEmptyView();/* The Back button can wrap the mobile header immediately; commit measured navigation before the next first paint. */syncPortalHeader();size();if(role==='admin'&&lens==='prices'){if(calm)frame(performance.now());}else glyph(calm?0:performance.now()/1000);if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.enter();
 }
 $('#N').innerHTML=NAV.map(([k,t])=>`<button type="button" data-go="${k}" data-page="${routes[k]}" title="${t}" style="--s:${SEC[k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg><span>${t}</span></button>`).join('');
 const firm=$('#firm');if(firm)firm.textContent=role==='agent'?words.agent:words.client;
@@ -398,7 +491,6 @@ let gone=false;
 window.RONA_LOGOUT=async()=>{if(role==='admin')stopPriceEvents(true);const imp=role!=='admin'&&new URLSearchParams(location.search).get('impSession')&&$('#ronaReturnAdmin');if(imp){let tab=new URLSearchParams(location.search).get('impSession');const r=await fetch('/portal/admin-authority/impersonation/end',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json','x-rona-impersonation-tab':tab}});if(!r.ok)throw Error('IMPERSONATION_END_FAILED');$('#exit').dataset.to='/portal/admin?accessView='+(role==='agent'?'agents':'companies');}else{const r=await fetch('/portal/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}});if(!r.ok)throw Error('LOGOUT_FAILED');}};
 $('#exit').addEventListener('click',async()=>{if(gone)return;gone=true;D.activeElement?.blur?.();D.body.classList.add('off');try{await Promise.all([new Promise(r=>setTimeout(r,calm?500:3600)),window.RONA_LOGOUT()]);location.assign($('#exit').dataset.to);}catch(_){gone=false;D.body.classList.remove('off');const n=$('#T');n.textContent=_t('Выйти не получилось, попробуйте ещё раз');n.classList.add('on');setTimeout(()=>n.classList.remove('on'),2600);}});
 window.RONA_RENDER_BACKDROP=()=>{if(calm)requestAnimationFrame(frame)};
-window.addEventListener('rona-idle-resume',window.RONA_RENDER_BACKDROP);
 window.RONA_ROUTE=()=>false; // No fabricated movement; mapping is not connected.
 window.RONA_STATE=()=>false; // Stage gate: actual states wired only when section approved.
 /* Visual-only header measurement: the original logo and controls determine its size. */
@@ -407,18 +499,22 @@ function syncPortalHeader(){
  if(!portalHeader||!portalNav||!portalLogo||!portalWho)return;
  const h=portalHeader.getBoundingClientRect(),n=portalNav.getBoundingClientRect(),l=portalLogo.getBoundingClientRect(),w=portalWho.getBoundingClientRect();
  const headerBottom=Math.ceil(h.bottom),navHeight=Math.ceil(n.height),centeredLeft=(D.documentElement.clientWidth-n.width)/2,centeredRight=centeredLeft+n.width;
- // A native-sized centered dock shares the original logo/control row only if
- // its actual bounds fit both sides. Otherwise keep a safe second row.
- const inline=innerWidth>900&&l.width>0&&w.width>0&&centeredLeft>=l.right+12&&centeredRight<=w.left-12;
+ const leftEdge=l.right+10,rightEdge=w.left-10;
+ // Admin has a generous centered dock on wide screens. On a laptop the dock
+ // may move horizontally within the measured safe gap, never over a control.
+ // Use the dock's real scroll extent: a clipped nav cannot count as fitting.
+ const adminInline=rightEdge-leftEdge>=n.width&&portalNav.scrollWidth<=portalNav.clientWidth+1;
+ const navLeft=Math.max(leftEdge,Math.min(centeredLeft,rightEdge-n.width));
+ const inline=innerWidth>900&&l.width>0&&w.width>0&&(role==='admin'?adminInline:centeredLeft>=l.right+12&&centeredRight<=w.left-12);
  const next=inline?Math.max(0,Math.round((l.top+l.bottom-n.height)*50)/100):headerBottom+6;
- const key=[next,headerBottom,navHeight,inline].join('/');if(key===portalLayoutKey)return;portalLayoutKey=key;
- D.body.dataset.topNavLayout=inline?'inline':'stacked';D.body.style.setProperty('--portal-nav-top',next+'px');D.body.style.setProperty('--portal-header-bottom',headerBottom+'px');D.body.style.setProperty('--portal-nav-height',navHeight+'px');window.dispatchEvent(new Event('resize'));
+ const key=[next,headerBottom,navHeight,inline,role==='admin'&&inline?navLeft:0].join('/');if(key===portalLayoutKey)return;portalLayoutKey=key;
+ D.body.dataset.topNavLayout=inline?'inline':'stacked';D.body.style.setProperty('--portal-nav-top',next+'px');D.body.style.setProperty('--portal-header-bottom',headerBottom+'px');D.body.style.setProperty('--portal-nav-height',navHeight+'px');if(role==='admin')D.body.style.setProperty('--admin-nav-left',navLeft+'px');window.dispatchEvent(new Event('resize'));
 }
 syncPortalHeader();if(typeof ResizeObserver==='function'&&portalHeader&&portalNav){const observer=new ResizeObserver(syncPortalHeader);for(const element of [portalHeader,portalNav,portalLogo,portalWho])if(element)observer.observe(element);}D.fonts.ready.then(syncPortalHeader);window.addEventListener('resize',syncPortalHeader);
 // Prices now scroll with the document. Reduced-motion mode has no continuous
 // animation frame, so refresh its existing canvas/pins once per scroll frame.
 let priceScrollFrame=0;
-addEventListener('scroll',()=>{if(!calm||D.body.dataset.lens!=='prices'||priceScrollFrame)return;priceScrollFrame=requestAnimationFrame(now=>{priceScrollFrame=0;frame(now);});},{passive:true});
+addEventListener('scroll',()=>{if(D.body.dataset.lens!=='prices')return;if(role==='admin')D.body.toggleAttribute('data-admin-prices-scrolled',scrollY>4);if(!calm||priceScrollFrame)return;priceScrollFrame=requestAnimationFrame(now=>{priceScrollFrame=0;frame(now);});},{passive:true});
 const q=new URLSearchParams(location.search),requested=q.get('page')||RONA_LANG.back()||'home';
 const first=Object.hasOwn(routes,requested)?requested:Object.keys(routes).find(k=>routes[k]===requested)||'home';
 go(first);

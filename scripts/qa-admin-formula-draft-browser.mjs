@@ -48,13 +48,14 @@ try {
   await procurement.locator('summary').click();
   assert.notEqual(await page.locator('.price-value-period').evaluate(el=>getComputedStyle(el).color),await page.locator('.price-value-publication').evaluate(el=>getComputedStyle(el).color));
   assert.match(await page.locator('[data-price-passport]').evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);
-  assert.match(await page.locator('.terms').innerText(),/2030-01-01 — 2030-01-31/);
+  assert.equal(await page.locator('.price-value-period').innerText(),lang==='ru'?'01.01.2030 — 31.01.2030':'2030-01-01 — 2030-01-31');
   assert.match(await page.locator('.terms').innerText(),/20\/80/);
   assert.equal(await page.locator('[data-price-publish]').isDisabled(),true);
   assert.equal(await page.locator('.thead .last b').innerText(),'—');assert.match(await page.locator('.plot').getAttribute('aria-label'),/Нет подтверждённых|No confirmed|无已确认/);
   await page.locator('.goods button').filter({hasText:'QA FIXED'}).click();assert.match(await page.locator('.offers').innerText(),/555\.25/);assert.match(await page.locator('.terms').innerText(),/100% (предоплата|prepayment|预付款)/);assert.equal(await page.locator('.thead .last b').innerText(),'555.25');assert.equal(await procurement.evaluate(el=>el.open),false);await procurement.locator('summary').click();assert.match(await procurement.innerText(),/QA PRIVATE FIXED SUPPLIER/);assert.match(await procurement.innerText(),/125\.50 USD\/t/);assert.match(await procurement.innerText(),/9876\.54 RUB\/t/);assert.match(await procurement.innerText(),/FCA QA ORIGIN/);assert.match(await procurement.innerText(),/100% (предоплата|prepayment|预付款)/);assert.doesNotMatch(await procurement.locator('summary').innerText(),/только владельцу|owner only|仅所有者/);await procurement.locator('summary').click();
-  const metrics=await page.evaluate(()=>({classes:['.via','.goods','.lands','.offers','.facts.terms','.term','.thead','.cmp','.plot'].every(s=>document.querySelector(s)),overflow:document.documentElement.scrollWidth>innerWidth,right:document.querySelector('#R').childElementCount}));
-  assert.deepEqual(metrics,{classes:true,overflow:false,right:0});
+  await page.locator('#R .rm-shell[data-status=ready]').waitFor();
+  const metrics=await page.evaluate(()=>({classes:['.via','.goods','.lands','.offers','.facts.terms','.term','.thead','.cmp','.plot'].every(s=>document.querySelector(s)),overflow:document.documentElement.scrollWidth>innerWidth,right:document.querySelector('#R').childElementCount,monitor:document.querySelectorAll('#R .rm-shell').length}));
+  assert.deepEqual(metrics,{classes:true,overflow:false,right:1,monitor:1});
   assert.equal(await page.locator('.via button').count(),2);await page.locator('.via button').nth(1).click();
   assert.match(await page.locator('.offers').innerText(),/QA_INDEX1 − 1\.000000/);
   if(process.env.QA_SCREENSHOT_DIR){mkdirSync(process.env.QA_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:resolve(process.env.QA_SCREENSHOT_DIR,'formula-draft-'+width+'.png')});}

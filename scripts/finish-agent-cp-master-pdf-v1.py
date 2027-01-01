@@ -38,11 +38,26 @@ def spans(page):
  return [s for b in page.get_text("dict")["blocks"] if "lines" in b for l in b["lines"] for s in l["spans"] if s["text"].strip()]
 def locate(page):
  ss=spans(page)
- dg=[s for s in ss if "Генеральный директор" in s["text"]]
- name=[s for s in ss if re.search(r"Юсупов\s*М[.]\s*М[.]",s["text"])]
- contact=[s for s in ss if "Контактное лицо" in s["text"]]
- if len(dg)!=1 or len(name)!=1 or len(contact)!=1:raise ValueError("CP_MASTER_SIGNATURE_ANCHORS")
- l,n,c=(fitz.Rect(a[0]["bbox"]) for a in (dg,name,contact))
+ # The addressee may also be a general director (even another
+ # Yusupov). Locate the exact standalone issuer title in the canonical
+ # issuer block, not a substring or the first occurrence in reading order.
+ # The company and signatory share a row, with the title just above them
+ # and the contact immediately below. Reject multiple viable blocks.
+ boxes=lambda predicate:[fitz.Rect(s["bbox"]) for s in ss if predicate(s["text"].strip())]
+ directors=boxes(lambda t:t=="Генеральный директор")
+ issuers=boxes(lambda t:t=="ОсОО «РОНА Трейд»")
+ names=boxes(lambda t:re.fullmatch(r"Юсупов\s*М[.]\s*М[.]",t) is not None)
+ contacts=boxes(lambda t:t.startswith("Контактное лицо:"))
+ candidates=[]
+ for l in directors:
+  for i in issuers:
+   if abs(i.x0-l.x0)>2 or not 5<=i.y0-l.y0<=22:continue
+   for n in names:
+    if n.x0-i.x1<100 or abs(n.y0-i.y0)>3:continue
+    for c in contacts:
+     if abs(c.x0-i.x0)<=2 and 8<=c.y0-i.y0<=30:candidates.append((l,n,c))
+ if len(candidates)!=1:raise ValueError("CP_MASTER_SIGNATURE_ANCHORS")
+ l,n,c=candidates[0]
  lines=[d["rect"] for d in page.get_drawings() if abs(d["rect"].height)<1 and d["rect"].width>100 and l.x1+8<d["rect"].x0 and d["rect"].x1<n.x0+2 and n.y0-10<d["rect"].y0<n.y1+8]
  if len(lines)!=1:raise ValueError("CP_MASTER_SIGNATURE_LINE")
  line=lines[0];sz=35*mm;overlap=6*mm
