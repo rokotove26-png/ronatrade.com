@@ -258,7 +258,10 @@ test('supervised same-registry CP correction: immutable v2 evidence, atomic v3, 
  await one(db,'select portal_private.agent_cp_set_policy_v1(true,$1::jsonb,4,$2) j',[JSON.stringify(policy),'QA PRIVATE CONFIG']);
  const body={company:'QA Enterprise',title:'QA Director',name:'QA Person',requestId:rid(1),publishedAt:oldPublished.publishedAt,offer:old.items[0]};
  const created=await submitPersonalAgentCp(sql,admin,body),leased=await claim(db,created.key),e=evidence(leased,1);
- await reserveRegistry(db,e);await bind(db,leased,e.registry);await cacheUnsigned(db,e);await authorize(db,leased,e.unsigned);await stageSigned(db,e);await registerFinal(db,e);await finalize(db,e);
+ await reserveRegistry(db,e);await bind(db,leased,e.registry);await cacheUnsigned(db,e);await authorize(db,leased,e.unsigned);await stageSigned(db,e);
+ // Original v2 registration and original finalize can complete in one transaction
+ // before deferred correction guard evaluates the now-present original artifact.
+ await db.exec('begin');await registerFinal(db,e);await finalize(db,e);await db.exec('commit');
  const marker=()=>one(db,"select version::int j from public.rona_admin_operations_invalidation_v1 where domain='AGENT_CP'");const before=await marker();
  const origJob=await q(db,'select to_jsonb(j) j from portal_private.agent_cp_jobs_v1 j where job_key=$1',[created.key]);
  const origArtifact=await q(db,'select to_jsonb(a) j from portal_private.agent_cp_artifacts_v1 a where job_key=$1',[created.key]);
@@ -279,7 +282,7 @@ test('supervised same-registry CP correction: immutable v2 evidence, atomic v3, 
  await assert.rejects(stageU(change(unsignedArgs,11,false)),/INVALID_AGENT_CP_CORRECTION/);
  await assert.rejects(stageU(change(unsignedArgs,3,'0'.repeat(64))),/PRIOR_MISMATCH/);
  await assert.rejects(stageU(change(unsignedArgs,6,JSON.stringify({...unsignedProof,saleFieldsVerified:false}))),/QA_REQUIRED/);
- for(const proof of [{...sourceProof,barcodeUpperSpaceVerified:false},{...sourceProof,mandatoryTermsVerified:false},{...sourceProof,mandatoryTermsSha256:'0'.repeat(64)},{...sourceProof,terms:{...terms,quality:'—'}},{...sourceProof,qualityPassportRegistryVersionId:rid(9)},{...sourceProof,qualityPassportSha256:'0'.repeat(64)},{...sourceProof,signedSha256:'0'.repeat(64)},{...sourceProof,privateCost:'QA'}])await assert.rejects(stageU(change(unsignedArgs,8,JSON.stringify(proof))),/SOURCE_REQUIRED/);
+ for(const proof of [{...sourceProof,barcodeUpperSpaceVerified:false},{...sourceProof,mandatoryTermsVerified:false},{...sourceProof,mandatoryTermsSha256:'0'.repeat(64)},{...sourceProof,terms:{...terms,quality:'—'}},{...sourceProof,qualityPassportRegistryVersionId:rid(9)},{...sourceProof,qualityPassportRegistryId:rid(9)},{...sourceProof,qualityPassportSha256:'0'.repeat(64)},{...sourceProof,signedSha256:'0'.repeat(64)},{...sourceProof,privateCost:'QA'}])await assert.rejects(stageU(change(unsignedArgs,8,JSON.stringify(proof))),/SOURCE_REQUIRED/);
  await q(db,"update portal_private.qa_agent set suspended=true where id=$1",[rid(4)]);await assert.rejects(stageU(),/SCOPE_REQUIRED/);await q(db,"update portal_private.qa_agent set suspended=false where id=$1",[rid(4)]);
  assert.equal(await stageU(),true);assert.equal(await stageU(),true);await assert.rejects(stageU(change(unsignedArgs,9,'QA OTHER APPROVAL')),/STAGE_CONFLICT/);
  await assert.rejects(run(),/STAGES_REQUIRED/);

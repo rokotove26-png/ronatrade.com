@@ -65,7 +65,7 @@ create function portal_private.agent_cp_correction_passport_valid_v1(p_offer jso
 returns boolean language sql stable security definer set search_path=pg_catalog,portal_private as $f$
  select exists(select 1 from portal_private.formula_price_role_passport_candidate_v1(p_offer) c
  join portal_private.formula_price_passport_v1 b on b.draft_id=c.draft_id and b.sha256=c.sha
- where b.registry_version_id::text=q->>'qualityPassportRegistryVersionId' and b.sha256=q->>'qualityPassportSha256')
+ where b.registry_id::text=q->>'qualityPassportRegistryId' and b.registry_version_id::text=q->>'qualityPassportRegistryVersionId' and b.sha256=q->>'qualityPassportSha256')
 $f$;
 revoke all on function portal_private.agent_cp_correction_passport_valid_v1(jsonb,jsonb) from public,anon,authenticated,service_role;
 
@@ -296,7 +296,10 @@ declare k text;
 begin
  if row(old.sha256,old.drive_file_id,old.drive_revision_id,old.drive_url,old.authoritative_filename) is not distinct from row(new.sha256,new.drive_file_id,new.drive_revision_id,new.drive_url,new.authoritative_filename) then return null;end if;
  select a.job_key into k from portal_private.agent_cp_artifacts_v1 a where a.registry_id=new.id;
- if k is not null and not portal_private.agent_cp_corrected_artifact_current_v1(k) then raise exception 'AGENT_CP_CORRECTION_WORKFLOW_REQUIRED';end if;
+ -- Original v2 metadata and original finalize may legitimately occur inside
+ -- one transaction; its immutable exact original artifact is sufficient only
+ -- when no corrective revision exists. A corrupted correction never falls back.
+ if k is not null and not (portal_private.agent_cp_corrected_artifact_current_v1(k) or (not exists(select 1 from portal_private.agent_cp_corrective_revisions_v1 c where c.job_key=k) and portal_private.agent_cp_original_artifact_current_v1(k))) then raise exception 'AGENT_CP_CORRECTION_WORKFLOW_REQUIRED';end if;
  return null;
 end $f$;
 revoke all on function portal_private.agent_cp_guard_corrective_register_v1() from public,anon,authenticated,service_role;

@@ -3,9 +3,9 @@
   "productionBase": "55990619dae5e5afa05b3d37660c4057801a57f7",
   "purpose": "Owner 01.01.2027 approved correcting an existing registered personal agent CP under the same request and registry number, with only the corrected current document available. This exact technical delta adds bounded immutable private proof stages and atomic registry/version/current PDF correction, strict canonical source and passport proof, unchanged direct/target-bound admin scope, no old fallback, event invalidation, documentation and synthetic QA. No business data, documents, credentials, price changes, access grants, unrelated visual changes or real publication actions in the source release. The prior cabinet event manifest remains frozen.",
   "files": {
-    "docs/AGENT_CP_CORRECTIVE_REVISION_V1.md": "583424b7a4f4bc2ec3a08e8b0cbdbe17376bb7f5dfa8c1a86211b88b9b9d813a",
+    "docs/AGENT_CP_CORRECTIVE_REVISION_V1.md": "36f9086a0b9abd964f245a4da3a23abc05f84232f8681899f6d2a85eeac7248f",
     "scripts/qa-owner-approved-release-scope.mjs": "364ad2a4ae2840b6d36622aba721fb98b7826f814e4a1c163e96f7afc0f88e56",
-    "supabase/migrations/20270101020000_agent_cp_corrective_revision_v1.sql": "2b2ea6dd1a0fadbf1728261145379f649dc36bd52d178ca9133a4b7b84e36034",
-    "tests/agent-personal-cp-sql-v1.test.mjs": "dd31d6156f54fc7bb80688f4d566d5d6dbb63240997fc4f3a372725147aad8df"
+    "supabase/migrations/20270101020000_agent_cp_corrective_revision_v1.sql": "dbcfc68d0129f9db387b2dd1aec9feb9132db456583496075156957df3f54651",
+    "tests/agent-personal-cp-sql-v1.test.mjs": "46a50a1bc0634492820a6ea5ea236bb15ffdd345d4d71f882a8fd9d61a292052"
   }
 }
