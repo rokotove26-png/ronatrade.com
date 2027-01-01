@@ -17,7 +17,7 @@ test('exact sales only projection, date validity and decimal precision fail clos
 const key='a'.repeat(64),versions={publications:1,assets:1};
 function joined(items=[row],v=versions){const sales=make(items);return {sales,monitor:{source:'FORMULA_PRICE_PUBLISHED_MONITOR_V1',publishedAt:sales.publishedAt,asOf:sales.asOf,versions:v,items:items.map(offer=>({offer,monitor:offer.formula?{kind:'FORMULA_HISTORY',currentValue:null,points:[{date:'2029-12-30',value:'712.125'},{date:'2030-01-01',value:'713.25'}]}:{kind:'FIXED_LEVEL',currentValue:offer.fixedPrice,points:[]},passportKey:key}))}};}
 test('native display uses actual formula points, fixed validity, no fake history or actions, and canonical payment type without changing actual buyer options',()=>{
- for(const role of ['client','agent']){const v=view({lang:'ru',role,headline:via=>via,transportIcon:()=>''});v.set(parseJoined(joined()));const d=v.render();assert.match(d.left,/731\.125 USD\/т/);assert.match(d.left,/<dl class="facts terms"><dt>Цена<\/dt><dd>Фиксированная<\/dd><dt>Оплата<\/dt><dd>Опция<\/dd><dt>Действует<\/dt><dd>До 31\.01\.2030<\/dd><dt>Опубликовано<\/dt><dd>01\.01\.2030, 16:00<\/dd><\/dl>/);assert.doesNotMatch(d.left,/DAP DAP|supplier|purchase|data-c=/);assert.match(d.mid,/Уровень предложения — не история/);assert.match(d.mid,/2030-01-01.*2030-01-31/);assert.doesNotMatch(d.mid,/Фиксированная цена/);assert.equal(d.model.kind,'FIXED_LEVEL');assert.equal(d.model.points.length,0);assert.equal(v.passport().key,key);assert.ok(!d.left.includes(key));
+ for(const role of ['client','agent']){const v=view({lang:'ru',role,headline:via=>via,transportIcon:()=>''});v.set(parseJoined(joined()));const d=v.render();assert.match(d.left,/731\.125 USD\/т/);assert.match(d.left,/<dl class="facts terms"><dt>Цена<\/dt><dd>Фиксированная<\/dd><dt>Оплата<\/dt><dd>Опция<\/dd><dt>Действует<\/dt><dd>Январь 2030 г\.<\/dd><dt>Опубликовано<\/dt><dd>01\.01\.2030, 16:00<\/dd><\/dl>/);assert.doesNotMatch(d.left,/DAP DAP|supplier|purchase|data-c=/);assert.match(d.mid,/Уровень предложения — не история/);assert.match(d.mid,/2030-01-01.*2030-01-31/);assert.doesNotMatch(d.mid,/Фиксированная цена/);assert.equal(d.model.kind,'FIXED_LEVEL');assert.equal(d.model.points.length,0);assert.equal(v.passport().key,key);assert.ok(!d.left.includes(key));
  v.set(parseJoined(joined([{...row,producer:'<img src=x onerror=alert(1)>',formula:{indexCode:'QA_IDX',salePremium:'-12.345678',pricingDateBasis:'SHIPMENT_DATE'},fixedPrice:null,validFrom:'2030-01-03',availability:'UPCOMING'}])));const f=v.render();assert.match(f.left,/&lt;img src=x onerror=alert\(1\)&gt;/);assert.match(f.left,/QA_IDX − 12\.345678/);assert.match(f.left,/<dt>Цена<\/dt><dd>Формула<\/dd>/);assert.match(f.left,/Будет действовать 2030-01-03/);assert.doesNotMatch(f.mid,/published-fixed-line|<img/);assert.match(f.mid,/class="avg"[^>]+ hidden/);assert.match(f.mid,/data-published-price="kind:1" aria-pressed="true"/);assert.match(f.mid,/prices-hero-number">713\.25<\/b><small class="prices-hero-unit"> USD\/т/);assert.match(f.mid,/712\.125/);assert.equal(f.model.points.length,2);assert.equal(v.click('span:3'),true);assert.equal(v.render().span,3);v.set(parseJoined(joined([{...row,buyerPayments:[{advancePercent:100,balancePercent:0,balanceTrigger:'PREPAYMENT'}]}])));assert.match(v.render().left,/100% предоплата/);assert.doesNotMatch(v.render().left,/100\/0/);}
 });
 test('monitor join exact scope and published snapshot; unexpected fields disable graph and passport',()=>{let raw=joined();assert.equal(parseJoined(raw).monitors[0].passportKey,key);assert.deepEqual(parseJoined(raw).versions,versions);assert.deepEqual(parseMonitor(raw.monitor),parseJoined(raw));assert.throws(()=>parseMonitor({...raw.monitor,items:[{...raw.monitor.items[0],offer:{...row,supplier:'PRIVATE'}}]}));for(const invalid of [{...raw.monitor,publishedAt:'2030-01-01T10:00:01Z'},{...raw.monitor,items:[{...raw.monitor.items[0],offer:{...row,producer:'FOREIGN'}}]},{...raw.monitor,items:[{...raw.monitor.items[0],monitor:{...raw.monitor.items[0].monitor,indexValue:'secret'}}]},{...raw.monitor,versions:{publications:1,assets:1,raw:'secret'}}])assert.equal(parseJoined({...raw,monitor:invalid}).monitors,null);});
@@ -54,9 +54,9 @@ test('price card omits two presentation rows while retaining validated rail quan
 test('canonical four facts are localized, publication time is Bishkek and payment type reflects actual buyer options',()=>{
  for(const role of ['client','agent']){
   for(const [lang,expected] of [
-   ['ru',['Цена','Фиксированная','Оплата','Опция','Действует','До 31.01.2030','Опубликовано']],
-   ['en',['Price','Fixed','Payment','Option','Valid','Until 31.01.2030','Published']],
-   ['zh',['价格','固定价','付款','可选','有效期','截至 31.01.2030','发布时间']]
+   ['ru',['Цена','Фиксированная','Оплата','Опция','Действует','Январь 2030 г.','Опубликовано']],
+   ['en',['Price','Fixed','Payment','Option','Valid','January 2030','Published']],
+   ['zh',['价格','固定价','付款','可选','有效期','2030年1月','发布时间']]
   ]){const v=view({lang,role,headline:via=>via,transportIcon:()=>''});v.set(parseJoined(joined()));const facts=v.render().left.match(/<dl class="facts terms">([\s\S]*?)<\/dl>/)[1];assert.equal((facts.match(/<dt>/g)||[]).length,4);for(const field of expected)assert.ok(facts.includes(field),facts);assert.ok(facts.includes('01.01.2030, 16:00'));}
   const v=view({lang:'ru',role,headline:via=>via,transportIcon:()=>''});
   v.set(parseJoined(joined([{...row,basis:'CPT',destination:'CPT QA STATION',buyerPayments:[{advancePercent:20,balancePercent:80,balanceTrigger:'BORDER_CROSSING'}]}])));
@@ -133,5 +133,16 @@ test('full Platts cell preserves negative premium and leaves other indices uncha
   v.set(parseJoined(joined([f])));assert.match(v.render().left,/>Platts FOB Med \(Italy\) · Prem Unl 10 ppm − 42\.125 USD\/t<small>/);assert.equal(v.selectedOffer().formula.salePremium,'-42.125');
   const g={...f,formula:{...f.formula,indexCode:'QA_INDEX',salePremium:'12.3'}};
   v.set(parseJoined(joined([g])));assert.match(v.render().left,/>QA_INDEX \+ 12\.3<small>/);assert.doesNotMatch(v.render().left,/Platts FOB/);
+ }
+});
+
+test('monthly validity is a label only, localized; single-date and multi-month expiry stay exact',()=>{
+ for(const role of ['client','agent']){
+  const v=view({lang:'ru',role,headline:x=>x,transportIcon:()=>''});
+  for(const [to,expected] of [['2030-01-30','Январь 2030 г.'],['2030-01-01','До 01.01.2030'],['2030-02-02','До 02.02.2030']]){
+   const exact={...row,validTo:to};const data=parseJoined(joined([exact]));v.set(data);
+   assert.ok(v.render().left.includes('<dt>Действует</dt><dd>'+expected+'</dd>'));
+   assert.equal(parse(make([exact])).items[0].validTo,to);
+  }
  }
 });

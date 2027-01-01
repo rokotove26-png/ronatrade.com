@@ -48,7 +48,7 @@ try {
   await procurement.locator('summary').click();
   for(const key of ['period','publication'])assert.equal(await page.locator('.price-value-'+key).evaluate(el=>getComputedStyle(el).color),'rgb(237, 243, 251)');assert.equal(await page.locator('.price-value-publication').innerText(),({ru:'Нет',en:'No',zh:'否'})[lang]);assert.equal(await page.locator('.price-value-publication').evaluate(el=>el.previousElementSibling.textContent),({ru:'Опубликовано',en:'Published',zh:'已发布'})[lang]);
   assert.match(await page.locator('[data-price-passport]').evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);
-  assert.equal(await page.locator('.price-value-period').innerText(),lang==='ru'?'01.01.2030 — 31.01.2030':'2030-01-01 — 2030-01-31');
+  assert.equal(await page.locator('.price-value-period').innerText(),({ru:'Январь 2030 г.',en:'January 2030',zh:'2030年1月'})[lang]);
   assert.equal(await page.locator('.price-value-payment').innerText(),({ru:'Опция',en:'Option',zh:'可选'})[lang]);assert.match(await page.locator('.price-value-payment').getAttribute('title'),/20\/80/);assert.equal(await page.locator('.terms dt').count(),3);
   assert.equal(await page.locator('[data-price-publish]').isDisabled(),true);
   assert.equal(await page.locator('.thead .last b').innerText(),'—');assert.match(await page.locator('.plot').getAttribute('aria-label'),/Нет подтверждённых|No confirmed|无已确认/);

@@ -172,6 +172,12 @@ function nativePriceDecorations(row,value){
  nativePriceTip.classList.remove('on');
 }
 function adminPriceDay(value){return locale==='ru'&&monitorDate(value)?value.slice(8,10)+'.'+value.slice(5,7)+'.'+value.slice(0,4):value;}
+function adminPricePeriod(from,to){
+ if(!monitorDate(from)||!monitorDate(to)||from>=to||from.slice(0,7)!==to.slice(0,7))return adminPriceDay(from)+' — '+adminPriceDay(to);
+ const value=new Intl.DateTimeFormat(({ru:'ru-RU',en:'en-GB',zh:'zh-CN'})[locale]||'ru-RU',{year:'numeric',month:'long',timeZone:'UTC'}).format(new Date(from+'T00:00:00Z')).replace(/\u00a0/g,' ');
+ return value.charAt(0).toUpperCase()+value.slice(1);
+}
+
 function nativeDateLabel(date){const d=new Date(date+'T00:00:00Z');return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0');}
 function nativeShortLabel(text,n){return text.length>n?text.slice(0,n-1)+'…':text;}
 function showPriceMonitor(row){
@@ -224,7 +230,7 @@ function renderPriceDrafts(items){
  let mode=available.includes(priceSelection.mode)?priceSelection.mode:available[0]||null,product=priceSelection.product||null,country=priceSelection.country||null,selected=priceSelection.selected||null;
  const tick=C.querySelector('.tick span'),tickName=C.querySelector('.tick h2'),last=C.querySelector('.last b');
  const details=row=>{
-  const data=row?[[priceText.period,adminPriceDay(row.validFrom)+' — '+adminPriceDay(row.validTo)],[priceText.published,priceText.no],[priceText.buyer,buyerPriceSummary(row)]]:[[priceText.period,'—'],[priceText.published,priceText.no]];
+  const data=row?[[priceText.period,adminPricePeriod(row.validFrom,row.validTo)],[priceText.published,priceText.no],[priceText.buyer,buyerPriceSummary(row)]]:[[priceText.period,'—'],[priceText.published,priceText.no]];
   const tone=k=>k===priceText.period?'period':k===priceText.published?'publication':k===priceText.audience?'audience':k===priceText.buyer?'payment':k===priceText.deadline?'deadline':'quantity';
   terms.replaceChildren(...data.flatMap(([k,v])=>[priceNode('dt',k),priceNode('dd',v,'price-value price-value-'+tone(k))]));
   if(row){const payment=terms.querySelector('.price-value-payment');if(payment)payment.title=row.buyerPayments.map(p=>pricePaymentText(p,true,row)).join(locale==='ru'?' и ':locale==='zh'?'、':' and ');}
