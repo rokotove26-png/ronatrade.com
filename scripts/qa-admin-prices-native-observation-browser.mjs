@@ -25,7 +25,8 @@ const road={...fixed,id:id(4),transport:'ROAD',minimumWagons:null,producer:'За
 const expired={...fixed,id:id(5),product:'QA EXPIRED',validFrom:'2030-05-01',validTo:'2030-05-30',fixedPrice:'913.21'};
 const sale=row=>{const {id,revision,status,createdAt,supplier,supplierPayment,sourceDate,sourceReference,qualityPassportRegistryId,...fields}=row;return{...fields,formula:row.formula?{indexCode:row.formula.indexCode,salePremium:row.formula.salePremium,pricingDateBasis:row.formula.pricingDateBasis}:null}};
 const values=Array.from({length:182},(_,i)=>[new Date(Date.UTC(2030,0,1+i)).toISOString().slice(0,10),String(Math.round(620+36*Math.sin(i*.22)+18*Math.cos(i*.51)+i*.6+9*Math.sin(i*1.7)))]);
-const monitor=row=>row.formula?{kind:'FORMULA_HISTORY',indexCode:row.formula.indexCode,pricingDateBasis:'SHIPMENT_DATE',historicalSales:false,ohlc:false,premium:row.formula.salePremium,points:values.map(([date,indexValue])=>({date,indexValue,value:String(Number(indexValue)+Number(row.formula.salePremium))}))}:{kind:'FIXED_LEVEL',currentValue:row.fixedPrice,points:[]};
+const extremeValues=Array.from({length:50},(_,i)=>[new Date(Date.UTC(2030,6,1-49+i)).toISOString().slice(0,10),String(i<19?1000:100)]);
+const monitor=row=>row.formula?{kind:'FORMULA_HISTORY',indexCode:row.formula.indexCode,pricingDateBasis:'SHIPMENT_DATE',historicalSales:false,ohlc:false,premium:row.formula.salePremium,points:(mode==='extreme'?extremeValues:values).map(([date,indexValue])=>({date,indexValue,value:mode==='extreme'?indexValue:String(Number(indexValue)+Number(row.formula.salePremium))}))}:{kind:'FIXED_LEVEL',currentValue:row.fixedPrice,points:[]};
 let mode='fixed',published=true,version=1,posts=0,ringCaptures=0;
 const items=()=>mode==='fixed'?[fixed]:[formula,other,baseOther,fixed,road,expired];
 const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://127.0.0.1');
@@ -78,5 +79,33 @@ try{
   await page.evaluate(()=>window.scrollTo(0,0));const fixedGeometry=await metrics(page,0);if(width<=900)assert.ok(Math.abs(fixedGeometry.els.list.y-(fixedGeometry.els.header.y+fixedGeometry.els.header.h+4.6*parseFloat(await page.evaluate(()=>getComputedStyle(document.body).getPropertyValue('--prices-rem')))))<1,'source mobile header-to-list spacing');if(referenceDir){const ref=await sourcePage(browser,origin,width,height,refShape({product:fixed.product,producer:fixed.producer,origin:'Беларусь',destination:fixed.destination,value:fixed.fixedPrice,from:fixed.validFrom,to:fixed.validTo}),'one');const source=await metrics(ref,1);compare('admin',width,height,'fixed',fixedGeometry,source);await ref.close();}
   await page.locator('#N [data-go="apps"]').click();await page.waitForFunction(()=>document.body.dataset.lens==='apps'&&!document.body.hasAttribute('data-prices-source-header'));assert.equal(await page.locator('body > #N').count(),1);assert.deepEqual(errors,[]);await page.close();console.log('ADMIN_NATIVE_OBSERVATION_COMPARE_PASS',width,height,calc.length);
  }
+ // Actual chart path/rect coordinates: a one-month window of 100 follows
+ // nineteen 1000 observations. Its first visible MA is 955, opening is 1000.
+ mode='extreme';version++;
+ const regression=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:'reduce'});
+ await regression.addInitScript(()=>{
+  window.__axisPaint={ma:[],wicks:[],sequence:0};
+  for(const proto of [CanvasRenderingContext2D.prototype,...(typeof OffscreenCanvasRenderingContext2D==='function'?[OffscreenCanvasRenderingContext2D.prototype]:[])]){
+   const paths=new WeakMap(),original={beginPath:proto.beginPath,moveTo:proto.moveTo,lineTo:proto.lineTo,stroke:proto.stroke,fillRect:proto.fillRect};
+   proto.beginPath=function(){paths.set(this,[]);return original.beginPath.apply(this,arguments)};
+   for(const name of ['moveTo','lineTo'])proto[name]=function(x,y){paths.get(this)?.push(y);return original[name].apply(this,arguments)};
+   proto.stroke=function(){if(this.getLineDash().join(',')==='6,5'&&String(this.strokeStyle).replace(/\s/g,'').includes('255,206,120')){window.__axisPaint.ma=paths.get(this)||[];window.__axisPaint.sequence++;}return original.stroke.apply(this,arguments)};
+   proto.fillRect=function(x,y,w,h){if(Math.abs(w-1.2)<.01&&h>=1.2&&/72,214,150|255,100,84/.test(String(this.fillStyle).replace(/\s/g,'')))window.__axisPaint.wicks.push([y,y+h]);return original.fillRect.apply(this,arguments)};
+  }
+ });
+ await regression.route('**/*',r=>r.request().url().startsWith(origin+'/')&&r.request().method()==='GET'?r.continue():r.abort());await regression.routeWebSocket('**/*',w=>w.close());await regression.goto(origin+'/portal/admin?page=prices&lang=ru');await regression.locator('[data-price-publish]').waitFor();
+ const periods=regression.locator('#C .thead .seg button'),kinds=regression.locator('#C .cmp .seg:last-child button');
+ for(const period of [0,1,2])for(const kind of [0,1]){
+  await regression.evaluate(()=>{__axisPaint.ma=[];__axisPaint.wicks=[]});
+  await periods.nth(period).click();await kinds.nth(kind).click();
+  await regression.waitForFunction(()=>__axisPaint.ma.length>0);
+  await regression.waitForTimeout(100);
+  const measured=await regression.evaluate(()=>{const box=document.querySelector('#C .plot').getBoundingClientRect(),frame=document.querySelector('#fx').getBoundingClientRect(),y0=box.top-frame.top+16,y1=box.bottom-frame.top-72-(box.height<330?0:60);return{...__axisPaint,y0,y1};});
+  const all=kind===0?[...measured.ma,...measured.wicks.flat()]:measured.ma;
+  assert.ok(all.every(y=>y>=measured.y0-2&&y<=measured.y1+2),'actual visible MA/candle extremes inside chart: '+JSON.stringify({period,kind,min:Math.min(...all),max:Math.max(...all),top:measured.y0,bottom:measured.y1}));
+  if(kind===0)assert.ok(measured.wicks.length>0,'actual candle wicks');
+  console.log('ADMIN_NATIVE_AXIS_EXTREMA_PASS',period,kind,Math.min(...all),Math.max(...all),measured.y0,measured.y1);
+ }
+ await regression.close();
  assert.equal(posts,0);
 }finally{server.closeAllConnections?.();await browser.close();await new Promise(r=>server.close(r));}
