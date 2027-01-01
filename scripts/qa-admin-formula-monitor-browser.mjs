@@ -1,5 +1,5 @@
 import {auditInitialClock,auditMarketFixture,installRingAudit,assertPublicationFlash,assertGoldExpiry,assertGoldExpiryOnResume} from '../tests/fixtures/price-audit-corrections-browser-qa.mjs';
-import {referenceFixture,assertReferenceGraph,installLpgRingProbe} from '../tests/fixtures/lpg-reference-browser-qa.mjs';
+import {referenceFixture,assertReferenceGraph,installLpgRingProbe,installLpgCanvasProbe,assertLpgNativeMotion} from '../tests/fixtures/lpg-reference-browser-qa.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFileSync,existsSync,statSync,mkdirSync} from 'node:fs';
@@ -42,14 +42,14 @@ if(process.env.QA_PRICE_AUDIT_RING||process.env.QA_PRICE_AUDIT_STALE){
 }
 if(process.env.QA_LPG_REFERENCE_ONLY){
  try{for(const [width,height] of [[1366,768],[390,844]].filter(([w])=>!process.env.QA_ADMIN_PRICE_WIDTH||w===Number(process.env.QA_ADMIN_PRICE_WIDTH))){
-  referenceVersion=1;referenceForecastFx=45000;const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),errors=[];
-  p.on('pageerror',e=>errors.push(String(e)));await installLpgRingProbe(p);
+  referenceVersion=1;referenceForecastFx=45000;const p=await browser.newPage({viewport:{width,height},reducedMotion:process.env.QA_LPG_REFERENCE_MOTION?'no-preference':'reduce'}),errors=[];if(process.env.QA_LPG_REFERENCE_MOTION)await installNativeMotionProbe(p);
+  p.on('pageerror',e=>errors.push(String(e)));await installLpgRingProbe(p);await installLpgCanvasProbe(p);
   await p.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
   await p.addInitScript(()=>{class MockWebSocket{constructor(){this.readyState=1;window.__qaLpgSocket=this;setTimeout(()=>this.onopen?.(),0);}send(x){const m=JSON.parse(x);if(m.event==='phx_join'){this.topic=m.topic;setTimeout(()=>this.onmessage?.({data:JSON.stringify({topic:m.topic,event:'phx_reply',ref:m.ref,payload:{status:'ok'}})}),0);}}close(){this.readyState=3;}}window.WebSocket=MockWebSocket;window.__qaLpgEmit=()=>{const w=window.__qaLpgSocket;w?.onmessage?.({data:JSON.stringify({topic:w.topic,event:'postgres_changes',payload:{data:{record:{domain:'LPG_REFERENCE_PUBLICATIONS',version:2}}}})});};});
   await p.goto(origin+'/portal/admin?page=prices&lang=ru');await p.locator('#R>.rona-native-monitor[data-status=ready]').waitFor();
   await p.locator('.goods button').filter({hasText:'СУГ (СПБТ)'}).click();
-  await assertReferenceGraph(p,{sale:fixedValue,admin:true,readCount:()=>all.filter(x=>x.path.endsWith('/lpg-market-reference')).length,heavyCount:()=>calls,emit:()=>{referenceVersion=2;return p.evaluate(()=>__qaLpgEmit());}});
-  await p.locator('.goods button').filter({hasText:'QA FORMULA PRODUCT'}).click();await p.locator('.lpg-reference-chart').waitFor({state:'detached'});assert.equal(await p.locator('[data-lpg-reference-toggle=true]').isVisible(),false);
+  await assertReferenceGraph(p,{sale:fixedValue,admin:true,readCount:()=>all.filter(x=>x.path.endsWith('/lpg-market-reference')).length,heavyCount:()=>calls,emit:()=>{referenceVersion=2;return p.evaluate(()=>__qaLpgEmit());}});if(process.env.QA_LPG_REFERENCE_MOTION){await assertLpgNativeMotion(p,{role:'admin-'+width,sale:fixedValue});assert.deepEqual(errors,[]);await p.close();continue;}
+  await p.locator('.goods button').filter({hasText:'QA FORMULA PRODUCT'}).click();await p.locator('.plot[data-lpg-reference=true]').waitFor({state:'detached'});assert.equal(await p.locator('[data-lpg-reference-toggle=true]').isVisible(),false);
   assert.deepEqual(errors,[]);await p.close();console.log('LPG_REFERENCE_BROWSER_PASS admin',width,height);
   // Admin has a 1.2s HTTP fallback if initial WebSocket ACK is pending.
   // Test that a publication during that gap is picked up even if the
@@ -57,7 +57,7 @@ if(process.env.QA_LPG_REFERENCE_ONLY){
   referenceVersion=1;referenceForecastFx=45000;const firstReads=all.filter(x=>x.path.endsWith('/lpg-market-reference')).length,first=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'}),firstErrors=[];
   first.on('pageerror',e=>firstErrors.push(String(e)));await first.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
   await first.addInitScript(()=>{const sockets=[],held=[];window.__qaHoldLpgJoin=true;window.__qaHeldLpgJoins=()=>held.length;window.__qaReleaseLpgJoin=()=>{window.__qaHoldLpgJoin=false;held.splice(0).forEach(f=>f());};window.__qaDisconnectLpg=()=>sockets.filter(w=>w.readyState===1&&w.topic==='realtime:rona-price-monitor-updates').forEach(w=>w.close());class WS{constructor(){this.readyState=1;sockets.push(this);setTimeout(()=>this.onopen?.(),0);}send(x){const m=JSON.parse(x);if(m.event==='phx_join'){this.topic=m.topic;const accept=()=>{if(this.readyState===1)this.onmessage?.({data:JSON.stringify({topic:m.topic,event:'phx_reply',ref:m.ref,payload:{status:'ok'}})});};if(window.__qaHoldLpgJoin&&m.topic==='realtime:rona-price-monitor-updates')held.push(accept);else setTimeout(accept,0);}}close(){this.readyState=3;this.onclose?.();}}window.WebSocket=WS;});
-  await first.goto(origin+'/portal/admin?page=prices&lang=ru');await first.locator('.goods button').filter({hasText:'СУГ (СПБТ)'}).click();await first.locator('.lpg-reference-chart').waitFor();
+  await first.goto(origin+'/portal/admin?page=prices&lang=ru');await first.locator('.goods button').filter({hasText:'СУГ (СПБТ)'}).click();await first.locator('.plot[data-lpg-reference=true]').waitFor();
   const waitObs=async(fn,arg)=>{for(let i=0;i<200;i++){if(await first.evaluate(fn,arg))return;await first.waitForTimeout(50);}assert.fail('Admin delayed ACK did not reconcile');};
   await waitObs(()=>__qaHeldLpgJoins()===1);const lpgReads=()=>all.filter(x=>x.path.endsWith('/lpg-market-reference')).length,firstHeavy=calls;
   assert.equal(lpgReads(),firstReads+1);assert.match(await first.locator('#C .plot').getAttribute('aria-label'),new RegExp('Прогноз.*'+referenceFixture().forecast.valueUsdT+' USD'));
