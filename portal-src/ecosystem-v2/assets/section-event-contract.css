@@ -1,0 +1,3 @@
+/* The same compact unread-dot geometry and palette as the existing .bd.dot.
+ * Separate class avoids collisions with actionable CP / legacy event marks. */
+.section-event-dot{position:absolute;top:6px;left:calc(50% + 9px);display:block;width:10px;height:10px;border-radius:50%;background:var(--new);box-shadow:0 0 0 2px rgba(20,30,52,.72),0 2px 8px rgba(2,5,12,.4);text-decoration:none;pointer-events:none}

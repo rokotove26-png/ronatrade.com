@@ -76,3 +76,21 @@ test('retired inactivity overlay and art are absent from every canonical role sh
  const loginRoute=fs.readFileSync('functions/portal/[[path]].js','utf8');
  assert.doesNotMatch(loginRoute.slice(loginRoute.indexOf('function loginPage('),loginRoute.indexOf('function loginPage(')+12000),/rona-idle/);
 });
+
+test('all cabinet sections have explicit real-source or dormant event registration; scoped baseline never invents a badge',async()=>{
+ const {runInNewContext}=await import('node:vm');const ctx={module:{exports:{}}};runInNewContext(fs.readFileSync(dir+'/section-event-contract.js','utf8'),ctx);const {routes,create,fingerprint}=ctx.module.exports;
+ for(const role of ['admin','client','agent']){
+  const s={window:{},RONA_LANG:{lang:'ru'},_t:x=>x};runInNewContext(fs.readFileSync(src+'/assets/'+role+'-sections.js','utf8'),s);
+  const nav=Array.from(s.window.RONA_ECOSYSTEM_SECTIONS.NAV,x=>x[0]);if(role==='agent')nav.push('me');assert.deepEqual(Object.keys(routes[role]).sort(),nav.sort(),role+' must register every current/future nav section, including dormant');
+  const html=fs.readFileSync('dist/portal/'+role+'.html','utf8');for(const n of ['section-event-contract.js','section-event-contract.css'])assert.ok(html.includes('/assets/portal-ecosystem-v2/'+n+'?v='+sha(dir+'/'+n).slice(0,16)));
+ }
+ const events=create('client');assert.equal(events.observe('OPERATIONS','A','1'),false);assert.equal(events.observe('PRICE_PUBLICATIONS','A','1'),false);assert.deepEqual(Array.from(events.pending()),[]);assert.equal(events.observe('PRICE_PUBLICATIONS','A','1'),false);assert.equal(events.observe('PRICE_PUBLICATIONS','A','2'),true);assert.deepEqual(Array.from(events.pending()),['prices']);
+ events.viewed('apps');assert.deepEqual(Array.from(events.pending()),['prices']);events.viewed('prices');assert.deepEqual(Array.from(events.pending()),[]);assert.equal(events.observe('PRICE_PUBLICATIONS','A','2'),false);assert.equal(events.observe('PRICE_PUBLICATIONS','B','9'),false);assert.deepEqual(Array.from(events.pending()),[]);events.observe('PRICE_PUBLICATIONS','B','10');events.clear('PRICE_PUBLICATIONS');assert.deepEqual(Array.from(events.pending()),[]);
+ assert.equal(fingerprint({a:1,b:2}),fingerprint({b:2,a:1}));assert.notEqual(fingerprint({a:1,b:2}),fingerprint({a:1,b:3}));
+ assert.equal(create('client').observe('REGISTRY_RISKS','admin','1'),false);assert.equal(create('agent').observe('ADMIN_PRICE_DRAFTS','admin','1'),false);
+ // New production live subscribers must be attached to a role/section source
+ // contract. Existing transport entry points are enumerated and checked here.
+ const runtime=['published-price-view.js','price-monitor-events.js','risk-registry-events.js'];for(const n of runtime)assert.match(fs.readFileSync(dir+'/'+n,'utf8'),/postgres_changes/);
+ const real=fs.readdirSync(src+'/assets').filter(n=>/\.js$/.test(n)&&/postgres_changes/.test(fs.readFileSync(src+'/assets/'+n,'utf8'))).sort();assert.deepEqual(real,[...runtime].sort(),'a new realtime source must explicitly map its section and add scoped read/diff tests');
+ const consumers=fs.readdirSync(src+'/assets').filter(n=>/\.js$/.test(n)&&/new WebSocket\(/.test(fs.readFileSync(src+'/assets/'+n,'utf8'))).sort();assert.deepEqual(consumers,['admin-clients.js','agent-canonical-live.js','client-canonical-live.js','ecosystem-stage.js'],'a new realtime consumer must use the scoped section event contract and a browser test');
+});

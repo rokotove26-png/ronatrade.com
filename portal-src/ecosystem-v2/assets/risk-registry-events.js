@@ -1,5 +1,5 @@
-// Subscribe only to the existing public generic registry revision while this
-// register is visible. The signal never contains a risk, name, or card data.
+// Subscribe only to the existing public generic registry revision while the
+// owning cabinet is visible. The signal never contains a risk, name, or card data.
 // All results still come from the owner-only same-origin read endpoint.
 export function makeRiskLiveRefresh({socketFactory,isVisible,refresh,now=()=>Date.now(),later=setTimeout,cancel=clearTimeout,interval=setInterval,clearEvery=clearInterval}){
  const topic='realtime:rona-risk-registry-updates',path='wss://sxawrwzeobaqwwmlkzws.supabase.co/realtime/v1/websocket?apikey=sb_publishable_W2MxTx00ILiugSyZKp8uyQ_zBzcyorL&vsn=1.0.0';
@@ -29,5 +29,5 @@ export function makeRiskLiveRefresh({socketFactory,isVisible,refresh,now=()=>Dat
  }
  function viewChanged(){if(!visible()){dirty=true;stop();return;}if(!everStarted){everStarted=true;connect();return;}if(now()-lastRefresh>1000&&(!socket||dirty))schedule();connect();}
  function focus(){if(!visible())return;if(!joined&&now()-lastRefresh>=60000)schedule();connect();}
- return {viewChanged,focus,stop};
+ return {viewChanged,focus,stop,connected:()=>joined};
 }
