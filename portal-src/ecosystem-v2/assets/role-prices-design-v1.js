@@ -23,7 +23,7 @@ function project(data,lang='ru'){
    const product=clean(r.product),basis=clean(r.basis,10),dest=clean(r.destination),country=/^[A-Z]{2}$/.test(r.originCountryCode)?(regions?.of(r.originCountryCode)||r.originCountryCode):'';
    let value='';if(r.formula===null&&dec(r.fixedPrice)&&Number(r.fixedPrice)>0)value=r.fixedPrice+' USD/t';
    else if(r.fixedPrice===null&&r.formula&&clean(r.formula.indexCode,80)&&dec(r.formula.salePremium)&&r.formula.pricingDateBasis==='SHIPMENT_DATE')value=({ru:'Формула',en:'Formula',zh:'公式'}[lang]||'Формула')+' '+r.formula.indexCode+' '+(Number(r.formula.salePremium)>=0?'+':'−')+r.formula.salePremium.replace(/^-/,'')+' USD/t';
-   if(product&&basis&&dest&&country&&value)out.push({product,value,detail:country+' · '+basis+' '+dest,validity:fmtDay(r.validFrom,lang)+' – '+fmtDay(r.validTo,lang)});
+   if(product&&basis&&dest&&country&&value)out.push({product,value,detail:country+' · '+(basis==='DAP'&&dest==='Фарап — Ходжа-Давлет'?'DAP Фарап':basis+' '+dest),validity:fmtDay(r.validFrom,lang)+' – '+fmtDay(r.validTo,lang)});
   }
  }
  out=[...new Map(out.map(x=>[JSON.stringify(x),x])).values()].slice(0,48).map(Object.freeze);memo={data,lang,day:effective,rows:Object.freeze(out)};return memo.rows;
