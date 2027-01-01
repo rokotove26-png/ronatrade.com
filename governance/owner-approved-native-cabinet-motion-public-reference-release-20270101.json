@@ -39,7 +39,7 @@
     "scripts/build-ecosystem-v2-stage.mjs": "eb657a48d295768bdd7ebbadca19278c53e69467afa04e0a9141a9eb7a3253e2",
     "scripts/prepare-market-native-reference-v1.mjs": "6fe26b35f17fce8042a7d7236fcbcfda1fc6eb033e2b5e3531481c02c7f72354",
     "scripts/qa-admin-formula-draft-browser.mjs": "a3375186b6d7cd7ed1faca5051f4a3106ede22197934505a2f9fd3800bf709a8",
-    "scripts/qa-admin-formula-monitor-browser.mjs": "40f6c2606ff71123df7184c84c3c1ad8b5733e35a1edce468d29b1c7a055c83c",
+    "scripts/qa-admin-formula-monitor-browser.mjs": "e0450fb33c6ddb2e63cedbcee9abacb0204e975d20158297ac8606b215238906",
     "scripts/qa-admin-formula-publication-browser.mjs": "6224481f7119760041f824279d2f9010370b9f57418e9bd8ab199a114e7d098d",
     "scripts/qa-admin-prices-canonical-visual.mjs": "230916a1bd19dc8ed1e88f8892f04d0e5054274f159b763c09ddda0266096543",
     "scripts/qa-admin-risk-identity-browser.mjs": "dff8a20ae378f87a2c39651e3f7fd778553cfae5cf71b98c3404f8087b6699f3",
