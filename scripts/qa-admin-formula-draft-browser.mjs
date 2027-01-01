@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {readFileSync,existsSync,statSync,mkdirSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
-import {marketFixture} from '../tests/fixtures/market-terminal-synthetic-v1.mjs';
+import {nativeMarketFixture} from '../tests/fixtures/market-terminal-synthetic-v1.mjs';
 const root=resolve(process.env.QA_ASSET_ROOT||'dist/assets/portal-ecosystem-v2'),prefix='/assets/portal-ecosystem-v2/';
 const html=readFileSync(process.env.QA_ADMIN_HTML||'dist/portal/admin.html','utf8');
 const csp=readFileSync(process.env.QA_ADMIN_ROUTER||'functions/portal/admin.js','utf8').match(/const ADMIN_CSP="([^"]+)"/)?.[1];assert.ok(csp);
@@ -20,7 +20,7 @@ const server=createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1'
  if(u.pathname.startsWith(prefix)){const rel=u.pathname.slice(prefix.length),p0=override?resolve(override,rel):null,p=p0&&p0.startsWith(override+sep)&&existsSync(p0)&&statSync(p0).isFile()?p0:resolve(root,rel);if((p.startsWith(root+sep)||(override&&p.startsWith(override+sep)))&&existsSync(p)&&statSync(p).isFile()){res.writeHead(200,{'Content-Type':mime[extname(p)]||'application/octet-stream'});return res.end(readFileSync(p));}}
  if(u.pathname.startsWith('/portal/'))calls.push({path:u.pathname,method:req.method});
  // The already released market terminal is a read-only public reference source.
- if(u.pathname==='/portal/market-terminal-v4'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(marketFixture(new Date())));}
+ if(u.pathname==='/portal/market-native-v1'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(nativeMarketFixture(new Date())));}
  if(u.pathname==='/portal/admin-authority/prices/versions'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,data:{source:'FORMULA_PRICE_VERSIONS_V1',prices:{version:qaVersion,updatedAt:'2030-01-01T00:00:00Z'},publications:{version:qaPubVersion,updatedAt:'2030-01-01T00:00:00Z'}}}));}
  if(u.pathname==='/portal/admin-authority/prices/formula-monitor'){
   const mode=responseMode,send=()=>{res.writeHead(mode==='error'?503:200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(mode==='error'?{ok:false}:{ok:true,data:{source:'FORMULA_DRAFT_MONITOR_V1',asOf:'2030-07-01',items:mode==='empty'?[]:[draft,fixed,road],monitors:mode==='empty'?{}:{[draft.id]:{kind:'NO_INDEX',points:[]},[fixed.id]:{kind:'FIXED_LEVEL',currentValue:fixed.fixedPrice,points:[]},[road.id]:{kind:'NO_INDEX',points:[]}}}}));};
@@ -46,15 +46,15 @@ try {
   assert.equal(await procurement.locator('script').count(),0);
   assert.match(await procurement.innerText(),/12\.345678/);
   await procurement.locator('summary').click();
-  assert.notEqual(await page.locator('.price-value-period').evaluate(el=>getComputedStyle(el).color),await page.locator('.price-value-publication').evaluate(el=>getComputedStyle(el).color));
+  for(const key of ['period','publication'])assert.equal(await page.locator('.price-value-'+key).evaluate(el=>getComputedStyle(el).color),'rgb(237, 243, 251)');assert.equal(await page.locator('.price-value-publication').innerText(),({ru:'Нет',en:'No',zh:'否'})[lang]);assert.equal(await page.locator('.price-value-publication').evaluate(el=>el.previousElementSibling.textContent),({ru:'Опубликовано',en:'Published',zh:'已发布'})[lang]);
   assert.match(await page.locator('[data-price-passport]').evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);
   assert.equal(await page.locator('.price-value-period').innerText(),lang==='ru'?'01.01.2030 — 31.01.2030':'2030-01-01 — 2030-01-31');
   assert.match(await page.locator('.terms').innerText(),/20\/80/);
   assert.equal(await page.locator('[data-price-publish]').isDisabled(),true);
   assert.equal(await page.locator('.thead .last b').innerText(),'—');assert.match(await page.locator('.plot').getAttribute('aria-label'),/Нет подтверждённых|No confirmed|无已确认/);
-  await page.locator('.goods button').filter({hasText:'QA FIXED'}).click();assert.match(await page.locator('.offers').innerText(),/555\.25/);assert.match(await page.locator('.terms').innerText(),/100% (предоплата|prepayment|预付款)/);assert.equal(await page.locator('.thead .last b').innerText(),'555.25');assert.equal(await procurement.evaluate(el=>el.open),false);await procurement.locator('summary').click();assert.match(await procurement.innerText(),/QA PRIVATE FIXED SUPPLIER/);assert.match(await procurement.innerText(),/125\.50 USD\/t/);assert.match(await procurement.innerText(),/9876\.54 RUB\/t/);assert.match(await procurement.innerText(),/FCA QA ORIGIN/);assert.match(await procurement.innerText(),/100% (предоплата|prepayment|预付款)/);assert.doesNotMatch(await procurement.locator('summary').innerText(),/только владельцу|owner only|仅所有者/);await procurement.locator('summary').click();
-  await page.locator('#R .rm-shell[data-status=ready]').waitFor();
-  const metrics=await page.evaluate(()=>({classes:['.via','.goods','.lands','.offers','.facts.terms','.term','.thead','.cmp','.plot'].every(s=>document.querySelector(s)),overflow:document.documentElement.scrollWidth>innerWidth,right:document.querySelector('#R').childElementCount,monitor:document.querySelectorAll('#R .rm-shell').length}));
+  await page.locator('.goods button').filter({hasText:'QA FIXED'}).click();assert.match(await page.locator('.offers').innerText(),/555\.25/);assert.match(await page.locator('.terms').innerText(),/100% (предоплата|prepayment|预付款)/);assert.equal(await page.locator('.thead .last .prices-native-num').getAttribute('data-price-value'),'555.25');assert.equal(await procurement.evaluate(el=>el.open),false);await procurement.locator('summary').click();assert.match(await procurement.innerText(),/QA PRIVATE FIXED SUPPLIER/);assert.match(await procurement.innerText(),/125\.50 USD\/t/);assert.match(await procurement.innerText(),/9876\.54 RUB\/t/);assert.match(await procurement.innerText(),/FCA QA ORIGIN/);assert.match(await procurement.innerText(),/100% (предоплата|prepayment|预付款)/);assert.doesNotMatch(await procurement.locator('summary').innerText(),/только владельцу|owner only|仅所有者/);await procurement.locator('summary').click();
+  await page.locator('#R .rona-native-monitor[data-status=ready]').waitFor();
+  const metrics=await page.evaluate(()=>({classes:['.via','.goods','.lands','.offers','.facts.terms','.term','.thead','.cmp','.plot'].every(s=>document.querySelector(s)),overflow:document.documentElement.scrollWidth>innerWidth,right:document.querySelector('#R').childElementCount,monitor:document.querySelectorAll('#R .rona-native-monitor').length}));
   assert.deepEqual(metrics,{classes:true,overflow:false,right:1,monitor:1});
   assert.equal(await page.locator('.via button').count(),2);await page.locator('.via button').nth(1).click();
   assert.match(await page.locator('.offers').innerText(),/QA_INDEX1 − 1\.000000/);
@@ -63,7 +63,7 @@ try {
   responseMode='empty';qaVersion++;await page.evaluate(()=>window.dispatchEvent(new CustomEvent('rona:formula-price-changed')));await page.locator('#N [data-go="prices"]').click();await page.locator('.price-unbound').filter({hasText:/Черновиков пока нет|No drafts yet|暂无草稿/}).waitFor();assert.equal(await page.locator('[data-price-publish]').isDisabled(),true);
   await page.locator('#N [data-go="apps"]').click();responseMode='error';qaVersion++;await page.evaluate(()=>window.dispatchEvent(new CustomEvent('rona:formula-price-changed')));await page.locator('#N [data-go="prices"]').click();await page.locator('.price-unbound').filter({hasText:/Не удалось обновить|Unable to refresh|无法刷新/}).waitFor();
   await page.locator('#N [data-go="apps"]').click();responseMode='delay';qaVersion++;await page.evaluate(()=>window.dispatchEvent(new CustomEvent('rona:formula-price-changed')));await page.locator('#N [data-go="prices"]').click();await page.locator('#N [data-go="apps"]').click();await page.waitForTimeout(420);assert.equal(await page.locator('.offers').count(),0);assert.equal(await page.locator('.hold').count(),1);
-  assert.ok(calls.slice(before).every(x=>['/portal/admin-authority/prices/formula-monitor','/portal/admin-authority/prices/publication-preview','/portal/admin-authority/prices/versions','/portal/market-terminal-v4'].includes(x.path)&&x.method==='GET'),JSON.stringify(calls.slice(before)));assert.deepEqual(errors,[]);
+  assert.ok(calls.slice(before).every(x=>['/portal/admin-authority/prices/formula-monitor','/portal/admin-authority/prices/publication-preview','/portal/admin-authority/prices/versions','/portal/market-native-v1'].includes(x.path)&&x.method==='GET'),JSON.stringify(calls.slice(before)));assert.deepEqual(errors,[]);
   await page.close();console.log('ADMIN_PRIVATE_FORMULA_DRAFT_BROWSER_PASS',width,height,lang);
  }
 }finally{await browser.close();await new Promise(r=>server.close(r));}

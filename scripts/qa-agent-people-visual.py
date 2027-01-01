@@ -38,7 +38,9 @@ with sync_playwright() as p:
   page.goto(f'http://127.0.0.1:{server.server_port}/portal/agent?page=clients',wait_until='domcontentloaded')
   if n:page.locator('#L .deal').first.wait_for(timeout=15000)
   else:page.locator('.hold').wait_for(timeout=15000)
-  page.wait_for_timeout(700)
+  if n:
+   page.wait_for_function("n=>{const labels=window.__canvasText.map(x=>x.t).join(' ');return Array.from({length:Math.min(n,6)},(_,i)=>'Synthetic Company Long Name '+i).every(x=>labels.includes(x));}",arg=n,timeout=15000)
+  else:page.wait_for_timeout(700)
   data=page.evaluate("""()=>{const r=s=>{let b=document.querySelector(s).getBoundingClientRect();return {t:b.top,b:b.bottom,l:b.left,r:b.right}};return {nav:r('#N'),top:r('.top'),fx:r('#fx'),main:r('main'),left:r('#L'),firm:r('body > .firm'),width:document.documentElement.scrollWidth,text:window.__canvasText}}""")
   print(n,w,h,json.dumps(data),errors,flush=True)
   assert data['width']<=w+1 and data['nav']['b']<h/2 and abs((data['nav']['l']+data['nav']['r'])/2-w/2)<2
