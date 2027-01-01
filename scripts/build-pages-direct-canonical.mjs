@@ -136,11 +136,11 @@ await rm(OUT,{recursive:true,force:true});
 await mkdir(OUT,{recursive:true});
 for(const entry of STATIC_ENTRIES){ const src=join(ROOT,entry); if(!(await exists(src))) throw new Error(`Required public entry missing: ${entry}`); await cp(src,join(OUT,entry),{recursive:true,force:true}); }
 // Use a new path (not just a query) so old cached public login code cannot run.
-await cp(join(OUT,'assets','v2','rona.js'), join(OUT,'assets','v2','rona-portal-entry-20261228.js'));
+await cp(join(OUT,'assets','v2','rona.js'), join(OUT,'assets','v2','rona-portal-entry-20270101-no-skip.js'));
 for (const path of await walk(OUT)) {
   if (!path.endsWith('.html')) continue;
   const html = await readFile(path, 'utf8');
-  const revised = html.replace(/assets\/v2\/rona\.js\?v=20261227-r3/g, 'assets/v2/rona-portal-entry-20261228.js').replace(/href="\/portal\/login"/g, 'href="/portal/entry"');
+  const revised = html.replace(/assets\/v2\/rona\.js\?v=20261227-r3/g, 'assets/v2/rona-portal-entry-20270101-no-skip.js').replace(/href="\/portal\/login"/g, 'href="/portal/entry"');
   if (revised !== html) await writeFile(path, revised, 'utf8');
 }
 await mkdir(join(OUT,'portal'),{recursive:true});

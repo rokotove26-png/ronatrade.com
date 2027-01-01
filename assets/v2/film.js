@@ -173,8 +173,7 @@ const opening = t => { const K = IK(phone.matches), go = (a, z) => clamp((t - a)
   if (t < 4.1) return [lerp(K.b, K.c, smr(q = go(3.15, 4.1))), 'track', 'logo', q];
   const h = lerp(K.c, KEY(phone.matches).hero, smr(go(TI, TI + OUT))); h.flr = 1 - smr(go(TI, TI + .4)); return [h, 'logo', 'logo', 1, 'hero', 'hero', 1]; };
 const enter = () => { D.documentElement.classList.remove('intro'); ini.dataset.s = 9; film.classList.add('quick'); setTimeout(() => ini.remove(), 900); W.dispatchEvent(new Event('scroll')); };
-const skip = () => { if (it >= TI || cv.dataset.cut) return; cv.dataset.cut = 1; cv.classList.remove('in'); setTimeout(() => { it = TI; delete cv.dataset.cut; }, 260); };
-if (it < 9) { ini.querySelector('button').addEventListener('click', skip); W.addEventListener('keydown', e => { if (it < TI && /^(Escape|Enter| )$/.test(e.key)) { e.preventDefault(); skip(); } }); } else if (ini) { D.documentElement.classList.remove('intro'); ini.remove(); }
+if (it >= 9 && ini) { D.documentElement.classList.remove('intro'); ini.remove(); }
 
 /* ── screenplay: each page has one scene; on inner pages the ribbon R turns into it ── */
 const FOOT = 20;
@@ -249,7 +248,7 @@ const frame = now => {
   if (GL && k.gb > .01) { const g = smr(clamp(k.gb * 1.15 - .15)), yaw = -(46 + sin(ST.t * .2) * 14 + (1 - g) * 160 + mx * 10) * rad, pt = 32 * rad, c = cos(yaw), n = sin(yaw), cp = cos(pt), sp = sin(pt), R = 1.06 * max(.001, g), G = new Float32Array([c * R, n * sp * R, -n * cp * R, 0, 0, cp * R, sp * R, 0, n * R, -c * sp * R, c * cp * R, 0, 0, 1.08, 0, 1]);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); PS.on().m('VP', VP).m('G', G).f('E', ...E).f('L', ...L).f('vis', 1); GL.ball.draw(); gl.depthMask(false); PP.on().m('VP', VP).m('G', G).f('E', ...E).f('sz', h * .0185).f('vis', g); GL.pts.draw(1, gl.POINTS); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); PA.on().m('VP', VP).m('G', G).f('E', ...E).f('t', ST.t).f('vis', g); GL.arcs.draw();
     PH.on().m('VP', VP).f('C', 0, 1.08, 0).f('X', V[0], V[4], V[8]).f('Y', V[1], V[5], V[9]).f('r', R * 1.5).f('vis', g); halo.draw(); gl.depthMask(true); gl.disable(gl.BLEND); }
-  const was = prod; ui(); if (calm && prod !== was) raf = requestAnimationFrame(frame); if (!cv.dataset.cut && !cv.classList.contains('in')) cv.classList.add('in');
+  const was = prod; ui(); if (calm && prod !== was) raf = requestAnimationFrame(frame); if (!cv.classList.contains('in')) cv.classList.add('in');
   if (!calm) raf = requestAnimationFrame(frame);
 };
 const inv = m => { const o = new Float32Array(16), [a, b, c, d, e, f, g, h, i, j, k, l, n, p, q, r] = m, A = a * f - b * e, B = a * g - c * e, C = a * h - d * e, F = b * g - c * f, G = b * h - d * f, H_ = c * h - d * g, I = i * p - j * n, J = i * q - k * n, K = i * r - l * n, M = j * q - k * p, N = j * r - l * p, O = k * r - l * q, t = 1 / (A * O - B * N + C * M + F * K - G * J + H_ * I); o[0] = (f * O - g * N + h * M) * t; o[1] = (c * N - b * O - d * M) * t; o[2] = (p * H_ - q * G + r * F) * t; o[3] = (k * G - j * H_ - l * F) * t; o[4] = (g * K - e * O - h * J) * t; o[5] = (a * O - c * K + d * J) * t; o[6] = (q * C - n * H_ - r * B) * t; o[7] = (i * H_ - k * C + l * B) * t; o[8] = (e * N - f * K + h * I) * t; o[9] = (b * K - a * N - d * I) * t; o[10] = (n * G - p * C + r * A) * t; o[11] = (j * C - i * G - l * A) * t; o[12] = (f * J - e * M - g * I) * t; o[13] = (a * M - b * J + c * I) * t; o[14] = (p * B - n * F - q * A) * t; o[15] = (i * F - j * B + k * A) * t; return o; };
