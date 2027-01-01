@@ -25,7 +25,8 @@ const sale=row=>{const {id,revision,status,createdAt,supplier,supplierPayment,so
 const values=Array.from({length:43},(_,i)=>[new Date(Date.UTC(2030,0,1+i*4)).toISOString().slice(0,10),String(Math.round(620+36*Math.sin(i*.22)+18*Math.cos(i*.51)+i*.6+9*Math.sin(i*1.7)))]);
 const monitor=row=>row.formula?{kind:'FORMULA_HISTORY',indexCode:row.formula.indexCode,pricingDateBasis:'SHIPMENT_DATE',historicalSales:false,ohlc:false,premium:row.formula.salePremium,points:values.map(([date,indexValue])=>({date,indexValue,value:String(Number(indexValue)+Number(row.formula.salePremium))}))}:{kind:'FIXED_LEVEL',currentValue:row.fixedPrice,points:[]};
 let mode='fixed',published=true,version=1,posts=0,ringCaptures=0;
-const items=()=>mode==='fixed'?[fixed]:[formula,other,fixed,road,expired];
+const minA={...fixed,id:id(6),product:'QA MIN',producer:'QA MIN A',fixedPrice:'640.125'},minB={...minA,id:id(7),producer:'QA MIN B',fixedPrice:'641.250'},minOther={...minA,id:id(8),destination:'QA SECOND BASIS',basis:'CPT',fixedPrice:'800'};
+const items=()=>mode==='fixed'?[fixed]:[formula,other,fixed,road,expired,minA,minB,minOther];
 const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://127.0.0.1');
  if(req.method!=='GET'){posts++;res.writeHead(405);return res.end();}
  if(u.pathname==='/portal/admin'){res.writeHead(200,{'Content-Type':'text/html','Content-Security-Policy':csp});return res.end(html);}
@@ -55,8 +56,9 @@ try{
    await page.goto(origin+'/portal/admin?page=prices&lang=ru');await page.evaluate(()=>document.fonts.ready);
    await page.locator('#R .rona-native-monitor[data-status=ready]').waitFor();await page.locator('[data-price-publish][data-price-already-published]').waitFor();
    await page.waitForFunction(()=>window.__ring?.length>0);const ring=await page.evaluate(()=>window.__ring);
-   ringCaptures++;assert.ok(ring.length===(sample==='fixed'?1:4),JSON.stringify(ring));assert.doesNotMatch(JSON.stringify(ring),/QA INTERNAL|99\.654321|QA EXPIRED|913\.21/);
+   ringCaptures++;assert.ok(ring.length===(sample==='fixed'?1:7),JSON.stringify(ring));assert.doesNotMatch(JSON.stringify(ring),/QA INTERNAL|99\.654321|QA EXPIRED|913\.21/);
    if(sample==='history')assert.ok(ring.some(r=>r.value==='Формула QA_INDEX1 + 280 USD/t'));
+   if(sample==='history'){await page.locator('#L .goods button',{hasText:'QA MIN'}).click();assert.equal(await page.locator('[data-price-offer-id=\"'+minA.id+'\"] small').textContent(),'минимум');assert.equal(await page.locator('[data-price-offer-id=\"'+minB.id+'\"] small').textContent(),'+1.125');assert.equal(await page.locator('[data-price-offer-id=\"'+minOther.id+'\"] small').textContent(),'USD/t');await page.locator('#L .goods button',{hasText:'ЭКО-93 · QA'}).click();}
    assert.ok(await page.evaluate(()=>!window.__gold),'ring uses only authorized published selling rows; no public quote injected');
    assert.equal(await page.locator('#R .xau').getAttribute('data-symbol'),'BRENT');
    assert.equal(await page.locator('header.top').count(),1);assert.equal(await page.locator('nav#N').count(),1);assert.equal(await page.locator('.rona-native-monitor').count(),1);
