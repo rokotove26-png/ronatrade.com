@@ -112,7 +112,7 @@ function priceDraftStatus(text){const body=L.querySelector('.offers tbody');if(!
 const monitorText=({ru:{formula:'Иллюстративная формула по историческим котировкам · не цены продаж RONA',fixed:'Уровень предложения — не история',missing:'Нет подтверждённых котировок для этого индекса / базиса',empty:'Нет наблюдений в выбранном периоде',change:'К пред. наблюдению',last:'Расчёт на',refresh:'Обновление по событию',unavailable:'Не удалось обновить монитор',noOHLC:'OHLC отсутствует: доступны дневные оценки',level:'Фиксированный уровень',benchmark:'Platts'},
 en:{formula:'Illustrative formula on historical quotes · not RONA sales prices',fixed:'Offer level — not history',missing:'No confirmed quotes for this benchmark / basis',empty:'No observations in this period',change:'Change vs previous quote',last:'Calculated on',refresh:'Event-driven refresh',unavailable:'Unable to refresh monitor',noOHLC:'No OHLC: daily assessments only',level:'Fixed level',benchmark:'Platts'},
 zh:{formula:'历史报价公式示意 · 非 RONA 历史销售价格',fixed:'当前报价水平 · 非历史价格',missing:'该指数 / 基准无已确认报价',empty:'所选期间无观测',change:'较前次报价变动',last:'计算日期',refresh:'事件驱动更新',unavailable:'无法刷新监测',noOHLC:'无 OHLC：仅日度评估',level:'固定价格',benchmark:'Platts'}})[locale];
-let priceMonitorData=null,priceSelectedMonitor=null,priceSelectedRow=null,priceSpan=6,priceChartKind="bars",priceCompareMode="land",priceMonitorBorn=0,priceMouse=null,priceEventDebounce=null,priceEventPending=false,priceConnection=null,priceConnectionLoad=null,priceFirstReadTimer=null,priceLastPayload='',priceLastRead=-Infinity,priceSelection={};
+let priceMonitorData=null,priceSelectedMonitor=null,priceSelectedRow=null,priceSpan=6,priceChartKind="line",priceCompareMode="land",priceMonitorBorn=0,priceMouse=null,priceEventDebounce=null,priceEventPending=false,priceConnection=null,priceConnectionLoad=null,priceFirstReadTimer=null,priceLastPayload='',priceLastRead=-Infinity,priceSelection={};
 const monitorDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'));
 const monitorAmount=v=>typeof v==='string'&&/^-?\d+(?:\.\d+)?$/.test(v)&&Number.isFinite(Number(v));
 function monitorShape(data){
@@ -172,6 +172,12 @@ function nativePriceDecorations(row,value){
  nativePriceTip.classList.remove('on');
 }
 function adminPriceDay(value){return locale==='ru'&&monitorDate(value)?value.slice(8,10)+'.'+value.slice(5,7)+'.'+value.slice(0,4):value;}
+function adminPricePeriod(from,to){
+ if(!monitorDate(from)||!monitorDate(to)||from>=to||from.slice(0,7)!==to.slice(0,7))return adminPriceDay(from)+' — '+adminPriceDay(to);
+ const value=new Intl.DateTimeFormat(({ru:'ru-RU',en:'en-GB',zh:'zh-CN'})[locale]||'ru-RU',{year:'numeric',month:'long',timeZone:'UTC'}).format(new Date(from+'T00:00:00Z')).replace(/\u00a0/g,' ');
+ return value.charAt(0).toUpperCase()+value.slice(1);
+}
+
 function nativeDateLabel(date){const d=new Date(date+'T00:00:00Z');return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0');}
 function nativeShortLabel(text,n){return text.length>n?text.slice(0,n-1)+'…':text;}
 function showPriceMonitor(row){
@@ -224,7 +230,7 @@ function renderPriceDrafts(items){
  let mode=available.includes(priceSelection.mode)?priceSelection.mode:available[0]||null,product=priceSelection.product||null,country=priceSelection.country||null,selected=priceSelection.selected||null;
  const tick=C.querySelector('.tick span'),tickName=C.querySelector('.tick h2'),last=C.querySelector('.last b');
  const details=row=>{
-  const data=row?[[priceText.period,adminPriceDay(row.validFrom)+' — '+adminPriceDay(row.validTo)],[priceText.published,priceText.no],[priceText.buyer,buyerPriceSummary(row)]]:[[priceText.period,'—'],[priceText.published,priceText.no]];
+  const data=row?[[priceText.period,adminPricePeriod(row.validFrom,row.validTo)],[priceText.published,priceText.no],[priceText.buyer,buyerPriceSummary(row)]]:[[priceText.period,'—'],[priceText.published,priceText.no]];
   const tone=k=>k===priceText.period?'period':k===priceText.published?'publication':k===priceText.audience?'audience':k===priceText.buyer?'payment':k===priceText.deadline?'deadline':'quantity';
   terms.replaceChildren(...data.flatMap(([k,v])=>[priceNode('dt',k),priceNode('dd',v,'price-value price-value-'+tone(k))]));
   if(row){const payment=terms.querySelector('.price-value-payment');if(payment)payment.title=row.buyerPayments.map(p=>pricePaymentText(p,true,row)).join(locale==='ru'?' и ':locale==='zh'?'、':' and ');}
@@ -463,7 +469,7 @@ function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k]||(sectionMounted&&k
  // A section change must never retain the previous drawer's screenshot or
  // layout classes. Card-to-card animation remains available within its section.
  if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.leave?.();
- if(role==='admin'&&lens==='prices'){window.RONA_PRICES_DESIGN_V1?.resetPublication();adminLpgReference?.leave();cancelPriceDrafts();delete R.dataset.pricesMarketHost;D.body.removeAttribute('data-admin-prices-scrolled');}
+ if(role==='admin'&&lens==='prices'){priceChartKind='line';window.RONA_PRICES_DESIGN_V1?.resetPublication();adminLpgReference?.leave();cancelPriceDrafts();delete R.dataset.pricesMarketHost;D.body.removeAttribute('data-admin-prices-scrolled');}
  D.body.removeAttribute('data-sub');D.body.removeAttribute('data-filing-multi');
  L.className='left';C.className='mid';R.className='right';delete L.dataset.w;delete R.dataset.w;window.RONA_KARTOTEKA_MOTION?.clear();
  D.body.classList.remove('news-live');

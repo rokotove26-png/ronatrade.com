@@ -1,0 +1,22 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "4272c551c7889ef4ec9db89f0418edee900a8ee3",
+  "purpose": "Owner explicitly requested the existing native line chart by default when Prices opens in Admin, Client and Agent. Preserve existing source chart motion, candles toggle, selected offers, all price data and authorization. Default line upon fresh open/re-entry, preserve manual candle choice while the section remains active. Software and synthetic QA only. Owner additionally requested monthly validity in the visible price-card label, e.g. Январь 2027 г., localized in all three roles. Underlying exact validity, dates, terms and actions remain unchanged; single-day and cross-month dates remain explicit.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "dfcdf1dfc89e215c19c67f1774bd437a7b4761bd10c8f0769253f7054db99e30",
+    "portal-src/ecosystem-v2/agent.html": "798f3032846badda4b46014cbe934d00249cc91366b4274b997d0261a29a326a",
+    "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "6142fed7ca9159869aa0e820358bbfc5c8b6fc78fc09fcdd405d55e10e18e95e",
+    "portal-src/ecosystem-v2/assets/client-canonical-live.js": "283c05e9549d2a985aaf6ca3afe221aade55256d6ee768261b659f183633faed",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "897139746d4242c72bc347952d6ee3889b81e7aaf9d5669c2fc8fe86aa992c81",
+    "portal-src/ecosystem-v2/assets/lpg-reference-view.js": "bdf37c6f77d67d6cd7b6896da73b4e5870f6b7122a99ee4f66c8666e0b4a2b1a",
+    "portal-src/ecosystem-v2/assets/published-price-view.js": "6748177aa1e86663457bf60a5e361a187fb526f18ab3ede20fade52d9b884f24",
+    "portal-src/ecosystem-v2/client.html": "0be4df697c868732e9c2dcada9f022cb031082cf64c6ce240ce799126dc68089",
+    "scripts/qa-admin-formula-draft-browser.mjs": "42e3ce9efeba5506b866b66c6d95605e76877564b4620a1d717efeea95f42b60",
+    "scripts/qa-admin-prices-native-observation-browser.mjs": "628e9ee5df9441a7157314ae04126d66b4a21a9732cd6067354c43bdd7429af9",
+    "scripts/qa-owner-approved-release-scope.mjs": "da7c486759f8a1b4f2579f7fe9980a5fe076268f605ba22ffd5f34d115c1eac9",
+    "scripts/qa-role-published-prices-browser.mjs": "934a77bea3aa1345934273bcaf097889dd839ea81e7e43fb4f52ff587008b872",
+    "tests/fixtures/lpg-reference-browser-qa.mjs": "c799241117936b1c9ffa9501525478801f03f47454b8f47c7802c400d806a8a6",
+    "tests/lpg-derived-frontend-v2.test.mjs": "21d02b3cadeec2a7189bb838dd3c958476b3143b79c11e06734bb2072ae37d78",
+    "tests/published-price-view.test.mjs": "77515e1b8d29a9dce8edd5d2af7bdf2b531606c0ea3bc92eb3ca62f79d82317a"
+  }
+}

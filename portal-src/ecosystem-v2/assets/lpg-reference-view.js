@@ -55,7 +55,7 @@ function validV3(p){
  // Strict source/version controller. Rendering uses the already mounted
  // native price canvas; no second SVG, chart frame or data pipeline.
  function create({D,C,locale,scope,read,restore,clearNative,selectReference,clearReference=()=>{},roll=last=>root?.RONA_PRICES_DESIGN_V1?.roll(last),onChange=()=>{},getToggle=()=>null,onReference=()=>{},onUnavailable=()=>{},autoReference=false}){
-  const t=labels[locale]||labels.ru;let daily=dailyLabels[locale]||dailyLabels.ru;let key=null,payload=null,flight=null,generation=0,selected=null,selection='',mode=false,attempted=false,plot=null,span=6,chartKind='bars',desiredMode=false,lastFingerprint=null,lastObservedFingerprint=null,pending=false,modeChoice=null,acceptedVersion=0,pendingVersion=0,subscriptionReady=false,gapScope=null,routeEstablished=false;
+  const t=labels[locale]||labels.ru;let daily=dailyLabels[locale]||dailyLabels.ru;let key=null,payload=null,flight=null,generation=0,selected=null,selection='',mode=false,attempted=false,plot=null,span=6,chartKind='line',desiredMode=false,lastFingerprint=null,lastObservedFingerprint=null,pending=false,modeChoice=null,acceptedVersion=0,pendingVersion=0,subscriptionReady=false,gapScope=null,routeEstablished=false;
   const node=(tag,text,cls)=>{const n=D.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
   const fmt=v=>String(v),shortMonth=date=>new Intl.DateTimeFormat(locale==='zh'?'zh-CN':locale==='en'?'en-US':'ru-RU',{month:'short',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
   const stamp=date=>locale==='ru'?date.slice(8,10)+'.'+date.slice(5,7)+'.'+date.slice(0,4):date;
@@ -64,7 +64,7 @@ function validV3(p){
   function fingerprint(p){if(isDaily(p))return JSON.stringify([p.source,p.method,p.basis,p.retrievedOn,p.asOf,p.observations.map(x=>p.source===V3?[x.date,x.sourceDate,x.type,x.valueUsdTCents]:[x.date,x.valueUsdTCents])]);return JSON.stringify([p.source,p.method,p.densityKgM3,p.retrievedOn,p.observations.map(o=>[o.period,o.valueUsdT,o.plnCentsPerM3,o.fxPlnPerUsdX10000,o.fxDate]),[p.forecast.date,p.forecast.asOf,p.forecast.valueUsdT,p.forecast.lowUsdT,p.forecast.highUsdT,p.forecast.plnCentsPerM3,p.forecast.fxPlnPerUsdX10000]]);}
   function toggle(){const b=getToggle();return b?.getAttribute('data-lpg-reference-toggle')==='true'?b:null;}
   function hideToggle(){const b=toggle();if(b){b.disabled=true;b.hidden=true;b.onclick=null;b.setAttribute('aria-pressed','false');}}
-  function reset(){generation++;flight?.abort();flight=null;key=payload=selected=null;selection='';span=6;chartKind='bars';mode=attempted=desiredMode=pending=false;lastFingerprint=lastObservedFingerprint=modeChoice=null;acceptedVersion=pendingVersion=0;gapScope=null;routeEstablished=false;detach();hideToggle();}
+  function reset(){generation++;flight?.abort();flight=null;key=payload=selected=null;selection='';span=6;chartKind='line';mode=attempted=desiredMode=pending=false;lastFingerprint=lastObservedFingerprint=modeChoice=null;acceptedVersion=pendingVersion=0;gapScope=null;routeEstablished=false;detach();hideToggle();}
   function invalidate({preserveMode=false,refresh=false}={}){const was=mode||desiredMode,row=selected,oldKey=key;generation++;flight?.abort();flight=null;payload=null;attempted=false;pending=!!oldKey;mode=false;desiredMode=!!(preserveMode&&row&&scope()===oldKey&&modeChoice!=='sale'&&(was||(autoReference&&modeChoice===null)));detach();hideToggle();if(was)restore();if(refresh&&scope()===oldKey){if(row)attach(row);else if(lastFingerprint!==null)requestRead();}}
   // Atomically returned referenceVersion is the scoped authority watermark.
   // Never abort/restart a current light probe merely for an announced marker;
@@ -87,7 +87,7 @@ function validV3(p){
   function recheckGap(){if(!subscriptionReady||!key||gapScope!==key||scope()!==key)return false;gapScope=null;invalidate({preserveMode:true,refresh:true});return true;}
   function joined(){if(subscriptionReady)return;subscriptionReady=true;resume();}
   function resume(){if(recheckGap())return;if(!pending||!key||scope()!==key)return;if(selected)attach(selected);else if(lastFingerprint!==null)requestRead();}
-  function leave(){generation++;flight?.abort();flight=null;attempted=!!payload;mode=desiredMode=false;modeChoice=null;selected=null;selection='';span=6;chartKind='bars';detach();hideToggle();}
+  function leave(){generation++;flight?.abort();flight=null;attempted=!!payload;mode=desiredMode=false;modeChoice=null;selected=null;selection='';span=6;chartKind='line';detach();hideToggle();}
   const allowed=()=>product(selected?.product)&&(!isDaily(payload)||routeV2(selected));
   function active(){return mode&&!!payload&&!!key&&scope()===key&&allowed()&&!!plot?.isConnected;}
   const eligible=()=>scope()===key&&allowed()&&!!C.querySelector('.plot');
@@ -132,8 +132,8 @@ function validV3(p){
    plot.dataset.lpgReference='true';plot.dataset.lpgPeriod=String(span);plot.dataset.lpgObserved=String(payload.observations.length);plot.dataset.lpgForecast=payload.forecast.date;
    if(selectReference(payload,span,t)!==true){mode=desiredMode=false;modeChoice='sale';detach();restore();hideToggle();}
   }
-  function attach(row){const s=scope();if(!s||!product(row?.product)){if(!s)reset();else{mode=desiredMode=false;modeChoice=null;selected=null;selection='';span=6;chartKind='bars';routeEstablished=false;detach();hideToggle();}return;}
-   if(key!==s){reset();key=s;}const r=rowKey(row);if(selection!==r){mode=false;modeChoice=null;span=6;chartKind='bars';desiredMode=!!autoReference;detach();selection=r;}selected=row;routeEstablished=routeV2(row);
+  function attach(row){const s=scope();if(!s||!product(row?.product)){if(!s)reset();else{mode=desiredMode=false;modeChoice=null;selected=null;selection='';span=6;chartKind='line';routeEstablished=false;detach();hideToggle();}return;}
+   if(key!==s){reset();key=s;}const r=rowKey(row);if(selection!==r){mode=false;modeChoice=null;span=6;chartKind='line';desiredMode=!!autoReference;detach();selection=r;}selected=row;routeEstablished=routeV2(row);
    if(!toggle()){hideToggle();return;}
    if(recheckGap())return;
    if(payload){if(!eligible()){mode=desiredMode=false;detach();hideToggle();return;}if(isDaily(payload))observeDaily(payload,lastFingerprint,acceptedVersion);mode=desiredMode;if(mode){render();onChange();}else setupButtons();return;}requestRead();
