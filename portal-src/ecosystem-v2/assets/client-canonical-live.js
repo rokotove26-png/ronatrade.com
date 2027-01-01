@@ -74,7 +74,8 @@ function pinup() { const box = $('#pins'); box.replaceChildren(); pins = []; con
   if (lens === 'prices') { pins9(add); tip = D.createElement('div'); tip.className = 'tipc'; box.append(tip); }
   if (lens === 'home') DEALS.forEach((d, i) => { if (d.line) add('pin ' + d.c, `<b>${d.id}</b><span>${byRoad(d) ? _t("{0} маш., {1}", d.wag, d.spot || d.st.toLowerCase()) : `${d.wag} ${_t("ваг.,")} ${d.spot || d.st.toLowerCase()}`}</span>`, { w: d.at2, off: d.tag || [16, -58], i }); });
   if (lens === 'rail' && DEALS[sel].wag) add('pin wn', `<b>${wnum(wag)}</b><span>${DEALS[sel].at[0]}</span>`, { w: DEALS[sel].at2, off: [18, -64] }); }
-function render(all = true, still) { const x = X[lens], [t, s] = TITLE[lens], d = DEALS[sel]; D.body.dataset.lens = lens; D.body.style.setProperty('--sec', SEC[lens]); D.body.classList.toggle('inside', inside); backKey(); const held = isHeld(); D.body.dataset.state = held || STATE[lens] || ''; D.body.classList.toggle('held', !!held); stale(); if(lens==='prices'&&clientPriceVisible()){const data=clientPriceStore.current();if(data&&(STATE.prices==='published'||STATE.prices==='empty'))return STATE.prices==='empty'&&!data.publishedAt?clientPriceEmpty():showClientPublished(data);} if (held) return hold(held);
+let firmsNative=null;
+function render(all = true, still) { const x = X[lens], [t, s] = TITLE[lens], d = DEALS[sel]; D.body.dataset.lens = lens; D.body.style.setProperty('--sec', SEC[lens]); D.body.classList.toggle('inside', inside); backKey(); const held = isHeld(); D.body.dataset.state = held || STATE[lens] || ''; D.body.classList.toggle('held', !!held); stale(); if(lens!=='firms'||held){firmsNative?.leave(lens==='firms'&&!!held);delete D.body.dataset.clientFirmsNative;} if(lens==='firms'&&!held){D.body.dataset.clientFirmsNative='true';X.firms.paint();$('#pins').replaceChildren();pins=[];aim();return;} if(lens==='prices'&&clientPriceVisible()){const data=clientPriceStore.current();if(data&&(STATE.prices==='published'||STATE.prices==='empty'))return STATE.prices==='empty'&&!data.publishedAt?clientPriceEmpty():showClientPublished(data);} if (held) return hold(held);
   if (x) { const h = headline(t, s) + x.left(), set = (n, v, soft) => { const y = n.scrollTop; n.classList.toggle('quiet', !!soft); if (soft) { n.classList.remove('in'); n.innerHTML = v; n.scrollTop = y; } else put(n, v); }; set(L, h, !all); set(C, x.mid(), still); set(R, x.right(), still); pinup(); aim(); return; } L.classList.remove('quiet'); C.classList.remove('quiet'); R.classList.remove('quiet');
   if (all) put(L, headline(t, s, lens === 'prices' ? viaKeys('data-q', via, prod === 4) : '') + (lens === 'prices' ? `<div class="market">${market()}</div>${TERMS}` : list()));
   else { L.querySelectorAll('.deal').forEach((n, i) => n.setAttribute('aria-current', lens !== 'home' && i === sel)); L.querySelectorAll('[data-prod]').forEach((n, i) => n.setAttribute('aria-selected', i === prod)); }
@@ -113,7 +114,7 @@ function look(v, start) { view = v; C.querySelectorAll('[data-view]').forEach(n 
 const flat = p => [cam.ox + (p[0] - cam.x) * cam.k, cam.oy + (p[1] - cam.y) * cam.k];
 /* ── the living layer ── */
 let last = 0,pricesLastFrame=0; const ease = t => 1 - Math.pow(1 - clamp(t), 3);
-function frame(now) { if (!calm) requestAnimationFrame(frame); if (D.hidden || !zone) return; if(!calm&&lens==='prices'&&D.body.dataset.state==='price-published'){if(now-pricesLastFrame<=30)return;pricesLastFrame=now;} const dt = clamp((now - last) / 1000, 0, .1); last = now; const t = calm ? 0 : now / 1000, age = calm ? 9 : max(0, now - born) / 1000; f.setTransform(dp, 0, 0, dp, 0, 0); f.clearRect(0, 0, W, H); f.lineCap = f.lineJoin = 'round'; if (lens !== 'rail' && lens !== 'news' && lens !== 'prices' && !(lens === 'home' && !D.body.classList.contains('ways'))) live(t);
+function frame(now) { if (!calm) requestAnimationFrame(frame); if (D.hidden || !zone) return; if(lens==='firms'&&D.body.dataset.clientFirmsNative==='true')return; if(!calm&&lens==='prices'&&D.body.dataset.state==='price-published'){if(now-pricesLastFrame<=30)return;pricesLastFrame=now;} const dt = clamp((now - last) / 1000, 0, .1); last = now; const t = calm ? 0 : now / 1000, age = calm ? 9 : max(0, now - born) / 1000; f.setTransform(dp, 0, 0, dp, 0, 0); f.clearRect(0, 0, W, H); f.lineCap = f.lineJoin = 'round'; if (lens !== 'rail' && lens !== 'news' && lens !== 'prices' && !(lens === 'home' && !D.body.classList.contains('ways'))) live(t);
   if(lens==='prices'&&D.body.dataset.state==='price-published'&&clientPriceVisible()){window.RONA_PRICES_DESIGN_V1?.draw(f,{width:W,height:H,rows:window.RONA_PRICES_DESIGN_V1.project(clientPriceStore.current(),RONA_LANG.lang),time:t,reducedMotion:calm,role:'client',lang:RONA_LANG.lang});if(!clientLpgReference?.active()){clientPublishedChart.draw();}return;} if(lens==='prices'&&D.body.dataset.state==='price-empty'&&cooperation.active()){drawClientPriceEmpty();return;} if (isHeld()) { if (lens === 'rail' || lens === 'news' || lens === 'prices' || lens === 'home') live(t); glyph(t); return; }
   if (['stats','news'].includes(lens)) return; if (X[lens]) { X[lens].draw(t, age, dt); return; }
   if (lens === 'home' && cam) { towns(flat, cam.k); radar(t); DEALS.forEach((d, i) => d.line && route(d, i, t, flat)); }
@@ -486,20 +487,22 @@ const companyLabel = q => {
   const own=match[1].trim(), quoted=own.match(/^(?:«([^«»"“”]+)»|"([^«»"“”]+)"|“([^«»"“”]+)”)$/u);
   return quoted?.[1] || quoted?.[2] || quoted?.[3] || (!/[«»"“”]/u.test(own) ? own : name);
 };
-/* ── my companies: passes, the chosen one lies on top ── */
-{ let k = 0; const place6 = () => C.querySelectorAll('.pass').forEach((n, i) => { const o = (i - k + FIRMS.length) % FIRMS.length; n.style.setProperty('--o', o); n.style.zIndex = 9 - o; n.classList.toggle('on', !o); n.tabIndex = o ? -1 : 0; });
-  const side = () => { const q = FIRMS[k]; if (!q) return ''; const show = v=>v==null?'—':safe(v); return `<h1 class="${companyLabel(q).length>42?'long-company-name':''}" title="${safe(q.full)}">${safe(companyLabel(q))}</h1>` + facts([[_t("Название"), safe(q.full)], [_t("Номер клиента"), safe(q.id)], [_t("Договор"), show(q.con)], [_t("Подписан"), show(q.from)], [_t("Сделок"), show(q.dealsTotal)], [_t("Документов"), show(q.docs)]]) + (k === firm ? `<p class="now ok"><i class="lamp"></i>${_t("Вы работаете от этой компании")}</p>` : keys(key('use', _t("Работать от неё"), 1))) + `<h2>${_t("Договор")}</h2>` + (q.pdf ? `<p class="sub">${_t("Подписан обеими сторонами.")}</p>` + keys(key('download', _t("Скачать PDF"))) : q.previewSibling ? `<p class="sub">${_t("Чтобы посмотреть договор, откройте кабинет этой компании.")}</p>` : `<p class="sub">${_t("Подписанный PDF ещё не загружен. Его добавит RONA.")}</p>`); };
-  X.firms = { name: _t("Мои компании"), sub: _t("Один вход, все ваши компании"),
-    left: () => `<ul class="deals">${FIRMS.map((q, i) => item(i === firm ? 'ok' : 'gr', 'open:' + i, safe(companyLabel(q)), i === firm ? _t("Работаете") : '', `${_t("Договор")} ${safe(q.con||'—')}`, i === k, null, q.full)).join('')}</ul>`,
-    mid: () => `<div class="passes">${FIRMS.map((q, i) => `<button class="pass" data-x="open:${i}" title="${safe(q.full)}"><img src="/assets/portal-ecosystem-v2/logo-w.webp" alt=""><span class="chip"></span><b class="${companyLabel(q).length>42?'long-company-name':''}">${safe(companyLabel(q))}</b><small>${_t("Договор")} ${safe(q.con||'—')}</small><em>${safe(q.id)}</em></button>`).join('')}</div>`,
-
-    right: side,
-    act(a, v) { if (a === 'open' && Number.isInteger(+v) && FIRMS[+v]) { k = +v; place6(); R.innerHTML = side(); L.querySelectorAll('.deal').forEach((n, i) => n.setAttribute('aria-current', i === k)); return 'none'; } if (a === 'use' && FIRMS[k]) { chooseFirm(k); burst = performance.now(); return 'none'; } if (a === 'download' && FIRMS[k]?.pdf) { downloadFirm(FIRMS[k]); return 'none'; } return 'none'; },
-    pins() { place6(); }, key(d) { if(FIRMS.length) X.firms.act('open', (k + d + FIRMS.length) % FIRMS.length); }, reset(i=0){ k = FIRMS[i] ? i : 0; },
-
-    draw(t, age) { const ph = phone(), n = C.querySelector('.passes'), b = n && n.getBoundingClientRect(), cx = zone.x + zone.w / 2, cy = ph ? 250 : b ? b.top + b.height * .52 : H * .45, R0 = ph ? 190 : min(zone.w * .60, H * .43), u = ease(age / 1.8), hot = clamp(1 - (performance.now() - burst) / 1600);
-      /* the rosette of a certificate: thin closed curves, slowly breathing */
-      for (let j = 0; j < 15; j++) { const q = j / 14, r1 = R0 * (.52 + q * .44) * u, amp = R0 * (.10 + .05 * sin(q * PI)), m = 12, ph0 = j * .21 + t * .05 * (j % 2 ? 1 : -1); f.beginPath(); for (let i = 0; i <= 220; i++) { const a = i / 220 * TAU, r = r1 + sin(a * m + ph0 * 3) * amp + sin(a * m * 2 - ph0) * amp * .35; f.lineTo(cx + cos(a) * r, cy + sin(a) * r * .92); } f.closePath(); f.strokeStyle = j === 7 ? `rgba(255,92,72,${.42 + hot * .5})` : `rgba(150,188,240,${.13 + .10 * sin(q * PI) + hot * .25})`; f.lineWidth = j === 7 ? 1.3 : .8; f.stroke(); } } }; var burst = -9e9; }
+/* ── my companies: exact source-native Client metal carousel ── */
+{ let k = 0;
+  const tr=(ru,en,zh)=>({en,zh}[RONA_LANG.lang]||ru), unknown=()=>tr('—','—','—'), dt=()=>tr('дата не указана','date not given','未注明日期'), fct=a=>`<dl class="cf-facts">${a.map(x=>`<dt>${x[0]}</dt><dd>${safe(x[1])}</dd>`).join('')}</dl>`;
+  const side=()=>{const q=FIRMS[k];if(!q)return '';const label=companyLabel(q),show=v=>v==null?unknown():v;return `<h1 title="${safe(q.full)}">${safe(label)}</h1>`+(k===firm?`<p class="cf-now"><i class="lamp"></i>${tr("Вы работаете от этой компании","You are working as this company","您正以该公司身份操作")}</p>`:`<button class="key r cf-wide" type="button" data-x="use">${tr("Работать от неё","Work as this company","以该公司身份操作")}</button>`)+`<div class="body">`+fct([q.full!==label&&[tr("Название","Name","名称"),q.full],[tr("Номер клиента","Client number","客户编号"),q.id],[tr("Сделок","Deals","交易"),show(q.dealsTotal)],[tr("Документов","Documents","文件"),show(q.docs)]].filter(Boolean))+`<h2>${tr("Договор","Contract","合同")}</h2>`+fct([[tr("Номер","Number","编号"),q.con||unknown()],[tr("Подписан","Signed","已签署"),q.from||dt()]])+(q.pdf?`<p class="sub">${tr("Подписан обеими сторонами.","Signed by both parties.","双方已签署。")}</p></div><button class="key cf-wide" type="button" data-x="download">${tr("Скачать PDF","Download PDF","下载 PDF")}</button>`:q.previewSibling?`<p class="sub">${tr("Чтобы посмотреть договор, откройте кабинет этой компании.","To view the contract, open this company’s cabinet.","要查看合同，请打开该公司的账户。")}</p></div>`:`<p class="sub">${tr("Подписанный PDF ещё не загружен. Его добавит RONA.","The signed PDF is not uploaded yet. RONA will add it.","已签署的 PDF 尚未上传，将由 RONA 添加。")}</p></div>`);};
+  const list=()=>`<header class="cf-head"><span class="cf-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l8-2v18M12 9h8v12M2.500 21h19M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2"/></svg></span><div><h1>${tr("Мои компании","My companies","我的公司")}</h1><p>${tr("Один вход, все ваши компании","One sign-in, all your companies","一次登录，管理您的所有公司")}</p></div></header><ul class="cf-firms">${FIRMS.map((q,i)=>`<li><button type="button" data-x="open:${i}" aria-current="${i===k}"${i===firm?' class="use"':''} title="${safe(q.full)}"><span class="cf-mini" aria-hidden="true"><i></i></span><b>${safe(companyLabel(q))}</b><small>${tr("Договор","Contract","合同")} ${safe(q.con||unknown())}</small>${i===firm?`<em>${tr("Работаете","Current","当前")}</em>`:''}</button></li>`).join('')}</ul>`;
+  function scenePaint(){const old=L.querySelector('.cf-firms')?.scrollTop||0;L.classList.remove('in','quiet');R.classList.remove('in','quiet');C.classList.remove('in','quiet');L.innerHTML=list();R.innerHTML=side();C.replaceChildren();L.dataset.firmsPanel='';R.dataset.firmsPanel='';const rows=L.querySelector('.cf-firms'),b=L.querySelector('[aria-current=true]');if(rows){rows.scrollTop=old;if(b&&rows.scrollHeight>rows.clientHeight){const bb=b.getBoundingClientRect(),rr=rows.getBoundingClientRect();if(bb.top<rr.top||bb.bottom>rr.bottom)rows.scrollTop+=bb.top-rr.top-rows.clientHeight/2+bb.height/2;}}
+   firmsNative ||= window.RONA_CLIENT_FIRMS_SCENE({scene:$('#client-firms-scene'),left:L,right:R,onPick:i=>X.firms.act('open',i),allowed:()=>lens==='firms'&&!isHeld()&&['active','selection'].includes(cooperation.state())&&!D.body.classList.contains('off')});
+   firmsNative.sync(FIRMS.map(q=>({n:companyLabel(q),id:q.id,con:q.con})),k,firm);
+  }
+  X.firms={name:tr("Мои компании","My companies","我的公司"),sub:tr("Один вход, все ваши компании","One sign-in, all your companies","一次登录，管理您的所有公司"),paint:scenePaint,left:()=>'',mid:()=>'',right:side,pins(){},draw(){},
+   act(a,v){if(a==='open'&&Number.isInteger(+v)&&FIRMS[+v]&&+v!==k){k=+v;scenePaint();return 'none';}if(a==='use'&&FIRMS[k]&&k!==firm){chooseFirm(k);return 'none';}if(a==='download'&&FIRMS[k]?.pdf){downloadFirm(FIRMS[k]);return 'none';}return 'none';},
+   key(d){if(FIRMS.length>1){X.firms.act('open',(k+d+FIRMS.length)%FIRMS.length);L.querySelector('[aria-current=true]')?.focus({preventScroll:true});}},reset(i=0){k=FIRMS[i]?i:0;if(!FIRMS.length)firmsNative?.leave(true);},
+  };
+  // Read-only diagnostics support synthetic motion QA; no mutation or scope API.
+  window.RONA_CLIENT_FIRMS_VIEW=Object.freeze({get active(){return !!firmsNative?.active;},get selected(){return k;},get working(){return firm;},get ready(){return !!firmsNative?.ready;},get flat(){return !!firmsNative?.flat;},get rate(){return firmsNative?.rate;},get shown(){return firmsNative?.shown||[];}});
+}
 
 /* ── applications: the drawing of a tank wagon fills with what is ordered ── */
 { const S4 = [_t("Черновик"), _t("Подана"), _t("Рассматриваем"), _t("Принята")], CP = ['255,176,72', '255,104,78', '240,206,120', '222,226,196', ICE], cap = q => loadOf(haulOf(q.v, q.p === 4), q.p === 4), blank = () => ({ id: '', v: 'rail', p: 0, t: 240, b: 0, a: '', z: '', dest: '', got: '', note: '' });
@@ -577,7 +580,7 @@ D.addEventListener('click', e => { const n=e.target.closest('[data-c]'); if(!n)r
  * demo data, URL hints, a previous session, or browser storage. */
 const SCOPE_SECTIONS=['home','deals','payments','prices','apps','rail','msgs'];
 const impTab=new URLSearchParams(location.search).get('impSession')||'';
-let bootstrapFlight=null, contextFlight=null, contextGeneration=0, ctxReady=false, previewSwitch=null, previewSwitchBusy=false;
+let bootstrapFlight=null, contextFlight=null, contextGeneration=0, ctxReady=false, previewSwitch=null, previewSwitchBusy=false, firmChoiceGeneration=0;
 const norm=v=>String(v??'').trim();
 const cooperation=window.RONA_COOPERATION;
 const pairKey=c=>JSON.stringify([norm(c?.client_id),norm(c?.contract_id)]);
@@ -674,7 +677,28 @@ D.addEventListener('click',async e=>{const n=e.target.closest('[data-published-p
 });
 D.addEventListener('visibilitychange',()=>{if(D.visibilityState==='visible'){syncClientPrices();clientLpgReference?.resume();}else if(clientPriceStore.started()){clientLpgReference?.disconnected();clientLpgReference?.leave();clientLpgReference?.invalidate({refresh:false});closeClientPublishedPassport();clientPublishedChart.clear();clientPriceEvents.stop();clientPriceStore.unsync();if(lens==='prices'){STATE.prices='load';showState();}}});
 window.addEventListener('focus',()=>{syncClientPrices();});
-window.addEventListener('pagehide',()=>{stopClientPrices();});
+let persistedFirmPair=null;
+window.addEventListener('pagehide',event=>{
+ stopClientPrices();
+ if(!event.persisted)return;
+ // The shared cooperation pagehide listener already marks pending before this
+ // runs. `firm` is only assigned after an exact active server reply, so retain
+ // the last verified pair as a selection hint, never as restored authority.
+ const confirmed=FIRMS[firm];persistedFirmPair=confirmed&&!confirmed.previewSibling?pairKey(confirmed.context):null;
+ // A frozen page must not preserve a browsable prior authorization directory.
+ ++firmChoiceGeneration;contextFlight?.abort();++contextGeneration;bootstrapFlight?.abort();bootstrapFlight=null;priceContextReady=null;
+ cooperation.reset();cooperation.setOptions([],null);previewSwitch=null;ctxReady=false;
+ FIRMS.length=0;setFirm(-1);X.firms.reset();firmsNative?.leave(true);
+ for(const section of [...SCOPE_SECTIONS,'firms'])STATE[section]='load';
+ showState();notifyContext();
+});
+window.addEventListener('pageshow',event=>{
+ if(!event.persisted)return;
+ const pair=persistedFirmPair;persistedFirmPair=null;
+ // Even selection-only bfcache entries have no scope to poll; refresh the exact
+ // bootstrap directory and revalidate a previously confirmed pair before commit.
+ startBootstrap(pair);
+});
 
 window.RONA_CLIENT_CONTEXT=Object.freeze({
   getCurrentContext:currentContext,
@@ -690,21 +714,22 @@ function validateScoped(data,q){
 }
 async function switchPreview(q){
   if(!previewSwitch||!impTab||previewSwitchBusy||!FIRMS.includes(q)||!q.previewSibling)return;
-  previewSwitchBusy=true;
+  previewSwitchBusy=true;const source=previewSwitch,choice=firmChoiceGeneration;
   try{
     const r=await fetch('/portal/admin-authority/impersonation/start',{method:'POST',credentials:'same-origin',cache:'no-store',
       headers:{accept:'application/json','content-type':'application/json','x-rona-admin-handoff':'clients-agents-v8'},
-      body:JSON.stringify({kind:'COMPANY',entityId:q.context.client_id,targetPortalUserId:previewSwitch.effectivePortalUserId,requireExactPortalUser:true})});
+      body:JSON.stringify({kind:'COMPANY',entityId:q.context.client_id,targetPortalUserId:source.effectivePortalUserId,requireExactPortalUser:true})});
     const p=(await r.json())?.data,session=p?.impersonation;
+    if(choice!==firmChoiceGeneration||source!==previewSwitch||!FIRMS.includes(q))return;
     if(!r.ok||p.targetPath!=='/portal/client'||session?.subjectMode!=='PORTAL_USER'||
-       session.effectivePortalUserId!==previewSwitch.effectivePortalUserId||session.effectiveRole!=='CLIENT'||
+       session.effectivePortalUserId!==source.effectivePortalUserId||session.effectiveRole!=='CLIENT'||
        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(norm(session.id)))throw Error('CLIENT_PREVIEW_SWITCH_DENIED');
     location.assign('/portal/client?impSession='+encodeURIComponent(session.id));
   }catch(e){say('Не удалось открыть кабинет компании. Проверьте доступ и повторите попытку.');}
   finally{previewSwitchBusy=false;}
 }
-function cooperationOptions(){
- cooperation.setOptions(FIRMS.map((q,i)=>({key:String(i),label:companyLabel(q),i})).filter(q=>q.i!==firm),q=>chooseFirm(q.i));
+function cooperationOptions(exclude=firm){
+ cooperation.setOptions(FIRMS.map((q,i)=>({key:String(i),label:companyLabel(q),i})).filter(q=>q.i!==exclude),q=>chooseFirm(q.i));
 }
 function lockFirm(q,next){
  priceContextReady=null;stopClientPrices();contextFlight?.abort();++contextGeneration;setFirm(firm);
@@ -714,17 +739,21 @@ function lockFirm(q,next){
 async function chooseFirm(i){
   if(!FIRMS[i])return;
   if(FIRMS[i].previewSibling)return switchPreview(FIRMS[i]);
-  const q=FIRMS[i];priceContextReady=null;stopClientPrices();cooperation.reset();contextFlight?.abort();++contextGeneration;
-  setFirm(i);X.firms.reset(i);cooperationOptions();
+  const q=FIRMS[i],choice=++firmChoiceGeneration;priceContextReady=null;stopClientPrices();cooperation.reset();contextFlight?.abort();++contextGeneration;
+  // The pending choice does not change the working company or its pill. The
+  // exact server cooperation response is the commit point, not the carousel.
+  cooperationOptions(i);
   for(const section of SCOPE_SECTIONS)STATE[section]='load';
   showState();notifyContext();
   const active=await cooperation.enter({url:'/portal/api/v1/client/cooperation-status?'+new URLSearchParams({clientId:q.context.client_id,contractId:q.context.contract_id}),headers:requestHeaders(),
     matches:d=>d.client_id===q.context.client_id&&d.contract_id===q.context.contract_id},(next,event)=>{
-      if(q!==FIRMS[firm])return;
-      if(next!=='active')lockFirm(q,next);
-      else if(!event.initial)loadFirm(q);
+      if(choice!==firmChoiceGeneration||q!==FIRMS[i])return;
+      if(next==='active'){
+        if(event.initial||q!==FIRMS[firm]){setFirm(i);X.firms.reset(i);cooperationOptions();showState();notifyContext();}
+        if(!event.initial)loadFirm(q);
+      }else lockFirm(q,next);
     });
-  if(active&&q===FIRMS[firm])return loadFirm(q);
+  if(active&&choice===firmChoiceGeneration&&q===FIRMS[firm])return loadFirm(q);
 }
 async function loadFirm(q){
   if(!cooperation.active()||q!==FIRMS[firm])return;
@@ -746,8 +775,9 @@ async function loadFirm(q){
     showState();syncClientPrices();
   }catch(e){if(generation!==contextGeneration||e?.name==='AbortError')return;for(const section of SCOPE_SECTIONS)STATE[section]=e.denied?'denied':'error';showState();}
 }
-async function startBootstrap(){
+async function startBootstrap(restorePair=null){
   if(bootstrapFlight)return;
+  ++firmChoiceGeneration;
   priceContextReady=null;stopClientPrices();contextFlight?.abort();++contextGeneration;
   bootstrapFlight=new AbortController();const flight=bootstrapFlight;
   cooperation.reset();cooperation.setOptions([],null);
@@ -763,11 +793,12 @@ async function startBootstrap(){
     for(const section of SCOPE_SECTIONS)STATE[section]=rows.length?'select':'denied';
     const preferred=data.selected_context||data.current_selection||data.current_context;
     const authorized=rows.filter(q=>!q.previewSibling);
-    const idx=authorized.length===1?rows.indexOf(authorized[0]):preferred?rows.findIndex(q=>!q.previewSibling&&pairKey(q.context)===pairKey(preferred)):-1;
+    const preferredPair=preferred?pairKey(preferred):typeof restorePair==='string'?restorePair:null;
+    const idx=authorized.length===1?rows.indexOf(authorized[0]):preferredPair?rows.findIndex(q=>!q.previewSibling&&pairKey(q.context)===preferredPair):-1;
     if(idx>=0)await chooseFirm(idx);
     else {$('#firm').textContent=rows.length?'Выберите компанию':'';cooperationOptions();cooperation.reset(rows.length?'selection':'error');showState();notifyContext();}
   }catch(e){
-    if(e?.name==='AbortError')return;
+    if(flight!==bootstrapFlight||e?.name==='AbortError')return;
     cooperation.reset('error',e.denied?null:startBootstrap);cooperation.setOptions([],null);
     FIRMS.length=0;setFirm(-1);ctxReady=false;previewSwitch=null;X.firms.reset();
     for(const section of [...SCOPE_SECTIONS,'firms'])STATE[section]=e.denied?'denied':'error';showState();
@@ -802,7 +833,7 @@ const idx = id => DEALS.findIndex(d => d.id === id);
 D.addEventListener('click', e => { const n = e.target.closest('[data-x],[data-shut],[data-go],[data-deal],[data-task],[data-wag],[data-step],[data-stage],[data-prod],[data-view],[data-again],[data-note]'), x = X[lens], held9 = isHeld(); if (!n) { if (!held9 && x && x.hit && mouse && !e.target.closest('.left,.right,.top,.dock,dialog')) x.hit(...mouse); return; } const s = n.dataset; if (held9 && (s.x || s.view || s.step) && !n.closest('.right')) return; if ('shut' in s) { $('#box').close(); if (s.note) say(s.note); if (s.go) go(s.go); } else if (s.x) { const i = s.x.indexOf(':'), a = i < 0 ? s.x : s.x.slice(0, i), v = i < 0 ? '' : s.x.slice(i + 1); if (a === 'note') return say(v); const r = x.act(a, v); if (r !== 'none') { render(false, r === 'still'); const m = [...D.querySelectorAll('[data-x]')].find(q => q.dataset.x === s.x); if (m) m.focus({ preventScroll: true }); } } else if (s.view) look(s.view); else if ('again' in s) { seen = performance.now() - 500; look('route'); } else if (s.go) go(s.go, undefined, false); else if (s.deal) go(lens === 'home' ? 'deals' : lens, +s.deal); else if (s.task) { const [a, b] = s.task.split(':'); go(b, idx(a)); } else if (s.wag) pick(+s.wag); else if (s.step) { pick(wag + +s.step); $(`[data-step="${s.step}"]`)?.focus({ preventScroll: true }); } else if (s.stage) { step = +s.stage; place(); } else if (s.prod) { prod = +s.prod; render(false); } else say(s.note); });
 D.addEventListener('pointerover', e => { const n = e.target.closest('[data-deal]'); hover = lens === 'home' && n ? +n.dataset.deal : -1; }); D.addEventListener('pointermove', e => { const b = fx.getBoundingClientRect(); mouse = [e.clientX - b.left, e.clientY - b.top]; const x = X[lens]; D.body.style.cursor = !isHeld() && x && x.hit && !e.target.closest('.left,.right,.top,.dock,dialog') && x.hit(...mouse, true) ? 'pointer' : ''; });
 D.addEventListener('change', e => { const n = e.target.dataset.ch, x = X[lens]; if (n && x && x.ch) { if (x.ch(n, e.target.value) !== 'none') { render(false, true); const m = $(`[data-ch="${n}"]`); if (m) m.focus({ preventScroll: true }); } } }); D.addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA' && X[lens]?.type) X[lens].type(e.target.value); });
-D.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.prod) e.target.click(); if (e.key === 'Escape' && !$('#box[open]') && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) goBack(); const a = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (a && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && !$('#box[open]') && !isHeld()) { X[lens]?.key?.(a); if (lens === 'rail') pick(wag + a); if (lens === 'deals' && DEALS.length) { if (inside) { step = clamp(step + a, 0, 6); place(); } else go('deals', (sel + a + DEALS.length) % DEALS.length); } } });
+D.addEventListener('keydown', e => { if(lens==='firms'&&!isHeld()&&!$('#box[open]')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();X.firms.key(e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1);return;} if (e.key === 'Enter' && e.target.dataset.prod) e.target.click(); if (e.key === 'Escape' && !$('#box[open]') && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) goBack(); const a = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (a && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && !$('#box[open]') && !isHeld()) { X[lens]?.key?.(a); if (lens === 'rail') pick(wag + a); if (lens === 'deals' && DEALS.length) { if (inside) { step = clamp(step + a, 0, 6); place(); } else go('deals', (sel + a + DEALS.length) % DEALS.length); } } });
 // Prices now scroll with the document. Reduced-motion mode has no continuous
 // animation frame, so refresh its existing canvas/pins once per scroll frame.
 let priceScrollFrame=0;

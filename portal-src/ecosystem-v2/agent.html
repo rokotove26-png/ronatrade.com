@@ -8,15 +8,17 @@
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/news-live.css?v=67c6541479eb3fa6">
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/market-analytics-live.css?v=5a16b5fa8652f090">
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/top-navigation.css?v=f16c1ca604842d8a">
-<link rel="stylesheet" href="/assets/portal-ecosystem-v2/agent-people-visual.css?v=72c5329e8559feb9">
+<link rel="stylesheet" href="/assets/portal-ecosystem-v2/agent-people-visual.css?v=844a376bcd2fbfb5">
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/cooperation-lock.css?v=20261230-v2">
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/market-terminal-v1.css?v=e4dc5bb779ec1913">
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/role-prices-design-v1.css?v=6b99fb7db18e6d79">
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/market-native-view-v1.css?v=094f315177457566">
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/lpg-reference-view.css?v=012f3bcb6c5f5bfc">
+<link rel="stylesheet" href="/assets/portal-ecosystem-v2/agent-clients-native-v2.css?v=17d0ca1180042a21">
 </head>
 <body data-lens="home" data-role="agent" data-cooperation="pending">
 <canvas id="bg" aria-hidden="true"></canvas><canvas id="map" aria-hidden="true"></canvas><canvas id="gl" aria-hidden="true"></canvas><canvas id="fx" aria-hidden="true"></canvas><div class="veil" aria-hidden="true"></div><div id="pins"></div>
+<div id="agent-clients-sea" class="agent-clients-sea" hidden><canvas id="agent-clients-gl" aria-hidden="true"></canvas><canvas id="agent-clients-fx" aria-hidden="true"></canvas><div id="agent-clients-tags"></div></div>
 <header class="top">
   <span class="logo lv"><img src="/assets/portal-ecosystem-v2/logo-w.webp" alt="RONA Trade"><i></i><u></u><u></u><u></u></span>
   <div class="who"><button class="key" type="button" id="back" title="На предыдущий экран" hidden>‹ Назад</button><button class="power" type="button" id="exit" data-action="logout" data-to="https://www.ronaoil.com/" title="Выйти из кабинета" aria-label="Выйти из кабинета"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8.500M6.600 6.800a7.800 7.800 0 1 0 10.800 0"/></svg></button></div>
@@ -25,7 +27,7 @@
 <main><section class="left" id="L"></section><section class="mid" id="C"></section><section class="right" id="R"></section></main>
 <button class="key firm" type="button" data-go="me" title="Профиль"><span id="firm"></span></button>
 <div class="note" id="T" role="status"></div>
-<script src="/assets/portal-ecosystem-v2/lang/en.js"></script><script src="/assets/portal-ecosystem-v2/lang/zh.js"></script><script src="/assets/portal-ecosystem-v2/lang.js"></script><script src="/assets/portal-ecosystem-v2/rona-map.js"></script><script src="/assets/portal-ecosystem-v2/logo-data.js"></script><script src="/assets/portal-ecosystem-v2/rona-world.js"></script><script src="/assets/portal-ecosystem-v2/world3d.js"></script><script src="/assets/portal-ecosystem-v2/cooperation-lock.js?v=20261230-v2"></script><script src="/assets/portal-ecosystem-v2/role-prices-design-v1.js?v=ae2def6d12f0fb0d"></script><script src="/assets/portal-ecosystem-v2/published-price-view.js?v=ed1391da1460434d"></script><script src="/assets/portal-ecosystem-v2/published-price-chart.js?v=6ddb83685aab0d6d"></script><script src="/assets/portal-ecosystem-v2/section-event-contract.js?v=72fbcbc1726a1f93"></script><script src="/assets/portal-ecosystem-v2/lpg-reference-view.js?v=1ffc4032d2d3d4ea"></script><script src="/assets/portal-ecosystem-v2/agent-canonical-live.js?v=dcf01940fb9b956b"></script>
+<script src="/assets/portal-ecosystem-v2/lang/en.js"></script><script src="/assets/portal-ecosystem-v2/lang/zh.js"></script><script src="/assets/portal-ecosystem-v2/lang.js"></script><script src="/assets/portal-ecosystem-v2/rona-map.js"></script><script src="/assets/portal-ecosystem-v2/logo-data.js"></script><script src="/assets/portal-ecosystem-v2/rona-world.js"></script><script src="/assets/portal-ecosystem-v2/world3d.js"></script><script src="/assets/portal-ecosystem-v2/cooperation-lock.js?v=20261230-v2"></script><script src="/assets/portal-ecosystem-v2/role-prices-design-v1.js?v=ae2def6d12f0fb0d"></script><script src="/assets/portal-ecosystem-v2/published-price-view.js?v=ed1391da1460434d"></script><script src="/assets/portal-ecosystem-v2/published-price-chart.js?v=6ddb83685aab0d6d"></script><script src="/assets/portal-ecosystem-v2/section-event-contract.js?v=72fbcbc1726a1f93"></script><script src="/assets/portal-ecosystem-v2/lpg-reference-view.js?v=1ffc4032d2d3d4ea"></script><script src="/assets/portal-ecosystem-v2/agent-clients-tank-v2.js?v=36dc8e512d434ec5"></script><script src="/assets/portal-ecosystem-v2/agent-clients-sea-v2.js?v=85198eaa6fee390b"></script><script src="/assets/portal-ecosystem-v2/agent-clients-native-v2.js?v=0c8c48accf9de67a"></script><script src="/assets/portal-ecosystem-v2/agent-canonical-live.js?v=5b12f698e6115a68"></script>
 <script src="/assets/portal-ecosystem-v2/rona-signals.js?v=ed1943347253de21"></script>
 <script src="/assets/portal-ecosystem-v2/canonical-top-navigation.js?v=13911d4e1023618f"></script>
 <script src="/assets/portal-ecosystem-v2/news-live.js?v=7c6aa45953dfc7f8"></script>

@@ -1,0 +1,25 @@
+{
+  "schema": "RONA_AGENT_CLIENTS_NATIVE_SOURCE_V2",
+  "reference_archive_sha256": "37be8ab6b0c379326f5ff64ab33f24eb48879a8935349f488b96a41565c5719b",
+  "reference_sha256": {
+    "clients-tank.js": "36dc8e512d434ec51dd80cff16f25e34e3a5267caf8a14861009e400ecc28d76",
+    "clients-sea.js": "7b14eb1a5d15f975069e8de322cd72b79d93495805dddd5bfcc988bfa5bd8486",
+    "clients.css": "b53989e3a1dbaa3ac9d106a4ffae541d02626519f67c8016564691da426ac8db",
+    "clients.js": "edbe8a5d9094b658107280f2724d4d3f25bd1219ef75547d3fd52db2280e06a7",
+    "clients-lang.js": "da43ad8d6fd70d6c19fb9fe92c711213bdb23933694f47f6700150994bbd2561",
+    "rona-tokens.css": "d6272dee364cefab3397d9a0979bf48478a8bd47abfd71f7c549c8cc7aa88a4d"
+  },
+  "runtime_sha256": {
+    "agent-clients-tank-v2.js": "36dc8e512d434ec51dd80cff16f25e34e3a5267caf8a14861009e400ecc28d76",
+    "agent-clients-sea-v2.js": "85198eaa6fee390b2e588f293b2e1e5c08276cd975d757bcbf8d6f1aef8c2ecb",
+    "agent-clients-native-v2.js": "0c8c48accf9de67aa4a7bad089a979b27319ccba78335a4f88fd761bb977235c",
+    "agent-clients-native-v2.css": "17d0ca1180042a217dca5cd2b0f04c4696be1a15e7e021c5f4a3767a34f6f1c4"
+  },
+  "source_binding": {
+    "texture": "exact bytes",
+    "shader": "original shader/renderer, lazy role-scoped canvas factory and context-loss callback guard",
+    "motion": "original projection, SLOT, smoothing, map routes, threads, fallback, labels; lifecycle and reduced-motion image load adapter; selected DOM label only avoids measured real shell/pill overlap",
+    "css": "original source declarations scoped to Agent Clients, rem resolved from exact source responsive formula, real measured header/pill safe offset; no prototype controls",
+    "authority": "unchanged authenticated Agent directory, no additional API or business write, no candidate/no demo/no private source"
+  }
+}

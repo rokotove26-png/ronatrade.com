@@ -1,0 +1,31 @@
+{
+  "schema": "RONA_CLIENT_COMPANIES_NATIVE_SOURCE_V1",
+  "reference_archive_sha256": "92f5fc67a66ea9046fbd74e541a221eaa67772d25910444c31252117b85849be",
+  "reference_sha256": {
+    "firms-metal.js": "fa846a083f363ebddc7a2c88a719b41ebea5ab124c844e87b2458c4b23f13152",
+    "firms-land.js": "a6aad64c20d79718d6d5c2b5c78c56d7e9616d94a09e8d68b8f0b89ee0341989",
+    "firms.js": "6b98222865dc133d68127f1c4d03e113f1427323628653e116ceb6db4d162042",
+    "firms.css": "415ea1c9e85c81afafbfe891472dba540bea44487400d7f4fe2b2e773850f22b",
+    "firms-lang.js": "e19343e95d5c9e54326be5f2a0ecc9675c7d4fc13d56fe755132b1ebe4fdb347",
+    "README_TRANSFER.md": "a8d80c0ccda55d192093fa3ab9b4d45d918834e0b3afb98269d76041e9061955",
+    "companies.html": "b8115cd76adbf69e1f4b874744670bce28e83e7d7cb8ec30999847278d566b86",
+    "rona-tokens.css": "d6272dee364cefab3397d9a0979bf48478a8bd47abfd71f7c549c8cc7aa88a4d",
+    "logo-data.js": "582dae6252f185f03f4fa2aef8077c78d1c491368fc652ba232b70f2db81f0fc"
+  },
+  "runtime_sha256": {
+    "client-firms-metal-v1.js": "cae6c8466a6e381d5fc31175d91986651411ada96f7636a3ad35fe2331426866",
+    "client-firms-land-v1.js": "4f7957eddb9dd7cd95121b9dee1fc1cf8725887dbe6320d213e1e49cc9190baa",
+    "client-firms-motion-v1.js": "8b0cb5254a434d1c9f2063d8f276e0c3205c22b20d45a6926b9e7f6283224b88",
+    "client-firms-design-v1.css": "26820612c5c1b77a4538dbe8c6775b5ddf8248ea68721358fcda139edad6629c",
+    "client-canonical-live.js": "5677c7cb5282c145699f65ce2c413600700dc8cff9f5793f12f54531128b62b4",
+    "client.css": "02a32493cc18c0a712303e570e20e652df82b768c0672acd64aefb7cda85085a",
+    "client-live-fit.css": "dcb7d6cbc57675b407f39842573e87505136d88f6cea2d63494282bffc8871cf"
+  },
+  "source_binding": {
+    "shader": "original shader body; scoped factory namespace and texture lifecycle only",
+    "land": "global rename only",
+    "motion": "original projection, input, metal/reflection/guilloche; trusted data adapter; narrow viewport card clearance and reduced-motion transition completion",
+    "css": "original source declarations scoped to Client Companies; actual canonical header and company pill preserved",
+    "authority": "existing direct and target-bound company authority and exact server cooperation confirmation; browsing never changes working company; denied cooperation returns canonical locked home; persisted restore clears cached projections and revalidates exact directory and scope before remount; no prototype data or new actions"
+  }
+}

@@ -42,6 +42,7 @@ async function locked(p){
  await state(p,'suspended');
  assert.equal(await p.locator('body').getAttribute('data-lens'),'home');
  assert.equal(await p.locator('#N').evaluate(n=>n.inert),true);
+ if(await p.locator('body').getAttribute('data-role')==='client')assert.equal(await p.evaluate(()=>window.RONA_CLIENT_CONTEXT.getCurrentContext()),null);
  assert.equal(await p.locator('main').evaluate(n=>n.inert),true);
  assert.equal(await p.locator('#exit').evaluate(n=>n.inert),false);
  assert.equal(await p.locator('#cooperation-retry').isVisible(),false);
@@ -55,6 +56,7 @@ async function locked(p){
 try{
  const a=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});await a.routeWebSocket('**/*',ws=>ws.close());a.on('pageerror',e=>errors.push(String(e)));
  await a.goto(base+'/portal/client?page=payments');await locked(a);
+ assert.equal(await a.evaluate(()=>window.RONA_CLIENT_FIRMS_VIEW.working),-1,'suspended first target never becomes working company');
  assert.equal(seen.filter(x=>x.path.endsWith('/client/context')).length,0);
  status['QA-A']=false;await refresh(a);await state(a,'active');
  await a.waitForFunction(()=>window.RONA_CLIENT_CONTEXT.getCurrentContext()?.client_id==='QA-A');
@@ -68,6 +70,7 @@ try{
  const m=await browser.newPage({viewport:{width:1024,height:768},reducedMotion:'reduce'});await m.routeWebSocket('**/*',ws=>ws.close());m.on('pageerror',e=>errors.push(String(e)));
  await m.goto(base+'/portal/client?page=firms');await state(m,'selection');
  await m.locator('#R [data-x=use]').click();await locked(m);
+ assert.equal(await m.evaluate(()=>window.RONA_CLIENT_FIRMS_VIEW.working),-1,'suspended selected target never becomes working company');
  assert.equal(await m.locator('#cooperation-company option').count(),1);
  assert.equal(await m.locator('#cooperation-company option').textContent(),'Synthetic B');
  await m.locator('#cooperation-switch button').click();await state(m,'active');
