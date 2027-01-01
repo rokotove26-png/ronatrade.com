@@ -6,6 +6,7 @@
    RONA_EVENTS([{ id, sec: 'deals', ref: 'DEMO-004', text, at: '08:10', read, act, hot, task, firm }])     the whole list
    RONA_EVENT({ ... })                        one new event comes
    RONA_EVENT_DONE(id)                        the action is finished, the mark goes away
+   RONA_EVENT_REMOVE([id, ...])               withdraw exact events without touching the rest of the feed
      sec   the section that opens; ref  number of the deal or application, its card gets the mark
      read  it was seen; act  it needs an action and stays marked until RONA_EVENT_DONE; hot  urgent, soft amber pulse
      task  it already stands in the block "Needs a decision" of the home page, so it is not repeated among the events; firm  only for this company of the client
@@ -66,6 +67,6 @@
   let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(pace, 160); }); calm.addEventListener('change', line); D.fonts?.ready.then(pace);
   D.addEventListener('visibilitychange', () => { tape.classList.toggle('stop', stopped || D.hidden); });
 
-  window.RONA_BOARD = a => { board = a.slice(); line(); }; window.RONA_EVENTS = a => { events = a.map(e => ({ ...e })); paint(); }; window.RONA_EVENT = e => { events = [{ ...e }, ...events.filter(x => x.id !== e.id)]; paint(e.id); }; window.RONA_EVENT_DONE = id => { const e = events.find(x => x.id === id); if (e) { e.act = e.hot = e.task = false; e.read = true; paint(); } };
+  window.RONA_BOARD = a => { board = a.slice(); line(); }; window.RONA_EVENTS = a => { events = a.map(e => ({ ...e })); paint(); }; window.RONA_EVENT = e => { events = [{ ...e }, ...events.filter(x => x.id !== e.id)]; paint(e.id); }; window.RONA_EVENT_DONE = id => { const e = events.find(x => x.id === id); if (e) { e.act = e.hot = e.task = false; e.read = true; paint(); } }; window.RONA_EVENT_REMOVE = ids => { const remove=new Set(Array.isArray(ids)?ids:[ids]);events=events.filter(e=>!remove.has(e.id));for(const id of remove)fresh.delete(id);paint(); };
   line(); paint();
 })();

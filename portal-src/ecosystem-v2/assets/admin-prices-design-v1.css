@@ -72,6 +72,9 @@ body[data-role=admin][data-lens=prices] #L .terms{margin:12px 0;padding-top:12px
 body[data-role=admin][data-lens=prices] #L .terms dt{color:#a7b9d1}
 body[data-role=admin][data-lens=prices] #L .terms dd{text-align:right;font-weight:500;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;color:#e3edf8}
 body[data-role=admin][data-lens=prices] #L .terms dd.is-published{color:#e3edf8}
+/* Preserve existing distinct validity and publication semantics within the approved new card. */
+body[data-role=admin][data-lens=prices] #L .terms dd.price-value-period{color:#82d8f1}
+body[data-role=admin][data-lens=prices] #L .terms dd.price-value-publication{color:#f5b96b}
 body[data-role=admin][data-lens=prices] #L [data-price-internal]{margin:8px 0 10px;padding:0;border-radius:10px;border:1px solid #d5b16a4a;background:rgba(8,15,28,.76)}
 body[data-role=admin][data-lens=prices] #L [data-price-internal][hidden]{display:none}
 body[data-role=admin][data-lens=prices] #L [data-price-internal] summary{font-size:clamp(12px,.8vw,15px);cursor:pointer;color:#f5d6a0;padding:7px 10px}
