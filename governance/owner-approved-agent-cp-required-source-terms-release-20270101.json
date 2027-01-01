@@ -11,8 +11,8 @@
     "scripts/finish-agent-cp-master-pdf-v1.py": "3bd1fa3ab63f53cc1150395fba9119de2e1c024a374a416847e4b83572007e1f",
     "scripts/qa-owner-approved-release-scope.mjs": "628c3a69c2b52a47b8ceefb65314e6a2c67afea0a7fc7844cd913c1026b836fa",
     "scripts/review-agent-cp-native-pdf-v1.py": "2e2c97f9d3534ef37116c227d436695c9ab4f278d1e4625274e5305d8379e80d",
-    "supabase/migrations/20270101020100_agent_cp_required_source_terms_v1.sql": "8058143cb7b41452b4e8a4fa08a1b83c2151632c47f1c4e40d0efe012a76c302",
+    "supabase/migrations/20270101020100_agent_cp_required_source_terms_v1.sql": "c578ab09339f09184398b7067bdb2b263b14495302285592c0151be0dd9beb45",
     "tests/agent-cp-master-synthetic-v1.py": "67769e7c66cd23ea3b9e057b0daaaa44abe63c6431360e69a12181dc99331fda",
-    "tests/agent-cp-source-terms-sql-v1.test.mjs": "d90bf3ec5e03c5f3b92b3c92fcb5aa1a0b3d51454a7f0f6161d5c803c7c3a74f"
+    "tests/agent-cp-source-terms-sql-v1.test.mjs": "6c9803759ab13a5dce5ac4d3add4199bad2d6ee1fe5127e81b4c9f8e4fa159ca"
   }
 }

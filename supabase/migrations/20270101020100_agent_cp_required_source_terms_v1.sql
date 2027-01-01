@@ -271,4 +271,56 @@ begin
 end $f$;
 revoke all on function portal_private.agent_cp_authorize_sign_v1(text,uuid,text,boolean,text) from public,anon,authenticated,service_role;
 
+-- Replay of immutable artifacts is not authority to bypass an unresolved
+-- source hold or a changed source. Re-check the same current source and
+-- signed envelope before the original idempotent success path, on both
+-- first insertion and exact replay; historical READY records stay untouched.
+create or replace function portal_private.agent_cp_cache_unsigned_v1(p_key text,p_lease uuid,p_registry uuid,p_sha text,p_pdf bytea,p_proof jsonb) returns boolean language plpgsql volatile security invoker set search_path=pg_catalog,portal_private as $f$
+declare j portal_private.agent_cp_jobs_v1%rowtype;r portal_private.agent_cp_reservations_v1%rowtype;p portal_private.agent_cp_policy_v1%rowtype;u portal_private.agent_cp_unsigned_artifacts_v1%rowtype;v record;recipient_sha text;
+begin
+ j:=portal_private.agent_cp_live_lease_v1(p_key,p_lease);
+ if coalesce(p_sha,'')!~'^[a-f0-9]{64}$' or p_pdf is null or octet_length(p_pdf) not between 5 and 16777216 or substring(p_pdf from 1 for 5)<>convert_to('%PDF-','UTF8') or encode(sha256(p_pdf),'hex')<>p_sha then raise exception 'AGENT_CP_UNSIGNED_BYTES_INVALID';end if;
+ lock table portal_private.assistant_document_register_v1,portal_private.assistant_document_versions_v1 in share mode;
+ select * into r from portal_private.agent_cp_reservations_v1 where job_key=p_key;if not found or r.registry_id is distinct from p_registry or r.policy_id is distinct from j.policy_id then raise exception 'AGENT_CP_RESERVATION_REQUIRED';end if;
+ select * into p from portal_private.agent_cp_policy_v1 where policy_id=j.policy_id;
+ recipient_sha:=portal_private.agent_cp_sha_v1(jsonb_build_object('company',j.company,'title',j.recipient_title,'name',j.recipient_name));
+ if not portal_private.agent_cp_unsigned_qa_valid_v1(p_proof,p.policy#>>'{approvedAssets,masterId}',p.policy#>>'{approvedAssets,masterSha256}',p_sha,j.sale_sha256,recipient_sha,r.registry_number) then raise exception 'AGENT_CP_UNSIGNED_QA_REQUIRED';end if;
+ if not portal_private.agent_cp_source_review_current_v1(p_key,p_sha) then raise exception 'AGENT_CP_REQUIRED_SOURCE_REVIEW';end if;
+ select * into u from portal_private.agent_cp_unsigned_artifacts_v1 where job_key=p_key;
+ if found then
+  if u.registry_id is distinct from p_registry or u.policy_id is distinct from j.policy_id or u.source_master_sha is distinct from p.policy#>>'{approvedAssets,masterSha256}' or u.unsigned_sha256 is distinct from p_sha or u.pdf is distinct from p_pdf or u.proof is distinct from p_proof then raise exception 'AGENT_CP_IMMUTABLE_UNSIGNED_CONFLICT';end if;
+  select * into v from portal_private.agent_cp_reservation_source_v1(p_key,p_registry,false);
+ else
+  select * into v from portal_private.agent_cp_reservation_source_v1(p_key,p_registry,true);
+ end if;
+ if not found or v.reserved_version_id is distinct from r.reserved_version_id or v.registry_number is distinct from r.registry_number then raise exception 'AGENT_CP_RESERVATION_SOURCE_CHANGED';end if;
+ if u.job_key is null then insert into portal_private.agent_cp_unsigned_artifacts_v1(job_key,policy_id,registry_id,source_master_sha,unsigned_sha256,expected_bytes,pdf,proof) values(p_key,j.policy_id,p_registry,p.policy#>>'{approvedAssets,masterSha256}',p_sha,octet_length(p_pdf),p_pdf,p_proof);end if;
+ return true;
+end $f$;
+revoke all on function portal_private.agent_cp_cache_unsigned_v1(text,uuid,uuid,text,bytea,jsonb) from public,anon,authenticated,service_role;
+create or replace function portal_private.agent_cp_stage_signed_v1(p_key text,p_lease uuid,p_registry uuid,p_sha text,p_pdf bytea,p_qa jsonb) returns boolean language plpgsql volatile security invoker set search_path=pg_catalog,portal_private as $f$
+declare j portal_private.agent_cp_jobs_v1%rowtype;r portal_private.agent_cp_reservations_v1%rowtype;u portal_private.agent_cp_unsigned_artifacts_v1%rowtype;a portal_private.agent_cp_sign_authorizations_v1%rowtype;st portal_private.agent_cp_signed_stages_v1%rowtype;v record;
+begin
+ j:=portal_private.agent_cp_live_lease_v1(p_key,p_lease);
+ if coalesce(p_sha,'')!~'^[a-f0-9]{64}$' or p_pdf is null or octet_length(p_pdf) not between 5 and 16777216 or substring(p_pdf from 1 for 5)<>convert_to('%PDF-','UTF8') or encode(sha256(p_pdf),'hex')<>p_sha then raise exception 'AGENT_CP_SIGNED_BYTES_INVALID';end if;
+ lock table portal_private.assistant_document_register_v1,portal_private.assistant_document_versions_v1 in share mode;
+ select * into r from portal_private.agent_cp_reservations_v1 where job_key=p_key;
+ select * into u from portal_private.agent_cp_unsigned_artifacts_v1 where job_key=p_key;
+ select * into a from portal_private.agent_cp_sign_authorizations_v1 where job_key=p_key;
+ if r.job_key is null or u.job_key is null or a.job_key is null or r.registry_id is distinct from p_registry or u.registry_id is distinct from p_registry or r.policy_id is distinct from j.policy_id or u.policy_id is distinct from j.policy_id or a.unsigned_sha256 is distinct from u.unsigned_sha256 or not portal_private.agent_cp_qa_valid_v1(p_qa,u.unsigned_sha256,p_sha) or p_qa->>'registryNumber' is distinct from r.registry_number then raise exception 'AGENT_CP_SIGNING_OR_QA_REQUIRED';end if;
+ if not portal_private.agent_cp_source_review_current_v1(p_key,u.unsigned_sha256) then raise exception 'AGENT_CP_REQUIRED_SOURCE_REVIEW';end if;
+ if not exists(select 1 from portal_private.agent_cp_source_signed_proofs_v1 src_signed where src_signed.job_key=p_key and src_signed.signed_sha256=p_sha) then raise exception 'AGENT_CP_SIGNED_SOURCE_PROOF_REQUIRED';end if;
+ select * into st from portal_private.agent_cp_signed_stages_v1 where job_key=p_key;
+ if found then
+  if st.registry_id is distinct from p_registry or st.policy_id is distinct from j.policy_id or st.unsigned_sha256 is distinct from u.unsigned_sha256 or st.signed_sha256 is distinct from p_sha or st.pdf is distinct from p_pdf or st.qa is distinct from p_qa then raise exception 'AGENT_CP_IMMUTABLE_SIGNED_CONFLICT';end if;
+  select * into v from portal_private.agent_cp_reservation_source_v1(p_key,p_registry,false);
+ else
+  select * into v from portal_private.agent_cp_reservation_source_v1(p_key,p_registry,true);
+ end if;
+ if not found or v.reserved_version_id is distinct from r.reserved_version_id or v.registry_number is distinct from r.registry_number then raise exception 'AGENT_CP_RESERVATION_SOURCE_CHANGED';end if;
+ if st.job_key is null then insert into portal_private.agent_cp_signed_stages_v1(job_key,policy_id,registry_id,unsigned_sha256,signed_sha256,expected_bytes,pdf,qa) values(p_key,j.policy_id,p_registry,u.unsigned_sha256,p_sha,octet_length(p_pdf),p_pdf,p_qa);end if;
+ return true;
+end $f$;
+revoke all on function portal_private.agent_cp_stage_signed_v1(text,uuid,uuid,text,bytea,jsonb) from public,anon,authenticated,service_role;
+
 commit;
