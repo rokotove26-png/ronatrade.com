@@ -1,6 +1,7 @@
 import {monitoringDraftSaveInput,readMonitoringDraft,saveMonitoringDraft,addMonitoringDraftIndicators,monitoringRegisterInput,registerMonitoringDraft} from './monitoring-draft-v1.mjs';
 import {responseInput,submitRequestResponse,dealDraftInput,readDealDraft,readAdminRequestCapabilities} from './request-response-v1.mjs';
 import {publishedOfferRequestInput,alternativeInquiryInput,requestPreviewInput,previewRequest,submitPublishedOfferRequest,readRequestCapabilities} from './published-offer-request-v1.mjs';
+import {readApplicationSubmission,submitApplicationPdf,addApplicationPdfDescriptors,readApplicationPdf} from './application-pdf-v1.mjs';
 import {applyCanonicalApplications,APPLICATION_BUSINESS_CONTRACT} from '../../../../functions/portal/application-business-contract-v2.js';
 const businessId=/^.+-IN-[0-9]{4}-[0-9]{3,}$/;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -99,7 +100,7 @@ async function applicationProjection(sql,ctx,client,clientId,contractId){
  `;
 }
 
-export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiRoute}){
+export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiRoute,validateApplicationPdf=null}){
  return async function applicationBusinessHandler(request,info){
   const url=new URL(request.url),route=apiRoute(url);
   const adminRequestCapabilities=request.method==='GET'&&route==='/v1/admin/applications/request-capabilities';
@@ -116,13 +117,14 @@ export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiR
   const publishedOffer=request.method==='POST'&&(route==='/v1/client/applications/published-offer'||alternative);
   const collection=request.method==='GET'&&(route==='/v1/client/context'||route==='/v1/admin/bootstrap');
   const passport=request.method==='GET'?route.match(/^\/v1\/(client|admin)\/applications\/([^/]+)\/passport$/):null;
+  const attachmentPdf=request.method==='GET'?route.match(/^\/v1\/(client|admin)\/applications\/([^/]+)\/attachment\/pdf$/):null;
   let body=null,kind=null;
   if(request.method==='POST'&&(route==='/v1/client/applications'||route==='/v1/events')){
    body=await request.clone().json().catch(()=>null);
    if(route==='/v1/client/applications')kind='STANDARD';
    else if(body?.payload?.message_type==='DELIVERED_PRICE_CALCULATION_REQUEST_V1'||body?.authority_domain==='PRICE_CALCULATION')kind='DELIVERED';
   }
-  if(!collection&&!passport&&!kind&&!capabilities&&!publishedOffer&&!requestPreview&&!adminRequestResponse&&!clientRequestResponse&&!dealDraft&&!monitoringDraftRead&&!monitoringDraftSave&&!monitoringRegister&&!requestCapabilities&&!adminRequestCapabilities)return delegate(request,info);
+  if(!collection&&!passport&&!attachmentPdf&&!kind&&!capabilities&&!publishedOffer&&!requestPreview&&!adminRequestResponse&&!clientRequestResponse&&!dealDraft&&!monitoringDraftRead&&!monitoringDraftSave&&!monitoringRegister&&!requestCapabilities&&!adminRequestCapabilities)return delegate(request,info);
   const origin=request.headers.get('origin');
   if(origin&&!origins.has(origin))return response({ok:false,code:'ORIGIN_DENIED'},403);
   let ctx;
@@ -132,15 +134,19 @@ export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiR
    return response({ok:false,code:'APPLICATION_SESSION_DENIED'},401);
   }
   if(!ctx?.auth||!ctx?.sid)return response({ok:false,code:'APPLICATION_SESSION_DENIED'},401);
-  const client=requestCapabilities||clientRequestResponse||publishedOffer||requestPreview||capabilities||kind||passport?.[1]==='client'||route==='/v1/client/context';
+  const client=requestCapabilities||clientRequestResponse||publishedOffer||requestPreview||capabilities||kind||passport?.[1]==='client'||attachmentPdf?.[1]==='client'||route==='/v1/client/context';
   if(!ctx?.roles?.includes(client?'CLIENT':'ADMIN'))return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);
+  if(attachmentPdf){
+   if(!validateApplicationPdf)return response({ok:false,code:'APPLICATION_PDF_UNAVAILABLE'},503);
+   try{return await readApplicationPdf(sql,ctx,attachmentPdf[1],decodeURIComponent(attachmentPdf[2]),url,validateApplicationPdf)}catch(e){return e.status?response({ok:false,code:e.message},e.status):failure(e)}
+  }
   if(adminRequestCapabilities){
    const keys=[...url.searchParams.keys()];if(keys.length!==1||keys[0]!=='applicationId')return response({ok:false,code:'REQUEST_ADMIN_CAPABILITIES_SCOPE_REQUIRED'},400);
    try{const data=await readAdminRequestCapabilities(sql,ctx,url.searchParams.get('applicationId'));return data?response({ok:true,data}):response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403)}catch(error){const v=String(error?.message||error||'');if(v.includes('REQUEST_ADMIN_CAPABILITIES_SCOPE_DENIED')||v.includes('REQUEST_RESPONSE_ADMIN_SCOPE_DENIED'))return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);return failure(error)}
   }
   if(requestCapabilities){
-   const keys=[...url.searchParams.keys()];if(keys.length!==2||!keys.includes('clientId')||!keys.includes('contractId'))return response({ok:false,code:'REQUEST_CAPABILITIES_SCOPE_REQUIRED'},400);
-   try{const data=await readRequestCapabilities(sql,ctx,url.searchParams.get('clientId'),url.searchParams.get('contractId'));return data?response({ok:true,data}):response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403)}catch(error){const v=String(error?.message||error||'');if(v.includes('REQUEST_CAPABILITIES_SCOPE_DENIED')||v.includes('PUBLISHED_OFFER_SCOPE_DENIED')||v.includes('APPLICATION_IMPERSONATION_AUTHORITY_DENIED'))return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);return failure(error)}
+   const keys=[...url.searchParams.keys()],adminCounter=keys.length===3&&url.searchParams.get('adminCounterResponse')==='ADMIN_ON_BEHALF_V1';if((keys.length!==2&&!adminCounter)||!keys.includes('clientId')||!keys.includes('contractId'))return response({ok:false,code:'REQUEST_CAPABILITIES_SCOPE_REQUIRED'},400);
+   try{const data=await readRequestCapabilities(sql,ctx,url.searchParams.get('clientId'),url.searchParams.get('contractId'),adminCounter);return data?response({ok:true,data}):response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403)}catch(error){const v=String(error?.message||error||'');if(v.includes('REQUEST_CAPABILITIES_SCOPE_DENIED')||v.includes('PUBLISHED_OFFER_SCOPE_DENIED')||v.includes('APPLICATION_IMPERSONATION_AUTHORITY_DENIED'))return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);return failure(error)}
   }
   if(monitoringRegister){
    if(ctx.impersonation)return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);
@@ -167,7 +173,7 @@ export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiR
    try{const result=await readDealDraft(sql,ctx,input);return result?response({ok:true,draft:result}):response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403)}catch(error){const v=String(error?.message||error||'');if(v.includes('REQUEST_DEAL_DRAFT_SCOPE')||v.includes('REQUEST_RESPONSE_ADMIN_SCOPE'))return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);if(v.includes('REQUEST_DEAL_DRAFT_')||v.includes('PUBLISHED_OFFER_REQUEST_NOT_ENABLED'))return response({ok:false,code:'REQUEST_DEAL_DRAFT_CONFLICT'},409);return failure(error)}
   }
   if(adminRequestResponse||clientRequestResponse){
-   if(ctx.impersonation)return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);
+   if(adminRequestResponse&&ctx.impersonation)return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);
    if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return response({ok:false,code:'REQUEST_RESPONSE_INVALID'},400);
    const raw=await request.text();let input;if(raw.length>16000)return response({ok:false,code:'REQUEST_RESPONSE_INVALID'},400);
    try{input=responseInput(JSON.parse(raw),adminRequestResponse)}catch{return response({ok:false,code:'REQUEST_RESPONSE_INVALID'},400)}
@@ -182,13 +188,12 @@ export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiR
    try{const result=await previewRequest(sql,ctx,input);return result?response({ok:true,preview:result}):response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403)}catch(error){const v=String(error?.message||error||'');if((v.includes('PUBLISHED_OFFER_')||v.includes('ALTERNATIVE_')||v.includes('CUSTOM_PRODUCT_')||v.includes('VEHICLE_PLANNING_'))&&!v.includes('SCOPE'))return response({ok:false,code:'PUBLISHED_OFFER_PREVIEW_CONFLICT'},409);return failure(error)}
   }
   if(publishedOffer){
-   if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return response({ok:false,code:'PUBLISHED_OFFER_REQUEST_INVALID'},400);
-   const raw=await request.text();let input;
-   if(raw.length>(alternative?24000:16000))return response({ok:false,code:'PUBLISHED_OFFER_REQUEST_INVALID'},400);
-   try{input=(alternative?alternativeInquiryInput:publishedOfferRequestInput)(JSON.parse(raw))}catch{return response({ok:false,code:'PUBLISHED_OFFER_REQUEST_INVALID'},400)}
+   let input,parsed;
+   try{parsed=await readApplicationSubmission(request,alternative,validateApplicationPdf);input=(alternative?alternativeInquiryInput:publishedOfferRequestInput)(JSON.parse(parsed.raw))}catch(e){return response({ok:false,code:e.status?e.message:'PUBLISHED_OFFER_REQUEST_INVALID'},e.status||400)}
    if(!input||request.headers.get('x-idempotency-key')!==input.idempotencyKey)return response({ok:false,code:'PUBLISHED_OFFER_REQUEST_INVALID'},400);
    try{
-    const result=await submitPublishedOfferRequest(sql,ctx,input,requestId(request,'x-request-id'),ctx?.impersonation?.correlationId||requestId(request,'x-correlation-id'),alternative);
+    const args=[sql,ctx,input,requestId(request,'x-request-id'),ctx?.impersonation?.correlationId||requestId(request,'x-correlation-id'),alternative];
+    const result=validateApplicationPdf?await submitApplicationPdf(...args,parsed.file):await submitPublishedOfferRequest(...args);
     return result?response({ok:true,...result,application:result}):response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);
    }catch(error){
     const value=String(error?.message||error||'');
@@ -230,11 +235,13 @@ export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiR
    if(passport){
     const id=decodeURIComponent(passport[2]);if(!businessId.test(id))return response({ok:false,code:'CANONICAL_APPLICATION_ID_REQUIRED'},400);
     const data=applyCanonicalApplications({},projection,client?{clientId,contractId}:null);
+    if(validateApplicationPdf)await addApplicationPdfDescriptors(sql,data);
     const application=data.applications.find(row=>row.application_id===id);
     return application?response({ok:true,data:{application,business_contract:APPLICATION_BUSINESS_CONTRACT}}):response({ok:false,code:'APPLICATION_NOT_FOUND'},404);
    }
    const payload=await base.clone().json();
    payload.data=applyCanonicalApplications(payload.data,projection,client?{clientId,contractId}:null);
+   if(validateApplicationPdf)await addApplicationPdfDescriptors(sql,payload.data);
    if(route==='/v1/admin/bootstrap')payload.data=await addMonitoringDraftIndicators(sql,ctx,payload.data);
    return response(payload,base.status,base);
   }catch(error){return failure(error,base)}

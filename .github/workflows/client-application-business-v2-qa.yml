@@ -148,3 +148,111 @@ jobs:
           path: ${{ runner.temp }}/application-business-evidence/
           retention-days: 7
           if-no-files-found: error
+
+  next-application-package-exact-profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: supabase_admin
+          POSTGRES_DB: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['55743:5432']
+        options: >-
+          --health-cmd "pg_isready -U supabase_admin -d postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '55743'
+      PGUSER: postgres
+      PGDATABASE: postgres
+      RONA_QA_DISPOSABLE_ONLY: SYNTHETIC_PG17
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked runtime and pinned test-only tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci
+          # Never re-resolve the locked production runtime to install QA tools.
+          TOOLS="$RUNNER_TEMP/next-application-test-tools"
+          mkdir -p "$TOOLS"
+          npm install --prefix "$TOOLS" --no-save --package-lock=false playwright@1.62.1 pdf-lib@1.17.1 @electric-sql/pglite@0.3.14 pg@8.16.3
+          mkdir -p node_modules/@electric-sql
+          for dep in playwright @electric-sql/pglite; do
+            test ! -e "node_modules/$dep"
+            ln -s "$TOOLS/node_modules/$dep" "node_modules/$dep"
+          done
+          E="$RUNNER_TEMP/next-application-profile"
+          mkdir -p "$E"
+          git rev-parse HEAD | tee "$E/HEAD.txt"
+          git rev-parse 'HEAD^{tree}' | tee "$E/TREE.txt"
+          sha256sum supabase/migrations/20270102140[1-4]00_*.sql | tee "$E/migrations.sha256"
+          echo "NEXT_APP_EVIDENCE=$E" >> "$GITHUB_ENV"
+          echo "RONA_QA_PG_DRIVER_MODULE=$TOOLS/node_modules/pg/lib/index.js" >> "$GITHUB_ENV"
+          echo "QA_MONITORING_PDF_LIB=$TOOLS/node_modules/pdf-lib/cjs/index.js" >> "$GITHUB_ENV"
+          echo "QA_MONITORING_PGLITE=$TOOLS/node_modules/@electric-sql/pglite/dist/index.js" >> "$GITHUB_ENV"
+          "$TOOLS/node_modules/.bin/playwright" install --with-deps chromium
+          echo "CHROME_BIN=$(node -e 'console.log(require("playwright").chromium.executablePath())')" >> "$GITHUB_ENV"
+      - name: Real PG17 immutable historical baseline and Admin, code, PDF transaction
+        shell: bash
+        run: |
+          set -euo pipefail
+          scripts/qa-next-application-package-pg17.sh 2>&1 | tee "$NEXT_APP_EVIDENCE/real-pg17.log"
+          grep -q NEXT_APPLICATION_PACKAGE_REAL_PG17_COMPLETE "$NEXT_APP_EVIDENCE/real-pg17.log"
+      - name: Exact production authority, passive PDF parser, registered DS PG17, and cancellation
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test \
+            tests/client-published-offer-request-v1/application-pdf-v1.test.mjs \
+            tests/client-published-offer-request-v1/consignee-code.test.mjs \
+            tests/client-published-offer-request-v1/gateway.test.mjs \
+            tests/client-published-offer-request-v1/monitoring-draft-gateway.test.mjs \
+            tests/client-published-offer-request-v1/planning.test.mjs \
+            tests/client-published-offer-request-v1/request-response-gateway.test.mjs \
+            tests/client-requests-live-authority.test.mjs \
+            tests/client-requests-authoritative-policy.test.mjs \
+            tests/client-requests-response-ui.test.mjs \
+            tests/client-requests-gateway-combined.test.mjs \
+            tests/admin-requests-native-model-v2.test.mjs \
+            tests/admin-requests-native-source-v2.test.mjs \
+            tests/monitoring-consignee-code-v1.test.mjs \
+            tests/monitoring-ds-exchange-pg17.test.mjs \
+            tests/monitoring-ds-exchange-v1.test.mjs \
+            tests/unified-cash-header-authority.test.mjs \
+            tests/unified-header-monitor-cancel.test.mjs \
+            2>&1 | tee "$NEXT_APP_EVIDENCE/source-roles-pdf-ds.log"
+      - name: Build exact emitted canonical source
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build 2>&1 | tee "$NEXT_APP_EVIDENCE/build.log"
+      - name: Actual compiled Client and Admin PDF, selected Admin actions, consignee and registered DS
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/qa-application-pdf-browser.mjs 2>&1 | tee "$NEXT_APP_EVIDENCE/application-pdf-browser.log"
+          node scripts/qa-monitoring-registered-ds-admin-preview-browser.mjs 2>&1 | tee "$NEXT_APP_EVIDENCE/registered-ds-browser.log"
+          QA_CONSIGNEE_CODE_ONLY=1 node scripts/qa-client-requests-live-authority-browser.mjs 2>&1 | tee "$NEXT_APP_EVIDENCE/client-consignee-browser.log"
+          QA_LOW_GPU=1 node scripts/qa-client-admin-on-behalf-browser.mjs 2>&1 | tee "$NEXT_APP_EVIDENCE/admin-on-behalf-browser.log"
+          QA_MONITOR_DRAFT=1 QA_MONITOR_CONSIGNEE_CODE=rail QA_MONITOR_WIDTHS=1366,390 QA_MONITOR_LANGS=ru,zh node scripts/qa-monitoring-portal-native-browser.mjs 2>&1 | tee "$NEXT_APP_EVIDENCE/monitor-consignee-browser.log"
+          QA_MONITOR_DRAFT=1 QA_MONITOR_CONSENT_KIND=ADMIN_ON_BEHALF QA_MONITOR_WIDTHS=1366,390 QA_MONITOR_LANGS=ru node scripts/qa-monitoring-portal-native-browser.mjs 2>&1 | tee "$NEXT_APP_EVIDENCE/monitor-admin-consent-browser.log"
+          QA_MONITOR_DRAFT=1 QA_MONITOR_CONSENT_KIND=INVALID QA_MONITOR_WIDTHS=1366 QA_MONITOR_LANGS=ru node scripts/qa-monitoring-portal-native-browser.mjs 2>&1 | tee "$NEXT_APP_EVIDENCE/monitor-invalid-consent-browser.log"
+          QA_MONITOR_DRAFT=1 QA_MONITOR_CONSENT_STALE=1 QA_MONITOR_WIDTHS=1366 QA_MONITOR_LANGS=ru node scripts/qa-monitoring-portal-native-browser.mjs 2>&1 | tee "$NEXT_APP_EVIDENCE/monitor-stale-consent-browser.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: next-application-exact-head-profile
+          path: ${{ runner.temp }}/next-application-profile/
+          retention-days: 7
+          if-no-files-found: error

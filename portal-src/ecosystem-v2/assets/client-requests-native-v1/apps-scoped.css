@@ -280,6 +280,8 @@ body.rq[data-client-requests-native="true"] .late:empty{display:none}
 body.rq[data-client-requests-native="true"] .late b{margin-right:.4rem;color:#ffdca0;font:300 1.5rem/1.1 var(--d);letter-spacing:-.02em;text-shadow:0 0 1.2rem rgba(255,170,70,.4)}
 body.rq[data-client-requests-native="true"] .form.last{grid-template-columns:1fr 1fr!important}
 body.rq[data-client-requests-native="true"] .form.last label:first-child{grid-column:1/-1}
+/* New railway consignee code keeps the existing station/comment pair unchanged. */
+body.rq[data-client-requests-native="true"] .form.last label:has(>input[data-f=consigneeCode]){grid-column:1/-1}
 @media(max-width:900px){body.rq[data-client-requests-native="true"] .dly input{height:2.7rem}}
 @media(max-height:800px) and (min-width:901px){body.rq[data-client-requests-native="true"] .two9.three span{font-size:.72rem;letter-spacing:-.01em}
 body.rq[data-client-requests-native="true"] .late{font-size:.78rem}

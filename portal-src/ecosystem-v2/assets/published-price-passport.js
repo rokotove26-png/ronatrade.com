@@ -29,6 +29,11 @@ async function readPdf(key,signal,read,{pattern=keyPattern,expectedName=null,pri
  if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-'||await digest(bytes)!==sha)throw Error('QUALITY_PASSPORT_UNAVAILABLE');
  const name=filename(response.headers.get('content-disposition'));if(expectedName!==null&&name!==expectedName)throw Error('QUALITY_PASSPORT_NOT_CURRENT');return {bytes,sha,name};
 }
+const applicationStrings={
+ ru:{...cpStrings.ru,title:'Заявка клиента (PDF)',loading:'Загружаем заявку…',notCurrent:'Заявка или её PDF недоступны.',error:'Не удалось загрузить проверенный PDF заявки.',changed:'PDF заявки изменился. Откройте его заново.'},
+ en:{...cpStrings.en,title:'Client application (PDF)',loading:'Loading application…',notCurrent:'The application or its PDF is unavailable.',error:'Unable to load verified application PDF.',changed:'Application PDF changed. Reopen it.'},
+ zh:{...cpStrings.zh,title:'客户申请（PDF）',loading:'正在加载申请…',notCurrent:'申请或 PDF 不可用。',error:'无法加载已验证的申请 PDF。',changed:'申请 PDF 已更改，请重新打开。'}
+};
 let current=null;
 export function closeQualityPassport(){current?.close();}
 export function closeCommercialProposal(){if(current?.cp)current.close();}
@@ -36,32 +41,36 @@ export function openQualityPassport({row,key,read,locale='ru',isCurrent=()=>fals
  if(!row){closeQualityPassport();return;}return openVerifiedPdf({subtitle:row.product+' · '+row.producer,key,read,locale,isCurrent});}
 export function openCommercialProposal({item,key,read,locale='ru',isCurrent=()=>false,onInvalid=()=>{}}){
  if(!item||typeof item.product!=='string'||typeof item.filename!=='string')return;return openVerifiedPdf({subtitle:item.product+' · '+item.filename,key,read,locale,isCurrent,onInvalid,cp:true,expectedName:item.filename});}
-function openVerifiedPdf({subtitle,key,read,locale,isCurrent,onInvalid=()=>{},cp=false,expectedName=null}){
+export function openApplicationAttachment({applicationId,item,read,locale='ru',isCurrent=()=>false}){
+ if(!item||typeof applicationId!=='string'||typeof item.filename!=='string')return;return openVerifiedPdf({subtitle:applicationId+' · '+item.filename,key:item.sha256,read,locale,isCurrent,cp:true,application:true,expectedName:item.filename});
+}
+function openVerifiedPdf({subtitle,key,read,locale,isCurrent,onInvalid=()=>{},cp=false,application=false,expectedName=null}){
  const options={pattern:cp?cpKey:keyPattern,expectedName,privateOnly:cp};
  closeQualityPassport();if(!options.pattern.test(key)||!isCurrent()||document.querySelector('#box[open]'))return;
  document.querySelector('#box:not([open])')?.remove();
- const t=(cp?cpStrings:strings)[locale]||(cp?cpStrings.ru:strings.ru),dialog=node('dialog');dialog.id='box';dialog.className='price-quality-passport'+(cp?' agent-commercial-proposal':'');dialog.setAttribute('aria-labelledby','quality-passport-title');
+ const table=application?applicationStrings:cp?cpStrings:strings,t=table[locale]||table.ru,dialog=node('dialog');dialog.id='box';dialog.className='price-quality-passport'+(cp?' agent-commercial-proposal':'');dialog.setAttribute('aria-labelledby','quality-passport-title');
  const h=node('h1',t.title);h.id='quality-passport-title';const sub=node('p',subtitle,'sub');const status=node('p',t.loading,'sub');status.setAttribute('role','status');
  const preview=node('div',null,'price-quality-passport-preview');preview.setAttribute('role','region');preview.setAttribute('aria-label',t.title);preview.style.cssText='max-height:min(55vh,580px);overflow:auto;margin-top:12px;border-radius:6px;scrollbar-width:thin';
  const keys=node('div',null,'keys');const download=node('button',t.download,'key r'),close=node('button',t.close,'key');download.type=close.type='button';download.disabled=true;keys.append(download,close);dialog.append(h,sub,status,preview,keys);
  let closed=false,task=null,renderTask=null,controller=new AbortController(),sha=null,currentName=null,downloadBusy=false,objectUrls=new Set();
  const alive=()=>!closed&&dialog.open&&isCurrent();
- const cleanup=()=>{if(closed)return;closed=true;controller.abort();try{renderTask?.cancel();}catch{};try{void task?.destroy().catch(()=>{});}catch{};task=renderTask=null;sha=null;for(const u of objectUrls)URL.revokeObjectURL(u);objectUrls.clear();preview.replaceChildren();if(dialog.open)dialog.close();dialog.remove();if(current===state)current=null;};
+ const applicationEscape=e=>{if(application&&e.key==='Escape'&&dialog.open){e.preventDefault();e.stopImmediatePropagation();cleanup();}};
+ const cleanup=()=>{if(closed)return;closed=true;if(application){document.removeEventListener('keydown',applicationEscape,true);window.removeEventListener('pagehide',cleanup);}controller.abort();try{renderTask?.cancel();}catch{};try{void task?.destroy().catch(()=>{});}catch{};task=renderTask=null;sha=null;for(const u of objectUrls)URL.revokeObjectURL(u);objectUrls.clear();preview.replaceChildren();if(dialog.open)dialog.close();dialog.remove();if(current===state)current=null;};
  const state={close:cleanup,cp};current=state;
  close.onclick=cleanup;dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cleanup();}},true);dialog.addEventListener('cancel',e=>{e.preventDefault();cleanup();});dialog.addEventListener('close',cleanup);
  dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)cleanup();}});
- document.body.append(dialog);dialog.showModal();close.focus();
+ document.body.append(dialog);dialog.showModal();if(application){document.addEventListener('keydown',applicationEscape,true);window.addEventListener('pagehide',cleanup,{once:true});}close.focus();
  const err=e=>{if(!alive())return;status.textContent=String(e?.message||e)==='QUALITY_PASSPORT_NOT_CURRENT'?t.notCurrent:t.error;download.disabled=true;sha=null;if(cp){preview.replaceChildren();try{renderTask?.cancel();}catch{};try{void task?.destroy().catch(()=>{});}catch{};task=renderTask=null;onInvalid();}};
  download.onclick=async()=>{if(!alive()||!sha||downloadBusy)return;downloadBusy=true;download.disabled=true;try{
   // Recheck exact current binding before download, not a stale preview Blob.
   const next=await readPdf(key,controller.signal,read,options);if(!alive())return;
-  if(next.sha!==sha||next.name!==currentName){if(cp){err(Error('QUALITY_PASSPORT_NOT_CURRENT'));}else{status.textContent=t.changed;sha=null;}return;}
+  if(next.sha!==sha||application&&next.sha!==key||next.name!==currentName){if(cp){err(Error('QUALITY_PASSPORT_NOT_CURRENT'));}else{status.textContent=t.changed;sha=null;}return;}
   const url=URL.createObjectURL(new Blob([next.bytes],{type:'application/pdf'}));objectUrls.add(url);
   const a=node('a');a.href=url;a.download=next.name;document.body.append(a);a.click();a.remove();
   setTimeout(()=>{if(objectUrls.delete(url))URL.revokeObjectURL(url);},1000);
  }catch(e){err(e);}finally{downloadBusy=false;if(alive()&&sha)download.disabled=false;}};
  void(async()=>{try{
-  const verified=await readPdf(key,controller.signal,read,options);if(!alive())return;sha=verified.sha;currentName=verified.name;status.textContent=t.render;download.disabled=false;
+  const verified=await readPdf(key,controller.signal,read,options);if(!alive())return;if(application&&verified.sha!==key)throw Error('QUALITY_PASSPORT_NOT_CURRENT');sha=verified.sha;currentName=verified.name;status.textContent=t.render;download.disabled=false;
   try{
    const lib=await import(new URL('./ocr/pdf.min.mjs',BASE).href);if(!alive())return;
    lib.GlobalWorkerOptions.workerSrc=new URL('./ocr/pdf.worker.min.mjs',BASE).href;

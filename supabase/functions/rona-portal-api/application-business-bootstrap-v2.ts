@@ -3,6 +3,7 @@
 import {sql,authenticate,apiRoute} from './shared.ts';
 import {createRoadTransportHandler} from '../_shared/road-transport-v1/handler.mjs';
 import {createApplicationBusinessHandler} from '../_shared/client-application-business-v2/handler.mjs';
+import {createApplicationPdfValidator} from '../_shared/client-application-business-v2/application-pdf-v1.mjs';
 import {applyClientPaymentAuthorityV7,failClosedClientPaymentV7} from './client-payments-v7.js';
 
 const CLIENT_PAYMENTS_V7_CONTRACT='CLIENT_PAYMENTS_FINANCE_V7_AUTHORITATIVE_V1';
@@ -100,7 +101,7 @@ const applicationNativeServe:any=Deno.serve.bind(Deno);
 (Deno as any).serve=function applicationBusinessServe(first:any,second?:any){
  const handler=typeof first==='function'?first:second,options=typeof first==='function'?undefined:first;
  if(typeof handler!=='function')return applicationNativeServe(first,second);
- const wrapped=createApplicationBusinessHandler(handler,{sql,authenticate,apiRoute});
+ const wrapped=createApplicationBusinessHandler(handler,{sql,authenticate,apiRoute,validateApplicationPdf:async (bytes:Uint8Array)=>createApplicationPdfValidator(await import('npm:pdf-lib@1.17.1'))(bytes)});
  const transportWrapped=createRoadTransportHandler(wrapped,{sql,authenticate,apiRoute,enabled:Deno.env.get('RONA_ROAD_TRANSPORT_V1_ENABLE')==='true',applicationsReady:Deno.env.get('RONA_ROAD_APPLICATION_STANDARD_READY')==='true',deliveredReady:Deno.env.get('RONA_ROAD_APPLICATION_DELIVERED_READY')==='true',adminWritesReady:Deno.env.get('RONA_ROAD_ADMIN_WRITE_READY')==='true'});
  return options===undefined?applicationNativeServe(transportWrapped):applicationNativeServe(options,transportWrapped);
 };
