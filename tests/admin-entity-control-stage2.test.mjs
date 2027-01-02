@@ -310,7 +310,7 @@ function isExactIndividualLoadReview(path,proof){
 const monitoringCloseoutPath='supabase/functions/rona-owner-acceptance/monitoring-rail-closeout-v1.mjs';
 const monitoringCloseoutBase='ca8766f4856727f67eb967b5b0e1defe839447aa';
 const monitoringCloseoutApproval='governance/owner-approved-native-monitoring-center-release-20270102.json';
-const monitoringCloseoutSha='b485e7312df08dc9d5f313310635fb110c3a9d3ecb61a1c7c2d0f9e08fc65051';
+const monitoringCloseoutSha='c9e4f3bb1843dc6e9904685f32082b51d60a8dc8c295ef752d21e911fa74add8';
 function isExactMonitoringCloseout(path,proof){
   if(path!==monitoringCloseoutPath||releaseBase!==monitoringCloseoutBase||proof.base!==monitoringCloseoutBase||proof.head!==head||proof.approval!==monitoringCloseoutApproval)return false;
   const approved=JSON.parse(execFileSync('git',['show',`${head}:${monitoringCloseoutApproval}`],{encoding:'utf8'}));

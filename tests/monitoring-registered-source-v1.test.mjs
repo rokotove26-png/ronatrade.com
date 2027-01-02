@@ -37,3 +37,13 @@ test('dedicated live Monitoring collection shows only exact new registry rows; h
  f.a.monitoring_registration.responseEventId=id(777);
  for(const role of ['admin','client'])assert.deepEqual((await get(role)).deals,[]);
 });
+test('ordinary uploaded SMGS is only projected from exact current Admin rail lineage; no shipment fact or Client metadata',()=>{
+ const f=fixture(),docId=dealId+'-SMGS-'+'1'.repeat(32),row={dealId,...scope,id:docId,name:'QA waybill.pdf',verifiedAt:registeredAt};
+ const base={contract:'RONA_MONITORING_OPERATION_READ_V1',role:'admin',scope:null,deals:[],decisions:[],invoiceAvailability:[],formulaQuotes:[]};
+ const old=adminResult(f,base),next=adminResult(f,{...base,ordinarySmgsDocuments:[row]});
+ assert.deepEqual(next.evidence.documents,[{id:docId,name:row.name,kind:'SMGS',verifiedAt:new Date(registeredAt).toISOString(),downloadAvailable:true}]);assert.deepEqual(next.fact,old.fact);assert.equal(next.bill,old.bill);
+ const unverified=[{deal_id:dealId,document_id:docId,document_kind:'SMGS',authoritative_filename:row.name},{deal_id:dealId,document_id:'QA-LEGACY-SMGS',document_type:'SMGS',authoritative_filename:'QA old.pdf',storage_object_id:'QA-FILE'}];f.adminDeals.documents=unverified;f.client.documents=unverified;assert.deepEqual(adminResult(f,base).evidence.documents,[]);assert.deepEqual(adminResult(f,{...base,ordinarySmgsDocuments:[row]}).evidence.documents,next.evidence.documents);
+ const client={...base,role:'client',scope};assert.deepEqual(projectMonitoring({role:'client',scope,client:f.client,operations:client,now}).deals[0].evidence.documents,[]);
+ assert.throws(()=>projectMonitoring({role:'client',scope,client:f.client,operations:{...client,ordinarySmgsDocuments:[row]},now}),/SMGS_SCOPE_MISMATCH/);
+ for(const rows of [[{...row,clientId:'QA-OTHER'}],[{...row,contractId:'QA-OTHER'}],[row,row],[{...row,sha256:h}]])assert.throws(()=>adminResult(f,{...base,ordinarySmgsDocuments:rows}),/SMGS_SCOPE_MISMATCH/);
+});

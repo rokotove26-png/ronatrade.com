@@ -12,7 +12,7 @@ const seen=[];
 let mode='single',pauseScope=false,releaseScope=null;
 const a={client_id:'TEST-A',contract_id:'CON-A',legal_name:'SYNTHETIC <img src=x onerror=alert(1)>',current_external_contract_number:'RN-123',contract_status:'ACTIVE'};
 const b={...a,client_id:'TEST-B',contract_id:'CON-B',legal_name:'SYNTHETIC B'};
-const directory=c=>({...c,source:'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB',documents_predicate:'CURRENT_EFFECTIVE_CONTRACTUAL_ONLY',deals_total:c.client_id==='TEST-A'?2:7,documents_total:c.client_id==='TEST-A'?5:9,applications_total:c.client_id==='TEST-A'?3:4,current_signed_contract:{document_id:'DOC-'+c.client_id.slice(-1),storage_object_id:'OBJECT-'+c.client_id.slice(-1),authoritative_filename:'Contract-'+c.client_id.slice(-1)+'.pdf'}});
+const directory=c=>({...c,source:'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB',documents_predicate:'CURRENT_EFFECTIVE_CONTRACTUAL_ONLY',deals_total:c.client_id==='TEST-A'?2:7,monitoring_deals_total:c.client_id==='TEST-A'?0:1,documents_total:c.client_id==='TEST-A'?5:9,applications_total:c.client_id==='TEST-A'?3:4,current_signed_contract:{document_id:'DOC-'+c.client_id.slice(-1),storage_object_id:'OBJECT-'+c.client_id.slice(-1),authoritative_filename:'Contract-'+c.client_id.slice(-1)+'.pdf'}});
 const send=(res,json,status=200)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify(json));};
 const server=createServer(async(req,res)=>{
   const u=new URL(req.url,'http://127.0.0.1');
@@ -39,7 +39,7 @@ const server=createServer(async(req,res)=>{
     if(u.pathname.endsWith('/context')){
       const c=[a,b].find(c=>c.client_id===u.searchParams.get('clientId')&&c.contract_id===u.searchParams.get('contractId'));
       if(!c)return send(res,{ok:false},403);
-      return send(res,{ok:true,data:{projection_contract:'ADMIN_CLIENT_SERVER_V1',contract:c,applications:[],deals:[],documents:[],payments:[],prices:[]}});
+      return send(res,{ok:true,data:{projection_contract:'ADMIN_CLIENT_SERVER_V1',contract:c,applications:[{application_id:'QA-HISTORIC-IN-2030-001',client_id:c.client_id,contract_id:c.contract_id,status:'DEAL_REGISTERED',lifecycle_state:'ARCHIVED',deal_id:'DEAL-2030-899'}],deals:[],documents:[],payments:[],prices:[]}});
     }
     return send(res,{ok:false},404);
   }
@@ -70,7 +70,7 @@ try {
  assert.equal(await p.locator('.pass,.passes').count(),0);
  await p.waitForFunction(()=>window.RONA_CLIENT_FIRMS_VIEW.shown.length===1);
  assert.match(await p.locator('#R').textContent(),/RN-123/);
- assert.equal(await p.locator('#R dt').filter({hasText:'Сделок'}).locator('xpath=following-sibling::dd[1]').textContent(),'2');
+ assert.equal(await p.locator('#R dt').filter({hasText:'Сделок'}).locator('xpath=following-sibling::dd[1]').textContent(),'0');
  assert.equal(await p.locator('#R dt').filter({hasText:'Документов'}).locator('xpath=following-sibling::dd[1]').textContent(),'5');
  assert.match(await p.locator('#R').textContent(),/Вы работаете от этой компании/);
  assert.equal(seen.find(r=>r.path.endsWith('/context')).imp,'synthetic-tab');
@@ -81,7 +81,7 @@ try {
  for(const section of ['mon','prices','apps','msgs','stats','news','firms']){
    await nativeGo(p,section);
    await p.waitForFunction(k=>document.body.dataset.lens===k,section);
-   assert.doesNotMatch(await p.locator('main').textContent(),/DEMO-\d|Компания А|Раздел подготовлен|Завод 1/);
+   assert.doesNotMatch(await p.locator('main').textContent(),/DEMO-\d|Компания А|Раздел подготовлен|Завод 1|QA-HISTORIC-IN-2030-001|DEAL-2030-899/);
    if(section==='mon'){await p.locator('body[data-monitoring-native=true] #Q').waitFor({state:'visible'});await p.waitForFunction(()=>document.querySelector('#Q')?.textContent.includes('Сделок нет'));assert.equal(await p.locator('#P .pin').count(),0);assert.ok(seen.some(r=>r.path==='/portal/monitoring-v1'&&r.params.clientId==='TEST-A'&&r.params.contractId==='CON-A'&&r.imp==='synthetic-tab'));}
    if(section==='prices'){
      await p.locator('body[data-cooperation="active"][data-state="price-native-empty"]').waitFor({state:'attached'});
@@ -103,7 +103,7 @@ try {
  assert.equal(await q.evaluate(()=>window.RONA_CLIENT_FIRMS_VIEW.working),-1);
  assert.equal(seen.filter(r=>r.path.endsWith('/context')).length,0);
  await q.locator('#L [data-x="open:1"]').click();
- assert.equal(await q.locator('#R dt').filter({hasText:'Сделок'}).locator('xpath=following-sibling::dd[1]').textContent(),'7');
+ assert.equal(await q.locator('#R dt').filter({hasText:'Сделок'}).locator('xpath=following-sibling::dd[1]').textContent(),'1');
  assert.equal(await q.locator('#R dt').filter({hasText:'Документов'}).locator('xpath=following-sibling::dd[1]').textContent(),'9');
  assert.doesNotMatch(await q.locator('#R').textContent(),/TEST-A/);
  assert.equal(seen.filter(r=>r.path.endsWith('/context')).length,0);

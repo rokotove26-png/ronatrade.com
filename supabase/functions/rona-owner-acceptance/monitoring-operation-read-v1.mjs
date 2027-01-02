@@ -1,3 +1,4 @@
+import {readMonitoringSmgsRows,smgsProjection} from './monitoring-smgs-read-v1.mjs';
 import {readMonitoringPaymentSchedules} from './monitoring-payment-schedule-v1.mjs';
 import {readMonitoringFormulaQuotes} from './monitoring-formula-quote-read-v1.mjs';
 import {readMonitoringDecisionSummary} from './monitoring-decision-summary-v1.mjs';
@@ -39,5 +40,6 @@ export async function readMonitoringOperations({sql,clientScope,dsEnabled=false,
  try{const summary=typeof sql.savepoint==='function'?await sql.savepoint(tx=>decisionSummary({sql:tx},ctx,params)):await decisionSummary({sql},ctx,params);if(!Array.isArray(summary?.decisions)||!Array.isArray(summary?.invoiceAvailability))throw Error('MONITORING_SUMMARY_INVALID');({decisions,invoiceAvailability}=summary);}catch(e){if(e?.status===403)throw e;decisions=[];invoiceAvailability=[];}
  let quotes=[];try{quotes=typeof sql.savepoint==='function'?await sql.savepoint(tx=>formulaQuotes({sql:tx},ctx,params)):await formulaQuotes({sql},ctx,params);}catch(e){if(e?.status===403)throw e;quotes=[];}
  let paymentSchedules=[];try{const read=typeof sql.savepoint==='function'?await sql.savepoint(tx=>paymentSchedulesRead({sql:tx},ctx,params)):await paymentSchedulesRead({sql},ctx,params);if(Array.isArray(read))paymentSchedules=read;}catch(e){if(e?.status===403)throw e;}
- return {contract:'RONA_MONITORING_OPERATION_READ_V1',role:input.role,scope:admin?null:{clientId:input.clientId,contractId:input.contractId},deals:[...by.values()],decisions,invoiceAvailability,formulaQuotes:quotes,...(paymentSchedules.length?{paymentSchedules}:{})};
+ let ordinarySmgsDocuments=[];if(admin){try{ordinarySmgsDocuments=typeof sql.savepoint==='function'?await sql.savepoint(async tx=>smgsProjection(await readMonitoringSmgsRows(tx))):smgsProjection(await readMonitoringSmgsRows(sql));}catch{ordinarySmgsDocuments=[];}}
+ return {contract:'RONA_MONITORING_OPERATION_READ_V1',role:input.role,scope:admin?null:{clientId:input.clientId,contractId:input.contractId},deals:[...by.values()],decisions,invoiceAvailability,formulaQuotes:quotes,...(paymentSchedules.length?{paymentSchedules}:{}),...(ordinarySmgsDocuments.length?{ordinarySmgsDocuments}:{})};
 }

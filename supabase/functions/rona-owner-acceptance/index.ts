@@ -7,6 +7,7 @@ import { monitoringDsPath, handleMonitoringDs } from "./monitoring-ds-exchange-v
 import { monitoringSmgsPath, handleMonitoringSmgs } from "./monitoring-smgs-upload-v1.mjs";
 import { monitoringInvoicePath, handleMonitoringInvoice } from "./monitoring-invoice-upload-v1.mjs";
 import { createMonitoringPdfValidator } from "./monitoring-ds-pdf-v1.mjs";
+import {attestRailFinalEvidence} from "./monitoring-rail-final-evidence-v1.mjs";
 import {assertRailCloseoutAdmin,validateRailCloseoutConfirmation,assertRailCloseoutCurrent,railCloseoutReadiness} from "./monitoring-rail-closeout-v1.mjs";
 import { monitoringOperationReadPath, readMonitoringOperations } from "./monitoring-operation-read-v1.mjs";
 import { resolveAdminImpersonation, recordImpersonationEvent, impersonationMetadata } from "../_shared/admin-impersonation-authority-v1.ts";
@@ -883,7 +884,7 @@ async function currentRailCloseout(ctx,dealId){
   return sql.begin('isolation level repeatable read read only',async tx=>{
     const current=await railCloseoutCurrent(tx,ctx,dealId);
     const deal=await closeoutProjectionForDealKey(current.id,tx);
-    return railCloseoutReadiness({sql:tx,projection:deal},ctx,current);
+    return railCloseoutReadiness({sql:tx,projection:deal,finalEvidenceEnabled:Deno.env.get('RONA_MONITOR_RAIL_FINAL_EVIDENCE_V1_ENABLE')==='true'},ctx,current);
   });
 }
 async function completeDealFromCloseout(ctx,req,dealId){
@@ -909,7 +910,7 @@ async function completeDealFromCloseout(ctx,req,dealId){
     await tx`select c.deal_key from portal_private.rail_deal_monitoring_control_v1 c where c.deal_key=${current.id}::uuid for share`;
     const deal=await closeoutProjectionForDealKey(current.id,tx);
     if(!deal||deal.post_rail_completion_attention!==true||String(deal.closeout_stage||'').toUpperCase()!=='CLOSEOUT')throw Object.assign(Error('DEAL_NOT_IN_CLOSEOUT'),{status:409});
-    const readiness=await railCloseoutReadiness({sql:tx,projection:deal},ctx,current);
+    const readiness=await railCloseoutReadiness({sql:tx,projection:deal,finalEvidenceEnabled:Deno.env.get('RONA_MONITOR_RAIL_FINAL_EVIDENCE_V1_ENABLE')==='true'},ctx,current);
     assertRailCloseoutCurrent(readiness,body);
     const assistantArchive=await ensureCloseoutAssistantArchiveTask(tx,ctx,current,dealId);
     const changed=await tx`update portal_private.deals
@@ -1245,7 +1246,7 @@ Deno.serve(async req=>{
       try{return await handleMonitoringSmgs(adapter,ctx,smgsUpload,req);}catch(e){const code=String(e?.message||'');if(/^MONITOR_SMGS_[A-Z_]+$/.test(code)||code==='COOPERATION_SUSPENDED'||code==='COOPERATION_SCOPE_UNAVAILABLE')return send(Number(e?.status)||(code==='MONITOR_SMGS_SCOPE_DENIED'||code==='COOPERATION_SUSPENDED'?403:409),{ok:false,code});return send(503,{ok:false,code:'MONITOR_SMGS_AUTHORITY_UNAVAILABLE'});}
     }
     const monitoringDocument=method==='GET'?monitoringDocumentPath(path):null;
-    if(monitoringDocument){const data=await readMonitoringDocument({sql,clientScope,bucket:BUCKET,storageOrigin:new URL(SUPA_URL).origin,signPdf:async(bucket,objectName,filename,expiry)=>{const {data,error}=await service.storage.from(bucket).createSignedUrl(objectName,expiry,{download:filename});if(error||!data?.signedUrl)throw Object.assign(new Error('MONITORING_DOCUMENT_SIGNED_URL_FAILED'),{status:502});return data.signedUrl;}},ctx,monitoringDocument);return send(200,{ok:true,data});}
+    if(monitoringDocument){const data=await readMonitoringDocument({sql,clientScope,bucket:BUCKET,getBytes:async name=>{const {data,error}=await service.storage.from(BUCKET).download(name);if(error||!data||data.size>MAX_PDF)throw Object.assign(Error('MONITOR_SMGS_STORAGE_UNVERIFIED'),{status:502});return new Uint8Array(await data.arrayBuffer());},storageOrigin:new URL(SUPA_URL).origin,signPdf:async(bucket,objectName,filename,expiry)=>{const {data,error}=await service.storage.from(bucket).createSignedUrl(objectName,expiry,{download:filename});if(error||!data?.signedUrl)throw Object.assign(new Error('MONITORING_DOCUMENT_SIGNED_URL_FAILED'),{status:502});return data.signedUrl;}},ctx,monitoringDocument);return send(200,{ok:true,data});}
     if(path==='/admin/bootstrap'&&method==='GET'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await adminSnapshot()})}
     if(path==='/admin/claims'||path.startsWith('/admin/claims/')){requireRole(ctx,'ADMIN');const cr=await claimsRuntime.handle(ctx,req,path,method);if(cr)return send(cr.status,cr.body)}
     let m=path.match(/^\/admin\/applications\/([^/]+)\/(accept|reject|counter-offer|supplier-approved|cancel)$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await updateApplication(ctx,req,decodeURIComponent(m[1]),m[2])})}
@@ -1256,6 +1257,7 @@ Deno.serve(async req=>{
     m=path.match(/^\/admin\/deals\/([^/]+)\/road-source\/(assignment|route|position|consent|manifest)$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await registerDealPdf(ctx,req,decodeURIComponent(m[1]),ROAD_INTERNAL_DOCUMENT_KINDS[m[2]],false)})}
     m=path.match(/^\/admin\/deals\/([^/]+)\/cmr$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await registerDealPdf(ctx,req,decodeURIComponent(m[1]),'CMR',false)})}
     m=path.match(/^\/admin\/deals\/([^/]+)\/closeout-documents\/(return-instruction|return-rail-codes)$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await registerDealPdf(ctx,req,decodeURIComponent(m[1]),ADMIN_CLOSEOUT_DOCUMENT_KINDS[m[2]],false)})}
+    m=path.match(/^\/admin\/deals\/([^/]+)\/rail-final-evidence\/attest$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');if(Deno.env.get('RONA_MONITOR_RAIL_FINAL_EVIDENCE_V1_ENABLE')!=='true')return send(409,{ok:false,code:'RAIL_FINAL_EVIDENCE_HELD'});const body=await jsonBody(req),dealId=decodeURIComponent(m[1]);const data=await sql.begin('isolation level serializable',tx=>attestRailFinalEvidence({sql:tx},ctx,dealId,body));return send(200,{ok:true,data});}
     m=path.match(/^\/admin\/deals\/([^/]+)\/closeout-state$/);if(m&&method==='GET'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await currentRailCloseout(ctx,decodeURIComponent(m[1]))})}
     m=path.match(/^\/admin\/deals\/([^/]+)\/complete$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await completeDealFromCloseout(ctx,req,decodeURIComponent(m[1]))})}
     m=path.match(/^\/admin\/deals\/([^/]+)\/send-to-payments$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await paymentHandoff(ctx,req,decodeURIComponent(m[1]))})}

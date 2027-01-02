@@ -7,7 +7,7 @@ const root=resolve('dist');
 const labels=['Учебная международная топливная логистическая компания с очень длинным зарегистрированным названием','UNIVERSAL SYNTHETIC SOLARIS GRAND INTERNATIONAL PETROLEUM LOGISTICS COMPANY'];
 const names=[`Общество с ограниченной ответственностью «${labels[0]}»`,`Совместное предприятие Общество с ограниченной ответственностью «${labels[1]}»`];
 const contexts=names.map((legal_name,i)=>({client_id:'QA-'+i,contract_id:'CON-'+i,legal_name,current_external_contract_number:'RN-QA-2026-'+i,contract_status:'ACTIVE'}));
-const directory=contexts.map((c,i)=>({...c,source:'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB',documents_predicate:'CURRENT_EFFECTIVE_CONTRACTUAL_ONLY',deals_total:i+2,documents_total:i+5}));
+const directory=contexts.map((c,i)=>({...c,source:'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB',documents_predicate:'CURRENT_EFFECTIVE_CONTRACTUAL_ONLY',deals_total:i+2,monitoring_deals_total:i,documents_total:i+5}));
 const reads=[],writes=[];
 const ref=process.env.QA_CLIENT_COMPANIES_REFERENCE,gl=process.env.QA_CLIENT_COMPANIES_WEBGL==='1',native=process.env.QA_CLIENT_COMPANIES_NATIVE==='1';
 let reference=false;
@@ -63,7 +63,7 @@ try {
    assert.equal(await page.locator('#R h1').innerText(),labels[idx]);
    assert.equal(await page.locator('#R h1').getAttribute('title'),names[idx]);
    assert.equal(await page.locator('#R dt').filter({hasText:'Название'}).locator('xpath=following-sibling::dd[1]').innerText(),names[idx]);
-   assert.equal(await page.locator('#R dt').filter({hasText:'Сделок'}).locator('xpath=following-sibling::dd[1]').innerText(),String(idx+2));
+   assert.equal(await page.locator('#R dt').filter({hasText:'Сделок'}).locator('xpath=following-sibling::dd[1]').innerText(),String(idx));
    assert.equal(await page.evaluate(()=>window.RONA_CLIENT_FIRMS_VIEW.working),working);
    assert.equal(await page.evaluate(()=>window.RONA_CLIENT_FIRMS_VIEW.selected),idx);
    if(idx!==working)await page.locator('#R [data-x=use]').click();
@@ -94,7 +94,9 @@ try {
   assert.ok(metrics.leftTop>=upper+15 && metrics.rightTop>=upper+15,JSON.stringify(metrics));
   if(width>1100||width<=900)assert.ok(Math.abs(metrics.navCentre-width/2)<3,JSON.stringify(metrics));
   else assert.ok(metrics.navLeft>=metrics.logoRight&&metrics.navRight<=metrics.whoLeft,JSON.stringify(metrics));
-  const expectedLogoWidth=width<=900?112:Math.min(224,Math.max(180,width*.133));
+  // The unified approved Monitoring header uses its own exact source rem and compact widths.
+  const headerRem=Math.max(14.2,Math.min(19.6,width*.005+6.4));
+  const expectedLogoWidth=width<=640?112:width<=900?132:Math.min(230,Math.max(150,11.2*headerRem));
   assert.ok(Math.abs(metrics.logoWidth-expectedLogoWidth)<=.75&&metrics.logoWidth>=111.25,JSON.stringify(metrics));
   assert.ok(metrics.logoIntrinsicWidth>0&&metrics.logoIntrinsicHeight>0&&Math.abs(metrics.logoHeight-expectedLogoWidth*309/640)<=.75&&Math.abs(metrics.logoImageWidth-metrics.logoWidth)<=.75&&Math.abs(metrics.logoImageHeight-metrics.logoHeight)<=.75,JSON.stringify(metrics));
   assert.ok(metrics.logoLeft>=0&&metrics.logoRight<=width&&metrics.logoTop>=0&&metrics.logoBottom<=metrics.headerBottom+.75&&metrics.logoControlGap>=5,JSON.stringify(metrics));
