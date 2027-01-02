@@ -4,18 +4,26 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
 <title>RONA Trade — Кабинет клиента</title>
 <script>try{sessionStorage.setItem('rona-opening','1')}catch{};if(location.hash==='#enter')document.documentElement.classList.add('in');{const p=new URLSearchParams(location.search).get('page');let remembered=null;try{if(!p)remembered=sessionStorage.getItem('rona-page')}catch{}if((p||remembered)==='prices')document.documentElement.dataset.pricesBoot='true';if((p||remembered)==='apps')document.documentElement.dataset.requestsBoot='true'}</script>
+<script>try{const p=new URLSearchParams(location.search).get('page')||sessionStorage.getItem('rona-page');if(!p||['home','deals','payments','rail','mon','monitoring'].includes(p))document.documentElement.dataset.monitorBoot='true'}catch{}</script>
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/rona-fonts.css"><link rel="stylesheet" href="/assets/portal-ecosystem-v2/rona-tokens.css"><link rel="stylesheet" href="/assets/portal-ecosystem-v2/app.css"><link rel="stylesheet" href="/assets/portal-ecosystem-v2/client.css?v=02a32493cc18c0a7"><link rel="stylesheet" href="/assets/portal-ecosystem-v2/rona-ui.css"><link rel="stylesheet" href="/assets/portal-ecosystem-v2/rona-signals.css"><link rel="stylesheet" href="/assets/portal-ecosystem-v2/section-event-contract.css?v=92f3f3445ad8c303"><script>window.RONA_WEIGHT=function(w,s){return s>=28?Math.min(w,250):s>=18?Math.min(w,300):Math.min(w,400)}</script>
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/market-analytics-live.css?v=5a16b5fa8652f090">
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/news-live.css?v=67c6541479eb3fa6">
-<link rel="stylesheet" href="/assets/portal-ecosystem-v2/top-navigation.css?v=f16c1ca604842d8a">
-<link rel="stylesheet" href="/assets/portal-ecosystem-v2/client-live-fit.css?v=94e98c1f16599843">
+<link rel="stylesheet" href="/assets/portal-ecosystem-v2/top-navigation.css?v=6ff2104118a0f0d9">
+<link rel="stylesheet" href="/assets/portal-ecosystem-v2/client-live-fit.css?v=be2bc3add747a761">
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/cooperation-lock.css?v=20261230-v2">
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/market-terminal-v1.css?v=e4dc5bb779ec1913">
-<link rel="stylesheet" href="/assets/portal-ecosystem-v2/role-prices-design-v1.css?v=b5ea973844b860d8">
+<link rel="stylesheet" href="/assets/portal-ecosystem-v2/role-prices-design-v1.css?v=4368e36454cf2ec0">
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/market-native-view-v1.css?v=cdf4f54e5e769529">
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/lpg-reference-view.css?v=0653e903f9441ec5">
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/client-firms-design-v1.css?v=26820612c5c1b77a">
-<link rel="stylesheet" href="/assets/portal-ecosystem-v2/client-requests-native-v1/apps-scoped.css?v=b98471fdd6b41380">
+<link rel="stylesheet" href="/assets/portal-ecosystem-v2/client-requests-native-v1/apps-scoped.css?v=d5e5981b1b9fa1f6">
+<link rel="stylesheet" data-monitoring-sheet media="not all" href="/assets/portal-ecosystem-v2/monitoring-native-v1/rona-fonts.css?v=2b1bf5abe8664548">
+<link rel="stylesheet" data-monitoring-sheet media="not all" href="/assets/portal-ecosystem-v2/monitoring-native-v1/rona-tokens.css?v=d6272dee364cefab">
+<link rel="stylesheet" data-monitoring-sheet media="not all" href="/assets/portal-ecosystem-v2/monitoring-native-v1/shell.css?v=d5dc3495ba76db8b">
+<link rel="stylesheet" data-monitoring-sheet media="not all" href="/assets/portal-ecosystem-v2/monitoring-native-v1/mon.css?v=80e68833f9b5c1ef">
+<link rel="stylesheet" href="/assets/portal-ecosystem-v2/monitoring-native-v1/navigation.css?v=9c1d8bc44ec903e1">
+<link rel="stylesheet" data-monitoring-sheet media="not all" href="/assets/portal-ecosystem-v2/monitoring-native-v1/portal-compat.css?v=31f4e4ffedf0175b">
+<link rel="stylesheet" href="/assets/portal-ecosystem-v2/monitoring-native-v1/boot.css?v=3a56a9aea75fcf19">
 <link rel="stylesheet" href="/assets/portal-ecosystem-v2/monitor-semantic-actions-v1.css?v=0a57185d6032be27">
 </head>
 <body data-lens="home" data-role="client" data-cooperation="pending">
@@ -29,11 +37,27 @@
 <main><section class="left" id="L"></section><section class="mid" id="C"></section><section class="right" id="R"></section></main>
 <button class="key firm" type="button" data-go="firms" title="Сменить компанию"><span id="firm"></span></button>
 <div class="note" id="T" role="status"></div>
-<script src="/assets/portal-ecosystem-v2/lang/en.js"></script><script src="/assets/portal-ecosystem-v2/lang/zh.js"></script><script src="/assets/portal-ecosystem-v2/lang.js"></script><script src="/assets/portal-ecosystem-v2/rona-map.js"></script><script src="/assets/portal-ecosystem-v2/logo-data.js"></script><script src="/assets/portal-ecosystem-v2/rona-world.js"></script><script src="/assets/portal-ecosystem-v2/world3d.js"></script><script src="/assets/portal-ecosystem-v2/cooperation-lock.js?v=ee5242b4e7f141b7"></script><script src="/assets/portal-ecosystem-v2/role-prices-design-v1.js?v=44be46f0f4eb0ae2"></script><script src="/assets/portal-ecosystem-v2/price-observation-series-v1.js?v=907ecc938aef3107"></script><script src="/assets/portal-ecosystem-v2/published-price-view.js?v=a4f6e6528acae438"></script><script src="/assets/portal-ecosystem-v2/published-price-chart.js?v=c50a96c1e1756145"></script><script src="/assets/portal-ecosystem-v2/section-event-contract.js?v=72fbcbc1726a1f93"></script><script src="/assets/portal-ecosystem-v2/lpg-reference-view.js?v=200f6aeb85b2f046"></script><script src="/assets/portal-ecosystem-v2/client-firms-land-v1.js?v=4f7957eddb9dd7cd"></script><script src="/assets/portal-ecosystem-v2/client-firms-metal-v1.js?v=cae6c8466a6e381d"></script><script src="/assets/portal-ecosystem-v2/client-firms-motion-v1.js?v=8b0cb5254a434d1c"></script><script src="/assets/portal-ecosystem-v2/client-requests-native-v1/apps-lang.js?v=f0c4a0ab6013db85"></script><script src="/assets/portal-ecosystem-v2/client-requests-native-v1/apps-tank-live.js?v=9b49f37ac82c743e"></script><script src="/assets/portal-ecosystem-v2/client-requests-native-v1/route-authority.js?v=73a92997de0b01f8"></script><script src="/assets/portal-ecosystem-v2/client-requests-native-v1/request-policy.js?v=04f4eae58fbf9104"></script><script src="/assets/portal-ecosystem-v2/client-requests-native-v1/live-authority.js?v=7b6bc0a4248b9b4c"></script><script src="/assets/portal-ecosystem-v2/client-requests-native-v1/apps.js?v=558ee5edb73df90b"></script><script src="/assets/portal-ecosystem-v2/client-requests-native-v1/portal.js?v=f25d982943bb6597"></script><script src="/assets/portal-ecosystem-v2/client-canonical-live.js?v=cf6449dc55501711"></script>
-<script src="/assets/portal-ecosystem-v2/rona-signals.js?v=ed1943347253de21"></script>
-<script src="/assets/portal-ecosystem-v2/canonical-top-navigation.js?v=8fbd52d3e409c3b3"></script>
-<script src="/assets/portal-ecosystem-v2/market-analytics-live.js?v=4e98a8f7ad7aa9e2"></script>
-<script src="/assets/portal-ecosystem-v2/news-live.js?v=7c6aa45953dfc7f8"></script>
+<script src="/assets/portal-ecosystem-v2/lang/en.js"></script><script src="/assets/portal-ecosystem-v2/lang/zh.js"></script><script src="/assets/portal-ecosystem-v2/lang.js"></script><script src="/assets/portal-ecosystem-v2/rona-map.js"></script><script src="/assets/portal-ecosystem-v2/logo-data.js"></script><script src="/assets/portal-ecosystem-v2/rona-world.js"></script><script src="/assets/portal-ecosystem-v2/world3d.js"></script><script src="/assets/portal-ecosystem-v2/cooperation-lock.js?v=ee5242b4e7f141b7"></script><script src="/assets/portal-ecosystem-v2/role-prices-design-v1.js?v=c61b4a497686ea49"></script><script src="/assets/portal-ecosystem-v2/price-observation-series-v1.js?v=907ecc938aef3107"></script><script src="/assets/portal-ecosystem-v2/published-price-view.js?v=a4f6e6528acae438"></script><script src="/assets/portal-ecosystem-v2/published-price-chart.js?v=c50a96c1e1756145"></script><script src="/assets/portal-ecosystem-v2/section-event-contract.js?v=45cf4943c4a48b0d"></script><script src="/assets/portal-ecosystem-v2/lpg-reference-view.js?v=200f6aeb85b2f046"></script><script src="/assets/portal-ecosystem-v2/client-firms-land-v1.js?v=4f7957eddb9dd7cd"></script><script src="/assets/portal-ecosystem-v2/client-firms-metal-v1.js?v=cae6c8466a6e381d"></script><script src="/assets/portal-ecosystem-v2/client-firms-motion-v1.js?v=8b0cb5254a434d1c"></script><script src="/assets/portal-ecosystem-v2/client-requests-native-v1/apps-lang.js?v=f0c4a0ab6013db85"></script><script src="/assets/portal-ecosystem-v2/client-requests-native-v1/apps-tank-live.js?v=9b49f37ac82c743e"></script><script src="/assets/portal-ecosystem-v2/client-requests-native-v1/route-authority.js?v=73a92997de0b01f8"></script><script src="/assets/portal-ecosystem-v2/client-requests-native-v1/request-policy.js?v=04f4eae58fbf9104"></script><script src="/assets/portal-ecosystem-v2/client-requests-native-v1/live-authority.js?v=7b6bc0a4248b9b4c"></script><script src="/assets/portal-ecosystem-v2/client-requests-native-v1/apps.js?v=558ee5edb73df90b"></script><script src="/assets/portal-ecosystem-v2/client-requests-native-v1/portal.js?v=7b6b9c7c15e5efbe"></script><script src="/assets/portal-ecosystem-v2/monitoring-native-v1/mon-lang-client.js?v=df013f51e7384184"></script>
+<script src="/assets/portal-ecosystem-v2/monitoring-native-v1/radar-map.js?v=90dfe8553f9cd5b9"></script>
+<script src="/assets/portal-ecosystem-v2/monitoring-native-v1/radar3d.js?v=8ad4f7161810a087"></script>
+<script src="/assets/portal-ecosystem-v2/monitoring-native-v1/panel.js?v=01dbcf35dffdcfed"></script>
+<script src="/assets/portal-ecosystem-v2/monitoring-native-v1/nav.js?v=faa94567a44d8ac6"></script>
+<script src="/assets/portal-ecosystem-v2/monitoring-native-v1/navigation.js?v=ca402cdb2e1652a3"></script>
+<script src="/assets/portal-ecosystem-v2/monitoring-native-v1/world-live.js?v=e3f1bfaa6c9ebd1d"></script>
+<script src="/assets/portal-ecosystem-v2/monitoring-native-v1/sat-img.js?v=79a84837e9921473"></script>
+<script src="/assets/portal-ecosystem-v2/monitoring-native-v1/mon-native.js?v=bc41de087922e5b7"></script>
+<script src="/assets/portal-ecosystem-v2/monitoring-native-v1/actions.js?v=0b5ff6b77c713882"></script>
+<script src="/assets/portal-ecosystem-v2/monitoring-native-v1/closeout-actions.js?v=b23d95a26be8f25c"></script>
+<script src="/assets/portal-ecosystem-v2/monitoring-native-v1/invoice-actions.js?v=8ee6eecc456fcbef"></script>
+<script src="/assets/portal-ecosystem-v2/monitoring-native-v1/ds-actions.js?v=a0bbbd8dabd39793"></script>
+<script src="/assets/portal-ecosystem-v2/monitoring-native-v1/operations.js?v=84a9c661e4e562af"></script>
+<script src="/assets/portal-ecosystem-v2/monitoring-native-v1/mon-portal.js?v=989aa0347bdb36b1"></script>
+<script src="/assets/portal-ecosystem-v2/monitoring-data-v1.js?v=c794730f530b4f0f"></script>
+<script src="/assets/portal-ecosystem-v2/client-canonical-live.js?v=33c5859a069f09c8"></script>
+<script src="/assets/portal-ecosystem-v2/rona-signals.js?v=3ab26c685196230f"></script>
+<script src="/assets/portal-ecosystem-v2/canonical-top-navigation.js?v=99b342f2d0186d97"></script>
+<script src="/assets/portal-ecosystem-v2/market-analytics-live.js?v=15187f4bc2a02e8c"></script>
+<script src="/assets/portal-ecosystem-v2/news-live.js?v=c3b38baee926740a"></script>
 <script src="/assets/portal-ecosystem-v2/market-native-view-v1.js?v=a4a2f8d9989e44ac"></script>
 <script src="/assets/portal-ecosystem-v2/market-terminal-v1.js?v=1f7d8cca9a546fb7"></script>
 </body>

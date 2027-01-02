@@ -4,9 +4,9 @@
  * are declared explicitly and cannot receive a notification. */
 (function(root){'use strict';
  const routes=Object.freeze({
-  admin:Object.freeze({home:[],people:['REGISTRY_CLIENTS','REGISTRY_AGENTS','REGISTRY_RISKS'],prices:['ADMIN_PRICE_DRAFTS','ADMIN_PRICE_PUBLICATIONS','LPG_REFERENCE_PUBLICATIONS'],apps:[],deals:[],payments:[],rail:[],cash:[],bonus:[],radio:[],stats:[],news:[]}),
-  client:Object.freeze({home:[],prices:['PRICE_PUBLICATIONS','LPG_REFERENCE_PUBLICATIONS'],apps:[],deals:[],payments:[],rail:[],msgs:[],stats:[],news:[],firms:[]}),
-  agent:Object.freeze({home:[],people:[],prices:['AGENT_CP','PRICE_PUBLICATIONS','LPG_REFERENCE_PUBLICATIONS'],deals:[],rail:[],econ:[],reward:[],stats:[],news:[],msgs:[],me:[]})
+  admin:Object.freeze({mon:['MONITORING_DATA'],home:[],people:['REGISTRY_CLIENTS','REGISTRY_AGENTS','REGISTRY_RISKS'],prices:['ADMIN_PRICE_DRAFTS','ADMIN_PRICE_PUBLICATIONS','LPG_REFERENCE_PUBLICATIONS'],apps:[],deals:[],payments:[],rail:[],cash:[],bonus:[],radio:[],stats:[],news:[]}),
+  client:Object.freeze({mon:['MONITORING_DATA'],home:[],prices:['PRICE_PUBLICATIONS','LPG_REFERENCE_PUBLICATIONS'],apps:[],deals:[],payments:[],rail:[],msgs:[],stats:[],news:[],firms:[]}),
+  agent:Object.freeze({mon:['MONITORING_DATA'],home:[],people:[],prices:['AGENT_CP','PRICE_PUBLICATIONS','LPG_REFERENCE_PUBLICATIONS'],deals:[],rail:[],econ:[],reward:[],stats:[],news:[],msgs:[],me:[]})
  });
  function create(role,onChange=()=>{}){
   const map=routes[role];if(!map)throw Error('SECTION_EVENT_ROLE');

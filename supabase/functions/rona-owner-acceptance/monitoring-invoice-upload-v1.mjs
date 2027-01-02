@@ -1,0 +1,23 @@
+/* Explicit ADMIN upload+send of externally prepared invoice PDF. Client uses
+   existing scoped document GET. No generator, amount, payment or signature action. */
+const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i,HEX=/^[a-f0-9]{64}$/,KEY=/^[A-Za-z0-9._:-]{1,150}$/,MAX=20*1024*1024;
+const fail=(code,status=409)=>{throw Object.assign(Error(code),{status});};
+const text=(v,n)=>typeof v==='string'&&v===v.trim()&&v.length>0&&v.length<=n&&!/[\x00-\x1f\x7f/\\]/.test(v);
+const filename=v=>text(v,240)&&/\.pdf$/i.test(v);
+const json=data=>new Response(JSON.stringify({ok:true,data}),{headers:{'content-type':'application/json; charset=utf-8','cache-control':'private, no-store','x-content-type-options':'nosniff'}});
+async function sha(b){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');}
+export function monitoringInvoicePath(path){const m=path.match(/^\/admin\/monitoring\/deals\/([^/]+)\/([^/]+)\/([^/]+)\/invoice\/(state|send)$/);if(!m)return null;try{const [clientId,contractId,dealId]=m.slice(1,4).map(decodeURIComponent);if(!text(clientId,80)||!text(contractId,120)||!/^DEAL-\d{4}-\d{3,}$/.test(dealId))throw Error();return {role:'admin',clientId,contractId,dealId,route:m[4]};}catch{fail('MONITOR_INVOICE_SCOPE_INVALID',400);}}
+export async function handleMonitoringInvoice(io,ctx,i,req){if(!i)return null;if(!io?.enabled)fail('MONITOR_INVOICE_NOT_ENABLED',503);if(!ctx||ctx.impersonation||ctx.actorUserId!==ctx.userId||!UUID.test(ctx.userId||'')||!UUID.test(ctx.actorAuthUserId||'')||!UUID.test(ctx.sessionId||'')||!ctx.roles?.includes('ADMIN'))fail('MONITOR_INVOICE_SCOPE_DENIED',403);if(new URL(req.url).search)fail('MONITOR_INVOICE_INVALID',400);
+ const a=[ctx.userId,ctx.actorAuthUserId,ctx.sessionId,null,i.clientId,i.contractId,i.dealId],scope={clientId:i.clientId,contractId:i.contractId,dealId:i.dealId};if(i.route==='state'&&req.method!=='GET'||i.route==='send'&&req.method!=='POST')fail('MONITOR_INVOICE_METHOD_NOT_ALLOWED',405);
+ const v=await io.scope(a);if(v?.dealId!==i.dealId||!UUID.test(v.dealKey||'')||v.sendAvailable!==true)fail('MONITOR_INVOICE_SCOPE_DENIED',403);
+ if(i.route==='state')return json({...scope,sendAvailable:true});
+ const size=req.headers.get('content-length');if(size!==null&&(!/^\d+$/.test(size)||Number(size)>MAX+1048576))fail('MONITOR_INVOICE_PDF_SIZE_INVALID',413);if(!String(req.headers.get('content-type')||'').toLowerCase().startsWith('multipart/form-data;'))fail('MONITOR_INVOICE_INVALID',400);
+ let form;try{form=await req.formData();}catch{fail('MONITOR_INVOICE_INVALID',400);}const names=[...form.keys()];if(names.length!==3||!['file','idempotencyKey','confirm'].every(k=>names.includes(k))||form.get('confirm')!=='true')fail('MONITOR_INVOICE_CONFIRMATION_REQUIRED',400);
+ const f=form.get('file'),key=form.get('idempotencyKey');if(!KEY.test(key||'')||!f||typeof f.arrayBuffer!=='function'||!filename(f.name)||f.type!=='application/pdf'||!Number.isSafeInteger(f.size)||f.size<12||f.size>MAX)fail('MONITOR_INVOICE_PDF_REQUIRED',400);
+ const bytes=new Uint8Array(await f.arrayBuffer());if(bytes.byteLength!==f.size||new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')fail('MONITOR_INVOICE_PDF_REQUIRED',400);try{await io.validatePdf(bytes);}catch{fail('MONITOR_INVOICE_PDF_REJECTED',400);}const digest=await sha(bytes),name=`monitoring-invoice/${v.dealKey}/${await sha(new TextEncoder().encode(['MONITOR_INVOICE_SEND_V1',ctx.userId,v.dealKey,key,digest].join('|')))}.pdf`;
+ // A deterministic private staging object supports exact retry; no overwrite.
+ // Server re-reads bytes and independently compares SHA before registration.
+ await io.putIfAbsent(name,bytes);const objectId=await io.rawObjectId(name);if(!UUID.test(objectId||''))fail('MONITOR_INVOICE_STORAGE_UNVERIFIED',502);const raw=await io.getBytes(name),verified=raw instanceof Uint8Array?raw:new Uint8Array(raw);if(verified.byteLength!==f.size||await sha(verified)!==digest)fail('MONITOR_INVOICE_FILE_HASH_MISMATCH',502);try{await io.validatePdf(verified);}catch{fail('MONITOR_INVOICE_STORAGE_UNVERIFIED',502);}
+ const r=await io.send(a,{key,confirm:true,objectId,sha256:digest,filename:f.name,size:f.size,verified});if(r?.dealId!==i.dealId||r.state!=='SENT'||r.kind!=='INVOICE'||!text(r.documentId,240)||r.filename!==f.name||r.sha256!==digest||r.size!==f.size||!UUID.test(r.eventId||'')||typeof r.sentAt!=='string'||!Number.isFinite(Date.parse(r.sentAt)))fail('MONITOR_INVOICE_SEND_UNVERIFIED',502);
+ return json({...scope,state:'SENT',kind:'INVOICE',documentId:r.documentId,filename:r.filename,sha256:r.sha256,size:r.size,sentAt:r.sentAt,eventId:r.eventId});
+}

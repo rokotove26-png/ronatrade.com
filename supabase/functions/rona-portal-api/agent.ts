@@ -46,6 +46,7 @@ async function agentDocumentRows(c:Ctx,documentId:string|null=null){
     join portal_private.deals x on x.id=d.deal_key
     where (${documentId}::text is null or d.document_id=${documentId}::text)
       and d.deal_key is not null
+      and not (coalesce(d.source_version,'') IN ('MONITORING_DS_EXTERNAL_ORIGINAL_V1','MONITORING_DS_EXCHANGE_V1','MONITORING_INVOICE_SEND_V1','MONITORING_SMGS_UPLOAD_V1') or (upper(d.document_type) IN ('ADDENDUM','SIGNED_ADDENDUM','INVOICE') and exists(select 1 from portal_private.monitoring_deal_registrations_v1 mon where mon.deal_key=d.deal_key)))
       and exists(
         select 1
         from portal_private.agent_deal_terms t
@@ -81,6 +82,7 @@ async function agentDocumentRows(c:Ctx,documentId:string|null=null){
     join portal_private.deals x on x.id=d.deal_key
     where (${documentId}::text is null or d.document_id=${documentId}::text)
       and d.deal_key is not null
+      and not (coalesce(d.source_version,'') IN ('MONITORING_DS_EXTERNAL_ORIGINAL_V1','MONITORING_DS_EXCHANGE_V1','MONITORING_INVOICE_SEND_V1','MONITORING_SMGS_UPLOAD_V1') or (upper(d.document_type) IN ('ADDENDUM','SIGNED_ADDENDUM','INVOICE') and exists(select 1 from portal_private.monitoring_deal_registrations_v1 mon where mon.deal_key=d.deal_key)))
       and portal_private.agent_user_has_deal_view_access(${c.user}::uuid,d.deal_key,now())
       and d.authority_state in (
         'VERIFIED'::portal_private.authority_state_enum,

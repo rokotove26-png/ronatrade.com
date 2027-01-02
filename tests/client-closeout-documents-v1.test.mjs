@@ -103,7 +103,7 @@ test('Client CLOSEOUT portal bridge preserves admin impersonation and multipart 
 
 
 test('CLOSEOUT projection is server-internal and no longer depends on ADMIN JWT context',()=>{
-  assert.match(owner,/async function closeoutProjectionForDealKey\(dealKey\)/);
+  assert.match(owner,/async function closeoutProjectionForDealKey\(dealKey,reader=sql\)/);
   assert.match(owner,/rail_deal_monitoring_control_v1/);
   assert.match(owner,/deal_finance_authority_payments_v8_read_v1/);
   assert.match(owner,/rail_operational_current_position_v1/);
@@ -115,5 +115,9 @@ test('CLOSEOUT projection is server-internal and no longer depends on ADMIN JWT 
   assert.doesNotMatch(clientBlock,/owner_deals_current_v4/);
   assert.doesNotMatch(completeBlock,/owner_deals_current_v4/);
   assert.match(clientBlock,/closeoutProjectionForDealKey\(d\.deal_key\)/);
-  assert.match(completeBlock,/closeoutProjectionForDealKey\(dealRows\[0\]\.id\)/);
+  assert.match(completeBlock,/closeoutProjectionForDealKey\(current\.id,tx\)/);
+  assert.match(completeBlock,/isolation level serializable/);
+  assert.match(completeBlock,/assertRailCloseoutCurrent\(readiness,body\)/);
+  assert.ok(completeBlock.indexOf('assertRailCloseoutCurrent(readiness,body)')<completeBlock.indexOf('ensureCloseoutAssistantArchiveTask(tx,ctx,current,dealId)'));
+  assert.match(completeBlock,/validateRailCloseoutConfirmation/);
 });

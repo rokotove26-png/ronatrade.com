@@ -2,6 +2,13 @@
 import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
 import { createClaimsRuntime } from "./claims.ts";
+import { monitoringDocumentPath, readMonitoringDocument } from "./monitoring-document-v1.mjs";
+import { monitoringDsPath, handleMonitoringDs } from "./monitoring-ds-exchange-v1.mjs";
+import { monitoringSmgsPath, handleMonitoringSmgs } from "./monitoring-smgs-upload-v1.mjs";
+import { monitoringInvoicePath, handleMonitoringInvoice } from "./monitoring-invoice-upload-v1.mjs";
+import { createMonitoringPdfValidator } from "./monitoring-ds-pdf-v1.mjs";
+import {assertRailCloseoutAdmin,validateRailCloseoutConfirmation,assertRailCloseoutCurrent,railCloseoutReadiness} from "./monitoring-rail-closeout-v1.mjs";
+import { monitoringOperationReadPath, readMonitoringOperations } from "./monitoring-operation-read-v1.mjs";
 import { resolveAdminImpersonation, recordImpersonationEvent, impersonationMetadata } from "../_shared/admin-impersonation-authority-v1.ts";
 
 const DB = Deno.env.get("SUPABASE_DB_URL");
@@ -494,7 +501,8 @@ async function registerDealPdf(ctx,req,dealId,kind,isClientUpload=false){
     if(allowed.length!==1)throw Object.assign(new Error('ROAD_DEAL_REQUIRED'),{status:409});
   }
   const parsed=await parsePdf(req);const d=(await sql`select d.id deal_key,d.client_key,d.contract_key,d.deal_id,cl.client_id from portal_private.deals d join portal_private.clients cl on cl.id=d.client_key where d.deal_id=${dealId} limit 1`)[0];if(!d)throw Object.assign(new Error('DEAL_NOT_FOUND'),{status:404});if(isClientUpload){const scope=await clientScope(ctx);if(!scope.some(x=>String(x.client_key)===String(d.client_key)))throw Object.assign(new Error('DEAL_ACCESS_DENIED'),{status:403})}
-  const raw=await uploadRaw(`deals/${d.client_id}/${dealId}/${kind.toLowerCase()}`,parsed);try{return await sql.begin(async tx=>{if(kind==='CMR'||roadInternalKind(kind)){const locked=await tx`select id from portal_private.deals where id=${d.deal_key}::uuid and v='road' and lifecycle_state::text='ACTIVE' and closed_at is null and upper(business_status) not in ('CANCELLED','CANCELED','CLOSED','COMPLETED') for update`;if(locked.length!==1)throw Object.assign(new Error('ROAD_DEAL_REQUIRED'),{status:409});const duplicate=await tx`select 1 from portal_private.documents doc join portal_private.document_versions dv on dv.id=doc.current_version_id and dv.document_key=doc.id where doc.deal_key=${d.deal_key}::uuid and upper(doc.document_type)=${kind} and doc.lifecycle_state::text='ACTIVE' and dv.is_current and dv.sha256=${parsed.sha256} limit 1`;if(duplicate.length)throw Object.assign(new Error(kind==='CMR'?'CMR_ALREADY_REGISTERED':'ROAD_SOURCE_ALREADY_REGISTERED'),{status:409});}const docKey=crypto.randomUUID(),docId=`${dealId}-${kind}-${crypto.randomUUID().slice(0,8)}`,versionKey=crypto.randomUUID();await tx`insert into portal_private.documents(id,document_id,document_type,client_key,contract_key,deal_key,authoritative_filename,source_system,source_version,source_timestamp,authority_state,lifecycle_state) values(${docKey}::uuid,${docId},${kind},${d.client_key}::uuid,${d.contract_key}::uuid,${d.deal_key}::uuid,${parsed.file.name},${isClientUpload?'CLIENT_PORTAL':'ADMIN_PORTAL'},'OWNER_ACCEPTANCE_V1',now(),'CONFIRMED'::portal_private.authority_state_enum,'ACTIVE'::portal_private.lifecycle_state_enum)`;await tx`insert into portal_private.document_versions(id,document_key,version_number,authoritative_filename,sha256,storage_path,uploaded_by,is_current,is_effective,source_system,source_version,source_timestamp,authority_state,lifecycle_state) values(${versionKey}::uuid,${docKey}::uuid,1,${parsed.file.name},${parsed.sha256},${raw.objectName},${ctx.impersonation?ctx.actorUserId:ctx.userId}::uuid,true,true,${isClientUpload?'CLIENT_PORTAL':'ADMIN_PORTAL'},'OWNER_ACCEPTANCE_V1',now(),'CONFIRMED'::portal_private.authority_state_enum,'ACTIVE'::portal_private.lifecycle_state_enum)`;await tx`insert into portal_private.storage_objects(bucket_id,object_name,storage_object_id,object_kind,client_key,contract_key,deal_key,document_version_key,content_type,byte_size,sha256,storage_state,created_by,verified_by,verified_at) values(${BUCKET},${raw.objectName},${raw.rawId}::uuid,'DOCUMENT',${d.client_key}::uuid,${d.contract_key}::uuid,${d.deal_key}::uuid,${versionKey}::uuid,'application/pdf',${parsed.file.size},${parsed.sha256},'VERIFIED',${ctx.impersonation?ctx.actorUserId:ctx.userId}::uuid,${ctx.impersonation?ctx.actorUserId:ctx.userId}::uuid,now())`;await tx`update portal_private.documents set current_version_id=${versionKey}::uuid,updated_at=now() where id=${docKey}::uuid`;if(!roadInternalKind(kind))await tx`insert into portal_private.owner_deal_documents(deal_key,document_key,document_kind) values(${d.deal_key}::uuid,${docKey}::uuid,${kind})`;if(kind==='SIGNED_ADDENDUM')await tx`insert into portal_private.owner_deal_workflow(deal_key,signed_supplement_document_key) values(${d.deal_key}::uuid,${docKey}::uuid) on conflict(deal_key) do update set signed_supplement_document_key=excluded.signed_supplement_document_key,updated_at=now()`;await audit(tx,ctx,`OWNER_${kind}_UPLOADED`,'DEAL',dealId,req,{documentId:docId,sha256:parsed.sha256});return{dealId,documentId:docId,kind,filename:parsed.file.name}})}catch(e){await service.storage.from(BUCKET).remove([raw.objectName]).catch(()=>{});throw e}}
+  if(isClientUpload&&kind==='SIGNED_ADDENDUM'){const allowed=await sql`select 1 from portal_private.deals z where z.id=${d.deal_key}::uuid and not exists(select 1 from portal_private.monitoring_deal_registrations_v1 mon where mon.deal_key=z.id) and not exists(select 1 from portal_private.documents doc where doc.deal_key=z.id and coalesce(doc.source_version,'') IN ('MONITORING_DS_EXTERNAL_ORIGINAL_V1','MONITORING_DS_EXCHANGE_V1'))`;if(allowed.length!==1)throw Object.assign(new Error('MONITOR_DS_USE_EXACT_WORKFLOW'),{status:409});}
+  const raw=await uploadRaw(`deals/${d.client_id}/${dealId}/${kind.toLowerCase()}`,parsed);try{return await sql.begin(async tx=>{if(isClientUpload&&kind==='SIGNED_ADDENDUM'){const allowed=await tx`select 1 from portal_private.deals z where z.id=${d.deal_key}::uuid and not exists(select 1 from portal_private.monitoring_deal_registrations_v1 mon where mon.deal_key=z.id) and not exists(select 1 from portal_private.documents doc where doc.deal_key=z.id and coalesce(doc.source_version,'') IN ('MONITORING_DS_EXTERNAL_ORIGINAL_V1','MONITORING_DS_EXCHANGE_V1')) for update of z`;if(allowed.length!==1)throw Object.assign(new Error('MONITOR_DS_USE_EXACT_WORKFLOW'),{status:409});}if(kind==='CMR'||roadInternalKind(kind)){const locked=await tx`select id from portal_private.deals where id=${d.deal_key}::uuid and v='road' and lifecycle_state::text='ACTIVE' and closed_at is null and upper(business_status) not in ('CANCELLED','CANCELED','CLOSED','COMPLETED') for update`;if(locked.length!==1)throw Object.assign(new Error('ROAD_DEAL_REQUIRED'),{status:409});const duplicate=await tx`select 1 from portal_private.documents doc join portal_private.document_versions dv on dv.id=doc.current_version_id and dv.document_key=doc.id where doc.deal_key=${d.deal_key}::uuid and upper(doc.document_type)=${kind} and doc.lifecycle_state::text='ACTIVE' and dv.is_current and dv.sha256=${parsed.sha256} limit 1`;if(duplicate.length)throw Object.assign(new Error(kind==='CMR'?'CMR_ALREADY_REGISTERED':'ROAD_SOURCE_ALREADY_REGISTERED'),{status:409});}const docKey=crypto.randomUUID(),docId=`${dealId}-${kind}-${crypto.randomUUID().slice(0,8)}`,versionKey=crypto.randomUUID();await tx`insert into portal_private.documents(id,document_id,document_type,client_key,contract_key,deal_key,authoritative_filename,source_system,source_version,source_timestamp,authority_state,lifecycle_state) values(${docKey}::uuid,${docId},${kind},${d.client_key}::uuid,${d.contract_key}::uuid,${d.deal_key}::uuid,${parsed.file.name},${isClientUpload?'CLIENT_PORTAL':'ADMIN_PORTAL'},'OWNER_ACCEPTANCE_V1',now(),'CONFIRMED'::portal_private.authority_state_enum,'ACTIVE'::portal_private.lifecycle_state_enum)`;await tx`insert into portal_private.document_versions(id,document_key,version_number,authoritative_filename,sha256,storage_path,uploaded_by,is_current,is_effective,source_system,source_version,source_timestamp,authority_state,lifecycle_state) values(${versionKey}::uuid,${docKey}::uuid,1,${parsed.file.name},${parsed.sha256},${raw.objectName},${ctx.impersonation?ctx.actorUserId:ctx.userId}::uuid,true,true,${isClientUpload?'CLIENT_PORTAL':'ADMIN_PORTAL'},'OWNER_ACCEPTANCE_V1',now(),'CONFIRMED'::portal_private.authority_state_enum,'ACTIVE'::portal_private.lifecycle_state_enum)`;await tx`insert into portal_private.storage_objects(bucket_id,object_name,storage_object_id,object_kind,client_key,contract_key,deal_key,document_version_key,content_type,byte_size,sha256,storage_state,created_by,verified_by,verified_at) values(${BUCKET},${raw.objectName},${raw.rawId}::uuid,'DOCUMENT',${d.client_key}::uuid,${d.contract_key}::uuid,${d.deal_key}::uuid,${versionKey}::uuid,'application/pdf',${parsed.file.size},${parsed.sha256},'VERIFIED',${ctx.impersonation?ctx.actorUserId:ctx.userId}::uuid,${ctx.impersonation?ctx.actorUserId:ctx.userId}::uuid,now())`;await tx`update portal_private.documents set current_version_id=${versionKey}::uuid,updated_at=now() where id=${docKey}::uuid`;if(!roadInternalKind(kind))await tx`insert into portal_private.owner_deal_documents(deal_key,document_key,document_kind) values(${d.deal_key}::uuid,${docKey}::uuid,${kind})`;if(kind==='SIGNED_ADDENDUM')await tx`insert into portal_private.owner_deal_workflow(deal_key,signed_supplement_document_key) values(${d.deal_key}::uuid,${docKey}::uuid) on conflict(deal_key) do update set signed_supplement_document_key=excluded.signed_supplement_document_key,updated_at=now()`;await audit(tx,ctx,`OWNER_${kind}_UPLOADED`,'DEAL',dealId,req,{documentId:docId,sha256:parsed.sha256});return{dealId,documentId:docId,kind,filename:parsed.file.name}})}catch(e){await service.storage.from(BUCKET).remove([raw.objectName]).catch(()=>{});throw e}}
 
 const ADMIN_CLOSEOUT_DOCUMENT_KINDS=Object.freeze({
   'return-instruction':'EMPTY_WAGON_RETURN_INSTRUCTION',
@@ -513,8 +521,8 @@ const CLOSEOUT_DOCUMENT_KINDS=Object.freeze([
   'SMGS_EMPTY_WAGONS'
 ]);
 
-async function closeoutProjectionForDealKey(dealKey){
-  const rows=await sql`
+async function closeoutProjectionForDealKey(dealKey,reader=sql){
+  const rows=await reader`
     with base as (
       select
         d.id as deal_key,
@@ -862,26 +870,48 @@ async function ensureCloseoutAssistantArchiveTask(tx,ctx,current,dealId){
   };
 }
 
+async function railCloseoutCurrent(tx,ctx,dealId,lock=false){
+  assertRailCloseoutAdmin(ctx);
+  const actor=await tx`select a.portal_user_id from portal_private.resolve_portal_auth(${ctx.actorAuthUserId}::uuid,${ctx.sessionId}) a join auth.sessions s on s.id=${ctx.sessionId}::uuid and s.user_id=${ctx.actorAuthUserId}::uuid where a.session_allowed and (s.not_after is null or s.not_after>now()) and 'ADMIN'=any(a.roles)`;
+  if(actor.length!==1||String(actor[0].portal_user_id)!==ctx.userId)throw Object.assign(Error('RAIL_CLOSEOUT_ADMIN_REQUIRED'),{status:403});
+  const rows=lock?await tx`select id,deal_id,client_key,contract_key,v,business_status,lifecycle_state::text lifecycle_state,closed_at from portal_private.deals where deal_id=${dealId} for update`:await tx`select id,deal_id,client_key,contract_key,v,business_status,lifecycle_state::text lifecycle_state,closed_at from portal_private.deals where deal_id=${dealId}`;
+  if(rows.length!==1)throw Object.assign(Error('DEAL_NOT_FOUND'),{status:404});
+  if(rows[0].v!=='rail')throw Object.assign(Error('RAIL_CLOSEOUT_REQUIRES_RAIL_DEAL'),{status:409});
+  return rows[0];
+}
+async function currentRailCloseout(ctx,dealId){
+  return sql.begin('isolation level repeatable read read only',async tx=>{
+    const current=await railCloseoutCurrent(tx,ctx,dealId);
+    const deal=await closeoutProjectionForDealKey(current.id,tx);
+    return railCloseoutReadiness({sql:tx,projection:deal},ctx,current);
+  });
+}
 async function completeDealFromCloseout(ctx,req,dealId){
-  const dealRows=await sql`select id from portal_private.deals where deal_id=${dealId} limit 1`;
-  if(dealRows.length!==1)throw Object.assign(new Error('DEAL_NOT_FOUND'),{status:404});
-  const deal=await closeoutProjectionForDealKey(dealRows[0].id);
-  if(!deal)throw Object.assign(new Error('DEAL_NOT_FOUND'),{status:404});
-  if(deal.post_rail_completion_attention!==true||String(deal.closeout_stage||'').toUpperCase()!=='CLOSEOUT'){
-    throw Object.assign(new Error('DEAL_NOT_IN_CLOSEOUT'),{status:409});
-  }
-  return sql.begin(async tx=>{
-    const rows=await tx`select id,deal_id,client_key,contract_key,business_status,lifecycle_state::text lifecycle_state,closed_at
-      from portal_private.deals where deal_id=${dealId} for update`;
-    if(rows.length!==1)throw Object.assign(new Error('DEAL_NOT_FOUND'),{status:404});
-    const current=rows[0],business=String(current.business_status||'').toUpperCase(),life=String(current.lifecycle_state||'').toUpperCase();
-    const assistantArchive=await ensureCloseoutAssistantArchiveTask(tx,ctx,current,dealId);
+  assertRailCloseoutAdmin(ctx);
+  const body=validateRailCloseoutConfirmation(await jsonBody(req));
+  return sql.begin('isolation level serializable',async tx=>{
+    const current=await railCloseoutCurrent(tx,ctx,dealId,true);
+    const business=String(current.business_status||'').toUpperCase(),life=String(current.lifecycle_state||'').toUpperCase();
+    // Existing already-closed records remain unchanged; never create an archive on a denied/replayed action.
     if(life==='CLOSED'||['CLOSED','COMPLETED','SETTLED'].includes(business)){
-      return{dealId,status:'CLOSED',reused:true,closedAt:current.closed_at||null,assistantArchive};
+      const prior=await tx`select 1 from portal_private.audit_events where actor_user_id=${ctx.userId}::uuid and action='OWNER_DEAL_COMPLETED' and entity_type='DEAL' and entity_id=${dealId} and metadata->>'readinessToken'=${body.readinessToken} and metadata->>'serverBusinessDate'=${body.businessDate} limit 1`;
+      if(prior.length!==1)throw Object.assign(Error('RAIL_CLOSEOUT_CURRENT_PROOF_REQUIRED'),{status:409});
+      return {dealId,status:'CLOSED',reused:true,closedAt:current.closed_at||null};
     }
-    if(life!=='ACTIVE'||['CANCELLED','CANCELED','ANNULLED','VOID','TERMINATED','ARCHIVED'].includes(business)){
-      throw Object.assign(new Error('DEAL_NOT_ACTIVE'),{status:409});
-    }
+    if(life!=='ACTIVE'||['CANCELLED','CANCELED','ANNULLED','VOID','TERMINATED','ARCHIVED'].includes(business))throw Object.assign(Error('DEAL_NOT_ACTIVE'),{status:409});
+    // Existing writers share the deal lock; explicitly lock current documentary links,
+    // versions, storage, and Finance authority before the same-transaction proof read.
+    await tx`select odd.id from portal_private.owner_deal_documents odd where odd.deal_key=${current.id}::uuid for share`;
+    await tx`select doc.id from portal_private.documents doc where doc.deal_key=${current.id}::uuid for share`;
+    await tx`select dv.id from portal_private.document_versions dv join portal_private.documents doc on doc.id=dv.document_key where doc.deal_key=${current.id}::uuid and dv.is_current for share of dv`;
+    await tx`select so.id from portal_private.storage_objects so where so.deal_key=${current.id}::uuid for share`;
+    await tx`select f.id from portal_private.deal_finance_authority_v7 f where f.deal_key=${current.id}::uuid for share`;
+    await tx`select c.deal_key from portal_private.rail_deal_monitoring_control_v1 c where c.deal_key=${current.id}::uuid for share`;
+    const deal=await closeoutProjectionForDealKey(current.id,tx);
+    if(!deal||deal.post_rail_completion_attention!==true||String(deal.closeout_stage||'').toUpperCase()!=='CLOSEOUT')throw Object.assign(Error('DEAL_NOT_IN_CLOSEOUT'),{status:409});
+    const readiness=await railCloseoutReadiness({sql:tx,projection:deal},ctx,current);
+    assertRailCloseoutCurrent(readiness,body);
+    const assistantArchive=await ensureCloseoutAssistantArchiveTask(tx,ctx,current,dealId);
     const changed=await tx`update portal_private.deals
       set business_status='CLOSED',
           lifecycle_state='CLOSED'::portal_private.lifecycle_state_enum,
@@ -893,6 +923,7 @@ async function completeDealFromCloseout(ctx,req,dealId){
       source:'ADMIN_LK_CLOSEOUT',
       closeoutStage:'CLOSEOUT',
       closeoutProjectionVersion:'ADMIN_DEAL_CLOSEOUT_PROJECTION_V1',
+      readinessToken:readiness.readinessToken,serverBusinessDate:readiness.serverBusinessDate,verifiedDocumentKinds:readiness.documentsVerified,
       assistantArchiveTaskId:assistantArchive.taskId,
       assistantArchiveDocumentCount:assistantArchive.documentCount,
       assistantArchiveTargetRole:assistantArchive.targetRole,
@@ -912,7 +943,7 @@ async function completeDealFromCloseout(ctx,req,dealId){
 async function paymentHandoff(ctx,req,dealId){const rows=await sql`select d.id deal_key,odd.document_key from portal_private.deals d left join portal_private.owner_deal_documents odd on odd.deal_key=d.id and odd.document_kind='SIGNED_ADDENDUM' where d.deal_id=${dealId} order by odd.updated_at desc nulls last limit 1`;if(!rows.length)throw Object.assign(new Error('DEAL_NOT_FOUND'),{status:404});if(!rows[0].document_key)throw Object.assign(new Error('SIGNED_ADDENDUM_REQUIRED'),{status:409});return sql.begin(async tx=>{await tx`insert into portal_private.owner_deal_workflow(deal_key,payment_handoff_state,payment_handoff_at,payment_handoff_by,signed_supplement_document_key,signed_supplement_checked_at,signed_supplement_checked_by) values(${rows[0].deal_key}::uuid,'SENT',now(),${ctx.userId}::uuid,${rows[0].document_key}::uuid,now(),${ctx.userId}::uuid) on conflict(deal_key) do update set payment_handoff_state='SENT',payment_handoff_at=now(),payment_handoff_by=${ctx.userId}::uuid,signed_supplement_document_key=${rows[0].document_key}::uuid,signed_supplement_checked_at=now(),signed_supplement_checked_by=${ctx.userId}::uuid,updated_at=now()`;await tx`update portal_private.owner_deal_documents set checked_by_admin=true,checked_at=now(),checked_by=${ctx.userId}::uuid,updated_at=now() where deal_key=${rows[0].deal_key}::uuid and document_key=${rows[0].document_key}::uuid and document_kind='SIGNED_ADDENDUM'`;await audit(tx,ctx,'OWNER_DEAL_SENT_TO_PAYMENTS','DEAL',dealId,req,{});return{dealId,status:'SENT'}})}
 
 async function signedUrlForDocument(ctx,documentId,mode){let allowed=[];if(mode==='client')allowed=(await clientScope(ctx)).map(x=>String(x.client_key));else if(mode==='agent')allowed=(await agentScope(ctx)).map(x=>String(x.client_key));
-  const rows=await sql`select d.id,d.document_id,d.client_key,d.document_type,d.authoritative_filename,dv.storage_path,so.bucket_id from portal_private.documents d join portal_private.document_versions dv on dv.id=d.current_version_id and dv.document_key=d.id join portal_private.storage_objects so on so.document_version_key=dv.id and so.storage_state='VERIFIED' where d.document_id=${documentId} and d.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum and dv.is_current and dv.is_effective limit 1`;if(!rows.length)throw Object.assign(new Error('DOCUMENT_NOT_FOUND'),{status:404});const r=rows[0];if(mode!=='admin'&&!allowed.includes(String(r.client_key)))throw Object.assign(new Error('DOCUMENT_ACCESS_DENIED'),{status:403});const kind=String(r.document_type||'').toUpperCase();if(mode!=='admin'&&(kind.startsWith('ROAD_')||mode==='agent'&&kind==='CMR'))throw Object.assign(new Error('DOCUMENT_ACCESS_DENIED'),{status:403});if(mode==='client'&&kind==='CMR'){const scope=await clientScope(ctx);const cmr=await sql`select doc.client_key,doc.contract_key,doc.deal_key from portal_private.documents doc join portal_private.deals d on d.id=doc.deal_key and d.v='road' and d.client_key=doc.client_key and d.contract_key=doc.contract_key where doc.id=${r.id}::uuid`;if(cmr.length!==1||!scope.some(x=>String(x.client_key)===String(cmr[0].client_key)&&String(x.contract_key)===String(cmr[0].contract_key)))throw Object.assign(new Error('DOCUMENT_ACCESS_DENIED'),{status:403});if(ctx.impersonation?.subjectMode!=='ADMIN_ENTITY'){const permit=await sql`select portal_private.client_user_has_deal_access(${ctx.userId}::uuid,${cmr[0].deal_key}::uuid,now()) allowed`;if(permit[0]?.allowed!==true)throw Object.assign(new Error('DOCUMENT_ACCESS_DENIED'),{status:403});}}const {data,error}=await service.storage.from(String(r.bucket_id||BUCKET)).createSignedUrl(String(r.storage_path),120,{download:String(r.authoritative_filename||'document.pdf')});if(error||!data?.signedUrl)throw Object.assign(new Error('SIGNED_URL_FAILED'),{status:502});return{documentId:String(r.document_id),filename:String(r.authoritative_filename),url:data.signedUrl,expiresIn:120}}
+  const rows=await sql`select d.id,d.document_id,d.client_key,d.document_type,d.source_version,exists(select 1 from portal_private.monitoring_deal_registrations_v1 mon where mon.deal_key=d.deal_key) monitoring_registered_deal,d.authoritative_filename,dv.storage_path,so.bucket_id from portal_private.documents d join portal_private.document_versions dv on dv.id=d.current_version_id and dv.document_key=d.id join portal_private.storage_objects so on so.document_version_key=dv.id and so.storage_state='VERIFIED' where d.document_id=${documentId} and d.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum and dv.is_current and dv.is_effective limit 1`;if(!rows.length)throw Object.assign(new Error('DOCUMENT_NOT_FOUND'),{status:404});const r=rows[0];if(mode!=='admin'&&!allowed.includes(String(r.client_key)))throw Object.assign(new Error('DOCUMENT_ACCESS_DENIED'),{status:403});const kind=String(r.document_type||'').toUpperCase();if(mode!=='admin'&&(kind.startsWith('ROAD_')||mode==='agent'&&kind==='CMR'||['MONITORING_DS_EXTERNAL_ORIGINAL_V1','MONITORING_DS_EXCHANGE_V1','MONITORING_INVOICE_SEND_V1','MONITORING_SMGS_UPLOAD_V1'].includes(String(r.source_version||''))||mode==='agent'&&r.monitoring_registered_deal===true&&['ADDENDUM','SIGNED_ADDENDUM','INVOICE'].includes(kind)||mode==='client'&&r.monitoring_registered_deal===true&&['ADDENDUM','SIGNED_ADDENDUM'].includes(kind)))throw Object.assign(new Error('DOCUMENT_ACCESS_DENIED'),{status:403});if(mode==='client'&&kind==='CMR'){const scope=await clientScope(ctx);const cmr=await sql`select doc.client_key,doc.contract_key,doc.deal_key from portal_private.documents doc join portal_private.deals d on d.id=doc.deal_key and d.v='road' and d.client_key=doc.client_key and d.contract_key=doc.contract_key where doc.id=${r.id}::uuid`;if(cmr.length!==1||!scope.some(x=>String(x.client_key)===String(cmr[0].client_key)&&String(x.contract_key)===String(cmr[0].contract_key)))throw Object.assign(new Error('DOCUMENT_ACCESS_DENIED'),{status:403});if(ctx.impersonation?.subjectMode!=='ADMIN_ENTITY'){const permit=await sql`select portal_private.client_user_has_deal_access(${ctx.userId}::uuid,${cmr[0].deal_key}::uuid,now()) allowed`;if(permit[0]?.allowed!==true)throw Object.assign(new Error('DOCUMENT_ACCESS_DENIED'),{status:403});}}const {data,error}=await service.storage.from(String(r.bucket_id||BUCKET)).createSignedUrl(String(r.storage_path),120,{download:String(r.authoritative_filename||'document.pdf')});if(error||!data?.signedUrl)throw Object.assign(new Error('SIGNED_URL_FAILED'),{status:502});return{documentId:String(r.document_id),filename:String(r.authoritative_filename),url:data.signedUrl,expiresIn:120}}
 
 async function clientRadio(ctx,scopeInput=null){
   const scope=Array.isArray(scopeInput)?scopeInput:await clientScope(ctx);
@@ -1025,7 +1056,7 @@ async function clientBootstrap(ctx){const scope=await clientScope(ctx),keys=scop
   const prices:any[]=[]; // Legacy price-book data is retired.
   const applications=await sql`select a.application_id,a.product,a.quantity_tonnes,a.status::text,a.proposed_price,a.proposed_currency,d.deal_id,w.counter_price,w.counter_currency,w.client_counter_response from portal_private.client_applications a left join portal_private.deals d on d.id=a.linked_deal_key left join portal_private.owner_application_workflow w on w.application_key=a.id where a.client_key = any(${keys}::uuid[]) and a.lifecycle_state<>'ARCHIVED'::portal_private.lifecycle_state_enum order by a.updated_at desc`;
   const deals=await sql`select d.deal_id,d.business_status,cl.legal_name,ct.contract_id from portal_private.deals d join portal_private.clients cl on cl.id=d.client_key join portal_private.contracts ct on ct.id=d.contract_key where d.client_key = any(${keys}::uuid[]) and d.lifecycle_state<>'ARCHIVED'::portal_private.lifecycle_state_enum order by d.updated_at desc`;
-  const documents=await sql`select d.deal_id,doc.document_id,doc.authoritative_filename,odd.document_kind from portal_private.owner_deal_documents odd join portal_private.deals d on d.id=odd.deal_key join portal_private.documents doc on doc.id=odd.document_key where d.client_key = any(${keys}::uuid[]) and doc.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum order by odd.updated_at desc`;
+  const documents=await sql`select d.deal_id,doc.document_id,doc.authoritative_filename,odd.document_kind from portal_private.owner_deal_documents odd join portal_private.deals d on d.id=odd.deal_key join portal_private.documents doc on doc.id=odd.document_key where d.client_key = any(${keys}::uuid[]) and doc.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum and not (coalesce(doc.source_version,'') IN ('MONITORING_DS_EXTERNAL_ORIGINAL_V1','MONITORING_DS_EXCHANGE_V1') or (upper(doc.document_type) IN ('ADDENDUM','SIGNED_ADDENDUM') and exists(select 1 from portal_private.monitoring_deal_registrations_v1 mon where mon.deal_key=doc.deal_key))) and coalesce(doc.source_version,'')<>'MONITORING_INVOICE_SEND_V1' order by odd.updated_at desc`;
   const {radio}=await clientRadio(ctx,scope);
   return{companies:contracts,prices,applications,deals,documents,analytics:[],news:[],radio};
 }
@@ -1036,7 +1067,7 @@ async function agentBootstrap(ctx){
   const {radio}=await agentRadio(ctx);
   if(!keys.length)return{companies:[],prices,applications:[],documents:[],radio};
   const applications=await sql`select a.application_id,a.product,a.quantity_tonnes,a.status::text,d.deal_id,cl.client_id,cl.legal_name from portal_private.client_applications a join portal_private.clients cl on cl.id=a.client_key left join portal_private.deals d on d.id=a.linked_deal_key where a.client_key = any(${keys}::uuid[]) and a.lifecycle_state<>'ARCHIVED'::portal_private.lifecycle_state_enum order by a.updated_at desc`;
-  const documents=await sql`select d.deal_id,cl.client_id,doc.document_id,doc.authoritative_filename,odd.document_kind from portal_private.owner_deal_documents odd join portal_private.deals d on d.id=odd.deal_key join portal_private.clients cl on cl.id=d.client_key join portal_private.documents doc on doc.id=odd.document_key where d.client_key = any(${keys}::uuid[]) and doc.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum order by odd.updated_at desc`;
+  const documents=await sql`select d.deal_id,cl.client_id,doc.document_id,doc.authoritative_filename,odd.document_kind from portal_private.owner_deal_documents odd join portal_private.deals d on d.id=odd.deal_key join portal_private.clients cl on cl.id=d.client_key join portal_private.documents doc on doc.id=odd.document_key where d.client_key = any(${keys}::uuid[]) and doc.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum and not (coalesce(doc.source_version,'') IN ('MONITORING_DS_EXTERNAL_ORIGINAL_V1','MONITORING_DS_EXCHANGE_V1','MONITORING_INVOICE_SEND_V1','MONITORING_SMGS_UPLOAD_V1') or (upper(doc.document_type) IN ('ADDENDUM','SIGNED_ADDENDUM','INVOICE') and exists(select 1 from portal_private.monitoring_deal_registrations_v1 mon where mon.deal_key=doc.deal_key))) order by odd.updated_at desc`;
   return{companies:scope,prices,applications,documents,radio};
 }
 
@@ -1080,6 +1111,7 @@ async function clientWorkflowBootstrap(ctx){
       join portal_private.documents doc on doc.id=odd.document_key
       where doc.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum
         and odd.document_kind in ('ADDENDUM','INVOICE','SIGNED_ADDENDUM')
+        and not (coalesce(doc.source_version,'') IN ('MONITORING_DS_EXTERNAL_ORIGINAL_V1','MONITORING_DS_EXCHANGE_V1') or (upper(doc.document_type) IN ('ADDENDUM','SIGNED_ADDENDUM') and exists(select 1 from portal_private.monitoring_deal_registrations_v1 mon where mon.deal_key=doc.deal_key))) and coalesce(doc.source_version,'')<>'MONITORING_INVOICE_SEND_V1'
         and d.client_key=any(${keys}::uuid[])
       order by doc.created_at desc
     `
@@ -1090,6 +1122,7 @@ async function clientWorkflowBootstrap(ctx){
       join portal_private.documents doc on doc.id=odd.document_key
       where doc.lifecycle_state='ACTIVE'::portal_private.lifecycle_state_enum
         and odd.document_kind in ('ADDENDUM','INVOICE','SIGNED_ADDENDUM')
+        and not (coalesce(doc.source_version,'') IN ('MONITORING_DS_EXTERNAL_ORIGINAL_V1','MONITORING_DS_EXCHANGE_V1') or (upper(doc.document_type) IN ('ADDENDUM','SIGNED_ADDENDUM') and exists(select 1 from portal_private.monitoring_deal_registrations_v1 mon where mon.deal_key=doc.deal_key))) and coalesce(doc.source_version,'')<>'MONITORING_INVOICE_SEND_V1'
         and d.client_key=any(${keys}::uuid[])
         and portal_private.client_user_has_deal_access(${ctx.userId}::uuid,d.id,now())
       order by doc.created_at desc
@@ -1170,6 +1203,49 @@ Deno.serve(async req=>{
   }
   if(ctx.impersonation){await recordImpersonationEvent(sql,{authUserId:ctx.actorAuthUserId,portalUserId:ctx.actorUserId,sessionId:ctx.sessionId,displayName:ctx.actorDisplayName,roles:ctx.actorRoles},ctx.impersonation,req,path,adminEntityReadStateMutation?'PORTAL_READ_STATE_MUTATION':(method==='GET'?'PORTAL_READ':'PORTAL_MUTATION'),'AUTHORIZED_DISPATCH',{source:'RONA_OWNER_ACCEPTANCE',read_state_mutation:adminEntityReadStateMutation});}
   try{
+    const monitoringOperations=method==='GET'?monitoringOperationReadPath(path):null;
+    if(monitoringOperations){const selectedScopes=monitoringOperations.role==='client'?await clientScope(ctx):[];const dsEnabled=Deno.env.get('RONA_MONITOR_DS_EXCHANGE_V1_ENABLE')==='true',invoiceEnabled=Deno.env.get('RONA_MONITOR_INVOICE_SEND_V1_ENABLE')==='true';const data=await sql.begin('isolation level repeatable read read only',tx=>readMonitoringOperations({sql:tx,clientScope:async()=>selectedScopes,dsEnabled,invoiceEnabled},ctx,monitoringOperations));return send(200,{ok:true,data});}
+    const dsExchange=monitoringDsPath(path);
+    if(dsExchange){
+      const enabled=Deno.env.get('RONA_MONITOR_DS_EXCHANGE_V1_ENABLE')==='true';
+      const adapter={enabled,
+        validatePdf:async bytes=>{const lib=await import('npm:pdf-lib@1.17.1');return createMonitoringPdfValidator(lib)(bytes);},
+        read:async a=>{const rows=await sql`select portal_private.monitoring_ds_read_v1(${a[0]}::uuid,${a[1]}::uuid,${a[2]}::uuid,${a[3]}::uuid,${a[4]},${a[5]},${a[6]},${a[7]}) as result`;return rows[0]?.result;},
+        append:async(a,b)=>{const rows=await sql`select portal_private.monitoring_ds_append_v1(${a[0]}::uuid,${a[1]}::uuid,${a[2]}::uuid,${a[3]}::uuid,${a[4]},${a[5]},${a[6]},${a[7]},${b.action},${b.sourceDocument}::uuid,${b.sourceVersion}::uuid,${b.sourceSha},${b.expectedRevision},${b.expectedEvent}::uuid,${b.key},${b.upload}::uuid,${b.sha},${b.name},${b.size},${b.reason},${b.verified}) as result`;return rows[0]?.result;},
+        sendOriginal:async(a,b)=>{const rows=await sql`select portal_private.monitoring_ds_send_original_v1(${a[0]}::uuid,${a[1]}::uuid,${a[2]}::uuid,${a[3]}::uuid,${a[5]},${a[6]},${a[7]},${b.key},${b.objectId}::uuid,${b.sha256},${b.filename},${b.size},${b.verified}) as result`;return rows[0]?.result;},
+        downloadTicket:async(a,b)=>{const rows=await sql`select portal_private.monitoring_ds_download_ticket_v1(${a[0]}::uuid,${a[1]}::uuid,${a[2]}::uuid,${a[3]}::uuid,${a[5]},${a[6]},${a[7]},${b.sourceDocument}::uuid,${b.sourceVersion}::uuid,${b.sourceSha},${b.expectedRevision},${b.expectedEvent}::uuid,${b.key},${b.verified}) as result`;return rows[0]?.result;},
+        downloadReceipt:async(a,b)=>{const rows=await sql`select portal_private.monitoring_ds_download_receipt_v1(${a[0]}::uuid,${a[1]}::uuid,${a[2]}::uuid,${a[3]}::uuid,${a[5]},${a[6]},${a[7]},${b.ticket}::uuid,${b.key},${b.sourceSha},${b.receivedSha},${b.receivedSize},${b.expectedRevision},${b.expectedEvent}::uuid,${b.verified}) as result`;return rows[0]?.result;},
+        getBytes:async name=>{const {data,error}=await service.storage.from(BUCKET).download(name);if(error||!data||data.size>MAX_PDF)throw Object.assign(Error('MONITOR_DS_STORAGE_READ_FAILED'),{status:502});return new Uint8Array(await data.arrayBuffer());},
+        putIfAbsent:async(name,bytes)=>{const {error}=await service.storage.from(BUCKET).upload(name,bytes,{contentType:'application/pdf',upsert:false,cacheControl:'0'});if(error&&!await rawStorageObjectId(name))throw Object.assign(Error('MONITOR_DS_STORAGE_UPLOAD_FAILED'),{status:502});},
+        rawObjectId:rawStorageObjectId};
+      try{return await handleMonitoringDs(adapter,ctx,dsExchange,req);}catch(e){const code=String(e?.message||'');if(/^MONITOR_DS_[A-Z_]+$/.test(code)||code==='COOPERATION_SUSPENDED'||code==='COOPERATION_SCOPE_UNAVAILABLE')return send(Number(e?.status)||(code==='MONITOR_DS_SCOPE_DENIED'||code==='COOPERATION_SUSPENDED'?403:409),{ok:false,code});return send(503,{ok:false,code:'MONITOR_DS_AUTHORITY_UNAVAILABLE'});}
+    }
+    const invoiceUpload=monitoringInvoicePath(path);
+    if(invoiceUpload){
+      const enabled=Deno.env.get('RONA_MONITOR_INVOICE_SEND_V1_ENABLE')==='true';
+      const adapter={enabled,
+        validatePdf:async bytes=>{const lib=await import('npm:pdf-lib@1.17.1');return createMonitoringPdfValidator(lib)(bytes);},
+        scope:async a=>{const rows=await sql`select portal_private.monitoring_invoice_upload_scope_v1(${a[0]}::uuid,${a[1]}::uuid,${a[2]}::uuid,${a[3]}::uuid,${a[4]},${a[5]},${a[6]}) as result`;return rows[0]?.result;},
+        send:async(a,b)=>{const rows=await sql`select portal_private.monitoring_invoice_send_v1(${a[0]}::uuid,${a[1]}::uuid,${a[2]}::uuid,${a[3]}::uuid,${a[4]},${a[5]},${a[6]},${b.key},${b.confirm},${b.objectId}::uuid,${b.sha256},${b.filename},${b.size},${b.verified}) as result`;return rows[0]?.result;},
+        getBytes:async name=>{const {data,error}=await service.storage.from(BUCKET).download(name);if(error||!data||data.size>MAX_PDF)throw Object.assign(Error('MONITOR_INVOICE_STORAGE_UNVERIFIED'),{status:502});return new Uint8Array(await data.arrayBuffer());},
+        putIfAbsent:async(name,bytes)=>{const {error}=await service.storage.from(BUCKET).upload(name,bytes,{contentType:'application/pdf',upsert:false,cacheControl:'0'});if(error&&!await rawStorageObjectId(name))throw Object.assign(Error('MONITOR_INVOICE_STORAGE_UPLOAD_FAILED'),{status:502});},
+        rawObjectId:rawStorageObjectId};
+      try{return await handleMonitoringInvoice(adapter,ctx,invoiceUpload,req);}catch(e){const code=String(e?.message||'');if(/^MONITOR_INVOICE_[A-Z_]+$/.test(code)||code==='COOPERATION_SUSPENDED'||code==='COOPERATION_SCOPE_UNAVAILABLE')return send(Number(e?.status)||(code==='MONITOR_INVOICE_SCOPE_DENIED'||code==='COOPERATION_SUSPENDED'?403:409),{ok:false,code});return send(503,{ok:false,code:'MONITOR_INVOICE_AUTHORITY_UNAVAILABLE'});}
+    }
+    const smgsUpload=monitoringSmgsPath(path);
+    if(smgsUpload){
+      const enabled=Deno.env.get('RONA_MONITOR_SMGS_UPLOAD_V1_ENABLE')==='true';
+      const adapter={enabled,
+        validatePdf:async bytes=>{const lib=await import('npm:pdf-lib@1.17.1');return createMonitoringPdfValidator(lib)(bytes);},
+        scope:async a=>{const rows=await sql`select portal_private.monitoring_smgs_upload_scope_v1(${a[0]}::uuid,${a[1]}::uuid,${a[2]}::uuid,${a[3]}::uuid,${a[4]},${a[5]},${a[6]}) as result`;return rows[0]?.result;},
+        upload:async(a,b)=>{const rows=await sql`select portal_private.monitoring_smgs_upload_v1(${a[0]}::uuid,${a[1]}::uuid,${a[2]}::uuid,${a[3]}::uuid,${a[4]},${a[5]},${a[6]},${b.key},${b.confirm},${b.objectId}::uuid,${b.sha256},${b.filename},${b.size},${b.verified},${b.expectedRevision},${b.expectedEventId}::uuid) as result`;return rows[0]?.result;},
+        getBytes:async name=>{const {data,error}=await service.storage.from(BUCKET).download(name);if(error||!data||data.size>MAX_PDF)throw Object.assign(Error('MONITOR_SMGS_STORAGE_UNVERIFIED'),{status:502});return new Uint8Array(await data.arrayBuffer());},
+        putIfAbsent:async(name,bytes)=>{const {error}=await service.storage.from(BUCKET).upload(name,bytes,{contentType:'application/pdf',upsert:false,cacheControl:'0'});if(error&&!await rawStorageObjectId(name))throw Object.assign(Error('MONITOR_SMGS_STORAGE_UPLOAD_FAILED'),{status:502});},
+        rawObjectId:rawStorageObjectId};
+      try{return await handleMonitoringSmgs(adapter,ctx,smgsUpload,req);}catch(e){const code=String(e?.message||'');if(/^MONITOR_SMGS_[A-Z_]+$/.test(code)||code==='COOPERATION_SUSPENDED'||code==='COOPERATION_SCOPE_UNAVAILABLE')return send(Number(e?.status)||(code==='MONITOR_SMGS_SCOPE_DENIED'||code==='COOPERATION_SUSPENDED'?403:409),{ok:false,code});return send(503,{ok:false,code:'MONITOR_SMGS_AUTHORITY_UNAVAILABLE'});}
+    }
+    const monitoringDocument=method==='GET'?monitoringDocumentPath(path):null;
+    if(monitoringDocument){const data=await readMonitoringDocument({sql,clientScope,bucket:BUCKET,storageOrigin:new URL(SUPA_URL).origin,signPdf:async(bucket,objectName,filename,expiry)=>{const {data,error}=await service.storage.from(bucket).createSignedUrl(objectName,expiry,{download:filename});if(error||!data?.signedUrl)throw Object.assign(new Error('MONITORING_DOCUMENT_SIGNED_URL_FAILED'),{status:502});return data.signedUrl;}},ctx,monitoringDocument);return send(200,{ok:true,data});}
     if(path==='/admin/bootstrap'&&method==='GET'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await adminSnapshot()})}
     if(path==='/admin/claims'||path.startsWith('/admin/claims/')){requireRole(ctx,'ADMIN');const cr=await claimsRuntime.handle(ctx,req,path,method);if(cr)return send(cr.status,cr.body)}
     let m=path.match(/^\/admin\/applications\/([^/]+)\/(accept|reject|counter-offer|supplier-approved|cancel)$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await updateApplication(ctx,req,decodeURIComponent(m[1]),m[2])})}
@@ -1180,6 +1256,7 @@ Deno.serve(async req=>{
     m=path.match(/^\/admin\/deals\/([^/]+)\/road-source\/(assignment|route|position|consent|manifest)$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await registerDealPdf(ctx,req,decodeURIComponent(m[1]),ROAD_INTERNAL_DOCUMENT_KINDS[m[2]],false)})}
     m=path.match(/^\/admin\/deals\/([^/]+)\/cmr$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await registerDealPdf(ctx,req,decodeURIComponent(m[1]),'CMR',false)})}
     m=path.match(/^\/admin\/deals\/([^/]+)\/closeout-documents\/(return-instruction|return-rail-codes)$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await registerDealPdf(ctx,req,decodeURIComponent(m[1]),ADMIN_CLOSEOUT_DOCUMENT_KINDS[m[2]],false)})}
+    m=path.match(/^\/admin\/deals\/([^/]+)\/closeout-state$/);if(m&&method==='GET'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await currentRailCloseout(ctx,decodeURIComponent(m[1]))})}
     m=path.match(/^\/admin\/deals\/([^/]+)\/complete$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await completeDealFromCloseout(ctx,req,decodeURIComponent(m[1]))})}
     m=path.match(/^\/admin\/deals\/([^/]+)\/send-to-payments$/);if(m&&method==='POST'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await paymentHandoff(ctx,req,decodeURIComponent(m[1]))})}
     m=path.match(/^\/admin\/documents\/([^/]+)\/download$/);if(m&&method==='GET'){requireRole(ctx,'ADMIN');return send(200,{ok:true,data:await signedUrlForDocument(ctx,decodeURIComponent(m[1]),'admin')})}

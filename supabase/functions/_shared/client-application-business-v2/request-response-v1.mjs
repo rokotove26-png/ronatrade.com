@@ -21,11 +21,12 @@ export async function submitRequestResponse(db,c,b,requestId,correlationId,admin
 }
 
 export function dealDraftInput(b){return exact(b,['applicationId','expectedRevision','expectedEventId','expectedTermsSha256'])&&txt(b.applicationId,160)&&id.test(b.applicationId)&&Number.isSafeInteger(b.expectedRevision)&&b.expectedRevision>0&&b.expectedRevision<=999999999&&typeof b.expectedEventId==='string'&&uuid.test(b.expectedEventId)&&typeof b.expectedTermsSha256==='string'&&hash.test(b.expectedTermsSha256)?b:null;}
+export function validDealDraft(r,b){return exact(r,['applicationId','revision','eventId','termsSha256','state','client','contract','terms','planning','resource','clientConsent','amountPreview','missingInputs','nonbinding','dealAuthorized','dealId'])&&r.applicationId===b.applicationId&&r.revision===b.expectedRevision&&r.eventId===b.expectedEventId&&r.termsSha256===b.expectedTermsSha256&&r.state==='RESOURCE_CONFIRMED'&&r.nonbinding===true&&r.dealAuthorized===false&&r.dealId===null&&r.resource?.kind==='OWNER_ATTESTATION'&&r.resource.externalProofVerified===false&&r.planning?.planningOnly===true&&r.planning.actualLoadConfirmed===false&&Array.isArray(r.missingInputs)&&r.missingInputs.includes('OWNER_DEAL_REGISTRATION');}
 export async function readDealDraft(db,c,b){
  if(!dealDraftInput(b)||!c||c.impersonation||!Array.isArray(c.roles)||!c.roles.includes('ADMIN')||!uuid.test(c.user)||!uuid.test(c.auth)||!uuid.test(c.sid)||c.actorUser!==c.user||c.actorAuth!==c.auth)return null;
  const rows=await db`select portal_private.client_request_deal_draft_preview_v1(${c.user}::uuid,${c.auth}::uuid,${c.sid}::uuid,null::uuid,${JSON.stringify(b)}::text::jsonb) draft`;
  const r=rows[0]?.draft;
- return rows.length===1&&exact(r,['applicationId','revision','eventId','termsSha256','state','client','contract','terms','planning','resource','clientConsent','amountPreview','missingInputs','nonbinding','dealAuthorized','dealId'])&&r.applicationId===b.applicationId&&r.revision===b.expectedRevision&&r.eventId===b.expectedEventId&&r.termsSha256===b.expectedTermsSha256&&r.state==='RESOURCE_CONFIRMED'&&r.nonbinding===true&&r.dealAuthorized===false&&r.dealId===null&&r.resource?.kind==='OWNER_ATTESTATION'&&r.resource.externalProofVerified===false&&r.planning?.planningOnly===true&&r.planning.actualLoadConfirmed===false&&Array.isArray(r.missingInputs)&&r.missingInputs.includes('OWNER_DEAL_REGISTRATION')?r:null;
+ return rows.length===1&&validDealDraft(r,b)?r:null;
 }
 
 export async function readAdminRequestCapabilities(db,c,applicationId){

@@ -9,7 +9,7 @@ function initialize(){if(attempted||!air)return;attempted=true;try{silk=window.R
 function resize(){if(!visible()||!silk||lost)return;silk.size();silk.frame(calm?0:performance.now());}
 function tick(t){frame=0;if(!visible()||calm||!silk||lost)return;if(t-last>30){last=t;silk.frame(t);}frame=requestAnimationFrame(tick);}
 function sync(){const current=inLens(),top=$('.top'),nav=$('#N'),main=$('main');if(!top||!nav||!main)return;
- if(current!==active){active=current;if(current){top.insertBefore(nav,top.querySelector('.who'));initialize();resize();}else{D.body.insertBefore(nav,main);stop();air?.classList.remove('on');}}
+ if(current!==active){active=current;if(current){if(!window.RONA_MONITOR_NAV_V1?.owns(nav))top.insertBefore(nav,top.querySelector('.who'));initialize();resize();}else{if(!window.RONA_MONITOR_NAV_V1?.owns(nav))D.body.insertBefore(nav,main);stop();air?.classList.remove('on');}}
  if(visible()&&!calm&&silk&&!lost&&!frame)frame=requestAnimationFrame(tick);else if(!visible()||calm||lost)stop();
 }
 function motion(){calm=mq.matches;if(calm)stop();resize();sync();}

@@ -1,7 +1,7 @@
 /* RONA Post — owner-approved Claude newspaper design, read-only authorized news feed. */
 (()=> {
 'use strict';
-const D=document, C=D.querySelector('#C'), role=D.body.dataset.role;
+const D=document, C=D.querySelector('#C,#V'), role=D.body.dataset.role;
 if(!C||!['admin','client','agent'].includes(role))return;
 const T=(ru,en,zh)=>({ru,en,zh}[window.RONA_LANG?.lang]||ru),
   E=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])),

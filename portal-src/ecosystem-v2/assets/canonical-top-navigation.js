@@ -5,6 +5,7 @@ const D=document,$=s=>D.querySelector(s);
 const portalHeader=$('.top'),portalNav=$('#N'),portalLogo=portalHeader?.querySelector('.logo'),portalWho=portalHeader?.querySelector('.who'),portalIdentity=$('body>.firm'),portalMain=$('main');let portalLayoutKey='';
 const set=(name,value)=>{const s=D.body.style;if(s.getPropertyValue(name)!==value)s.setProperty(name,value)};
 function syncPortalHeader(){
+ if(window.RONA_MONITOR_NAV_V1?.active){window.RONA_MONITOR_NAV_V1.measure();return;}
  if(!portalHeader||!portalNav||!portalLogo||!portalWho||D.body.dataset.clientRequestsNative==='true')return;
  const h=portalHeader.getBoundingClientRect(),n=portalNav.getBoundingClientRect(),l=portalLogo.getBoundingClientRect(),w=portalWho.getBoundingClientRect();
  const headerBottom=Math.ceil(h.bottom),navHeight=Math.ceil(n.height),centeredLeft=(D.documentElement.clientWidth-n.width)/2,centeredRight=centeredLeft+n.width;

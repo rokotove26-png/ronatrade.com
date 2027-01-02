@@ -1,3 +1,4 @@
+import {monitoringOperationRoute,monitoringOperationSpec} from './monitoring-operations-v1.js';
 const SUPABASE_URL='https://sxawrwzeobaqwwmlkzws.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_W2MxTx00ILiugSyZKp8uyQ_zBzcyorL';
 const UPSTREAM=`${SUPABASE_URL}/functions/v1/rona-owner-acceptance`;
@@ -67,7 +68,10 @@ export async function onRequest(context){
   if(!access)return json({ok:false,code:'PORTAL_ACCESS_DENIED'},401);
   if((path==='/agent/price-list.pdf'&&request.method==='GET')||(/^\/admin\/prices\/[^/]+\/publication$/.test(path)&&request.method==='POST'))return json({ok:false,code:'LEGACY_PRICE_ROUTE_RETIRED'},410,setCookies);
   const body=request.method==='POST'?await request.clone().arrayBuffer():null;
-  const spec=impersonationToken?null:r1Spec(path,request.method,parseJsonBytes(body));
+  const operationPath=monitoringOperationRoute(path);
+  const operationSpec=operationPath?monitoringOperationSpec(path,request.method,parseJsonBytes(body)):null;
+  if(operationPath&&!operationSpec)return json({ok:false,code:'MONITORING_OPERATION_INPUT_INVALID'},400,setCookies);
+  const spec=operationSpec||(impersonationToken?null:r1Spec(path,request.method,parseJsonBytes(body)));
   if(spec){
     let response=await rpcCall(access,spec[0],spec[1]);
     if(refresh&&await rpcAuthFailure(response)){

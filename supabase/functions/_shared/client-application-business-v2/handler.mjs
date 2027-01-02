@@ -1,3 +1,4 @@
+import {monitoringDraftSaveInput,readMonitoringDraft,saveMonitoringDraft,addMonitoringDraftIndicators,monitoringRegisterInput,registerMonitoringDraft} from './monitoring-draft-v1.mjs';
 import {responseInput,submitRequestResponse,dealDraftInput,readDealDraft,readAdminRequestCapabilities} from './request-response-v1.mjs';
 import {publishedOfferRequestInput,alternativeInquiryInput,requestPreviewInput,previewRequest,submitPublishedOfferRequest,readRequestCapabilities} from './published-offer-request-v1.mjs';
 import {applyCanonicalApplications,APPLICATION_BUSINESS_CONTRACT} from '../../../../functions/portal/application-business-contract-v2.js';
@@ -105,6 +106,9 @@ export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiR
   const requestCapabilities=request.method==='GET'&&route==='/v1/client/applications/request-capabilities';
   const capabilities=request.method==='GET'&&route==='/v1/client/applications/capabilities';
   const dealDraft=request.method==='POST'&&route==='/v1/admin/applications/deal-draft-preview';
+  const monitoringDraftRead=request.method==='POST'&&route==='/v1/admin/monitoring/deal-draft';
+  const monitoringDraftSave=request.method==='POST'&&route==='/v1/admin/monitoring/deal-draft/save';
+  const monitoringRegister=request.method==='POST'&&route==='/v1/admin/monitoring/deal-draft/register';
   const adminRequestResponse=request.method==='POST'&&route==='/v1/admin/applications/request-response';
   const clientRequestResponse=request.method==='POST'&&route==='/v1/client/applications/request-response';
   const requestPreview=request.method==='POST'&&route==='/v1/client/applications/request-preview';
@@ -118,7 +122,7 @@ export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiR
    if(route==='/v1/client/applications')kind='STANDARD';
    else if(body?.payload?.message_type==='DELIVERED_PRICE_CALCULATION_REQUEST_V1'||body?.authority_domain==='PRICE_CALCULATION')kind='DELIVERED';
   }
-  if(!collection&&!passport&&!kind&&!capabilities&&!publishedOffer&&!requestPreview&&!adminRequestResponse&&!clientRequestResponse&&!dealDraft&&!requestCapabilities&&!adminRequestCapabilities)return delegate(request,info);
+  if(!collection&&!passport&&!kind&&!capabilities&&!publishedOffer&&!requestPreview&&!adminRequestResponse&&!clientRequestResponse&&!dealDraft&&!monitoringDraftRead&&!monitoringDraftSave&&!monitoringRegister&&!requestCapabilities&&!adminRequestCapabilities)return delegate(request,info);
   const origin=request.headers.get('origin');
   if(origin&&!origins.has(origin))return response({ok:false,code:'ORIGIN_DENIED'},403);
   let ctx;
@@ -137,6 +141,22 @@ export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiR
   if(requestCapabilities){
    const keys=[...url.searchParams.keys()];if(keys.length!==2||!keys.includes('clientId')||!keys.includes('contractId'))return response({ok:false,code:'REQUEST_CAPABILITIES_SCOPE_REQUIRED'},400);
    try{const data=await readRequestCapabilities(sql,ctx,url.searchParams.get('clientId'),url.searchParams.get('contractId'));return data?response({ok:true,data}):response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403)}catch(error){const v=String(error?.message||error||'');if(v.includes('REQUEST_CAPABILITIES_SCOPE_DENIED')||v.includes('PUBLISHED_OFFER_SCOPE_DENIED')||v.includes('APPLICATION_IMPERSONATION_AUTHORITY_DENIED'))return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);return failure(error)}
+  }
+  if(monitoringRegister){
+   if(ctx.impersonation)return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);
+   if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return response({ok:false,code:'MONITORING_REGISTRATION_INVALID'},400);
+   const raw=await request.text();let input;if(raw.length>2400)return response({ok:false,code:'MONITORING_REGISTRATION_INVALID'},400);
+   try{input=monitoringRegisterInput(JSON.parse(raw))}catch{return response({ok:false,code:'MONITORING_REGISTRATION_INVALID'},400)}
+   if(!input||request.headers.get('x-idempotency-key')!==input.idempotencyKey)return response({ok:false,code:'MONITORING_REGISTRATION_INVALID'},400);
+   try{const registration=await registerMonitoringDraft(sql,ctx,input,requestId(request,'x-request-id'),requestId(request,'x-correlation-id'));return registration?response({ok:true,registration}):response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403)}catch(error){const v=String(error?.message||error||'');if(v.includes('MONITORING_REGISTRATION_SCOPE_DENIED')||v.includes('REQUEST_DEAL_DRAFT_SCOPE')||v.includes('REQUEST_RESPONSE_ADMIN_SCOPE'))return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);if(v.includes('MONITORING_REGISTRATION_')||v.includes('REQUEST_DEAL_DRAFT_')||v.includes('PUBLISHED_OFFER_REQUEST_NOT_ENABLED'))return response({ok:false,code:'MONITORING_REGISTRATION_CONFLICT'},409);return failure(error)}
+  }
+  if(monitoringDraftRead||monitoringDraftSave){
+   if(ctx.impersonation)return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);
+   if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return response({ok:false,code:'MONITORING_DRAFT_INVALID'},400);
+   const raw=await request.text();let input;if(raw.length>(monitoringDraftSave?2400:1000))return response({ok:false,code:'MONITORING_DRAFT_INVALID'},400);
+   try{input=(monitoringDraftSave?monitoringDraftSaveInput:dealDraftInput)(JSON.parse(raw))}catch{return response({ok:false,code:'MONITORING_DRAFT_INVALID'},400)}
+   if(!input||monitoringDraftSave&&request.headers.get('x-idempotency-key')!==input.idempotencyKey)return response({ok:false,code:'MONITORING_DRAFT_INVALID'},400);
+   try{const result=monitoringDraftSave?await saveMonitoringDraft(sql,ctx,input,requestId(request,'x-request-id'),requestId(request,'x-correlation-id')):await readMonitoringDraft(sql,ctx,input);return result?response({ok:true,result}):response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403)}catch(error){const v=String(error?.message||error||'');if(v.includes('REQUEST_DEAL_DRAFT_SCOPE')||v.includes('REQUEST_RESPONSE_ADMIN_SCOPE'))return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);if(v.includes('MONITORING_DRAFT_')||v.includes('REQUEST_DEAL_DRAFT_')||v.includes('PUBLISHED_OFFER_REQUEST_NOT_ENABLED'))return response({ok:false,code:'MONITORING_DRAFT_CONFLICT'},409);return failure(error)}
   }
   if(dealDraft){
    if(ctx.impersonation)return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);
@@ -215,6 +235,7 @@ export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiR
    }
    const payload=await base.clone().json();
    payload.data=applyCanonicalApplications(payload.data,projection,client?{clientId,contractId}:null);
+   if(route==='/v1/admin/bootstrap')payload.data=await addMonitoringDraftIndicators(sql,ctx,payload.data);
    return response(payload,base.status,base);
   }catch(error){return failure(error,base)}
  };

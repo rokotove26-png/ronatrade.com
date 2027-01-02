@@ -6,7 +6,7 @@
 const D=document,role=D.body.dataset.role;
 if(!['admin','client','agent'].includes(role))return;
 const $=s=>D.querySelector(s),active=()=>D.body.dataset.lens==='stats';
-const L=$('#L'),C=$('#C'),R=$('#R'),tr=(ru,en,zh)=>({en,zh}[window.RONA_LANG?.lang]||ru);
+const L=$('#L'),C=$('#C')||$('#V'),R=$('#R'),tr=(ru,en,zh)=>({en,zh}[window.RONA_LANG?.lang]||ru);
 const keys=['AI92','AI95','DT','LPG'];
 const names={AI92:'АИ-92',AI95:'АИ-95',DT:tr('ДТ','Diesel','柴油'),LPG:tr('СУГ','LPG','液化石油气')};
 const txt=v=>String(v??'').trim();

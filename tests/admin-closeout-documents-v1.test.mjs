@@ -12,10 +12,10 @@ test('Admin CLOSEOUT loads a separate closing-documents runtime without replacin
   assert.equal(response.status,200);
   const ui=await response.text();
   assert.match(ui,/ADMIN_CLOSEOUT_DOCUMENTS_V1/);
-  assert.match(ui,/admin-closeout-documents-v1\.js\?v=20261005-v4/);
+  assert.match(ui,/admin-closeout-documents-v1\.js\?v=20270102-rail-closeout-v1/);
   assert.match(ui,/function buildDetail\(d\)/);
   assert.match(ui,/Карточка сделки/);
-  assert.match(uiSource,/admin-closeout-documents-v1\.js\?v=20261005-v4/);
+  assert.match(uiSource,/admin-closeout-documents-v1\.js\?v=20270102-rail-closeout-v1/);
 });
 
 test('Closing-documents workspace uses the exact Owner document set and Client CLOSEOUT gets only its two upload kinds',()=>{
@@ -53,7 +53,8 @@ test('Admin closeout document uploads persist through the existing document stor
 
 test('Deal completion is Owner-triggered, CLOSEOUT-gated, audited and idempotent',()=>{
   assert.match(ownerAcceptance,/async function completeDealFromCloseout/);
-  assert.match(ownerAcceptance,/select public\.owner_deals_current_v4\(\) as data/);
+  assert.match(ownerAcceptance,/closeoutProjectionForDealKey\(current\.id,tx\)/);
+  assert.match(ownerAcceptance,/assertRailCloseoutCurrent\(readiness,body\)/);
   assert.match(ownerAcceptance,/post_rail_completion_attention!==true/);
   assert.match(ownerAcceptance,/closeout_stage/);
   assert.match(ownerAcceptance,/DEAL_NOT_IN_CLOSEOUT/);
