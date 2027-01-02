@@ -1,3 +1,4 @@
+import {assertMonitorActionStyle} from '../tests/fixtures/monitor-semantic-actions-qa.mjs';
 import assert from 'node:assert/strict';
 
 // Compare each real disabled business control against the original Demo
@@ -22,9 +23,8 @@ export async function assertAgentPriceActionCanon(page,{published=false,canPrepa
   return {actual,reference,gates};
  });
  assert.equal(proof.actual.length,2);
- assert.deepEqual(proof.actual,proof.reference,'Agent price actions must match the Demo red + glass offer controls in the native grid');
- assert.match(proof.actual[0].background,/rgba\(255, 112, 94, 0.96\).*rgba\(232, 20, 8, 0.92\)/);
- assert.match(proof.actual[1].background,/rgba\(214, 230, 255, 0.24\).*rgba\(140, 170, 224, 0.11\)/);
+ const geometry=x=>x.map(b=>Object.fromEntries(['weight','font','size','padding','border','width','height'].map(k=>[k,b[k]])));assert.deepEqual(geometry(proof.actual),geometry(proof.reference),'Agent actions retain the exact native grid and typography');
+ const keys=page.locator('#L .keys.two button');await assertMonitorActionStyle(keys.nth(0),published?'blue':'neutral',{solid:true});await assertMonitorActionStyle(keys.nth(1),published?'blue':'neutral');
  assert.deepEqual(proof.gates,published?[{disabled:!canPrepare,type:'button',data:['data-agent-cp-prepare'],align:'center',cursor:canPrepare?'pointer':'not-allowed'},{disabled:!canBrowse,type:'button',data:['data-agent-cp'],align:'center',cursor:canBrowse?'pointer':'not-allowed'}]:Array.from({length:2},()=>({disabled:true,type:'button',data:[],align:'center',cursor:'not-allowed'})));
  const arrangement=await page.locator('#L .keys.two').evaluate(el=>{const c=getComputedStyle(el),b=el.getBoundingClientRect(),children=[...el.children].map(n=>n.getBoundingClientRect());return {display:c.display,tracks:c.display==='grid'?c.gridTemplateColumns.split(' ').length:children.length,inside:children.every(n=>n.left>=b.left-.5&&n.right<=b.right+.5),nonoverlap:children[0].right<=children[1].left+.5||children[0].bottom<=children[1].top+.5};});assert.equal(arrangement.tracks,2,'no empty third track');assert.ok(arrangement.inside&&arrangement.nonoverlap,JSON.stringify(arrangement));if(published)assert.equal(arrangement.display,'flex','separate Prices source action row uses flex');
  assert.equal(await page.locator('#L .published-request-action,#L .keys.two [data-go=apps]').count(),0);
