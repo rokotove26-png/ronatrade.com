@@ -244,15 +244,19 @@ test('Stage 2A production deploy gate permits only exact head or fail-closed QA-
   ]) assert.ok(!gate.includes(`'${forbidden}'`),`Runtime path must not be allow-listed for deployment equivalence: ${forbidden}`);
 });
 
-test('Stage 2A production proof waits for a quiet release branch and cancels superseded future runs',()=>{
+test('Stage 2A production QA cancels superseded runs and does not invoke historical mutation or quiet-window scripts',()=>{
   const workflow=read('.github/workflows/admin-radio-message-stage2a-production-qa.yml');
   const gate=read('scripts/qa-admin-radio-stage2a-production-quiet-gate.mjs');
 
   assert.match(workflow,/group: admin-radio-stage2a-production-\$\{\{ github\.ref \}\}/);
   assert.match(workflow,/cancel-in-progress: true/);
   assert.match(workflow,/timeout-minutes: 50/);
-  assert.match(workflow,/Wait for release production quiet window/);
-  assert.match(workflow,/node scripts\/qa-admin-radio-stage2a-production-quiet-gate\.mjs/);
+  assert.doesNotMatch(workflow,/Wait for release production quiet window/);
+  assert.doesNotMatch(workflow,/run:\s*node scripts\/qa-admin-radio-stage2a-production-quiet-gate\.mjs/);
+  assert.doesNotMatch(workflow,/id-token:\s*write|run:\s*node scripts\/qa-admin-radio-message-stage2a-production\.mjs|npx playwright install/);
+  assert.match(workflow,/node scripts\/qa-admin-radio-stage2a-deployment-equivalence\.mjs/);
+  assert.match(workflow,/node --test tests\/auth-db-connect-recovery\.test\.mjs tests\/authenticate-source-boundary\.test\.mjs/);
+  assert.match(workflow,/node --test tests\/admin-radio-message-canonical-bridge-stage2a\.test\.mjs tests\/admin-operations-current-v2\/single-owner-static\.test\.mjs/);
 
   assert.match(gate,/RELEASE_HEAD_CHANGED/);
   assert.match(gate,/Number\(run\.id\)!==runId/);
@@ -260,6 +264,17 @@ test('Stage 2A production proof waits for a quiet release branch and cancels sup
   assert.match(gate,/PRODUCTION_QUIET_GATE=PASS/);
   assert.match(gate,/25\*60\*1000/);
   assert.match(gate,/await sleep\(15000\)/);
+});
+
+test('automatic production Radio proof is credential-free GET-only and fails on unauthorized exposure',async()=>{
+  const workflow=read('.github/workflows/admin-radio-message-stage2a-production-qa.yml');
+  const block=workflow.match(/node --input-type=module <<'NODE'\n([\s\S]*?)\n          NODE/);assert.ok(block);
+  const source=block[1].split('\n').map(l=>l.slice(10)).join('\n');
+  const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
+  const run=new AsyncFunction('fetch','console',source),paths=['/portal/api/v1/admin/radio/messages','/portal/api/v1/admin/radio/agent-messages','/portal/api/v1/admin/radio/bootstrap','/portal/api/v1/agent/messages'];
+  async function simulate(status){const hits=[];await run(async(url,options)=>{hits.push(url);assert.deepEqual(options,{method:'GET',redirect:'manual',cache:'no-store',headers:{accept:'application/json'}});return {status};},{log(){}});assert.deepEqual(hits,paths.map(p=>'https://ronaoil.com'+p));}
+  await simulate(401);await simulate(403);for(const status of [200,302,404,500])await assert.rejects(simulate(status),/must deny unauthenticated GET/);
+  const {onRequest}=await import('../functions/portal/api/[[path]].js');const original=globalThis.fetch;try{globalThis.fetch=async()=>{throw new Error('Uncredentialed GET must not reach upstream')};for(const path of paths){const r=await onRequest({request:new Request('https://ronaoil.com'+path,{method:'GET',headers:{accept:'application/json'}})});assert.equal(r.status,401);assert.equal((await r.json()).code,'PORTAL_ACCESS_DENIED');}}finally{globalThis.fetch=original;}
 });
 
 test('Stage 2A GitHub OIDC token acquisition retries only transient transport/server failures',()=>{

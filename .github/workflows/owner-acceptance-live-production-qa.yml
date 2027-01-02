@@ -46,6 +46,7 @@ jobs:
           node tests/live-price-publication-write-fallback.test.mjs
           node --check 'functions/assistant/[[path]].js'
           node --test tests/assistant-public-proxy-v1.test.mjs
+          node --test tests/owner-acceptance-retired-claims-qa.test.mjs
           test ! -e functions/portal/client.js
           grep -q "import { onRequest as serveCurrentAdminUi } from '../admin-main-ui-current.js'" functions/portal/main-ui/index.js
           grep -q "x-rona-application-deal-handoff','approved-to-deal-v1" functions/portal/main-ui/index.js
@@ -70,7 +71,10 @@ jobs:
             const r=await fetch(base+path,{redirect:'manual',cache:'no-store'});
             assert([401,403].includes(r.status),path+' must reject unauthenticated access; got '+r.status);
           }
-          for(const path of ['/portal/main-ui','/portal/clients-agents-current-ui','/portal/claims-r2-ui','/portal/remaining-sections-ui']){const r=await fetch(base+path+'?_qa='+Date.now(),{cache:'no-store'});assert(r.ok,path+' unavailable')}
+          for(const path of ['/portal/main-ui','/portal/clients-agents-current-ui','/portal/remaining-sections-ui']){const r=await fetch(base+path+'?_qa='+Date.now(),{redirect:'manual',cache:'no-store'});assert(r.ok,path+' unavailable')}
+          // Claims is intentionally retired from current shells (verified above); the deployed public module returns 404.
+          const retiredClaims=await fetch(base+'/portal/claims-r2-ui?_qa='+Date.now(),{redirect:'manual',cache:'no-store'});
+          assert(retiredClaims.status===404,'retired Claims public module must remain absent; got '+retiredClaims.status);
           const edge=await fetch('https://sxawrwzeobaqwwmlkzws.supabase.co/functions/v1/rona-owner-acceptance/admin/bootstrap',{redirect:'manual'});
           assert(edge.status===401,'owner acceptance edge must reject unauthenticated access; got '+edge.status);
           console.log('OWNER_ACCEPTANCE_NON_MUTATING_PRODUCTION=PASS');
