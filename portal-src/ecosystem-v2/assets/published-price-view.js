@@ -112,6 +112,7 @@ const label=(lang,r)=>country(lang,r.originCountryCode)+' · '+r.producer;
 const calendarStamp=d=>d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(0,4);
 // The monthly display is presentation only; exact validity dates remain authoritative.
 const validityMonth=(lang,from,to)=>{
+ if(root.RONA_PRICES_DESIGN_V1?.validityMonth)return root.RONA_PRICES_DESIGN_V1.validityMonth(lang,from,to);
  if(!date(from)||!date(to)||from>=to||from.slice(0,7)!==to.slice(0,7))return null;
  const value=new Intl.DateTimeFormat(({ru:'ru-RU',en:'en-GB',zh:'zh-CN'})[lang]||'ru-RU',{year:'numeric',month:'long',timeZone:'UTC'}).format(new Date(from+'T00:00:00Z')).replace(/\u00a0/g,' ');
  return value.charAt(0).toUpperCase()+value.slice(1);

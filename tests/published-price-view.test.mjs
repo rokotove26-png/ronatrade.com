@@ -169,3 +169,7 @@ test('late manufacturer comma never exceeds the native leading title budget',()=
 });
 
  test("ECO-93 and LPG heading only identifies producer, while the actual availability remains visible and authoritative",()=>{for(const role of ["client","agent"])for(const product of ["ЭКО-93","СУГ","СУГ (СПБТ)"]){const v=view({lang:"ru",role,headline:x=>x,transportIcon:()=>""}),item={...row,product,producer:"QA Group, Long synthetic manufacturer name for compact heading",validFrom:"2030-01-03",availability:"UPCOMING"};v.set(parseJoined(joined([item])));const html=v.render();assert.match(html.mid,/data-price-availability="UPCOMING"/);assert.match(html.mid,/title="[^"]*Будет действовать/);assert.doesNotMatch(html.mid,/>[^<]*Будет действовать[^<]*</);assert.match(html.left,/Будет действовать/);assert.equal(v.selectedOffer(),null);assert.match(html.mid,/price-producer-continuation compact/);}});
+
+test('upper ring shares canonical monthly validity labels and preserves exact date guard and fallback',()=>{
+ const d=globalThis.RONA_PRICES_DESIGN_V1;for(const [lang,expected] of [['ru','Январь 2030 г.'],['en','January 2030'],['zh','2030年1月']]){const a={...row,validTo:'2030-01-30'};assert.equal(d.project(parse(make([a])),lang)[0].validity,expected);assert.equal(d.validityMonth(lang,a.validFrom,a.validTo),expected);assert.equal(d.validityMonth(lang,a.validFrom,a.validFrom),null);assert.equal(d.validityMonth(lang,a.validFrom,'2030-02-02'),null);assert.match(d.ringValidity(lang,a.validFrom,'2030-02-02'),/2030/);assert.equal(a.validTo,'2030-01-30');}
+});

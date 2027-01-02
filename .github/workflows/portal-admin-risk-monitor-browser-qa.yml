@@ -34,6 +34,8 @@ on:
       - 'portal-src/ecosystem-v2/assets/role-prices-design-v1.css'
       - 'portal-src/ecosystem-v2/assets/admin-prices-design-v1.css'
       - 'portal-src/ecosystem-v2/assets/role-prices-design-v1.js'
+      - 'portal-src/ecosystem-v2/assets/market-terminal-v1.js'
+      - 'tests/market-native-session-recovery.test.mjs'
       - 'portal-src/ecosystem-v2/assets/prices-hall-design-v1.webp'
       - 'scripts/build-ecosystem-v2-stage.mjs'
       - 'portal-src/ecosystem-v2/assets/rona-signals.js'
@@ -131,6 +133,6 @@ jobs:
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-prices-single-source-browser.mjs
       - run: QA_WIDTH=1366 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-prices-design-browser.mjs
       - run: QA_WIDTH=390 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-prices-design-browser.mjs
-      - run: node --test tests/price-observation-series-v1.test.mjs tests/market-native-extension-v2.test.mjs tests/market-native-runtime-recovery.test.mjs
+      - run: node --test tests/price-observation-series-v1.test.mjs tests/market-native-extension-v2.test.mjs tests/market-native-runtime-recovery.test.mjs tests/market-native-session-recovery.test.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-prices-native-observation-browser.mjs
       - run: QA_MARKET_NATIVE_V2=1 QA_ADMIN_NATIVE_ONLY=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-formula-monitor-browser.mjs
