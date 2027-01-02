@@ -1,0 +1,11 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "71af68007f0daf9739cf65aadd5c984732684365",
+  "purpose": "Urgent technical repair of deterministic Admin-to-Client preview termination on native Monitoring startup. Preserve exact actor/target authority, native source and documents; exclude only the optional legacy direct-Client-only workflow read in a valid target-bound preview after mandatory authorization. Direct Client, ordinary Agent, revoked/foreign/expired and all other gates unchanged. Add real gateway and browser synthetic regression. No visual, permission, commercial, financial or production-data change.",
+  "files": {
+    "functions/portal/monitoring-v1.js": "84ea2a5260aeb99c5f2820ee1390bc9a52de242cde7dd1ebc2ea9f99fa850355",
+    "scripts/qa-monitoring-impersonation-startup-browser.mjs": "3dbf074eba31d9a5b52a3d7e6597062b2ede74b8a393e08f1a0149149c29bb93",
+    ".github/workflows/portal-risk-decision-current-qa.yml": "c3a35a14d09e8f35d656a353d57478d1f74188bb7abcec20b47cb2547a789469",
+    "scripts/qa-owner-approved-release-scope.mjs": "03efbef2d8b7f3f06fba1288b239a4d4778c457578d5c7365896f215a1d1045e"
+  }
+}
