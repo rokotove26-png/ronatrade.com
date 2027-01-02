@@ -446,7 +446,7 @@ function drawAdminPriceHall(now){
 }
 
 let pricesLastFrame=0;
-function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;if(role==='admin'&&lens==='people')return;if(!calm&&role==='admin'&&lens==='prices'&&!D.body.classList.contains('held')){if(now-pricesLastFrame<=30)return;pricesLastFrame=now;}f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawAdminPriceHall(now);else live(calm?0:now/1000);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawPricesBackdrop();else glyph(calm?0:now/1000);}
+function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;if(role==='admin'&&(lens==='people'||lens==='apps'))return;if(!calm&&role==='admin'&&lens==='prices'&&!D.body.classList.contains('held')){if(now-pricesLastFrame<=30)return;pricesLastFrame=now;}f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawAdminPriceHall(now);else live(calm?0:now/1000);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawPricesBackdrop();else glyph(calm?0:now/1000);}
 const ADMIN_HOLD = { empty: {
   home: [_t("Активных сделок нет"), _t("Здесь будет всё, что требует решения."), 'apps', _t("Открыть заявки")], prices: [_t("Прайс не опубликован"), _t("После публикации здесь появятся цены по странам, заводам и базисам.")], apps: [_t("Заявок нет"), _t("Здесь появится первая же заявка клиента.")], deals: [_t("Сделок нет"), _t("Сделка появится, когда вы примете заявку клиента."), 'apps', _t("Открыть заявки")], payments: [_t("Платежей нет"), _t("Здесь будут поступления и ожидаемые оплаты по сделкам."), 'deals', _t("Открыть сделки")], rail: [_t("Груза в пути нет"), _t("Путь появится на карте после погрузки."), 'deals', _t("Открыть сделки")], cash: [_t("Операций нет"), _t("За этот период деньги не приходили и не уходили.")], people: [_t("Клиентов нет"), _t("Здесь будут компании, их договоры и доступы."), 'people:new', _t("Новая компания")], bonus: [_t("Расчётов с агентами нет"), _t("Вознаграждение появится со сделкой, у которой есть агент.")], radio: [_t("Сообщений нет"), _t("Напишите первое: форма рядом.")], stats: [_t("Котировок нет"), _t("График построится, как только придут данные источника.")], news: [_t("Свежих новостей нет"), _t("Выпуск соберётся, когда источник пришлёт первые статьи.")] },
   what: { home: _t("главную"), prices: _t("цены"), apps: _t("заявки"), deals: _t("сделки"), payments: _t("платежи"), rail: _t("движение груза"), cash: _t("операции по счетам"), people: _t("клиентов"), bonus: _t("расчёты с агентами"), radio: _t("сообщения"), stats: _t("котировки"), news: _t("новости"), msgs: _t("сообщения"), firms: _t("компании") } };
@@ -468,6 +468,7 @@ function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k]||(sectionMounted&&k
  // A section change must never retain the previous drawer's screenshot or
  // layout classes. Card-to-card animation remains available within its section.
  if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.leave?.();
+ if(role==='admin'&&lens==='apps')window.RONA_ADMIN_REQUESTS_PORTAL_V2?.leave?.();
  if(role==='admin'&&lens==='prices'){priceChartKind='line';window.RONA_PRICES_DESIGN_V1?.resetPublication();adminLpgReference?.leave();cancelPriceDrafts();delete R.dataset.pricesMarketHost;D.body.removeAttribute('data-admin-prices-scrolled');}
  D.body.removeAttribute('data-sub');D.body.removeAttribute('data-filing-multi');
  L.className='left';C.className='mid';R.className='right';delete L.dataset.w;delete R.dataset.w;window.RONA_KARTOTEKA_MOTION?.clear();
@@ -480,14 +481,15 @@ function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k]||(sectionMounted&&k
  $('#back').hidden=!trail.length;
  const liveSection=lens==='stats'||lens==='news'||(role==='admin'&&lens==='people');
  R.replaceChildren();$('#pins').replaceChildren();
- if(role==='admin'&&lens==='prices')adminPricesVisual();
+ if(role==='admin'&&lens==='apps')window.RONA_ADMIN_REQUESTS_PORTAL_V2?.enter?.();
+ else if(role==='admin'&&lens==='prices')adminPricesVisual();
  else{
   put(L,headline(titles[lens],role==='admin'?(adminSub[lens]||''):''));
   // Keep the real section's loading state, never mount the old Prices glyph.
   if(liveSection)put(C,'<div class="hold" role="status"><p>'+_t("Загрузка…")+'</p></div>');
   else put(C,`<div class="hold" role="status"><canvas class="glyph" aria-hidden="true"></canvas><h2>${words.ready}</h2><p>${words.next}</p></div>`);
   if(role==='admin'&&!liveSection)adminEmptyView();
- }window.RONA_PRICES_DESIGN_V1?.syncHeader();/* The Back button can wrap the mobile header immediately; commit measured navigation before the next first paint. */syncPortalHeader();size();if(role==='admin'&&lens==='prices'){if(calm)frame(performance.now());}else glyph(calm?0:performance.now()/1000);if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.enter();
+ }window.RONA_PRICES_DESIGN_V1?.syncHeader();/* The Back button can wrap the mobile header immediately; commit measured navigation before the next first paint. */syncPortalHeader();size();if(role==='admin'&&lens==='prices'){if(calm)frame(performance.now());}else if(!(role==='admin'&&lens==='apps'))glyph(calm?0:performance.now()/1000);if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.enter();
 }
 $('#N').innerHTML=NAV.map(([k,t])=>`<button type="button" data-go="${k}" data-page="${routes[k]}" title="${t}" style="--s:${SEC[k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg><span>${t}</span></button>`).join('');
 const firm=$('#firm');if(firm)firm.textContent=role==='agent'?words.agent:words.client;
@@ -509,6 +511,7 @@ window.RONA_STATE=()=>false; // Stage gate: actual states wired only when sectio
 const portalHeader=$('.top'),portalNav=$('#N'),portalLogo=portalHeader?.querySelector('.logo'),portalWho=portalHeader?.querySelector('.who');let portalLayoutKey='';
 function syncPortalHeader(){
  if(!portalHeader||!portalNav||!portalLogo||!portalWho)return;
+ if(role==='admin'&&lens==='apps'&&window.RONA_ADMIN_REQUESTS_PORTAL_V2?.active){D.body.dataset.topNavLayout=innerWidth<=900?'stacked':'inline';return;}
  if(role==='admin'&&lens==='people'){
   // Keep the source inline composition whenever it fits. Only stack when real localized controls would clip.
   delete D.body.dataset.kartotekaHeaderStack;
