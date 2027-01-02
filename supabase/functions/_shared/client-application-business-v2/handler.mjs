@@ -100,7 +100,7 @@ async function applicationProjection(sql,ctx,client,clientId,contractId){
  `;
 }
 
-export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiRoute,validateApplicationPdf=null}){
+export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiRoute,validateApplicationPdf=/** @type {((bytes: Uint8Array) => Promise<void>) | null} */ (null)}){
  return async function applicationBusinessHandler(request,info){
   const url=new URL(request.url),route=apiRoute(url);
   const adminRequestCapabilities=request.method==='GET'&&route==='/v1/admin/applications/request-capabilities';
