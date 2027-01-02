@@ -236,7 +236,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm run build 2>&1 | tee "$NEXT_APP_EVIDENCE/build.log"
+          CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build 2>&1 | tee "$NEXT_APP_EVIDENCE/build.log"
       - name: Actual compiled Client and Admin PDF, selected Admin actions, consignee and registered DS
         shell: bash
         run: |

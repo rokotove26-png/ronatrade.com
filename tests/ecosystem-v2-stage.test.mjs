@@ -7,7 +7,14 @@ const src='portal-src/ecosystem-v2';
 const manifest=JSON.parse(fs.readFileSync(src+'/visual-assets.sha256.json','utf8'));
 const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 test('exact canonical visual assets and protected role shells',()=>{
- for(const [name,hash] of Object.entries(manifest.source))if(!name.startsWith('lang/'))assert.equal(sha(dir+'/'+name),hash,name);
+ const approvedConsigneeDictionaries={
+  'monitoring-native-v1/mon-lang-admin.js':['81b18a71a9e5894b061aff9cfdd8f79b71ca9c63d7f8f1891d2c168677a544bc','a5b67bb59ac3731411fde62883186cd20667a87d1626af2431080a1376c06701'],
+  'monitoring-native-v1/mon-lang-client.js':['df013f51e73841849a04597ea96c76b27d351095f322a8d6943dc9b093dda9db','473665272bf9077d22e5c92a584d37972c4f3f9b357aab787b7301be6cfadeaa'],
+ };
+ for(const [name,hash] of Object.entries(manifest.source))if(!name.startsWith('lang/')){
+  const exception=approvedConsigneeDictionaries[name];if(exception){assert.equal(hash,exception[0],name+' immutable original');assert.equal(manifest.published_dictionary[name],exception[1],name+' exact owner-approved consignee labels');}
+  assert.equal(sha(dir+'/'+name),exception?exception[1]:hash,name);
+ }
  for(const role of ['admin','client','agent']){
  const h=fs.readFileSync('dist/portal/'+role+'.html','utf8');
  assert.match(h,/data-rona-visual-canon="ecosystem-v2"/);
