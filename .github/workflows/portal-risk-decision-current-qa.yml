@@ -83,6 +83,10 @@ on:
       - 'portal-src/ecosystem-v2/assets/news-live.css'
       - 'functions/portal/news-feed.js'
       - 'scripts/qa-news-native-*.cjs'
+      - 'scripts/qa-analytics-native-v2-browser.mjs'
+      - 'tests/analytics-native-v2-contract.test.mjs'
+      - 'tests/analytics-native-v2-detach.test.mjs'
+      - 'tests/fixtures/analytics-native-v2-qa.mjs'
       - 'tests/news-native-source-v1.test.mjs'
       - 'tests/news-verified-source-projection-v1.sql'
       - 'supabase/migrations/20270102142000_market_news_verified_source_projection_v1.sql'
@@ -247,3 +251,18 @@ jobs:
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-news-native-states-v1.cjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-news-native-entry-v1.cjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-news-native-volume-v1.cjs
+
+  analytics-native-source-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: node --test tests/analytics-native-v2-contract.test.mjs tests/analytics-native-v2-detach.test.mjs tests/ecosystem-analytics-canonical-visual.test.mjs tests/agent-published-market-analytics-v1.test.mjs
+      - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
+      - run: npm install --no-save --ignore-scripts playwright@1.54.2
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-analytics-native-v2-browser.mjs
+      - run: QA_ROLES=admin QA_WIDTHS=1366 QA_LANGS=en QA_WEBGL=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-analytics-native-v2-browser.mjs

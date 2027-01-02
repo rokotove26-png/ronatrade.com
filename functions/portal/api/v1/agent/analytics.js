@@ -11,9 +11,9 @@ function clear(){return[cookie(ACCESS_COOKIE,'',0),cookie(REFRESH_COOKIE,'',0)]}
 function parseCookies(header){const values=Object.create(null);for(const part of String(header||'').split(';')){const i=part.indexOf('=');if(i>0)values[part.slice(0,i).trim()]=part.slice(i+1).trim()}return values}
 function sameOrigin(request){const u=new URL(request.url);if(request.headers.get('sec-fetch-site')==='cross-site')return false;const origin=request.headers.get('origin');if(origin)return origin===u.origin;const ref=request.headers.get('referer');if(!ref)return true;try{return new URL(ref).origin===u.origin}catch{return false}}
 const tokenSafe=v=>typeof v==='string'&&v.length>0&&v.length<16000&&/^[A-Za-z0-9._~-]+$/.test(v);
-async function refreshSession(refresh){if(!tokenSafe(refresh))return null;const r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'content-type':'application/json'},body:JSON.stringify({refresh_token:refresh})});const t=await r.json().catch(()=>null);return r.ok&&tokenSafe(t?.access_token)&&tokenSafe(t?.refresh_token)?t:null}
+async function refreshSession(refresh,signal){signal.throwIfAborted();if(!tokenSafe(refresh))return null;const r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'content-type':'application/json'},body:JSON.stringify({refresh_token:refresh}),signal});signal.throwIfAborted();const t=await r.json().catch(()=>null);signal.throwIfAborted();return r.ok&&tokenSafe(t?.access_token)&&tokenSafe(t?.refresh_token)?t:null}
 function sessionCookies(t){return[cookie(ACCESS_COOKIE,t.access_token,Math.min(Math.max(Number(t.expires_in)||3600,60),7200)),cookie(REFRESH_COOKIE,t.refresh_token,604800)]}
-async function rpc(token){return fetch(`${SUPABASE_URL}/rest/v1/rpc/owner_agent_market_analytics_v1`,{method:'POST',cache:'no-store',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,authorization:`Bearer ${token}`,accept:'application/json','content-type':'application/json'},body:'{}'})}
+async function rpc(token,signal){signal.throwIfAborted();return fetch(`${SUPABASE_URL}/rest/v1/rpc/owner_agent_market_analytics_v1`,{method:'POST',cache:'no-store',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,authorization:`Bearer ${token}`,accept:'application/json','content-type':'application/json'},body:'{}',signal})}
 const exact=(obj,keys)=>obj!==null&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).length===keys.length&&keys.every(k=>Object.prototype.hasOwnProperty.call(obj,k));
 const num=v=>typeof v==='number'&&Number.isFinite(v)&&v>0;
 const date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;
@@ -52,16 +52,17 @@ export async function onRequest({request}){
  if(request.method!=='GET')return json({ok:false,code:'METHOD_NOT_ALLOWED'},405);
  if(!sameOrigin(request))return json({ok:false,code:'ORIGIN_DENIED'},403);
  if(new URL(request.url).search)return json({ok:false,code:'INVALID_QUERY'},400);
+ const signal=request.signal;signal.throwIfAborted();
  const cookies=parseCookies(request.headers.get('cookie'));let access=cookies[ACCESS_COOKIE],refresh=cookies[REFRESH_COOKIE],setCookies=[],refreshed=false;
  try{
-  if(!tokenSafe(access)&&refresh){const t=await refreshSession(refresh);if(t){access=t.access_token;setCookies=sessionCookies(t);refreshed=true}}
+  if(!tokenSafe(access)&&refresh){const t=await refreshSession(refresh,signal);if(t){access=t.access_token;setCookies=sessionCookies(t);refreshed=true}}
   if(!tokenSafe(access))return json({ok:false,code:'PORTAL_ACCESS_DENIED'},401,clear());
-  let response=await rpc(access);
-  if(response.status===401&&refresh&&!refreshed){const t=await refreshSession(refresh);if(t){setCookies=sessionCookies(t);response=await rpc(t.access_token)}}
+  let response=await rpc(access,signal);signal.throwIfAborted();
+  if(response.status===401&&refresh&&!refreshed){const t=await refreshSession(refresh,signal);if(t){setCookies=sessionCookies(t);response=await rpc(t.access_token,signal);signal.throwIfAborted()}}
   if(response.status===401)return json({ok:false,code:'PORTAL_ACCESS_DENIED'},401,clear());
-  if(!response.ok){const e=await response.json().catch(()=>null);const denied=response.status===403||e?.code==='42501';return json({ok:false,code:denied?'ANALYTICS_ACCESS_DENIED':'ANALYTICS_UNAVAILABLE'},denied?403:502,setCookies)}
-  const canonical=validateAgentProjection(await response.json().catch(()=>null));
+  if(!response.ok){const e=await response.json().catch(()=>null);signal.throwIfAborted();const denied=response.status===403||e?.code==='42501';return json({ok:false,code:denied?'ANALYTICS_ACCESS_DENIED':'ANALYTICS_UNAVAILABLE'},denied?403:502,setCookies)}
+  const canonical=validateAgentProjection(await response.json().catch(()=>null));signal.throwIfAborted();
   if(!canonical)return json({ok:false,code:'ANALYTICS_PROJECTION_INVALID'},502,setCookies);
   return json({ok:true,data:{canonicalAnalytics:canonical}},200,setCookies);
- }catch{return json({ok:false,code:'ANALYTICS_UNAVAILABLE'},502,setCookies)}
+ }catch(error){if(signal.aborted)throw error;return json({ok:false,code:'ANALYTICS_UNAVAILABLE'},502,setCookies)}
 }

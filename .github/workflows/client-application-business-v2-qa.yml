@@ -242,6 +242,8 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/qa-application-pdf-browser.mjs 2>&1 | tee "$NEXT_APP_EVIDENCE/application-pdf-browser.log"
+          QA_PDF_LAYOUT=1 QA_PDF_LAYOUT_ONLY=1 node scripts/qa-application-pdf-browser.mjs 2>&1 | tee "$NEXT_APP_EVIDENCE/application-pdf-picker-six-layouts.log"
+          QA_PDF_ADMIN_SHORT_ONLY=1 QA_PDF_SHORT_READ=1 QA_PDF_PROFILE=RAIL-false node scripts/qa-application-pdf-browser.mjs 2>&1 | tee "$NEXT_APP_EVIDENCE/application-pdf-admin-short.log"
           node scripts/qa-monitoring-registered-ds-admin-preview-browser.mjs 2>&1 | tee "$NEXT_APP_EVIDENCE/registered-ds-browser.log"
           QA_CONSIGNEE_CODE_ONLY=1 node scripts/qa-client-requests-live-authority-browser.mjs 2>&1 | tee "$NEXT_APP_EVIDENCE/client-consignee-browser.log"
           QA_LOW_GPU=1 node scripts/qa-client-admin-on-behalf-browser.mjs 2>&1 | tee "$NEXT_APP_EVIDENCE/admin-on-behalf-browser.log"

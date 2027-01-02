@@ -34,7 +34,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
   actions: read
   checks: read
 
@@ -67,26 +66,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/qa-admin-radio-stage2a-deployment-equivalence.mjs
-      - name: Wait for release production quiet window
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node scripts/qa-admin-radio-stage2a-production-quiet-gate.mjs
       - name: Check production proof syntax
         run: node --check scripts/qa-admin-radio-message-stage2a-production.mjs
       - name: Authentication DB connection boundary
         run: node --test tests/auth-db-connect-recovery.test.mjs tests/authenticate-source-boundary.test.mjs
-      - name: Install Playwright Chromium
+      - name: Stage 2A MESSAGE synthetic canonical bridge and authorization
+        run: node --test tests/admin-radio-message-canonical-bridge-stage2a.test.mjs tests/admin-operations-current-v2/single-owner-static.test.mjs
+      # An ordinary code deployment is not authority to create, acknowledge,
+      # read-mark, revoke, or expire real messages. Keep the existing protected
+      # production boundary proof read-only; actual write scripts remain source
+      # history and require a separately authorized operation, never this QA.
+      - name: Verify live Radio protected GET boundaries without credentials or mutation
         shell: bash
         run: |
-          set -euo pipefail
-          npm install --no-save --ignore-scripts playwright@1.54.2
-          npx playwright install --with-deps chromium
-      - name: Real production Admin ↔ Client MESSAGE round-trip
-        run: node scripts/qa-admin-radio-message-stage2a-production.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: admin-radio-message-stage2a-production-${{ github.run_id }}
-          path: admin-radio-message-stage2a-production-proof.json
-          if-no-files-found: warn
-          retention-days: 14
+          node --input-type=module <<'NODE'
+          const base='https://ronaoil.com';
+          for(const path of ['/portal/api/v1/admin/radio/messages','/portal/api/v1/admin/radio/agent-messages','/portal/api/v1/admin/radio/bootstrap','/portal/api/v1/agent/messages']){
+            const response=await fetch(base+path,{method:'GET',redirect:'manual',cache:'no-store',headers:{accept:'application/json'}});
+            if(![401,403].includes(response.status))throw new Error(path+' must deny unauthenticated GET; received '+response.status);
+          }
+          console.log('RADIO_PRODUCTION_NON_MUTATING_BOUNDARY=PASS');
+          NODE

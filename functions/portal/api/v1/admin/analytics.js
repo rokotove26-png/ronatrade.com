@@ -20,9 +20,9 @@ function tokenCookies(t){const e=Math.min(Math.max(Number(t?.expires_in||3600),6
 function secureHeaders(base=new Headers()){const h=new Headers(base);for(const[k,v]of Object.entries(SECURITY_HEADERS))h.set(k,v);h.delete('access-control-allow-origin');h.delete('access-control-allow-credentials');h.delete('content-length');h.delete('etag');return h}
 function json(body,status=200,cookies=[]){const h=secureHeaders(new Headers({'content-type':'application/json; charset=utf-8','x-rona-analytics-data':'owner-analytics-rpc-v1'}));for(const c of cookies)h.append('set-cookie',c);return new Response(JSON.stringify(body),{status,headers:h})}
 function sameOrigin(request){const u=new URL(request.url),origin=request.headers.get('origin');if(origin)return origin===u.origin;const ref=request.headers.get('referer');if(!ref)return request.method==='GET';try{return new URL(ref).origin===u.origin}catch{return false}}
-async function authRefresh(refreshToken){const r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'content-type':'application/json'},body:JSON.stringify({refresh_token:refreshToken})});const data=await r.json().catch(()=>({}));return{ok:r.ok,data}}
-async function analyticsRpc(token){return fetch(`${SUPABASE_URL}/rest/v1/rpc/owner_analytics_admin_bootstrap`,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,authorization:`Bearer ${token}`,accept:'application/json','content-type':'application/json'},body:'{}'})}
-async function loadWithRefresh(access,refresh){let cookies=[];let response=await analyticsRpc(access);if(response.status===401&&refresh){const next=await authRefresh(refresh);if(next.ok&&next.data?.access_token&&next.data?.refresh_token){access=next.data.access_token;cookies=tokenCookies(next.data);response=await analyticsRpc(access)}}return{response,cookies}}
+async function authRefresh(refreshToken,signal){signal.throwIfAborted();const r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'content-type':'application/json'},body:JSON.stringify({refresh_token:refreshToken}),signal});signal.throwIfAborted();const data=await r.json().catch(()=>({}));signal.throwIfAborted();return{ok:r.ok,data}}
+async function analyticsRpc(token,signal){signal.throwIfAborted();return fetch(`${SUPABASE_URL}/rest/v1/rpc/owner_analytics_admin_bootstrap`,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,authorization:`Bearer ${token}`,accept:'application/json','content-type':'application/json'},body:'{}',signal})}
+async function loadWithRefresh(access,refresh,signal){let cookies=[];let response=await analyticsRpc(access,signal);signal.throwIfAborted();if(response.status===401&&refresh){const next=await authRefresh(refresh,signal);if(next.ok&&next.data?.access_token&&next.data?.refresh_token){access=next.data.access_token;cookies=tokenCookies(next.data);response=await analyticsRpc(access,signal);signal.throwIfAborted()}}return{response,cookies}}
 const CANONICAL_PRODUCTS=Object.freeze(['AI92','AI95','DT','LPG']);
 function normalizeCanonical(payload){
   if(!payload||payload.version!=='RONA_ADMIN_ANALYTICS_CANONICAL_DAILY_V1'||!payload.products)return null;
@@ -45,16 +45,17 @@ export async function onRequest(context){
   const request=context.request;
   if(request.method!=='GET')return json({ok:false,code:'METHOD_NOT_ALLOWED'},405);
   if(!sameOrigin(request))return json({ok:false,code:'ORIGIN_DENIED'},403);
+  const signal=request.signal;signal.throwIfAborted();
   const cookies=parseCookies(request.headers.get('cookie'));
   let access=cookies[ACCESS_COOKIE]||'',refresh=cookies[REFRESH_COOKIE]||'',setCookies=[];
-  if(!access&&refresh){const next=await authRefresh(refresh);if(next.ok&&next.data?.access_token&&next.data?.refresh_token){access=next.data.access_token;refresh=next.data.refresh_token;setCookies=tokenCookies(next.data)}}
+  if(!access&&refresh){const next=await authRefresh(refresh,signal);if(next.ok&&next.data?.access_token&&next.data?.refresh_token){access=next.data.access_token;refresh=next.data.refresh_token;setCookies=tokenCookies(next.data)}}
   if(!access)return json({ok:false,code:'PORTAL_ACCESS_DENIED'},401,clearCookies());
-  const loaded=await loadWithRefresh(access,refresh);
+  const loaded=await loadWithRefresh(access,refresh,signal);signal.throwIfAborted();
   if(loaded.cookies.length)setCookies=loaded.cookies;
   const response=loaded.response;
   if(response.status===401)return json({ok:false,code:'PORTAL_ACCESS_DENIED'},401,setCookies.length?setCookies:clearCookies());
-  if(!response.ok){const raw=await response.text().catch(()=>''),denied=response.status===403||response.status===400&&/PORTAL_ACCESS_DENIED|42501/i.test(raw);return json({ok:false,code:denied?'ANALYTICS_ACCESS_DENIED':'ANALYTICS_BOOTSTRAP_FAILED'},denied?403:502,setCookies)}
-  const data=await response.json().catch(()=>null);
+  if(!response.ok){const raw=await response.text().catch(()=>''),denied=response.status===403||response.status===400&&/PORTAL_ACCESS_DENIED|42501/i.test(raw);signal.throwIfAborted();return json({ok:false,code:denied?'ANALYTICS_ACCESS_DENIED':'ANALYTICS_BOOTSTRAP_FAILED'},denied?403:502,setCookies)}
+  const data=await response.json().catch(()=>null);signal.throwIfAborted();
   const current=data?.currentAnalytics,canonical=normalizeCanonical(data?.canonicalAnalytics);
   if(!data||typeof data!=='object'||!current||current.status!=='PUBLISHED'||current.audience!=='ALL_CLIENTS'||current.authority_state!=='VERIFIED'||!Array.isArray(current.items)||!canonicalValid(canonical))return json({ok:false,code:'ANALYTICS_BOOTSTRAP_INVALID'},502,setCookies);
   const unavailableProducts=CANONICAL_PRODUCTS.filter(key=>canonical.products[key].dates.length===0);
