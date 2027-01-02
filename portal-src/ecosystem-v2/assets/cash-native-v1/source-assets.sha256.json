@@ -1,0 +1,18 @@
+{
+  "archive_sha256": "c1a34bbd6487e74bf402f02c16d9020606264ae1220f1ecbdbb45210596375e1",
+  "exact_source_assets": {
+    "land.js": "a42907d40d5a9633795af767a1539b45e9382a18854c81b9b4215455797b4ae1",
+    "live.js": "54bc2fa6bf53ed1dc90d9317a4f0580bc2df1133d9680eb6769181e0f4d13779",
+    "cash.css": "e7a96520e15b94240c99f9f41df16e3cf29261ded0df74bec3c5258c46030127",
+    "rona-tokens.css": "d6272dee364cefab3397d9a0979bf48478a8bd47abfd71f7c549c8cc7aa88a4d",
+    "rona-fonts.css": "2b1bf5abe86645489bf67043bb2c02c97fdeb022b4f160dbd77e8d60a94f0765",
+    "fonts/geologica-cyrillic-ext.woff2": "486adb8351faa3faabf4988aed61f69193a2ef476b8ecfc552c7f06221d553eb",
+    "fonts/geologica-cyrillic.woff2": "db324662546e6df1f4707410a4b6a758557246b162b97b9c8cb9282db5eaa85f",
+    "fonts/geologica-latin-ext.woff2": "dec5334024fccb0d6ac3df1aeb4129da283f3d17027b951975ad583787e8dff7",
+    "fonts/geologica-latin.woff2": "240405877ac652b2444c9cd322b7af76af3596ec5f9e7648ca89d8b9f25a41b9",
+    "fonts/golos-text-cyrillic-ext.woff2": "e677632150971bb4f564dcdd8034190af5f4ae2ba54cc7e87a2a1d871145b10d",
+    "fonts/golos-text-cyrillic.woff2": "5ab534dc635bcc0a6631c3d09e696a4f640f2f5a09d663c7f2f21514a3ba5fd1",
+    "fonts/golos-text-latin-ext.woff2": "1a38238003b94591b35a399aaca5e6a114eae48e2b9ccb9af268cd6ce78b5116",
+    "fonts/golos-text-latin.woff2": "8ef88b92d4c02eba29d8cbd5f6a53b55a6cb80628289533ba5679a4cf8a43a38"
+  }
+}

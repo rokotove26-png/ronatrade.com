@@ -58,6 +58,12 @@ jobs:
             # Exact independently reviewed Monitoring RPC routes only; the price handlers remain locked above.
             node scripts/qa-owner-approved-release-scope.mjs "$(git rev-parse "$BASE")"
             node --test tests/monitoring-operations-v1/gateway.test.mjs tests/admin-preview-expiry-gateway.test.mjs
+          elif test "$(git rev-parse "$BASE")" = f9ed4f082395121b24172d38832f4be941dc815c && test -f governance/owner-approved-unified-header-cash-batch-20270102.json; then
+            # Exact approved protected read cancellation for Monitoring/Cash; not a Prices backend exception.
+            node scripts/qa-owner-approved-release-scope.mjs "$(git rev-parse "$BASE")"
+            test "$(git show "$BASE":functions/portal/owner-api.js | sha256sum | cut -d' ' -f1)" = '6be789a5ce7b1cd6bf181cdb19382ef030e451743e34c7e091ed95d355f59ed9'
+            test "$(git show HEAD:functions/portal/owner-api.js | sha256sum | cut -d' ' -f1)" = 'ab59a923758b1715c6ecafe13de574716305926f00060340fffa9f75202e9588'
+            node --test tests/unified-header-monitor-cancel.test.mjs tests/monitoring-operations-v1/gateway.test.mjs tests/admin-preview-expiry-gateway.test.mjs
           else
             git diff --exit-code "$BASE"...HEAD -- functions/portal/owner-api.js
           fi

@@ -29,7 +29,7 @@ let transportScenario='rail';const transportRoad={...fixed,id:'44444444-4444-444
 const server=createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');
  if(u.pathname==='/portal/admin'){res.writeHead(200,{'Content-Type':'text/html','Content-Security-Policy':csp});return res.end(html);}
  if(u.pathname.startsWith(prefix)){const rel=u.pathname.slice(prefix.length),p0=override?resolve(override,rel):null,p=p0&&p0.startsWith(override+sep)&&existsSync(p0)&&statSync(p0).isFile()?p0:resolve(root,rel);if((p.startsWith(root+sep)||(override&&p.startsWith(override+sep)))&&existsSync(p)&&statSync(p).isFile()){res.writeHead(200,{'Content-Type':mime[extname(p)]||'application/octet-stream'});return res.end(readFileSync(p));}}
- if(u.pathname.startsWith('/portal/'))all.push({path:u.pathname,method:req.method});
+ if(u.pathname.startsWith('/portal/'))all.push({path:u.pathname,method:req.method,headerMarker:req.headers['x-rona-client-source']??null,tab:req.headers['x-rona-impersonation-tab']??null});
  if(u.pathname==='/portal/api/v1/admin/bootstrap'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,data:{application_business_contract:'RONA_APPLICATION_BUSINESS_V2',applications:[]}}));}
  if(u.pathname==='/portal/market-native-v1'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(process.env.QA_PRICE_AUDIT_STALE?auditMarketFixture(auditClock):process.env.QA_MARKET_NATIVE_V2?nativeMarketFixtureV2(new Date()):nativeMarketFixture(new Date())));}
  if(u.pathname==='/portal/admin-authority/prices/versions'&&req.method==='GET'){markerCalls++;if(markerFails){markerFails=false;res.writeHead(503,{'Content-Type':'application/json'});return res.end('{\"ok\":false}');}res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,data:{source:'FORMULA_PRICE_VERSIONS_V1',prices:{version:qaVersion,updatedAt:'2030-01-01T00:00:00Z'},publications:{version:qaPubVersion,updatedAt:'2030-01-01T00:00:00Z'}}}));}
@@ -167,7 +167,8 @@ try {
  }
  // Each session deliberately hides and resumes the browser: the registry
  // subscription reconnects and reconciles exactly once, in addition to its
- // initial baseline. No other authority reads are permitted.
- assert.ok(all.every(x=>['/portal/admin-authority/prices/formula-monitor','/portal/admin-authority/prices/publication-preview','/portal/admin-authority/prices/versions','/portal/market-native-v1','/portal/api/v1/admin/bootstrap',...registryBaseline].includes(x.path)&&x.method==='GET'),JSON.stringify(all));
+ // initial baseline. The only approved additional authority read is the
+ // exact passive informational header proof (Admin, GET, no preview tab).
+ assert.ok(all.every(x=>x.method==='GET'&&(['/portal/admin-authority/prices/formula-monitor','/portal/admin-authority/prices/publication-preview','/portal/admin-authority/prices/versions','/portal/market-native-v1','/portal/api/v1/admin/bootstrap',...registryBaseline].includes(x.path)||(x.path==='/portal/api/session/authority'&&x.headerMarker==='CASH_HEADER_PROFILE_V1'&&x.tab===null))),JSON.stringify(all));
  for(const path of registryBaseline)assert.equal(all.filter(x=>x.path===path).length,6,'one initial and one reconnect registry baseline per tested session: '+path);
 }finally{await browser.close();await new Promise(r=>server.close(r));}

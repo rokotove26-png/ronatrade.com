@@ -1,0 +1,62 @@
+/* ══ RONA Trade: the only place where colours, glass, letters and spaces are set.
+   One file for the cabinets of the Administrator, the Client and the Agent. Connect it BEFORE app.css ══ */
+:root{
+  /* ground and text */
+  --ink:#070b13;
+  --tx:#edf3fb;            /* text and data */
+  --mu:#a9b9d0;            /* captions */
+  --figure:#f8ecd4;        /* money and the main figure of a block: warm platinum */
+  --ln:rgba(188,210,244,.16);
+
+  /* meaning. A colour has one meaning in all three cabinets */
+  --red:#e10600;           /* brand; only an action and the exit are red */
+  --ok:#66e6b4;            /* done, on the way, paid */
+  --am:#ffb65c;            /* waits for somebody */
+  --er:#ff7a6b;            /* late, refused */
+  --ice:#a4d4ff;           /* information */
+  --gr:#8da0bd;            /* later, not active */
+
+  /* letters: thin for large, regular for small */
+  --d:Geologica,"Segoe UI",sans-serif;
+  --t:"Golos Text","Segoe UI",sans-serif;
+  --w-hero:200;            /* figures and titles from 28 px */
+  --w-title:300;           /* 19-27 px */
+  --w-name:350;            /* 15-18 px: names of rows, keys */
+  --w-mark:400;            /* up to 14 px */
+  --w-data:430;            /* values against captions */
+
+  /* glass: four thicknesses */
+  --glass:linear-gradient(152deg,rgba(176,204,250,.20),rgba(78,104,156,.17) 36%,rgba(20,30,54,.34) 78%,rgba(60,82,128,.24));
+  --glass-plate:linear-gradient(160deg,rgba(214,230,255,.16),rgba(150,180,232,.06) 55%,rgba(190,212,250,.10));
+  --glass-well:linear-gradient(180deg,rgba(4,8,18,.46),rgba(8,14,28,.30));
+  --glass-smoke:linear-gradient(160deg,rgba(66,88,134,.62),rgba(16,25,46,.74));
+  --glass-solid:linear-gradient(160deg,rgba(62,84,130,.90),rgba(18,27,48,.95));
+  --lens:blur(22px) saturate(1.55) brightness(1.08);
+  --lens-s:blur(12px) saturate(1.45) brightness(1.06);
+
+  /* edges of the glass: light falls from the upper left */
+  --rim:inset 1px 1px 0 rgba(255,255,255,.34),inset -1px -1px 0 rgba(170,200,250,.12),inset 0 0 0 1px rgba(190,212,250,.10);
+  --lip:inset 14px 16px 26px -22px rgba(255,255,255,.50),inset -14px -16px 28px -22px rgba(150,190,255,.34);
+  --drop:0 1px 0 rgba(4,8,16,.5),0 24px 56px rgba(2,5,12,.46);
+  --drop-s:0 1px 0 rgba(4,8,16,.5),0 10px 24px rgba(2,5,12,.38);
+
+  /* keys: act = the main action, glass = a common key, on = what is chosen (set below, it takes the colour of the section), off = not available */
+  --k-act:linear-gradient(170deg,rgba(255,112,94,.96),rgba(232,20,8,.92) 46%,rgba(178,6,0,.92));
+  --k-act-sh:inset 1px 1px 0 rgba(255,226,220,.62),inset -1px -1px 0 rgba(255,120,100,.30),inset 0 -9px 14px -10px rgba(255,170,140,.55),0 2px 0 rgba(84,4,0,.75),0 10px 22px rgba(214,14,4,.28);
+  --k-glass:linear-gradient(168deg,rgba(214,230,255,.24),rgba(140,170,224,.11) 52%,rgba(170,198,246,.17));
+  --k-glass-sh:inset 1px 1px 0 rgba(255,255,255,.42),inset -1px -1px 0 rgba(190,212,250,.14),0 2px 0 rgba(6,11,22,.62),0 8px 16px rgba(2,5,12,.30);
+  --k-glass-sh-down:inset 0 2px 5px rgba(4,8,18,.5),inset 0 0 0 1px rgba(200,220,252,.18);
+
+  /* sizes */
+  --r-panel:26px;--r-plate:18px;--r-key:13px;--r-field:12px;
+  --side:clamp(306px,26vw,410px);
+  --pad:clamp(20px,2.2vw,40px);
+  --e:cubic-bezier(.16,1,.3,1);
+}
+/* the second colour of a section: a neighbour of the first one on the colour circle */
+body{--sec2:var(--sec);
+  --k-on:linear-gradient(168deg,color-mix(in srgb,var(--sec) 62%,rgba(255,255,255,.34)),color-mix(in srgb,var(--sec) 30%,transparent));
+  --k-on-sh:inset 1px 1px 0 rgba(255,255,255,.66),inset 0 0 0 1px color-mix(in srgb,var(--sec) 62%,transparent),0 0 20px color-mix(in srgb,var(--sec) 26%,transparent);
+}
+@supports (color:oklch(from red l c h)){body{--sec2:oklch(from var(--sec) l c calc(h + 58))}}
+:lang(zh){--w-hero:300;--w-title:400;--w-name:500;--w-mark:500}

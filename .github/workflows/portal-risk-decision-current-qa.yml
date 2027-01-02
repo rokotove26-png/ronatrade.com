@@ -72,6 +72,10 @@ on:
       - 'scripts/qa-monitor-semantic-actions-browser.mjs'
       - 'tests/monitor-semantic-actions.test.mjs'
       - 'tests/fixtures/monitor-semantic-actions-qa.mjs'
+      - 'scripts/qa-unified-cash-header-browser.mjs'
+      - 'tests/unified-cash-header-authority.test.mjs'
+      - 'tests/unified-header-monitor-cancel.test.mjs'
+      - 'tests/monitoring-data-v1.test.mjs'
       - '.github/workflows/portal-risk-decision-current-qa.yml'
   workflow_dispatch:
 permissions:
@@ -182,3 +186,17 @@ jobs:
       - run: npm install --no-save --ignore-scripts playwright@1.54.2
       - run: node --test tests/monitor-semantic-actions.test.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-monitor-semantic-actions-browser.mjs
+
+  unified-cash-header-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
+      - run: npm install --no-save --ignore-scripts playwright@1.54.2
+      - run: node --test tests/unified-cash-header-authority.test.mjs tests/monitoring-data-v1.test.mjs tests/market-native-session-recovery.test.mjs tests/unified-header-monitor-cancel.test.mjs
+      - run: QA_BADGES=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-unified-cash-header-browser.mjs

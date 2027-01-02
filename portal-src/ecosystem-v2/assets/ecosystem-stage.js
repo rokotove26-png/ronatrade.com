@@ -217,7 +217,10 @@ function resumePriceChanges(){if(!monitorVisible()||!priceSessionLive())return;i
 D.addEventListener('visibilitychange',()=>{if(role!=='admin')return;if(D.hidden){adminLpgReference?.leave();adminLpgReference?.invalidate({refresh:false});if(lens==='prices'){closePricePassport();publicationModule?.closePricePublicationDialog();}return;}adminLpgReference?.resume();if(lens!=='prices')return;if(priceMarkerReady&&priceMonitorData&&!priceEventPending&&!priceDraftAbort&&!priceReadError){renderPriceDrafts(priceMonitorData.items);applyPublicationState(publicationState);}resumePriceChanges();});
 window.addEventListener('focus',resumePriceChanges);
 window.addEventListener('pagehide',()=>{if(role==='admin')stopPriceEvents();});
-window.addEventListener('pageshow',e=>{if(role==='admin'&&e.persisted&&lens==='prices')adminPricesVisual();});
+window.addEventListener('pageshow',e=>{if(role!=='admin'||!e.persisted)return;if(lens==='prices')adminPricesVisual();
+ // Cash deliberately disposes the financial snapshot at pagehide. A BFCache restore of
+ // this same live Admin route must make a fresh guarded read, not redraw stale values.
+ else if(lens==='cash'&&!gone&&D.body.dataset.role==='admin'&&!window.RONA_CASH_PORTAL_V1?.active)mountCashSection();});
 window.addEventListener('rona:formula-price-changed',()=>{if(priceSessionLive())void readPriceVersions();});
 window.addEventListener('pointermove',e=>{if(!monitorVisible())return;const r=fx.getBoundingClientRect();priceMouse=[e.clientX-r.left,e.clientY-r.top];if(calm)frame(performance.now());},{passive:true});
 window.addEventListener('pointerleave',()=>{priceMouse=null;if(calm&&monitorVisible())frame(performance.now());},{passive:true});
@@ -450,7 +453,7 @@ function drawAdminPriceHall(now){
 }
 
 let pricesLastFrame=0;
-function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;if(lens==='mon'||role==='admin'&&(lens==='people'||lens==='apps'))return;if(!calm&&role==='admin'&&lens==='prices'&&!D.body.classList.contains('held')){if(now-pricesLastFrame<=30)return;pricesLastFrame=now;}f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawAdminPriceHall(now);else live(calm?0:now/1000);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawPricesBackdrop();else glyph(calm?0:now/1000);}
+function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;if(lens==='mon'||role==='admin'&&(lens==='people'||lens==='apps'||lens==='cash'))return;if(!calm&&role==='admin'&&lens==='prices'&&!D.body.classList.contains('held')){if(now-pricesLastFrame<=30)return;pricesLastFrame=now;}f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawAdminPriceHall(now);else live(calm?0:now/1000);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawPricesBackdrop();else glyph(calm?0:now/1000);}
 const ADMIN_HOLD = { empty: {
   home: [_t("Активных сделок нет"), _t("Здесь будет всё, что требует решения."), 'apps', _t("Открыть заявки")], prices: [_t("Прайс не опубликован"), _t("После публикации здесь появятся цены по странам, заводам и базисам.")], apps: [_t("Заявок нет"), _t("Здесь появится первая же заявка клиента.")], deals: [_t("Сделок нет"), _t("Сделка появится, когда вы примете заявку клиента."), 'apps', _t("Открыть заявки")], payments: [_t("Платежей нет"), _t("Здесь будут поступления и ожидаемые оплаты по сделкам."), 'deals', _t("Открыть сделки")], rail: [_t("Груза в пути нет"), _t("Путь появится на карте после погрузки."), 'deals', _t("Открыть сделки")], cash: [_t("Операций нет"), _t("За этот период деньги не приходили и не уходили.")], people: [_t("Клиентов нет"), _t("Здесь будут компании, их договоры и доступы."), 'people:new', _t("Новая компания")], bonus: [_t("Расчётов с агентами нет"), _t("Вознаграждение появится со сделкой, у которой есть агент.")], radio: [_t("Сообщений нет"), _t("Напишите первое: форма рядом.")], stats: [_t("Котировок нет"), _t("График построится, как только придут данные источника.")], news: [_t("Свежих новостей нет"), _t("Выпуск соберётся, когда источник пришлёт первые статьи.")] },
   what: { home: _t("главную"), prices: _t("цены"), apps: _t("заявки"), deals: _t("сделки"), payments: _t("платежи"), rail: _t("движение груза"), cash: _t("операции по счетам"), people: _t("клиентов"), bonus: _t("расчёты с агентами"), radio: _t("сообщения"), stats: _t("котировки"), news: _t("новости"), msgs: _t("сообщения"), firms: _t("компании") } };
@@ -468,7 +471,8 @@ function adminEmptyView(){
 }
 D.addEventListener('click',e=>{const b=e.target.closest('[data-visual-radio-mode]');if(!b)return;D.querySelectorAll('[data-visual-radio-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
 D.addEventListener('input',e=>{if(e.target.matches('[data-visual-radio-text]')){const n=R.querySelector('.count');if(n)n.textContent=e.target.value.length+' '+_t("из 1000");}});
-function go(k,back=false){if(['home','deals','payments','rail'].includes(k))k='mon';if(k!=='mon')window.RONA_MONITORING_PORTAL_V1?.leave();if(k!=='mon'&&(!Object.hasOwn(routes,k)||!I[k])||(sectionMounted&&k===lens))return;if(k!==lens&&!back)trail.push(lens);sectionMounted=true;
+function mountCashSection(){if(!window.RONA_CASH_PORTAL_V1?.show({role,current:()=>lens==='cash'&&!gone})){put(L,headline(titles[lens],adminSub[lens]||''));put(C,'<div class="hold" role="status"><p>'+_t("Данные не получены")+'</p></div>');}}
+function go(k,back=false){if(['home','deals','payments','rail'].includes(k))k='mon';if(k!=='mon')window.RONA_MONITORING_PORTAL_V1?.leave();if(k!=='mon'&&(!Object.hasOwn(routes,k)||!I[k])||(sectionMounted&&k===lens))return;if(k!==lens&&!back)trail.push(lens);sectionMounted=true;if(role==='admin'&&k!=='cash')window.RONA_CASH_PORTAL_V1?.leave();
  // A section change must never retain the previous drawer's screenshot or
  // layout classes. Card-to-card animation remains available within its section.
  if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.leave?.();
@@ -486,6 +490,7 @@ function go(k,back=false){if(['home','deals','payments','rail'].includes(k))k='m
  const liveSection=lens==='stats'||lens==='news'||(role==='admin'&&lens==='people');
  R.replaceChildren();$('#pins').replaceChildren();
  if(lens==='mon'){window.RONA_MONITORING_PORTAL_V1?.show({role,scope:null,current:()=>lens==='mon'&&!gone,headers:()=>({accept:'application/json'})});return;}
+ if(role==='admin'&&lens==='cash'){mountCashSection();return;}
  if(role==='admin'&&lens==='apps')window.RONA_ADMIN_REQUESTS_PORTAL_V2?.enter?.();
  else if(role==='admin'&&lens==='prices')adminPricesVisual();
  else{

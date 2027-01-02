@@ -16,6 +16,7 @@ const server=createServer(async(req,res)=>{
  const u=new URL(req.url,'http://127.0.0.1');
  if(req.method!=='GET'){writes.push(req.method);res.writeHead(405);res.end();return;}
  const send=(data,status=200)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify({ok:status===200,data}));};
+ if(u.pathname==='/portal/api/session/authority'){assert.equal(req.headers['x-rona-client-source'],'CASH_HEADER_PROFILE_V1');res.writeHead(200,{'content-type':'application/json'});return res.end(JSON.stringify({ok:true,authority:'PORTAL_SESSION_AUTHORITY_V1',session:{state:'ACTIVE'},user:{roles:['CLIENT'],display_name:'Synthetic authorized user'}}));}
  if(u.pathname.endsWith('/bootstrap'))return send({contexts,...(reference?{selected_context:contexts[0]}:{}),company_directory:directory,company_directory_source:'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB',company_directory_documents_predicate:'CURRENT_EFFECTIVE_CONTRACTUAL_ONLY'});
  if(u.pathname.endsWith('/cooperation-status')||u.pathname.endsWith('/context')){
   const ctx=contexts.find(c=>c.client_id===u.searchParams.get('clientId')&&c.contract_id===u.searchParams.get('contractId'));
@@ -75,6 +76,7 @@ try {
    await page.waitForSelector('#L .cf-firms button');
    assert.equal(await page.locator('#firm').textContent(),labels[idx]);
    assert.equal(await page.locator('body>.firm').getAttribute('title'),names[idx]);
+   await page.waitForFunction(label=>document.querySelector('.me9 .me b')?.textContent===label,labels[idx]);assert.equal(await page.locator('.me9 .me').getAttribute('title'),labels[idx]);assert.equal(await page.locator('body>.firm:visible').count(),0,'approved common tab replaces the duplicate old pill');
   }
   assert.deepEqual(reads,['QA-0','QA-1','QA-0']);
   await assert.rejects(async()=>page.evaluate(()=>window.RONA_CLIENT_CONTEXT.select('NO','NO')));
@@ -82,7 +84,7 @@ try {
   await page.waitForFunction(()=>document.fonts.status==='loaded');await page.locator('.top .logo img').evaluate(e=>e.decode());
   const metrics=await page.evaluate(()=>{
    const rect=x=>x.getBoundingClientRect(),get=s=>document.querySelector(s),style=x=>getComputedStyle(x);
-   const header=rect(get('.top')),nav=rect(get('#N')),logo=rect(get('.top .logo')),logoImg=get('.top .logo img'),image=rect(logoImg),who=rect(get('.top .who')),left=get('#L'),right=get('#R'),badge=get('body>.firm');
+   const header=rect(get('.top')),nav=rect(get('#N')),logo=rect(get('.top .logo')),logoImg=get('.top .logo img'),image=rect(logoImg),who=(()=>{const el=get('.top .who'),r=rect(el);if(r.width)return r;const a=[...el.children].map(rect).filter(x=>x.width&&x.height);return {left:Math.min(...a.map(x=>x.left)),right:Math.max(...a.map(x=>x.right)),top:Math.min(...a.map(x=>x.top)),bottom:Math.max(...a.map(x=>x.bottom))};})(),left=get('#L'),right=get('#R'),badge=get('.me9');
    const boxes=[...document.querySelectorAll('#L .cf-firms b,#L .cf-firms small,#R h1,#R .cf-facts dd,#firm')];
    return {headerBottom:header.bottom,navBottom:nav.bottom,navCentre:(nav.left+nav.right)/2,navLeft:nav.left,navRight:nav.right,whoLeft:who.left,logoWidth:logo.width,logoHeight:logo.height,logoImageWidth:image.width,logoImageHeight:image.height,logoIntrinsicWidth:logoImg.naturalWidth,logoIntrinsicHeight:logoImg.naturalHeight,logoLeft:logo.left,logoRight:logo.right,logoTop:logo.top,logoBottom:logo.bottom,logoControlGap:Math.max(who.left-logo.right,who.top-logo.bottom),leftTop:rect(left).top,rightTop:rect(right).top,rightBottom:rect(right).bottom,
     badgeRight:rect(badge).right,badgeTop:rect(badge).top,badgeBottom:rect(badge).bottom,badgeHeight:rect(badge).height,
@@ -91,18 +93,18 @@ try {
     passCount:document.querySelectorAll('.pass,.passes').length,nativeCount:window.RONA_CLIENT_FIRMS_VIEW.shown.length,hull:window.RONA_CLIENT_FIRMS_VIEW.shown.find(x=>x.i===0)?.hull,leftRight:rect(left).right,rightLeft:rect(right).left,flat:window.RONA_CLIENT_FIRMS_VIEW.flat,bodyWidth:document.documentElement.scrollWidth};
   });
   const upper=Math.max(metrics.headerBottom,metrics.navBottom);
-  assert.ok(metrics.leftTop>=upper+15 && metrics.rightTop>=upper+15,JSON.stringify(metrics));
+  assert.ok(metrics.leftTop>=upper+14.25 && metrics.rightTop>=upper+14.25,JSON.stringify(metrics));
   if(width>1100||width<=900)assert.ok(Math.abs(metrics.navCentre-width/2)<3,JSON.stringify(metrics));
   else assert.ok(metrics.navLeft>=metrics.logoRight&&metrics.navRight<=metrics.whoLeft,JSON.stringify(metrics));
-  // The unified approved Monitoring header uses its own exact source rem and compact widths.
+  // The owner-approved Cash common header uses its own exact source rem; body inset retains normal pixel rounding.
   const headerRem=Math.max(14.2,Math.min(19.6,width*.005+6.4));
   const expectedLogoWidth=width<=640?112:width<=900?132:Math.min(230,Math.max(150,11.2*headerRem));
   assert.ok(Math.abs(metrics.logoWidth-expectedLogoWidth)<=.75&&metrics.logoWidth>=111.25,JSON.stringify(metrics));
   assert.ok(metrics.logoIntrinsicWidth>0&&metrics.logoIntrinsicHeight>0&&Math.abs(metrics.logoHeight-expectedLogoWidth*309/640)<=.75&&Math.abs(metrics.logoImageWidth-metrics.logoWidth)<=.75&&Math.abs(metrics.logoImageHeight-metrics.logoHeight)<=.75,JSON.stringify(metrics));
   assert.ok(metrics.logoLeft>=0&&metrics.logoRight<=width&&metrics.logoTop>=0&&metrics.logoBottom<=metrics.headerBottom+.75&&metrics.logoControlGap>=5,JSON.stringify(metrics));
-  assert.ok(metrics.badgeRight<=width-5&&metrics.badgeHeight<=52,JSON.stringify(metrics));
+  assert.ok(metrics.badgeRight<=width-5&&Math.abs(metrics.badgeHeight-headerRem*(width>900&&height<=800?1.615:1.9))<=.75,JSON.stringify(metrics));
   assert.ok(metrics.badgeBottom<=Math.min(metrics.leftTop,metrics.rightTop)-7,JSON.stringify(metrics));
-  if(width<=900)assert.ok(metrics.badgeTop>=metrics.navBottom+7,JSON.stringify(metrics));
+  assert.ok(metrics.badgeTop>=0&&metrics.badgeBottom<=metrics.navBottom&&Math.abs(metrics.badgeBottom-(await page.locator('#N').boundingBox()).y)<=1,JSON.stringify(metrics));
   const sourceRem=Math.max(14.2,Math.min(19.6,width*.005+6.4));
   assert.ok(Math.abs(metrics.nameSize-sourceRem)<.1&&Math.abs(metrics.titleSize-1.55*sourceRem)<.1,JSON.stringify(metrics));
   assert.equal(metrics.overflow.length,0,JSON.stringify(metrics));

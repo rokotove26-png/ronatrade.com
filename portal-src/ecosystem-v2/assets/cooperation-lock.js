@@ -32,7 +32,7 @@ function paint(next) {
  message.textContent=next==='suspended'?'':next==='pending'?tr('Проверяем доступ…','Checking access…','正在检查访问权限…'):tr('Не удалось проверить статус сотрудничества.','Cooperation status unavailable.','合作状态暂不可用。');
  form.hidden=!lock||options.length===0;
  retryButton.hidden=next!=='error'||(!scope&&!bootstrapRetry);
- if(isSelection){for(const n of ['#N','main','.firm']){const el=doc.querySelector(n);if(el)setInert(el,false);}}
+ if(isSelection){for(const n of ['#N','main','.firm']){const el=doc.querySelector(n);if(el)setInert(el,false);}for(const n of doc.querySelectorAll('header .me9 button'))setInert(n,false);}
 }
 function allowed(event){
  if(['active','selection'].includes(state))return true;
