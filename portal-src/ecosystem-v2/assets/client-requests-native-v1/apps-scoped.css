@@ -428,3 +428,5 @@ html[data-requests-boot="true"] body[data-role="client"]:not([data-client-reques
    Owner-approved natural wrap within the original glass deal, never a new font or panel. */
 body.rq[data-client-requests-native="true"] .deal.response-deal:has(.response-formula){grid-template-columns:repeat(2,minmax(0,1fr))}
 body.rq[data-client-requests-native="true"] .deal.response-deal:has(.response-formula)>div{min-width:0;overflow-wrap:anywhere}
+/* Owner-approved compact viewport exception: keep original two-row header geometry; scroll within the header, never the document. */
+@media(max-width:360px){body.rq[data-client-requests-native="true"] .top{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:rgba(170,190,228,.55) transparent;pointer-events:auto}body.rq[data-client-requests-native="true"] .top .tongue>div{position:fixed;right:1rem;top:calc(4.2rem + 10px)}}
