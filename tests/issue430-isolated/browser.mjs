@@ -17,6 +17,13 @@ const suspensionMigration=await readFile('supabase/migrations/20261230134500_ris
 const suspensionStart=suspensionMigration.indexOf('create function portal_private.risk_monitor_company_suspended_v1('), suspensionEnd=suspensionMigration.indexOf('revoke all on function portal_private.risk_monitor_company_suspended_v1',suspensionStart);
 assert.ok(suspensionStart>=0&&suspensionEnd>suspensionStart);
 await db.unsafe(suspensionMigration.slice(suspensionStart,suspensionEnd));
+// Actual invoice eligibility SQL is required by the current document projection,
+// even for legacy documents. The synthetic relation is deliberately empty.
+const invoiceMigration=await readFile('supabase/migrations/20270102063000_monitoring_invoice_upload_send_v1.sql','utf8');
+const invoiceStart=invoiceMigration.indexOf('CREATE FUNCTION portal_private.monitoring_invoice_registered_deal_v1('),invoiceEnd=invoiceMigration.indexOf('REVOKE ALL ON FUNCTION portal_private.monitoring_invoice_registered_deal_v1',invoiceStart);
+assert.ok(invoiceStart>=0&&invoiceEnd>invoiceStart);
+await db.unsafe(invoiceMigration.slice(invoiceStart,invoiceEnd));
+
 const {readClientCooperationStatus}=await import('../../supabase/functions/rona-portal-api/cooperation-status-v1.mjs');
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const jwt=n=>[Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify({sub:id(100+n),session_id:id(200+n),exp:Math.floor(Date.now()/1000)+3600})).toString('base64url'),'SYNTHETIC_LOCAL_SIGNATURE'].join('.');

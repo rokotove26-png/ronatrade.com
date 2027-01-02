@@ -110,3 +110,15 @@ body[data-monitor-nav=true]>.top #N.dock{flex:1;width:auto;min-width:0;height:ca
 body[data-monitor-nav=true]>.top #N .eye{width:calc(var(--monitor-nav-rem)*8.2);height:calc(var(--monitor-nav-rem)*5.1)}
 body[data-monitor-nav=true]>.top .roll9{flex:none}}
 @media(prefers-reduced-motion:reduce){body[data-monitor-nav=true]>.top *{transition:none!important;animation:none!important}}
+
+/* Approved narrow source-header containment for the unified header only. */
+@media(max-width:360px){
+ body[data-monitor-nav=true]>.top{overflow:auto;overscroll-behavior-inline:contain;scrollbar-width:none;pointer-events:auto}
+ body[data-monitor-nav=true]>.top::-webkit-scrollbar{display:none}
+}
+
+/* A real Admin preview adds one control absent from the source demo; contain it at narrow preview widths only. */
+@media(max-width:390px){
+ body[data-monitor-nav=true]>.top:has(#ronaReturnAdmin){overflow:auto;overscroll-behavior-inline:contain;scrollbar-width:none;pointer-events:auto}
+ body[data-monitor-nav=true]>.top:has(#ronaReturnAdmin)::-webkit-scrollbar{display:none}
+}

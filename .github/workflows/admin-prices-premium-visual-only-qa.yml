@@ -54,6 +54,10 @@ jobs:
             test "$(git show "$BASE":functions/portal/owner-api.js | sha256sum | cut -d' ' -f1)" = '5bdde03ef23118405c348b8beb5f2ca5860216fccfbb49f8d07d0d42060f9a05'
             test "$(git show HEAD:functions/portal/owner-api.js | sha256sum | cut -d' ' -f1)" = 'aa3013bad8ebaf6d7af7dd89d9b4e8ae98f285053e5e2f9e477ea7e3a32898f8'
             node --test tests/admin-preview-expiry-gateway.test.mjs
+          elif test "$(git rev-parse "$BASE")" = ca8766f4856727f67eb967b5b0e1defe839447aa && test -f governance/owner-approved-native-monitoring-center-release-20270102.json; then
+            # Exact independently reviewed Monitoring RPC routes only; the price handlers remain locked above.
+            node scripts/qa-owner-approved-release-scope.mjs "$(git rev-parse "$BASE")"
+            node --test tests/monitoring-operations-v1/gateway.test.mjs tests/admin-preview-expiry-gateway.test.mjs
           else
             git diff --exit-code "$BASE"...HEAD -- functions/portal/owner-api.js
           fi

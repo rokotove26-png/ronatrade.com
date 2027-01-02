@@ -73,3 +73,8 @@ body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[d
 
 /* Agent cannot submit requests: exactly the two native offer controls, without an empty third track. */
 body[data-role="agent"][data-lens="prices"]:is([data-state="price-published"],[data-state="price-native-empty"])[data-cooperation="active"] #L .keys.two{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+
+/* Keep the existing passport cards and their full-size artwork scrollable within the Agent profile only. */
+@media(max-width:900px){
+ body[data-role="agent"][data-lens="me"] main>.mid .passes{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain}
+}

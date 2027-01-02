@@ -305,10 +305,22 @@ function isExactIndividualLoadReview(path,proof){
   const approved=JSON.parse(execFileSync('git',['show',`${head}:${individualLoadReviewApproval}`],{encoding:'utf8'}));
   return approved.productionBase===individualLoadReviewBase&&approved.files[path]===individualLoadReviewSha;
 }
+// New Monitoring closeout is an independently approved exact source, not a
+// modification of the historical Stage 2 rail subsystem. No sibling exception.
+const monitoringCloseoutPath='supabase/functions/rona-owner-acceptance/monitoring-rail-closeout-v1.mjs';
+const monitoringCloseoutBase='ca8766f4856727f67eb967b5b0e1defe839447aa';
+const monitoringCloseoutApproval='governance/owner-approved-native-monitoring-center-release-20270102.json';
+const monitoringCloseoutSha='b485e7312df08dc9d5f313310635fb110c3a9d3ecb61a1c7c2d0f9e08fc65051';
+function isExactMonitoringCloseout(path,proof){
+  if(path!==monitoringCloseoutPath||releaseBase!==monitoringCloseoutBase||proof.base!==monitoringCloseoutBase||proof.head!==head||proof.approval!==monitoringCloseoutApproval)return false;
+  const approved=JSON.parse(execFileSync('git',['show',`${head}:${monitoringCloseoutApproval}`],{encoding:'utf8'}));
+  return approved.productionBase===monitoringCloseoutBase&&approved.files[path]===monitoringCloseoutSha;
+}
 function assertNoForbiddenSubsystem(paths,proof=null){
   for(const path of paths){
     if(allowedStage2EntrypointBridges.has(path))continue;
     if(proof&&isExactIndividualLoadReview(path,proof))continue;
+    if(proof&&isExactMonitoringCloseout(path,proof))continue;
     for(const re of forbidden)assert.ok(!re.test(path),`forbidden subsystem modified: ${path}`);
   }
 }
@@ -318,6 +330,9 @@ assertNoForbiddenSubsystem(currentChanged,releaseProof);
 // and without exact current approval; sibling Rail/Finance/Payments paths
 // cannot use the exception even when the real release proof is supplied.
 assert.throws(()=>assertNoForbiddenSubsystem([individualLoadReviewPath]),/forbidden subsystem modified/);
+assert.throws(()=>assertNoForbiddenSubsystem([monitoringCloseoutPath]),/forbidden subsystem modified/);
+assert.throws(()=>assertNoForbiddenSubsystem([monitoringCloseoutPath],{...releaseProof,approval:'other'}),/forbidden subsystem modified/);
+assert.throws(()=>assertNoForbiddenSubsystem(['supabase/functions/rona-owner-acceptance/monitoring-rail-closeout-other-v1.mjs'],releaseProof),/forbidden subsystem modified/);
 assert.throws(()=>assertNoForbiddenSubsystem([individualLoadReviewPath],{...releaseProof,approval:'other'}),/forbidden subsystem modified/);
 for(const sibling of ['supabase/migrations/20270101220801_client_request_individual_rail_load_v1.sql','supabase/functions/rail-current/index.ts','supabase/migrations/20270101220800_finance.sql','supabase/migrations/20270101220800_payments.sql'])assert.throws(()=>assertNoForbiddenSubsystem([sibling],releaseProof),/forbidden subsystem modified/);
 

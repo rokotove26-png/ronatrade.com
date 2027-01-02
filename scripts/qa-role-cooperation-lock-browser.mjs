@@ -40,7 +40,7 @@ const state=(p,s)=>p.waitForFunction(s=>document.body.dataset.cooperation===s,s)
 const refresh=p=>p.evaluate(()=>window.dispatchEvent(new Event('focus')));
 async function locked(p){
  await state(p,'suspended');
- assert.equal(await p.locator('body').getAttribute('data-lens'),'home');
+ assert.equal(await p.locator('body').getAttribute('data-lens'),'mon','suspended target stays on the approved unified Monitoring lens');
  assert.equal(await p.locator('#N').evaluate(n=>n.inert),true);
  if(await p.locator('body').getAttribute('data-role')==='client')assert.equal(await p.evaluate(()=>window.RONA_CLIENT_CONTEXT.getCurrentContext()),null);
  assert.equal(await p.locator('main').evaluate(n=>n.inert),true);
@@ -51,7 +51,7 @@ async function locked(p){
  const rect=await p.locator('#cooperation-lock .risk-excommunicado-stamp').boundingBox();assert.ok(rect.width>200&&rect.height>200);
  // Programmatic ordinary click must not bypass the presentation lock.
  await p.evaluate(()=>document.querySelector('#N [data-go="prices"]').click());
- assert.equal(await p.locator('body').getAttribute('data-lens'),'home');
+ assert.equal(await p.locator('body').getAttribute('data-lens'),'mon','suspended target stays on the approved unified Monitoring lens');
 }
 try{
  const a=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});await a.routeWebSocket('**/*',ws=>ws.close());a.on('pageerror',e=>errors.push(String(e)));
@@ -84,7 +84,13 @@ try{
  await p.goto(base+'/portal/agent?page=clients');await locked(p);
  assert.equal(await p.locator('#cooperation-switch').isVisible(),false);
  status.agent=false;await state(p,'active'); // actual visible scheduled poll, no refresh/relogin
- await p.locator('#N [data-go=people]').click();
+ // The source-native mobile carousel exposes the selected tab at its centre.
+ for(let turn=0;turn<15&&!await p.locator('#N [data-go=people].c').count();turn++){
+   await p.locator('.nav9 [data-roll="1"]').click();await p.waitForTimeout(70);
+ }
+ const people=p.locator('#N [data-go=people].c');await people.waitFor({state:'visible'});
+ assert.equal(await people.evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2));}),true,'centered Agent Clients tab receives the real pointer after resume');
+ assert.equal(await people.isEnabled(),true);await people.click();
  assert.equal(await p.locator('body').getAttribute('data-lens'),'people');
  status.agent=true;await refresh(p);await locked(p);await p.close();
  assert.equal(errors.length,0,errors.join('\n'));

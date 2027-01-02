@@ -3,7 +3,7 @@
 const D=document,B=D.body,DIR='/assets/portal-ecosystem-v2/monitoring-native-v1/',q=s=>D.querySelector(s),newNode=(tag,attrs={},html='')=>{const n=D.createElement(tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);n.innerHTML=html;return n;};
 let session=null,pendingId=null,pendingDraft=null;
 const empty=role=>{const now=new Date().toISOString();return {role,today:now.slice(0,10),now:now.slice(0,16).replace('T',' '),stale:24,src:{rail:'—',road:'—'},deals:[],drafts:[]};};
-function leave(){pendingId=null;pendingDraft=null;const s=session;if(!s)return;session=null;s.headerScroll?.();s.reader?.stop();s.view?.dispose();s.action?.stop?.();s.ops?.stop?.();s.ds?.stop?.();s.invoice?.stop?.();s.closeout?.stop?.();s.selectionAbort?.abort();for(const n of s.nodes)n.remove();for(const [n,media,disabled] of s.sheets){n.media=media;n.disabled=disabled;}for(const [n,display] of s.layers)n.style.display=display;for(const [n,id,cls,hidden] of s.sections){n.id=id;n.className=cls;n.hidden=hidden;n.replaceChildren();}for(const k of ['mn','dealon','flat','nogl'])B.classList.toggle(k,s.bodyClasses.has(k));delete B.dataset.monitoringNative;window.RONA_MONITOR_NAV_V1?.measure();}
+function leave(){pendingId=null;pendingDraft=null;const s=session;if(!s)return;session=null;s.reader?.stop();s.view?.dispose();s.action?.stop?.();s.ops?.stop?.();s.ds?.stop?.();s.invoice?.stop?.();s.closeout?.stop?.();s.selectionAbort?.abort();for(const n of s.nodes)n.remove();for(const [n,media,disabled] of s.sheets){n.media=media;n.disabled=disabled;}for(const [n,display] of s.layers)n.style.display=display;for(const [n,id,cls,hidden] of s.sections){n.id=id;n.className=cls;n.hidden=hidden;n.replaceChildren();}for(const k of ['mn','dealon','flat','nogl'])B.classList.toggle(k,s.bodyClasses.has(k));delete B.dataset.monitoringNative;window.RONA_MONITOR_NAV_V1?.measure();}
 function show({role,scope,current,headers,fetcher,canAction,onAction}){
  const identity=role==='admin'?'admin':scope?JSON.stringify(scope):null;
  if(session?.role===role&&session.identity===identity){if(pendingId&&session.view?.select(pendingId))pendingId=null;return;}
@@ -12,14 +12,6 @@ function show({role,scope,current,headers,fetcher,canAction,onAction}){
  for(const n of D.querySelectorAll('link[rel=stylesheet]')){s.sheets.push([n,n.media,n.disabled]);if(n.hasAttribute('data-monitoring-sheet')){n.media='all';n.disabled=false;}else if(!n.href.includes('/monitoring-native-v1/navigation.css')&&!n.href.includes('/cooperation-lock.css')&&!n.href.includes('/section-event-contract.css')){n.media='not all';n.disabled=true;}}
  for(const n of D.querySelectorAll('body>#kartoteka-source-wall,body>#bg,body>#map,body>#gl,body>#fx,body>.veil,body>#pins,body>.tape,body>#stale')){s.layers.push([n,n.style.display]);n.style.display='none';}
  B.classList.add('mn');B.classList.remove('held','inside');B.dataset.monitoringNative='true';B.dataset.state='';B.id='page-monitoring';
- // Actual narrow header is a scrollport; keep the original carousel and move
- // only the focused existing control into view. No new control or resizing.
- const top=q('header.top'),narrow=matchMedia('(max-width:360px)'),menu=top?.querySelector('.tongue>div');
- const reveal=e=>{const t=e.target;if(!narrow.matches||!top||!t?.closest?.('.who'))return;const a=t.getBoundingClientRect(),b=top.getBoundingClientRect();if(a.right>b.right)top.scrollLeft+=a.right-b.right;else if(a.left<b.left)top.scrollLeft+=a.left-b.left;if(menu&&!menu.hidden&&menu.contains(t)){if(a.bottom>b.bottom)top.scrollTop+=a.bottom-b.bottom;else if(a.top<b.top)top.scrollTop+=a.top-b.top;}};
- const reset=()=>{if(top&&!narrow.matches){top.scrollLeft=0;top.scrollTop=0;}};
- const menuWatch=menu?new MutationObserver(()=>{if(menu.hidden&&top)top.scrollTop=0;}):null;menuWatch?.observe(menu,{attributes:true,attributeFilter:['hidden']});top?.addEventListener('focusin',reveal);narrow.addEventListener('change',reset);
- s.headerScroll=()=>{top?.removeEventListener('focusin',reveal);narrow.removeEventListener('change',reset);menuWatch?.disconnect();if(top){top.scrollLeft=0;top.scrollTop=0;}};
-
  L.className='pn';L.replaceChildren();C.id='V';C.className='mid';C.innerHTML='<div class="ask" id="Q" role="status" hidden></div><div class="low" id="B" hidden></div>';R.className='pn card';R.replaceChildren();
  const add=(tag,attrs,html,before)=>{const n=newNode(tag,attrs,html);B.insertBefore(n,before||null);s.nodes.push(n);return n;};
  add('div',{class:'sea',id:'S'},'<canvas id="G" aria-hidden="true"></canvas><canvas id="O" aria-hidden="true"></canvas><canvas id="F" aria-hidden="true"></canvas>',q('.top'));

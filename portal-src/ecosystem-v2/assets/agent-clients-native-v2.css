@@ -34,3 +34,8 @@ body.agent-clients-native #L .firms button:hover{background-color:rgba(200,212,2
 body:where(:not([data-monitor-nav=true])).agent-clients-native>.dock [aria-current=page]{background:linear-gradient(168deg,rgba(185,164,255,.66),rgba(104,78,190,.36));box-shadow:inset 1px 1px 0 rgba(255,255,255,.60),inset 0 0 0 1px rgba(190,170,255,.5),0 0 20px rgba(150,120,255,.26)}
 @media(max-width:900px){body.agent-clients-native{height:auto;min-height:100vh;overflow:auto}body.agent-clients-native>.agent-clients-sea{top:var(--portal-content-top);height:calc(var(--agent-client-rem) * 30)}body[data-role="agent"][data-lens="people"].agent-clients-native>main{position:relative;inset:auto;display:flex;margin-top:var(--portal-content-top)!important;padding:0 calc(var(--agent-client-rem) * 1) calc(var(--agent-client-rem) * 1.6)!important;max-height:none;align-items:stretch}body.agent-clients-native>main>#C{height:calc(var(--agent-client-rem) * 29.4);min-height:calc(var(--agent-client-rem) * 29.4);flex:none;max-height:none;width:100%;align-self:center}body.agent-clients-native>main>:is(#L,#R){max-height:none;align-self:stretch;width:100%;flex:none}body.agent-clients-native #R .seg button{min-height:calc(var(--agent-client-rem) * 2.15)}}
 @media(prefers-reduced-motion:reduce){body.agent-clients-native :is(main,.agent-clients-sea) *{animation:none!important;transition:none!important}}
+
+/* The unified header is in normal flow on mobile; reserve only the remaining space above the native sea/scene. */
+@media(max-width:900px){
+ body[data-monitor-nav=true][data-role="agent"][data-lens="people"].agent-clients-native>main{margin-top:max(0px,calc(var(--portal-content-top) - var(--portal-header-bottom)))!important}
+}

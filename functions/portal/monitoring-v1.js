@@ -18,7 +18,15 @@ export function createMonitoringReadHandler({portal=portalRead,owner=ownerRead,c
  try{const before=await cooperation();let input={role,scope,now:clock()};if(role==='admin'){const d=await read('owner','/admin/deals-current-v4'),r=await read('owner','/admin/bootstrap',{},true),a=await read('portal','/v1/admin/bootstrap',{},true);const o=await read('owner','/admin/monitoring/operations');input={...input,adminDeals:d.data,rail:r?.data,admin:a?.data,operations:o.data};}
  else if(role==='client'){const c=await read('portal','/v1/client/context',scope),r=await read('portal','/v1/client/rail-canonical',scope,true),w=await read('portal','/v1/client/deal-documents/state',scope,true);const o=await read('owner','/client/monitoring/operations/'+encodeURIComponent(scope.clientId)+'/'+encodeURIComponent(scope.contractId));input={...input,client:c.data,rail:r?.data??r,workflow:w,operations:o.data};}
  else{const a=await read('portal','/v1/agent/bootstrap');if(a.data?.agentPersonId!==before.agent_person_id)throw Object.assign(Error('MONITORING_AGENT_SCOPE_MISMATCH'),{status:403});input={...input,agent:a.data};}
- const after=await cooperation();if(role==='agent'&&after.agent_person_id!==before.agent_person_id)throw Object.assign(Error('MONITORING_AGENT_SCOPE_MISMATCH'),{status:403});if(request.signal.aborted)throw Error('MONITORING_ABORTED');return response({ok:true,data:projectMonitoring(input)},200,[...updates.values()]);
+ const after=await cooperation();if(role==='agent'&&after.agent_person_id!==before.agent_person_id)throw Object.assign(Error('MONITORING_AGENT_SCOPE_MISMATCH'),{status:403});if(request.signal.aborted)throw Error('MONITORING_ABORTED');const data=projectMonitoring(input);
+ // New Monitoring starts exclusively from its own immutable registration.
+ // The existing application projection emits evidence.registration only after
+ // checking the canonical DB registration link and exact current consent/scope.
+ // Legacy deals remain intact in their existing authoritative routes.
+ // Agent currently has no canonical deal entitlement (bootstrap is empty);
+ // do not interpret a client assignment or historical deal as a new grant.
+ data.deals=role==='agent'?[]:data.deals.filter(d=>d.evidence?.registration?.dealId===d.id);
+ return response({ok:true,data},200,[...updates.values()]);
  }catch(e){return response({ok:false,code:e.status===403?'MONITORING_ACCESS_DENIED':'MONITORING_SOURCE_UNAVAILABLE'},e.status||503,[...updates.values()],ended);}
  };
 }

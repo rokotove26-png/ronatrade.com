@@ -93,6 +93,11 @@ jobs:
           set -euo pipefail
           git diff --name-only ${{ github.event.pull_request.base.sha || github.event.before }} HEAD > /tmp/changed.txt || true
           cat /tmp/changed.txt
+          if test "${{ github.event.pull_request.base.sha || github.event.before }}" = ca8766f4856727f67eb967b5b0e1defe839447aa && test -f governance/owner-approved-native-monitoring-center-release-20270102.json; then
+            # Monitoring alone changes the existing Deals owner; the historical Radio guard still checks every other protected path.
+            node scripts/qa-owner-approved-release-scope.mjs ca8766f4856727f67eb967b5b0e1defe839447aa
+            sed -i '\|^functions/portal/deals-current-state-ui\.js$|d' /tmp/changed.txt
+          fi
           if grep -E '^(assets/portal-runtime/client-messages-archive-v1\.js|functions/portal/deals-current-state-ui\.js|functions/portal/admin-payments|supabase/functions/.*/rail)' /tmp/changed.txt; then
             echo 'STAGE2A_SCOPE_GUARD=FAIL' >&2
             exit 1

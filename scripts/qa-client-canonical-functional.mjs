@@ -17,6 +17,7 @@ const send=(res,json,status=200)=>{res.writeHead(status,{'content-type':'applica
 const server=createServer(async(req,res)=>{
   const u=new URL(req.url,'http://127.0.0.1');
   if(u.pathname==='/portal/client'){res.setHeader('content-type','text/html');return res.end(emitted);}
+  if(u.pathname==='/portal/monitoring-v1'){const c=[a,b].find(c=>c.client_id===u.searchParams.get('clientId')&&c.contract_id===u.searchParams.get('contractId'));seen.push({path:u.pathname,params:Object.fromEntries(u.searchParams),imp:req.headers['x-rona-impersonation-tab']});return c&&u.searchParams.get('role')==='client'&&(!['single','only-a'].includes(mode)||c===a)?send(res,{ok:true,data:{source:'RONA_MONITORING_DATA_V1',role:'client',scope:{clientId:c.client_id,contractId:c.contract_id},today:'2030-01-01',now:'2030-01-01 10:00',stale:24,src:{rail:null,road:null},deals:[],drafts:[]}}):send(res,{ok:false},403);}
   if(u.pathname.startsWith('/portal/api/')){
     seen.push({path:u.pathname,params:Object.fromEntries(u.searchParams),imp:req.headers['x-rona-impersonation-tab']});
     if(u.pathname.endsWith('/bootstrap')){
@@ -56,6 +57,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/tmp/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const errors=[];
+async function nativeGo(p,k){for(let i=0;i<15;i++){const c=p.locator('#N [data-go='+k+'].c');if(await c.count()){await c.click();await p.waitForFunction(k=>document.body.dataset.lens===k,k);return;}await p.locator('.nav9 [data-roll="1"]').click();await p.waitForTimeout(70);}throw Error('native nav target unavailable '+k);}
 try {
  const p=await browser.newPage({reducedMotion:'reduce'});await p.routeWebSocket('**/*',ws=>ws.close()); p.on('pageerror',e=>{errors.push(String(e));console.log('PAGE ERROR',String(e))});
  await p.goto(base+'/portal/client?impSession=synthetic-tab&page=firms');
@@ -76,10 +78,11 @@ try {
  await p.locator('#R [data-x=download]').click();
  await p.waitForFunction(()=>document.querySelector('#T').textContent.includes('Не удалось скачать'));
  assert.equal(seen.find(r=>r.path.endsWith('/storage/OBJECT-A/signed-url')).imp,'synthetic-tab');
- for(const section of ['home','deals','payments','prices','apps','rail','msgs','stats','news','firms']){
-   await p.locator('#N [data-go="'+section+'"]').click();
+ for(const section of ['mon','prices','apps','msgs','stats','news','firms']){
+   await nativeGo(p,section);
    await p.waitForFunction(k=>document.body.dataset.lens===k,section);
    assert.doesNotMatch(await p.locator('main').textContent(),/DEMO-\d|Компания А|Раздел подготовлен|Завод 1/);
+   if(section==='mon'){await p.locator('body[data-monitoring-native=true] #Q').waitFor({state:'visible'});await p.waitForFunction(()=>document.querySelector('#Q')?.textContent.includes('Сделок нет'));assert.equal(await p.locator('#P .pin').count(),0);assert.ok(seen.some(r=>r.path==='/portal/monitoring-v1'&&r.params.clientId==='TEST-A'&&r.params.contractId==='CON-A'&&r.imp==='synthetic-tab'));}
    if(section==='prices'){
      await p.locator('body[data-cooperation="active"][data-state="price-native-empty"]').waitFor({state:'attached'});
      for(const sel of ['.market .offers tbody tr','.term>.thead','.term>.cmp','.term>.plot'])assert.equal(await p.locator(sel).count(),1,sel);
@@ -124,7 +127,7 @@ try {
  // Persisted pages must discard even selection-only authorized directory snapshots.
  const freeze=async p=>{await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));assert.equal(await p.evaluate(()=>window.RONA_CLIENT_CONTEXT.getCurrentContext()),null);assert.deepEqual(await p.evaluate(()=>window.RONA_CLIENT_CONTEXT.getAuthorizedContexts()),[]);assert.equal(await p.locator('#L .cf-firms button').count(),0);assert.equal(await p.locator('#client-firms-scene').isVisible(),false);assert.equal(await p.locator('body').getAttribute('data-cooperation'),'pending');};
  const resume=async(p,id)=>{const before=seen.filter(r=>r.path.endsWith('/bootstrap')).length;await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));await p.waitForFunction(id=>window.RONA_CLIENT_CONTEXT.getCurrentContext()?.client_id===id,id);assert.equal(seen.filter(r=>r.path.endsWith('/bootstrap')).length,before+1);};
- await freeze(q);await resume(q,'TEST-A');assert.equal(await q.locator('#L .cf-firms button').count(),2);await q.locator('#L [data-x="open:1"]').click();await q.locator('#R [data-x="use"]').click();await q.waitForFunction(()=>window.RONA_CLIENT_CONTEXT.getCurrentContext()?.client_id==='TEST-B');await q.locator('#N [data-go=home]').click();await freeze(q);mode='only-a';await resume(q,'TEST-A');await q.locator('#N [data-go=firms]').click();await q.locator('#L .cf-firms button').first().waitFor();assert.deepEqual(await q.evaluate(()=>window.RONA_CLIENT_CONTEXT.getAuthorizedContexts().map(c=>c.client_id)),['TEST-A']);assert.equal(await q.locator('#L .cf-firms button').count(),1);await assert.rejects(async()=>q.evaluate(()=>window.RONA_CLIENT_CONTEXT.select('TEST-B','CON-B')));await q.close();
+ await freeze(q);await resume(q,'TEST-A');assert.equal(await q.locator('#L .cf-firms button').count(),2);await q.locator('#L [data-x="open:1"]').click();await q.locator('#R [data-x="use"]').click();await q.waitForFunction(()=>window.RONA_CLIENT_CONTEXT.getCurrentContext()?.client_id==='TEST-B');await nativeGo(q,'mon');await freeze(q);mode='only-a';await resume(q,'TEST-A');await nativeGo(q,'firms');await q.locator('#L .cf-firms button').first().waitFor();assert.deepEqual(await q.evaluate(()=>window.RONA_CLIENT_CONTEXT.getAuthorizedContexts().map(c=>c.client_id)),['TEST-A']);assert.equal(await q.locator('#L .cf-firms button').count(),1);await assert.rejects(async()=>q.evaluate(()=>window.RONA_CLIENT_CONTEXT.select('TEST-B','CON-B')));await q.close();
  mode='multi';const restored=await browser.newPage({reducedMotion:'reduce'});await restored.routeWebSocket('**/*',ws=>ws.close());restored.on('pageerror',e=>errors.push(String(e)));await restored.goto(base+'/portal/client?page=firms');await restored.waitForFunction(()=>document.body.dataset.cooperation==='selection');assert.equal(await restored.locator('#L .cf-firms button').count(),2);await freeze(restored);mode='only-a';await resume(restored,'TEST-A');assert.deepEqual(await restored.evaluate(()=>window.RONA_CLIENT_CONTEXT.getAuthorizedContexts().map(c=>c.client_id)),['TEST-A']);assert.equal(await restored.locator('#L .cf-firms button').count(),1);await restored.close();console.log('CLIENT_PERSISTED_DIRECTORY_REVALIDATION_PASS');
  mode='multi';const bad=await browser.newPage({reducedMotion:'reduce'});await bad.routeWebSocket('**/*',ws=>ws.close());
  await bad.goto(base+'/portal/client?impSession=synthetic-tab&page=firms');

@@ -797,7 +797,7 @@ async function startBootstrap(force=false){
   });if(active)ready();}catch(e){if(generation!==bootstrapGeneration||controller.signal.aborted)return;priceAgentReady=null;stopAgentPrices();cooperation.reset('error',e.denied?null:startBootstrap);CO.length=DIRECTORY_DEALS.length=DIRECTORY_APPS.length=0;ME.n=ME.id=ME.who='';for(const k of sec)STATE[k]=e.denied?'denied':'error';showState();}finally{if(generation===bootstrapGeneration){bootstrapFlight=null;bootstrapController=null;}}})();return bootstrapFlight;
 }
 window.RONA_RETRY=startBootstrap;
-D.addEventListener('DOMContentLoaded',()=>{const r=$('#ronaReturnAdmin');if(r){const label=r.getAttribute('aria-label')||r.textContent||_t('Вернуться в раздел администратора');r.setAttribute('aria-label',label);r.title=label;r.textContent=translate('В админку','Admin','返回管理');}},{once:true});
+D.addEventListener('DOMContentLoaded',()=>{const r=$('#ronaReturnAdmin');if(r){const label=r.getAttribute('aria-label')||r.textContent||_t('Вернуться в раздел администратора');r.setAttribute('aria-label',label);r.title=label;r.textContent=translate('Админ','Admin','管理');}},{once:true});
 window.RONA_LOGOUT=async()=>{const imp=impTab&&$('#ronaReturnAdmin');const r=await fetch(imp?'/portal/admin-authority/impersonation/end':'/portal/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store',headers:headers()});if(!r.ok)throw Error('LOGOUT_FAILED');if(imp)$('#exit').dataset.to='/portal/admin?accessView=agents';};
 for(const k of sec)STATE[k]='load';STATE.stats=STATE.news='load';
 
