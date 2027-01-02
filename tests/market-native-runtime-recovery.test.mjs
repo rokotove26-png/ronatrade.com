@@ -11,8 +11,8 @@ test('real shared runtime keeps only bounded authorized same-context stale refer
  const R={dataset:{},contains:()=>false,matches:()=>false,addEventListener(){},removeAttribute(){},querySelector:()=>monitor?{}:null};
  const D={body:{dataset:{role:'client',lens:'prices',cooperation:'active'},classList:{contains:()=>false}},getElementById:id=>id==='L'?L:R,visibilityState:'visible',activeElement:null,createElement:()=>({style,append(){}}),addEventListener:(name,cb)=>listeners.set(name,cb)};
  const snapshot=()=>nativeMarketFixtureV2(new Date(now)),view={normalize:N.normalize,render(_r,data,{message}){monitor=true;renders.push({data,message});},unmount(){monitor=false;},updateGoldFreshness:()=>null};
- const win={RONA_MARKET_NATIVE_VIEW:view,RONA_CLIENT_CONTEXT:{getCurrentContext:()=>context},matchMedia:()=>({matches:true,addEventListener(){}}),addEventListener:(name,cb)=>listeners.set(name,cb)};
- const env={window:win,document:D,location:{search:''},URLSearchParams,AbortController,Date:{now:()=>now},queueMicrotask,MutationObserver:class{observe(){}},getComputedStyle:()=>style,setTimeout:(fn,delay)=>{timers.set(++seq,{fn,delay});return seq;},clearTimeout:id=>timers.delete(id),fetch:async()=>{requests++;const next=responses.shift();if(!next)throw TypeError('network');return next();}};
+ const win={RONA_MARKET_NATIVE_VIEW:view,RONA_COOPERATION:{check:async()=>true},RONA_CLIENT_CONTEXT:{getCurrentContext:()=>context},matchMedia:()=>({matches:true,addEventListener(){}}),addEventListener:(name,cb)=>listeners.set(name,cb)};
+ const env={window:win,document:D,location:{search:''},URLSearchParams,AbortController,Date:{now:()=>now,parse:Date.parse},queueMicrotask,MutationObserver:class{observe(){}},getComputedStyle:()=>style,setTimeout:(fn,delay)=>{timers.set(++seq,{fn,delay});return seq;},clearTimeout:id=>timers.delete(id),fetch:async()=>{requests++;const next=responses.shift();if(!next)throw TypeError('network');return next();}};
  const flush=async()=>{for(let i=0;i<5;i++)await new Promise(setImmediate);};
  const tick=async(delay,elapsed=delay)=>{const entry=[...timers].find(([,x])=>x.delay===delay);assert.ok(entry,'timer '+delay);timers.delete(entry[0]);now+=elapsed;entry[1].fn();await flush();};
  const ok=()=>new Response(JSON.stringify(snapshot()));const status=(n,code)=>()=>new Response(JSON.stringify({code}),{status:n});
@@ -20,11 +20,11 @@ test('real shared runtime keeps only bounded authorized same-context stale refer
  assert.equal(renders.at(-1).data.instruments.find(x=>x.symbol==='BRENT').state,'DAILY_CLOSE');const original=renders.at(-1).data.instruments.find(x=>x.symbol==='BRENT');
  await tick(60000);let last=renders.at(-1);assert.match(last.message,/Связь с источником/);assert.equal(last.data.instruments.find(x=>x.symbol==='BRENT').state,'STALE');assert.equal(last.data.instruments.find(x=>x.symbol==='BRENT').value,original.value);assert.equal(last.data.instruments.find(x=>x.symbol==='BRENT').asOf,original.asOf);
  responses.push(status(403,'PORTAL_ACCESS_DENIED'));await tick(120000);last=renders.at(-1);assert.equal(last.data,null);assert.match(last.message,/Сессия истекла/);
- responses.push(ok);await tick(120000);assert.ok(renders.at(-1).data);
+ assert.equal([...timers.values()].some(t=>t.delay===120000),false);responses.push(()=>new Response(JSON.stringify({ok:true,user:{roles:['CLIENT'],portal_user_id:'00000000-0000-4000-8000-000000000001'},session:{state:'ACTIVE',id:'00000000-0000-4000-8000-000000000002',expires_at:null}})),ok);D.body.dataset.lens='home';listeners.get('visibilitychange')();await flush();D.body.dataset.lens='prices';listeners.get('visibilitychange')();await flush();assert.ok(renders.at(-1).data);
  // New client pair invalidates the remembered snapshot immediately.
  let pendingResolve;responses.push(()=>new Promise(r=>pendingResolve=r));context={client_id:'QA-B',contract_id:'QA-2'};listeners.get('rona:client-context-changed')();await flush();assert.equal(renders.at(-1).data,null);pendingResolve(ok());await flush();assert.ok(renders.at(-1).data);
  responses.push(status(503,'REFERENCE_UNAVAILABLE'));await tick(60000);assert.equal(renders.at(-1).data,null);assert.match(renders.at(-1).message,/Сервис авторизации/);
  responses.push(ok);await tick(120000);assert.ok(renders.at(-1).data);
  await tick(60000,6*60000);assert.equal(renders.at(-1).data,null,'bounded age, no indefinite last-authority display');
- assert.equal(requests,8);
+ assert.equal(requests,9);
 });

@@ -9,6 +9,14 @@ const clean=(v,n=240)=>typeof v==='string'&&v.trim()&&v.length<=n&&!/[\x00-\x1f\
 const day=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))?v:null;
 const dec=v=>typeof v==='string'&&/^-?(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,6})?$/.test(v);
 const fmtDay=(v,lang)=>lang==='zh'?v:lang==='en'?v:v.slice(8,10)+'.'+v.slice(5,7)+'.'+v.slice(0,4);
+// Exact canonical tile monthly label; authoritative validity still uses full dates.
+const exactDate=v=>day(v)&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;
+function validityMonth(lang,from,to){
+ if(!exactDate(from)||!exactDate(to)||from>=to||from.slice(0,7)!==to.slice(0,7))return null;
+ const value=new Intl.DateTimeFormat(({ru:'ru-RU',en:'en-GB',zh:'zh-CN'})[lang]||'ru-RU',{year:'numeric',month:'long',timeZone:'UTC'}).format(new Date(from+'T00:00:00Z')).replace(/\u00a0/g,' ');
+ return value.charAt(0).toUpperCase()+value.slice(1);
+}
+const ringValidity=(lang,from,to)=>validityMonth(lang,from,to)??(fmtDay(from,lang)+' – '+fmtDay(to,lang));
 const dayfmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bishkek',year:'numeric',month:'2-digit',day:'2-digit'});
 const nowDay=()=>{const p=Object.fromEntries(dayfmt.formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
 let memo=null;
@@ -23,7 +31,7 @@ function project(data,lang='ru'){
    const product=clean(r.product),basis=clean(r.basis,10),dest=clean(r.destination),country=/^[A-Z]{2}$/.test(r.originCountryCode)?(regions?.of(r.originCountryCode)||r.originCountryCode):'';
    let value='';if(r.formula===null&&dec(r.fixedPrice)&&Number(r.fixedPrice)>0)value=r.fixedPrice+' USD/t';
    else if(r.fixedPrice===null&&r.formula&&clean(r.formula.indexCode,80)&&dec(r.formula.salePremium)&&r.formula.pricingDateBasis==='SHIPMENT_DATE')value=({ru:'Формула',en:'Formula',zh:'公式'}[lang]||'Формула')+' '+(r.formula.indexCode==='AAWZA00'?'Platts':r.formula.indexCode)+' '+(Number(r.formula.salePremium)>=0?'+':'−')+r.formula.salePremium.replace(/^-/,'')+' USD/t';
-   if(product&&basis&&dest&&country&&value)out.push({product,value,detail:country+' · '+(basis==='DAP'&&dest==='Фарап — Ходжа-Давлет'?'DAP Фарап':basis+' '+dest),validity:fmtDay(r.validFrom,lang)+' – '+fmtDay(r.validTo,lang)});
+   if(product&&basis&&dest&&country&&value)out.push({product,value,detail:country+' · '+(basis==='DAP'&&dest==='Фарап — Ходжа-Давлет'?'DAP Фарап':basis+' '+dest),validity:ringValidity(lang,r.validFrom,r.validTo)});
   }
  }
  out=[...new Map(out.map(x=>[JSON.stringify(x),x])).values()].slice(0,48).map(Object.freeze);memo={data,lang,day:effective,rows:Object.freeze(out)};return memo.rows;
@@ -68,7 +76,7 @@ function draw(ctx,{width,height,rows=[],time=0,reducedMotion=false,offsetTop,rol
  ctx.save();
  const flashAge=time-flashAt,flashing=!reducedMotion&&flashAge>=0&&flashAge<2.4;
  const v=belt(ctx,rows,lang);if(v){ctx.font=FONT;ctx.textAlign='center';ctx.textBaseline='middle';
-  const move=reducedMotion?0:(Number.isFinite(time)?time:0)*.13,edge=mobile?1.1:Math.min(.59,((root.document?.querySelector('.who,.firm')?.getBoundingClientRect().left||width)-12)/(width/2)-1);
+  const move=reducedMotion?0:(Number.isFinite(time)?time:0)*.1625,edge=mobile?1.1:Math.min(.59,((root.document?.querySelector('.who,.firm')?.getBoundingClientRect().left||width)-12)/(width/2)-1);
   for(const [ch,kind,s] of v.letters){if(ch===' ')continue;let d=((s*EM-move)%v.length+v.length)%v.length;if(d>v.length/2)d-=v.length;const a=d/RR;if(Math.abs(a)>1.12)continue;const Z=1+RR*Math.cos(a),X=RR*Math.sin(a),e=Math.abs(X/Z)/(width/(IW*scale)),al=clamp((edge-e)/.12);if(!al)continue;const [x,y]=c.eye(X,2.665,Z),[x1,y1]=anglePoint(c,a+.01,2.665),q=EM/100/(.01*RR);ctx.save();ctx.translate(x,y);ctx.transform((x1-x)*q,(y1-y)*q,0,IW*scale/(2*Z)*EM/100,0,0);ctx.globalAlpha=al*(kind===2?.62:.96);const g=flashing?Math.exp(-(((Math.abs(a)-flashAge*.75)/.12)**2)):0;ctx.fillStyle=g>.3?'#fff':kind===1?'#ffd693':kind===2?'#a9c2e6':'#eaf2ff';ctx.fillText(ch,0,0);ctx.restore();}
   if(!reducedMotion){ctx.globalCompositeOperation='lighter';const glow=(a,len,col,wd)=>{for(let i=0;i<14;i++){const u=a-i*len/14,b=u-len/14;if(Math.abs(u)>1.2)continue;const p=anglePoint(c,u,2.462),q=anglePoint(c,b,2.462);ctx.strokeStyle='rgba('+col+','+((1-i/14)**2*.9)+')';ctx.lineWidth=wd*(1-i/20);ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke();}};glow((time*.16%3.4)-1.5,.42,'255,196,150',2.4);if(flashing){glow(flashAge*.75,.5,'255,226,170',4);glow(-flashAge*.75,-.5,'255,226,170',4);}}
  }
@@ -174,6 +182,6 @@ if(root.document?.body&&typeof root.requestAnimationFrame==='function'&&typeof r
  const schedule=()=>{if(!pending){pending=true;root.requestAnimationFrame(sync);}};
  new MutationObserver(schedule).observe(b,{attributes:true,attributeFilter:['data-lens','data-state','data-cooperation']});root.addEventListener('resize',schedule);D.fonts?.ready.then(schedule);if(top&&root.ResizeObserver)new ResizeObserver(()=>{if(attached)measure()}).observe(top);schedule();
 }
-root.RONA_PRICES_DESIGN_V1=Object.freeze({draw,layout,project,wallArcs,actualLineAt,heat,thread,liveMotion,beginLayer,producerHeadingParts,compactProducerProduct,setProducerHeading,roll,watchReducedPriceGeometry,reset,observePublication,resetPublication,syncHeader});
+root.RONA_PRICES_DESIGN_V1=Object.freeze({draw,layout,project,validityMonth,ringValidity,wallArcs,actualLineAt,heat,thread,liveMotion,beginLayer,producerHeadingParts,compactProducerProduct,setProducerHeading,roll,watchReducedPriceGeometry,reset,observePublication,resetPublication,syncHeader});
 
 })(typeof window==='undefined'?globalThis:window);

@@ -9,7 +9,8 @@ const active=()=>B.dataset.lens==='prices'&&!B.classList.contains('held')&&(role
 const visible=()=>active()&&D.visibilityState==='visible';
 const scopeKey=()=>{const preview=new URLSearchParams(location.search).get('impSession')||'';if(role!=='client')return role+'|'+preview;const c=window.RONA_CLIENT_CONTEXT?.getCurrentContext?.();return c?.client_id&&c?.contract_id?role+'|'+preview+'|'+c.client_id+'|'+c.contract_id:null;};
 const rememberedMaxAge=5*60*1000;
-let layout=null,data=null,normalized=null,flight=null,timer=null,queued=false,wasActive=false,lastRead=0,lastSuccess=0,snapshotScope=null,activeScope=null,failed=false,error='',slide=0,slideTimer=null,freshnessTimer=null,mounted=false,signature='';
+const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+let layout=null,data=null,normalized=null,flight=null,timer=null,queued=false,wasActive=false,lastRead=0,lastSuccess=0,snapshotScope=null,activeScope=null,failed=false,error='',slide=0,slideTimer=null,freshnessTimer=null,mounted=false,signature='',authRecoveryBlocked=false,authReproofRequired=false,authRecoveryFlight=null;
 const errorText=()=>({ru:{auth:'Сессия истекла · обновите кабинет',authAuthority:'Сервис авторизации недоступен',network:'Связь с источником недоступна'},en:{auth:'Session expired · refresh cabinet',authAuthority:'Session authority unavailable',network:'Source connection unavailable'},zh:{auth:'会话已过期 · 刷新页面',authAuthority:'会话验证服务不可用',network:'来源连接不可用'}}[lang()][error]||'');
 function cancelFreshness(){if(freshnessTimer!==null)clearTimeout(freshnessTimer);freshnessTimer=null;}
 function armFreshness(){cancelFreshness();if(!mounted||!visible())return;const delay=V.updateGoldFreshness(R,normalized,{lang:lang()});if(delay!==null)freshnessTimer=setTimeout(armFreshness,delay);}
@@ -43,20 +44,69 @@ function mount(){
  R.dataset.pricesMarketHost='true';if(mounted&&R.querySelector(':scope > .rona-native-monitor'))return;
  mounted=true;render();resetSlides();
 }
-function cancel(){cancelFreshness();if(timer!==null)clearTimeout(timer);timer=null;if(flight){flight.abort();flight=null;}if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;}
-function schedule(wait=60000){if(timer!==null)clearTimeout(timer);timer=null;if(!visible())return;timer=setTimeout(()=>{timer=null;void refresh();},wait);}
+function cancel(){cancelFreshness();if(timer!==null)clearTimeout(timer);timer=null;if(flight){
+  // A visibility interruption is not a terminal authority denial. The
+  // next visible same-scope read must reprove through the canonical path,
+  // never accept a bare Market 200, and never unblock a completed denial.
+  if(authRecoveryFlight===flight){authRecoveryFlight=null;authRecoveryBlocked=false;authReproofRequired=true;}
+  flight.abort();flight=null;
+ }if(slideTimer!==null)clearTimeout(slideTimer);slideTimer=null;}
+function schedule(wait=60000){if(timer!==null)clearTimeout(timer);timer=null;if(!visible()||authRecoveryBlocked)return;timer=setTimeout(()=>{timer=null;void refresh();},wait);}
 function forgetSnapshot(){data=normalized=null;lastSuccess=0;snapshotScope=null;signature='';}
-function expireScope(){cancel();forgetSnapshot();lastRead=0;wasActive=false;failed=false;error='';}
+function expireScope(){cancel();forgetSnapshot();lastRead=0;wasActive=false;failed=false;error='';authRecoveryBlocked=false;}
+function marketRequest(signal){return fetch('/portal/market-native-v1',{method:'GET',credentials:'same-origin',cache:'no-store',signal,headers:{accept:'application/vnd.rona.market-native.v2+json'}});}
+async function recoverMarketSession(signal,isCurrent){
+ // The Market endpoint intentionally authenticates access-cookie-only. Use
+ // the existing cabinet session route (HttpOnly cookie rotation), not a
+ // custom refresh token reader, longer TTL, or refresh inside market proxy.
+ const preview=role!=='admin'&&!!new URLSearchParams(location.search).get('impSession');
+ const expectedRole=preview?'ADMIN':role.toUpperCase();
+ const r=await fetch('/portal/api/v1/me',{method:'GET',credentials:'same-origin',cache:'no-store',signal,headers:{accept:'application/json'}});
+ if(!r.ok||!isCurrent())return false;
+ const j=await r.json();
+ if(j?.ok!==true||!Array.isArray(j.user?.roles)||!j.user.roles.includes(expectedRole)||j.session?.state!=='ACTIVE'||typeof j.session.id!=='string'||!uuid.test(j.session.id)||typeof j.user.portal_user_id!=='string'||!uuid.test(j.user.portal_user_id)||!(j.session.expires_at===null||typeof j.session.expires_at==='string'&&Number.isFinite(Date.parse(j.session.expires_at))&&Date.parse(j.session.expires_at)>Date.now())||!isCurrent())return false;
+ // Revalidate the exact current cooperation/preview binding via the
+ // existing scoped authority (deduplicates an in-flight check itself).
+ if(role!=='admin'&&await window.RONA_COOPERATION?.check?.()!==true)return false;
+ return isCurrent();
+}
 async function refresh(){
- if(!visible()||flight)return;const ac=new AbortController(),scope=scopeKey();flight=ac;const timeout=setTimeout(()=>ac.abort(),15000);
+ if(!visible()||flight||authRecoveryBlocked)return;const ac=new AbortController(),scope=scopeKey();flight=ac;
+ const isCurrent=()=>flight===ac&&!ac.signal.aborted&&scope!==null&&visible()&&scope===scopeKey();
+ let timeout;const armTimeout=ms=>{clearTimeout(timeout);timeout=setTimeout(()=>ac.abort(),ms);};armTimeout(15000);
  let transient=true;
  try{
-  const response=await fetch('/portal/market-native-v1',{method:'GET',credentials:'same-origin',cache:'no-store',signal:ac.signal,headers:{accept:'application/vnd.rona.market-native.v2+json'}});
+  // A previous terminal denial survives ordinary section navigation.
+  // Reentry may attempt one exact scoped proof, never a global Market
+  // success as a substitute for the original role/session authority.
+  if(authReproofRequired){
+   authRecoveryBlocked=true;transient=false;forgetSnapshot();failed=true;error='auth';lastRead=Date.now();render();armTimeout(16000);
+   authRecoveryFlight=ac;let authorized=false;try{authorized=await recoverMarketSession(ac.signal,isCurrent);}catch{}finally{if(authRecoveryFlight===ac)authRecoveryFlight=null;}
+   if(!isCurrent())return;
+   if(!authorized)throw Error('auth');
+   authReproofRequired=false;authRecoveryBlocked=false;armTimeout(15000);
+  }
+  let response=await marketRequest(ac.signal);
+  if(response.status===401){
+   let code=null;try{code=(await response.json())?.code;}catch{}
+   if(!isCurrent())return;
+   // A denial invalidates the remembered reference immediately. Never
+   // display it while a new authority proof is pending.
+   transient=false;authReproofRequired=true;forgetSnapshot();failed=true;error='auth';lastRead=Date.now();render();
+   if(code!=='PORTAL_ACCESS_DENIED')authRecoveryBlocked=true;
+   if(code==='PORTAL_ACCESS_DENIED'&&!authRecoveryBlocked){
+    authRecoveryBlocked=true;armTimeout(16000);
+    authRecoveryFlight=ac;let authorized=false;try{authorized=await recoverMarketSession(ac.signal,isCurrent);}catch{}finally{if(authRecoveryFlight===ac)authRecoveryFlight=null;}
+    if(!isCurrent())return;
+    if(authorized){authRecoveryBlocked=false;authReproofRequired=false;armTimeout(15000);response=await marketRequest(ac.signal);}
+   }
+  }
+  if(response.status===401||response.status===403){authRecoveryBlocked=true;authReproofRequired=true;}
   if(!response.ok){let code=null;try{code=(await response.json())?.code;}catch{}const denied=[401,403].includes(response.status),authority=['SESSION_UNAVAILABLE','REFERENCE_UNAVAILABLE'].includes(code);transient=!denied&&!authority&&[408,429,500,502,503,504].includes(response.status);throw Error(denied?'auth':authority?'authAuthority':'network');}
   // A malformed successful payload is never transient, nor authority proof.
   transient=false;const raw=await response.json(),verified=V.normalize(raw);if(!verified)throw Error('invalid market DTO');
   if(flight!==ac||!visible()||scope!==scopeKey())return;
-  data=raw;normalized=verified;lastRead=lastSuccess=Date.now();snapshotScope=scope;failed=false;error='';render();
+  data=raw;normalized=verified;lastRead=lastSuccess=Date.now();snapshotScope=scope;failed=false;error='';authRecoveryBlocked=false;render();
  }catch(e){
   if(flight!==ac||!visible()||scope!==scopeKey())return;
   const now=Date.now(),retain=transient&&scope!==null&&scope===snapshotScope&&data&&lastSuccess&&now-lastSuccess<=rememberedMaxAge;
