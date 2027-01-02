@@ -124,7 +124,9 @@ export async function onRequest(context){
   // Passive informational profile proof: never compete with canonical Market/session cookie recovery or terminate a preview on a status read.
   const headerProfileRead=request.method==='GET'&&path==='/session/authority'&&request.headers.get('x-rona-client-source')==='CASH_HEADER_PROFILE_V1';
   const applicationPdfPath=/^\/v1\/(admin|client)\/applications\/[^/]+\/attachment\/pdf$/.test(path);
-  const monitoringSignal=(context.monitoringReadSignal===true||applicationPdfPath)&&request.method==='GET'?request.signal:undefined;
+  const analyticsReadPath=path==='/v1/client/market-intelligence';
+  const monitoringSignal=(context.monitoringReadSignal===true||applicationPdfPath||analyticsReadPath)&&request.method==='GET'?request.signal:undefined;
+  if(analyticsReadPath)monitoringSignal?.throwIfAborted();
   const targetRoleRoute=/^\/v1\/(client|agent)(\/|$)/.test(path)||path==='/v1/events'||(headerProfileRead&&!!impersonationTabHeader);
   const impersonationToken=targetRoleRoute?String(cookies[IMPERSONATION_COOKIE]||'').trim():'';
   const impersonationTab=impersonationToken&&UUID_RE.test(impersonationTabHeader)?impersonationTabHeader:'';
@@ -213,6 +215,7 @@ export async function onRequest(context){
   if(impersonationToken&&response.status===401){const endedHeaders=secureHeaders(new Headers({'content-type':'application/json; charset=utf-8','x-rona-impersonation-ended':'1'}));for(const cookie of setCookies)endedHeaders.append('set-cookie',cookie);return new Response(JSON.stringify({ok:false,code:'IMPERSONATION_SESSION_INVALID',returnTo:'/portal/admin'}),{status:409,headers:endedHeaders})}
   if(path==='/v1/client/context')response=await enrichClientExecutionExitAtEdge(response,access,query,request,impersonationToken,impersonationTab);
   response=await sanitize(path,response);
+  if(analyticsReadPath)monitoringSignal?.throwIfAborted();
   const h=secureHeaders(response.headers);
   // The personal CP reader requires an explicit private, no-store PDF. The
   // generic portal security policy must not erase the upstream private marker.

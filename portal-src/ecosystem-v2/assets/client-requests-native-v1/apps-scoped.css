@@ -454,3 +454,13 @@ body.rq[data-client-requests-native="true"] main .form :is(.fix b,.tm>b){font-si
 @media(max-width:900px){body.rq[data-client-requests-native="true"] main .goods .key{font-size:.78rem!important;line-height:.82rem!important}}
 html:has(>body.rq[data-client-requests-native="true"])[lang=en] body.rq[data-client-requests-native="true"] main .goods .key{font-size:.73rem!important;line-height:.77rem!important}
 @media(max-width:1400px) and (min-width:901px){html:has(>body.rq[data-client-requests-native="true"])[lang=en] body.rq[data-client-requests-native="true"] main .goods .key{font-size:.70rem!important;line-height:.74rem!important}}
+
+/* Owner-approved PDF control: an attachment occupies the same full form row and field surface, not the label column of .ln. */
+body.rq[data-client-requests-native="true"] .pdf-attachment-row{grid-column:1/-1;min-width:0;padding:0;grid-template-columns:minmax(0,1fr);gap:.5rem;align-items:center;container:pdf-attachment / inline-size}
+body.rq[data-client-requests-native="true"] .pdf-attachment-row:has([data-pdf-remove]){grid-template-columns:minmax(0,1fr) var(--fh)}
+body.rq[data-client-requests-native="true"] .pdf-attachment-row :is([data-pdf-pick],[data-pdf-remove]){display:block;width:100%;min-width:0;min-height:0;height:var(--fh);padding:0 .75rem;border:0;border-radius:.75rem;background:rgba(5,9,22,.62);box-shadow:inset 0 2px 5px rgba(2,4,12,.5),inset 0 0 0 1px rgba(190,212,250,.20);color:#fff;font:inherit;font-size:.88rem;line-height:1.3348rem;text-align:left;cursor:pointer}
+body.rq[data-client-requests-native="true"] .pdf-attachment-row .pdf-attachment-label{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;font:inherit}
+body.rq[data-client-requests-native="true"] .pdf-attachment-row [data-pdf-remove]{width:var(--fh);height:var(--fh);min-width:0;min-height:0;padding:0;border-radius:.75rem;text-align:center}
+body.rq[data-client-requests-native="true"] .pdf-attachment-row :is([data-pdf-pick],[data-pdf-remove]):focus-visible{outline:2px solid #ffcf90;outline-offset:1px}
+body.rq[data-client-requests-native="true"] .pdf-attachment-row .pdf-attachment-optional{display:none;color:inherit;font:inherit}
+@container pdf-attachment (min-width:15rem){body.rq[data-client-requests-native="true"] .pdf-attachment-row .pdf-attachment-optional{display:inline}}
