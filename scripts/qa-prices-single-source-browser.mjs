@@ -62,6 +62,22 @@ async function open(role,width,height,first='prices'){
  await p.goto(origin+'/portal/'+role+'?page='+first+'&lang=ru'+(enterHash?'#enter':''));return {p,errors};
 }
 try{
+ if(process.env.QA_MARKET_LABEL_ONLY){
+  const labels={ru:'Рынок',en:'Market',zh:'市场'};
+  for(const role of ['admin','client','agent'])for(const [width,height] of [[1366,768],[390,844]]){
+   mode='published';const {p,errors}=await open(role,width,height);
+   for(const lang of ['ru','en','zh','ru']){
+    const htmlLang=lang==='zh'?'zh-CN':lang;
+    if(await p.locator('html').getAttribute('lang')!==htmlLang){await p.locator('.tongue>button').click();await p.locator(`.tongue [data-l="${lang}"]`).click();await p.waitForFunction(l=>document.documentElement.lang===l,htmlLang);}
+    await p.locator(role==='admin'?'[data-price-already-published]':'body[data-state=price-published] .published-terminal').waitFor();
+    const nav=p.locator('#N [data-go=prices]');assert.equal(await nav.count(),1);assert.equal(await nav.getAttribute('title'),labels[lang]);assert.equal((await nav.locator('span').textContent()).trim(),labels[lang]);assert.equal((await p.locator('#L .head h1').textContent()).trim(),labels[lang]);assert.equal(await p.locator('body').getAttribute('data-lens'),'prices');assert.equal(await p.locator('#N [aria-current=page]').getAttribute('data-go'),'prices');
+    await p.locator('#R>.rona-native-monitor[data-status=ready]').waitFor();const geometry=await p.evaluate(()=>{const n=document.querySelector('#R>.rona-native-monitor'),r=n.getBoundingClientRect();return{height:r.height,overflow:document.documentElement.scrollWidth>innerWidth+1,source:document.body.dataset.pricesSourceHeader};});assert.equal(geometry.overflow,false);assert.equal(geometry.source,'true');assert.ok(geometry.height>0);if(width===1366)assert.ok(Math.abs(geometry.height-60.8125)<=1,JSON.stringify(geometry));
+    console.log('MARKET_TITLE_PASS',role,width,lang,geometry.height);
+   }
+   assert.deepEqual(errors,[]);await p.close();
+  }
+  assert.equal(posts,0);
+ }else{
  for(const role of ['admin','client','agent'])for(const [width,height] of [[1366,768],[390,844]]){
   mode='published';const {p,errors}=await open(role,width,height);
   if(role==='admin')await p.locator('[data-price-already-published]').waitFor();else await p.locator('body[data-state=price-published] .published-terminal').waitFor();
@@ -76,4 +92,5 @@ try{
   mode='suspended';const locked=await open(role,390,844);await locked.p.locator('body[data-cooperation=suspended] #cooperation-lock').waitFor();assert.equal(await locked.p.locator('main').evaluate(el=>el.inert),true);assert.equal(await locked.p.locator('#N').evaluate(el=>el.inert),true);assert.equal(await locked.p.locator('.term').count(),0);assert.deepEqual(locked.errors,[]);await locked.p.close();console.log('SINGLE_NATIVE_PRICE_LOCK_PASS',role);
  }
  assert.equal(posts,0);
+ }
 }finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
