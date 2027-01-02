@@ -1,0 +1,20 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "8c1fddee0c1a4d6073ec94db488ab2bc1d9116d8",
+  "purpose": "Owner-approved global premium raised action-button visual exception from the approved Monitoring source in all three role cabinets: exact documented semantic palette, outline and existing primary/solid states, source border radius, gradients, shadows and hover/disabled/focus paint. No text inference or runtime action changes; actual document actions blue, consent/resource confirmation green, real quote/price publication gold, decline/return red, neutral navigation or unknown. Dedicated Monitoring/nav/power/sanctions/retirement/structural selection/stepper controls retain their explicit designs. Existing size, padding, font, action handlers, routes, data, rights and all frozen assets unchanged. Synthetic browser evidence and exact owner scope only; no new Monitor workflow or business data.",
+  "files": {
+    ".github/workflows/portal-admin-risk-monitor-browser-qa.yml": "9c8d85fe1b36cff75c8f3578d3efc38db1c4bbc7c5dc652e6ab312f231fc94ca",
+    "portal-src/ecosystem-v2/admin.html": "538f909b2de67032a801b7360fee211a262f72c71f72f4b76e9ff6d51f9ad1ac",
+    "portal-src/ecosystem-v2/agent.html": "d751a1f1730e394f909a3ba6599a2e0e761809af967dbba6465ce3731cac4667",
+    "portal-src/ecosystem-v2/assets/monitor-semantic-actions-v1.css": "0a57185d6032be27ad4212f70641d5f1b957cb5b846823261ac34b3dab8ce169",
+    "portal-src/ecosystem-v2/client.html": "8c6f5756b3a06ffc039e28eeb5ac5f04f6312f93fbdf3b1a4f7e54a13b843462",
+    "scripts/build-ecosystem-v2-stage.mjs": "f76bf380af5cc51bd324138a081b6192fbb71785f8b25e33969b5d7d2dba240f",
+    "scripts/qa-admin-formula-publication-browser.mjs": "b023f319f4c98f122aaf7306f7295b7709122751095200c919db5ac156a24c80",
+    "scripts/qa-agent-price-action-canon.mjs": "17a0dbff4efa17ec5015c626b2473e175174fac462dbf9ddb36ee6afe1806fee",
+    "scripts/qa-monitor-semantic-actions-browser.mjs": "5357cac8d57de16fa6175c4261d058e79a3bd510817196c1428fb45467179fd2",
+    "scripts/qa-owner-approved-release-scope.mjs": "be8514085185a55c1558e73647d0b7df0bace27e2a7ced113f6fe76b85892371",
+    "scripts/qa-role-published-prices-browser.mjs": "e8a9c1b3d0e1c3b95c716488cb6f46e6f62276b3121db438731e0e6326192d40",
+    "tests/fixtures/monitor-semantic-actions-qa.mjs": "ce9aa7bfab70f54fe1212c8cfb9e2be8bef0786ad1cd53bf2e6a5af94457326b",
+    "tests/monitor-semantic-actions.test.mjs": "d9f1116362f84aac3aa3217f392c9702534b508021d6f1434369c266b2fe383c"
+  }
+}
