@@ -430,3 +430,25 @@ body.rq[data-client-requests-native="true"] .deal.response-deal:has(.response-fo
 body.rq[data-client-requests-native="true"] .deal.response-deal:has(.response-formula)>div{min-width:0;overflow-wrap:anywhere}
 /* Owner-approved compact viewport exception: keep original two-row header geometry; scroll within the header, never the document. */
 @media(max-width:360px){body.rq[data-client-requests-native="true"] .top{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:rgba(170,190,228,.55) transparent;pointer-events:auto}body.rq[data-client-requests-native="true"] .top .tongue>div{position:fixed;right:1rem;top:calc(4.2rem + 10px)}}
+
+/* Owner-approved typography-only exception in Client Requests: preserve all layout,
+   sizes, family, line-height, controls, navigation and native scene animation. */
+body.rq[data-client-requests-native="true"] main :is(.head h1,.top9 h1,.card>h1){font-weight:250}
+body.rq[data-client-requests-native="true"] main :is(.goods .key,.list b,.what){font-weight:300!important}
+body.rq[data-client-requests-native="true"] main .facts dd{font-weight:400}
+body.rq[data-client-requests-native="true"] main :is(.much input,.pct input,.dly input,.two9 b){font-weight:350}
+html:has(>body.rq[data-client-requests-native="true"])[lang|=zh] body.rq[data-client-requests-native="true"] main :is(.head h1,.top9 h1,.card>h1){font-weight:350}
+html:has(>body.rq[data-client-requests-native="true"])[lang|=zh] body.rq[data-client-requests-native="true"] main :is(.goods .key,.list b,.what){font-weight:450!important}
+/* Owner clarified compact text size as well as weight; keep original line boxes
+   and control dimensions, never shrink the scene or the central volume. */
+body.rq[data-client-requests-native="true"] main :is(.head h1,.top9 h1,.card>h1){font-size:1.43rem;line-height:1.798rem}
+body.rq[data-client-requests-native="true"] main .goods .key{font-size:.80rem!important;line-height:.86rem!important}
+body.rq[data-client-requests-native="true"] main .list b{font-size:.94rem;line-height:1.25rem}
+body.rq[data-client-requests-native="true"] main .what{font-size:.99rem;line-height:1.26rem}
+body.rq[data-client-requests-native="true"] main :is(.much input,.pct input,.dly input,.two9 b){font-size:1.04rem;line-height:1.12rem}
+body.rq[data-client-requests-native="true"] main .form :is(input:not([type=date]),select){font-size:.88rem;line-height:1.3348rem}
+body.rq[data-client-requests-native="true"] main .form :is(.fix b,.tm>b){font-size:.86rem}
+@media(max-width:1400px) and (min-width:901px){body.rq[data-client-requests-native="true"] main .top9 h1{font-size:1.19rem;line-height:1.4848rem}body.rq[data-client-requests-native="true"] main .goods .key{font-size:.74rem!important;line-height:.78rem!important}body.rq[data-client-requests-native="true"] main .form .tm>b{font-size:.80rem}}
+@media(max-width:900px){body.rq[data-client-requests-native="true"] main .goods .key{font-size:.78rem!important;line-height:.82rem!important}}
+html:has(>body.rq[data-client-requests-native="true"])[lang=en] body.rq[data-client-requests-native="true"] main .goods .key{font-size:.73rem!important;line-height:.77rem!important}
+@media(max-width:1400px) and (min-width:901px){html:has(>body.rq[data-client-requests-native="true"])[lang=en] body.rq[data-client-requests-native="true"] main .goods .key{font-size:.70rem!important;line-height:.74rem!important}}

@@ -1,0 +1,29 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "d3054e93f69e940307fde2b57b408d138803cd10",
+  "purpose": "Owner-directed Client Applications corrections: restore native source vehicle entry/exit/pour after verified planning, quantity stepper and caret-safe numeric input, approved compact typography without changing panel geometry, one canonical LPG display, individual loading review for catalogued rail oils with no invented norm, and fail-closed creation only for products in the current published price list while preserving history and consent. Technical source and synthetic QA only; no price, documents, access rights, or unrelated portal edits.",
+  "files": {
+    "functions/portal/client-published-offer-projection-v1.js": "3bbf2774b52f9124c46c0e07d4a5958bf9418cf352e05b908a7bb23dabb25615",
+    "portal-src/ecosystem-v2/assets/client-requests-native-v1/apps-lang.js": "f0c4a0ab6013db85602b4c8665333586c40dc14b66fc2f16976e4b9340c116ca",
+    "portal-src/ecosystem-v2/assets/client-requests-native-v1/apps-scoped.css": "b98471fdd6b41380aae1eb8cf158330df47b51812fbc0dd86f13a1cb3da7f670",
+    "portal-src/ecosystem-v2/assets/client-requests-native-v1/apps.js": "558ee5edb73df90ba373e949f679ad94134a57bd170141532b07d584d124913d",
+    "portal-src/ecosystem-v2/assets/client-requests-native-v1/live-authority.js": "7b6bc0a4248b9b4c7e5714f50325401887fbb0a7c4c1fe6d59e26f001190f96f",
+    "portal-src/ecosystem-v2/assets/client-requests-native-v1/portal.js": "f25d982943bb65971b55007476b6bb8f9e121879576b657015ce462dc888bf48",
+    "portal-src/ecosystem-v2/assets/client-requests-native-v1/request-policy.js": "04f4eae58fbf91044b25c10c6d20b9f2529fd4fcd20b90feaaddb96e3ac3d732",
+    "portal-src/ecosystem-v2/client.html": "8eb4b2c92c3d0fdd8d712b69d1361ae29552caab67e3c32e4a6869731d1176c9",
+    "scripts/qa-client-requests-authoritative-form-browser.mjs": "de5f6a179840fc8f12853e3b42f076607b2b862260837a3b9ad9d1ff4d54120a",
+    "scripts/qa-client-requests-live-authority-browser.mjs": "03f48409af20bfa55fedb960c961c42f8f78f80b75832c09fc95e06a9f4c767d",
+    "scripts/qa-client-requests-native-source-browser.mjs": "e4975ea622ca250595b4768a7bb7af874e0882ca0f836498c2a166f6bde753de",
+    "scripts/qa-owner-approved-release-scope.mjs": "e674fe15474a5816b184af36f2108f23a9858f426461edee27ce915980e6d88b",
+    "supabase/functions/_shared/client-application-business-v2/published-offer-request-v1.mjs": "efc3dc47a5b997e178cde6b0b8f5f3bef525a49c8b26ee7426ef7fd3c19b5a70",
+    "supabase/migrations/20270101220800_client_request_individual_rail_load_v1.sql": "b81bbb6a202721b481f4a85f1d1549ade92e71066d6d8ea2b02e04a395fb4a23",
+    "supabase/migrations/20270101220900_client_request_current_price_product_gate_v1.sql": "c56e2b6d93235bf005b37a15af6f11da48c63033f8ca92ce85f4afdef1e6e0e2",
+    "tests/admin-entity-control-stage2.test.mjs": "8e7a87f2006f329b7dafed49cef181c9a5386cb57569011bad5fe9f20b9b678f",
+    "tests/client-published-offer-request-v1/gateway.test.mjs": "9a0aebe5e1a30f2aec8eaf782e2d1d612900391c84e1f3084a00420c77c104a4",
+    "tests/client-published-offer-request-v1/pg17/README.md": "181842b010c7c6ac5f405093bc7e9b1790ad2b49d21959177f714c5d16224aef",
+    "tests/client-published-offer-request-v1/pg17/current-price-product-gate-regression.sql": "517419866864fed6d1a2b695d898d8fe9c11e3a65da42f45ee0b910d68ffcafe",
+    "tests/client-published-offer-request-v1/pg17/individual-rail-load-regression.sql": "6cb1d57008dc768341ecb09c12a2483f033bb82561bfaaa1e734306e78a6d88a",
+    "tests/client-requests-live-authority.test.mjs": "3892e7bd077d581cfd04d8ed5bbd02e890243c3e481362a15b2471cc0a33954b",
+    "tests/fixtures/client-request-live-authority-fixture.mjs": "598987fdb8422a7d0697a1400a0803c6bac24b360964d139b1a618d74a5f2f8c"
+  }
+}
