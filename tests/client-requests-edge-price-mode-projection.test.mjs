@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+import {onRequest} from '../functions/portal/api/[[path]].js';
+import {responseRow,scope,id} from './fixtures/client-request-response-ui-fixture.mjs';
+const sandbox={window:{},structuredClone};
+vm.runInNewContext(readFileSync('portal-src/ecosystem-v2/assets/client-requests-native-v1/request-policy.js','utf8'),sandbox);
+const {responseRecord,responseBody,responseRows}=sandbox.window.RONA_REQUESTS_POLICY_V1;
+const contract='RONA_APPLICATION_BUSINESS_V2';
+const common=(a,n)=>({application_id:scope.clientId+'-IN-2031-'+String(n).padStart(3,'0'),client_id:scope.clientId,client_name:'QA Company',contract_id:scope.contractId,record_kind:'CLIENT_APPLICATION',business_contract:contract,product:'QA-FUEL',quantity_tonnes:68,status:'SUBMITTED',lifecycle_state:'ACTIVE',business_bucket:'NEW',application_price:null,application_currency:null,price_is_agreed:false,deal_id:null,...a});
+const option={advancePercent:100,balancePercent:0,balanceTrigger:'PREPAYMENT'};
+const sale={product:'QA-FUEL',producer:'QA producer',originCountryCode:'RU',destinationCountryCode:'KZ',destination:'QA Station',border:null,basis:'DAP',currency:'USD',unit:'TONNE',transport:'RAIL',minimumWagons:1,formula:null,fixedPrice:'713.1',validFrom:'2031-02-01',validTo:'2031-02-28',buyerPayments:[option],paymentDeadlineBankingDays:3};
+const plan={source:'OWNER_APPROVED_VEHICLE_PLANNING_V1',versionId:id(15),normSourceSha256:'c'.repeat(64),transport:'RAIL',productClass:'GASOLINE',planningTonnesPerVehicle:34,requestedTonnes:55.125,plannedVehicleCount:2,planningCapacityTonnes:68,submissionTonnes:68,planningOnly:true,actualLoadConfirmed:false};
+const terms={product:sale.product,transport:sale.transport,originCountryCode:sale.originCountryCode,basis:sale.basis,destination:{kind:'PUBLISHED',countryCode:'KZ',name:sale.destination,stationCode:null},quantityTonnes:'68',vehicleCount:2,deliveryPeriod:{from:sale.validFrom,to:sale.validTo},consignee:null,consigneeDestination:null,payment:{kind:'PUBLISHED',option,bankingDays:3,prepaymentPercent:100,deferralDays:null},price:{kind:'FIXED',currency:'USD',unitPrice:'713.1'},annualRatePercent:null,dayCountBasis:null};
+const pub=common({price_mode:'REQUEST_PUBLISHED_OFFER',published_offer_request:{publishedAt:'2031-01-30T00:00:00.123456Z',sale,paymentOption:option,requestedWagonCount:2,originalQuantityTonnes:55.125,quantityTonnes:68,planning:plan,consignee:null,consigneeDestination:null,comment:null,nonbinding:true},request_response:{state:'REVIEW',revision:0,eventId:null,terms,termsSha256:'a'.repeat(64),originalTerms:terms,originalTermsSha256:'a'.repeat(64),originalSourceCurrent:true,rateBase:null,clientConsent:null,resource:null,termsAgreed:false,amountPreview:null,dealAuthorized:false,closed:false}},1);
+const counter=common(responseRow({formula:false,n:2}),2);counter.business_bucket='WORK';counter.quantity_tonnes=68;counter.request_response.terms.quantityTonnes='68';counter.request_response.originalTerms.quantityTonnes='68';
+const reference={publishedAt:'2031-01-30T00:00:00.123456Z',sale,paymentOption:option,referenceOnly:true};
+counter.alternative_inquiry_request={reference,product:sale.product,transport:'RAIL',originCountryCode:'RU',basis:'DAP',destination:{kind:'PUBLISHED',countryCode:'KZ',name:'QA Station',stationCode:null,authority:'PUBLISHED_REFERENCE_ONLY'},planning:plan,originalQuantityTonnes:55.125,quantityTonnes:68,vehicleCount:2,requestedPayment:{prepaymentPercent:20,deferralDays:17,alternateRateRequested:true},clientProposedPrice:null,deliveryPeriod:{from:'2031-02-01',to:'2031-02-28'},consignee:'QA Company',consigneeDestination:null,comment:null,deferralEstimate:{status:'MANUAL_PENDING',nonbinding:true,approvalRequired:true,requestedPayment:{prepaymentPercent:20,deferralDays:17,alternateRateRequested:true},reason:'OPTION_RATE_NOT_PUBLISHED'},nonbinding:true,priceAgreed:false,availabilityConfirmed:false};
+const legacy=['ACCEPT_PUBLISHED_PRICE','CLIENT_PROPOSED_PRICE','REQUEST_DELIVERED_PRICE'].map((price_mode,i)=>common({price_mode},3+i));
+function contextData(rows){return {ok:true,data:{contract:{client_id:scope.clientId,contract_id:scope.contractId,legal_name:'QA Company'},application_business_contract:contract,application_kpi:{source:contract,total:rows.length,active:rows.length,new:rows.filter(r=>r.business_bucket==='NEW').length,in_work:rows.filter(r=>r.business_bucket==='WORK').length,decision:0,completed:0,deal_registered:0,tonnage:rows.reduce((n,r)=>n+Number(r.quantity_tonnes),0),amounts:null},applications:rows,documents:[],deals:[],payments:[]}};}
+async function edgeContext(rows){const original=globalThis.fetch;const calls=[];try{globalThis.fetch=async (url,init)=>{const u=new URL(String(url));calls.push(u.pathname);assert.equal(new Headers(init.headers).get('authorization'),'Bearer QA_SYNTHETIC_TOKEN');if(u.pathname.endsWith('/v1/client/context'))return Response.json(contextData(rows));if(u.pathname.endsWith('/v1/client/rail-canonical'))return Response.json({ok:false,code:'QA_NO_RAIL_CONTEXT'},{status:404});throw Error('UNEXPECTED_OUTBOUND_ROUTE');};const response=await onRequest({request:new Request('https://ronaoil.com/portal/api/v1/client/context?clientId=QA-C&contractId=QA-CTR',{headers:{cookie:'rona_portal_at=QA_SYNTHETIC_TOKEN'}})});const payload=await response.json();assert.equal(response.status,200,JSON.stringify(payload));assert.equal(calls.filter(x=>x.endsWith('/v1/client/context')).length,1);assert.match(response.headers.get('cache-control'),/no-store/);return payload.data.applications;}finally{globalThis.fetch=original;}}
+
+test('actual Edge context allowlist preserves only canonical price modes, rejects unknown values and private source extras',async()=>{
+ const raw=[pub,counter,...legacy,common({price_mode:'QA_PRIVATE_INVALID_MODE'},6),common({price_mode:{secret:'QA_PRIVATE_VALUE'}},7),common({},8)].map(row=>({...row,private_source_fingerprint:'QA_PRIVATE_HASH',source_form_payload:{private:'QA_PRIVATE_SOURCE'}}));
+ const safe=await edgeContext(raw);
+ assert.deepEqual(safe.map(r=>r.price_mode),['REQUEST_PUBLISHED_OFFER','REQUEST_ALTERNATIVE_INQUIRY','ACCEPT_PUBLISHED_PRICE','CLIENT_PROPOSED_PRICE','REQUEST_DELIVERED_PRICE',null,null,null]);
+ for(const row of safe){assert.equal(Object.hasOwn(row,'private_source_fingerprint'),false);assert.equal(Object.hasOwn(row,'source_form_payload'),false);}
+ assert.equal(responseRecord(safe[0])?.state,'REVIEW');assert.equal(responseRecord(safe[1])?.state,'COUNTER_PENDING');
+ assert.ok(responseBody(safe[1],scope,'CLIENT_ACCEPT','QA-EXACT-COUNTER-CAS'));
+ assert.equal(responseRecord(safe[2]),null);
+});
+test('authenticated exact scoped refresh after committed acceptance keeps new mode and UI verifies the actual response receipt',async()=>{
+ const before=(await edgeContext([counter]))[0],body=responseBody(before,scope,'CLIENT_ACCEPT','QA-COMMITTED-CAS');assert.ok(body);
+ const committed=structuredClone(counter),eventId=id(90),receipt={eventId,revision:2,state:'RESOURCE_PENDING',termsSha256:body.expectedTermsSha256,nonbindingWorkflow:true,dealAuthorized:false};
+ Object.assign(committed.request_response,{state:'RESOURCE_PENDING',revision:2,eventId,termsAgreed:true,clientConsent:{kind:'AUTHENTIC_CLIENT_ACCEPTANCE',revision:2,eventId,termsSha256:body.expectedTermsSha256,at:'2031-02-01T10:00:00Z'}});committed.business_bucket='DECISION';
+ const refreshed=await edgeContext([committed]);assert.equal(refreshed[0].price_mode,'REQUEST_ALTERNATIVE_INQUIRY');assert.equal(responseRecord(refreshed[0])?.state,'RESOURCE_PENDING');assert.equal(responseRows(refreshed,scope,body,receipt)?.length,1);
+ const wronglyScoped=structuredClone(refreshed);wronglyScoped[0].contract_id='QA-OTHER';assert.equal(responseRows(wronglyScoped,scope,body,receipt),null);
+});
