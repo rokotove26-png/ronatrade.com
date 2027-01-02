@@ -1,0 +1,34 @@
+{
+  "archive_sha256": "d3a12812c9ad5c0335ac8c08e480a1170bb0571511f503ae2319e2717eea9d64",
+  "source_exact": {
+    "apps.css": "51af3b25003dc25b69018edcaf5f309e53b1292b0a97eb61fb4ffe9c9881d18f",
+    "shell.css": "d5dc3495ba76db8bbbf46aac70e62dc0a0a74638adefb1adddeaf028eae7eb7c",
+    "apps-tank.js": "82c0c055d8fbc8f88043ae6e224d0724e6579300d678ba477ae230e4b122b6db",
+    "art-hall.js": "becad748cd52dd0a31b2c85f691fff51ecbac175417f44cb43ee63cc0f5a0a49",
+    "art-rail.js": "af81eb58a13a791bb260955c09cbf172a8ed6d994b226a04c0fe84d28ee9f1d9",
+    "art-lpg.js": "de2bf76d863091925a06c9d0c4f0d6c4f57bf400c253c5d6991519a423ac53c8",
+    "art-oil.js": "c1d7dfec5f340b3fbb8d9ecfbadae331f72d31f4b284d974bf41c4e84a44d24a",
+    "art-gas.js": "d6fbacd9bbda01342cdba91cd1b24df1f97f6c9dbacb5c598a1b15f093660bf2",
+    "art-box.js": "9529f125e6dda735909f5dd61ed6503510e0f671aa95a564e59756fb618ad52f"
+  },
+  "source_reference_only": [
+    "apps.css",
+    "shell.css"
+  ],
+  "conditionally_load": [
+    "apps-scoped.css",
+    "apps-lang.js",
+    "apps-tank-live.js",
+    "route-authority.js",
+    "apps.js"
+  ],
+  "requires_authoritative_adapter": true,
+  "no_demo_data": true,
+  "no_prototype_station_data": true,
+  "derived_visual_route_cache_only": {
+    "apps-tank-live.js": "9b49f37ac82c743efd64f4ec4129db4b86741656423031f77328e943e8a116c9",
+    "original": "apps-tank.js",
+    "purpose": "refresh original map texture only when the verified quiet route set changes; source curve, shader, motion and art unchanged"
+  },
+  "route_authority_sha256": "73a92997de0b01f876b36bb40e437ae49acf5ac99a6e4b8e07a1b46b2794fb7b"
+}

@@ -1,0 +1,35 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createApplicationBusinessHandler} from '../../../supabase/functions/_shared/client-application-business-v2/handler.mjs';
+import {safeRequestResponse} from '../../../functions/portal/client-published-offer-projection-v1.js';
+import {sql,rows,fixture,verifyDisposableDatabase} from '../../client-application-business-v2/runtime/database.mjs';
+import {randomUUID} from 'node:crypto';
+const base={ok:true,data:{applications:[],payments:[],deals:[],documents:[],prices:[]}};
+const request=(c,p,b)=>c(new Request('https://ronaoil.com'+p,b?{method:'POST',headers:{'content-type':'application/json','x-idempotency-key':b.idempotencyKey},body:JSON.stringify(b)}:{}));
+test('actual canonical handler + simultaneous exact accept/decline CAS on real PostgreSQL, no second state or marker',async()=>{
+ await verifyDisposableDatabase();assert.equal(process.env.PGDATABASE,'qa_candidate');const f=await fixture();
+ const ctx=n=>({user:f['user'+n],auth:f['auth'+n],sid:f['session'+n],actorUser:f['user'+n],actorAuth:f['auth'+n],roles:[n===3?'ADMIN':'CLIENT'],actorRoles:[n===3?'ADMIN':'CLIENT'],impersonation:null});
+ const handler=n=>createApplicationBusinessHandler(async()=>Response.json(structuredClone(base)),{sql,apiRoute:u=>u.pathname,authenticate:async()=>ctx(n)});
+ const admin=handler(3),client=handler(1),other=handler(2);
+ const b=(await rows("select test_requests_v1.get('newFixedBody')||jsonb_build_object('publishedAt',p.published_at,'sale',e,'paymentOption',e->'buyerPayments'->0,'planning',portal_private.client_vehicle_planning_estimate_v1(e,55.125)) b from(select * from portal_private.formula_price_publications_v1 order by publication_revision desc limit 1)p cross join lateral jsonb_array_elements(p.items)e where e->>'product'='QA SOURCE LPG'"))[0].b;b.idempotencyKey='QA-RACE-'+randomUUID();
+ const created=await request(client,'/v1/client/applications/published-offer',b);assert.equal(created.status,200);const app=(await created.json()).application.application_id;
+ const get=async()=>{const r=(await rows(`select portal_private.application_business_row_v2(id) a from portal_private.client_applications where application_id='${app.replaceAll("'","''")}'`))[0].a;assert.deepEqual(safeRequestResponse(r),{request_response:r.request_response});return r.request_response;};
+ let v=await get();assert.equal(v.state,'REVIEW');
+ const owner={applicationId:app,expectedRevision:v.revision,expectedEventId:v.eventId,expectedTermsSha256:v.termsSha256,action:'DECIDE',price:{kind:'FIXED',currency:'USD',unitPrice:'715.25'},annualRatePercent:null,resourceReference:null,idempotencyKey:'QA-RACE-COUNTER-'+randomUUID()};
+ assert.equal((await request(admin,'/v1/admin/applications/request-response',owner)).status,200);v=await get();assert.equal(v.state,'COUNTER_PENDING');
+ const c={applicationId:app,clientId:b.clientId,contractId:b.contractId,expectedRevision:v.revision,expectedEventId:v.eventId,expectedTermsSha256:v.termsSha256,action:'CLIENT_ACCEPT',idempotencyKey:'QA-RACE-YES-'+randomUUID()};
+ const no={...c,action:'CLIENT_DECLINE',idempotencyKey:'QA-RACE-NO-'+randomUUID()};
+ assert.equal((await request(other,'/v1/client/applications/request-response',c)).status,403);
+ const m0=(await rows("select version from public.rona_admin_operations_invalidation_v1 where domain='OPERATIONS'"))[0].version;
+ const results=await Promise.all([request(client,'/v1/client/applications/request-response',c),request(client,'/v1/client/applications/request-response',no)]);
+ assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);const win=results[0].status===200?c:no;const receipt=(await results.find(x=>x.status===200).json()).response;
+ v=await get();assert.equal(v.revision,2);assert.equal(v.state,win.action==='CLIENT_ACCEPT'?'RESOURCE_PENDING':'CLOSED');assert.equal(v.dealAuthorized,false);
+ const m1=(await rows("select version from public.rona_admin_operations_invalidation_v1 where domain='OPERATIONS'"))[0].version;assert.equal(m1,m0+1);
+ const replay=await request(client,'/v1/client/applications/request-response',win);assert.equal(replay.status,200);assert.deepEqual((await replay.json()).response,receipt);
+ assert.equal((await rows("select version from public.rona_admin_operations_invalidation_v1 where domain='OPERATIONS'"))[0].version,m1);
+ const path='/v1/client/context?'+new URLSearchParams({clientId:b.clientId,contractId:b.contractId});const read=await request(client,path);assert.equal(read.status,200);const list=(await read.json()).data.applications;
+ assert.equal(list.some(x=>x.application_id===app),v.state!=='CLOSED');
+ const ip={...ctx(1),auth:f.auth3,sid:f.session3,actorUser:f.user3,actorAuth:f.auth3,actorRoles:['ADMIN'],impersonation:{id:randomUUID(),effectiveRole:'CLIENT',subjectMode:'PORTAL_USER',effectiveUserId:f.user1,targetClientKey:f.client1,targetAgentPersonKey:null,readOnly:false}};const scoped=createApplicationBusinessHandler(async()=>Response.json(structuredClone(base)),{sql,apiRoute:u=>u.pathname,authenticate:async()=>ip});const scopedRead=await request(scoped,path);assert.equal(scopedRead.status,200);assert.deepEqual((await scopedRead.json()).data.applications.map(x=>x.application_id).sort(),list.map(x=>x.application_id).sort());
+ const wrongPath='/v1/client/context?'+new URLSearchParams({clientId:f.client_id2,contractId:f.contract_id2});assert.equal((await request(scoped,wrongPath)).status,403);assert.equal((await request(other,path)).status,403);
+ assert.equal((await request(scoped,'/v1/client/applications/request-response',win)).status,403);
+ if(v.state!=='CLOSED'){const resource={applicationId:app,expectedRevision:v.revision,expectedEventId:v.eventId,expectedTermsSha256:v.termsSha256,action:'CONFIRM_RESOURCE',price:null,annualRatePercent:null,resourceReference:null,idempotencyKey:'QA-RACE-RESOURCE-'+randomUUID()};assert.equal((await request(admin,'/v1/admin/applications/request-response',resource)).status,200);assert.equal((await get()).state,'RESOURCE_CONFIRMED');}
+});

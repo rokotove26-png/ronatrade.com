@@ -28,6 +28,7 @@ const server=createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1'
  if(u.pathname==='/portal/admin'){res.writeHead(200,{'Content-Type':'text/html','Content-Security-Policy':csp});return res.end(html);}
  if(u.pathname.startsWith(prefix)){const rel=u.pathname.slice(prefix.length),p0=override?resolve(override,rel):null,p=p0&&p0.startsWith(override+sep)&&existsSync(p0)&&statSync(p0).isFile()?p0:resolve(root,rel);if((p.startsWith(root+sep)||(override&&p.startsWith(override+sep)))&&existsSync(p)&&statSync(p).isFile()){res.writeHead(200,{'Content-Type':mime[extname(p)]||'application/octet-stream'});return res.end(readFileSync(p));}}
  if(u.pathname.startsWith('/portal/'))all.push({path:u.pathname,method:req.method});
+ if(u.pathname==='/portal/api/v1/admin/bootstrap'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,data:{application_business_contract:'RONA_APPLICATION_BUSINESS_V2',applications:[]}}));}
  if(u.pathname==='/portal/market-native-v1'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(process.env.QA_PRICE_AUDIT_STALE?auditMarketFixture(auditClock):process.env.QA_MARKET_NATIVE_V2?nativeMarketFixtureV2(new Date()):nativeMarketFixture(new Date())));}
  if(u.pathname==='/portal/admin-authority/prices/versions'&&req.method==='GET'){markerCalls++;if(markerFails){markerFails=false;res.writeHead(503,{'Content-Type':'application/json'});return res.end('{\"ok\":false}');}res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,data:{source:'FORMULA_PRICE_VERSIONS_V1',prices:{version:qaVersion,updatedAt:'2030-01-01T00:00:00Z'},publications:{version:qaPubVersion,updatedAt:'2030-01-01T00:00:00Z'}}}));}
  if(u.pathname==='/portal/admin-authority/prices/lpg-market-reference'&&req.method==='GET'&&(process.env.QA_LPG_REFERENCE_ONLY||derivedMode)){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({ok:true,data:derivedMode?(process.env.QA_LPG_PLATTS_ONLY?plattsReferenceFixture:derivedReferenceFixture)(derivedRevision):referenceFixture(referenceForecastFx),referenceVersion}));}
@@ -103,7 +104,8 @@ try {
   page.on('pageerror',e=>errors.push(String(e)));await page.goto(origin+'/portal/admin?page=prices&lang='+lang);
   await page.locator('.price-unbound').filter({hasText:/Не удалось обновить монитор|Unable to refresh monitor|无法刷新监测/}).waitFor();
   assert.equal(markerCalls,beforeMarker+1);assert.equal(calls,before);
-  await page.locator('#N [data-go="apps"]').click();await page.locator('.hold').waitFor();
+  const expectApplications=async()=>{await page.locator('body[data-lens="apps"][data-admin-requests-native="true"][data-admin-requests-state="ready"]').waitFor();assert.equal(await page.locator('#S').count(),1);assert.equal(await page.locator('#L [data-i]').count(),0);assert.equal(await page.locator('#R').isVisible(),false);assert.equal(await page.locator('.hold,.offers,.term,.rona-native-monitor').count(),0);assert.equal(await page.locator('header.top #N').count(),1);assert.equal(await page.locator('#fx').isVisible(),false);};
+  await page.locator('#N [data-go="apps"]').click();await expectApplications();
   await page.locator('#N [data-go="prices"]').click();await page.locator('.offers tbody button').waitFor();assert.equal(markerCalls,beforeMarker+2);
   await page.locator('.last .prices-native-num[data-price-value="147.456789"]').waitFor({state:'visible'});
   assert.equal(calls,before+1);assert.equal(await page.evaluate(()=>window.__qaPriceSocket.filter),'domain=eq.PRICES');
@@ -130,10 +132,10 @@ try {
   const stable=calls;await page.evaluate(()=>window.__qaPriceSignal('PRICES',2));await page.waitForTimeout(300);assert.equal(calls,stable);
   // Advance wall-clock timers past the rejected 15s poll period, but no API reads.
   if(page.clock){await page.clock.install();await page.clock.fastForward(16000);assert.equal(calls,stable);}
-  await page.locator('#N [data-go="apps"]').click();await page.locator('.hold').waitFor();assert.equal(await page.locator('.offers').count(),0);
+  await page.locator('#N [data-go="apps"]').click();await expectApplications();assert.equal(await page.locator('.offers').count(),0);
   assert.notEqual(await page.evaluate(()=>window.__qaPriceSocket.closed),true);
   await page.locator('#N [data-go="prices"]').click();await page.locator('.last .prices-native-num[data-price-value="556.123456"]').waitFor();assert.equal(calls,stable);
-  await page.locator('#N [data-go="apps"]').click();await page.locator('.hold').waitFor();fixedValue='557.123456';qaVersion=3;const markerBefore=markerCalls;await page.evaluate(()=>window.__qaPriceSignal('PRICES',3));
+  await page.locator('#N [data-go="apps"]').click();await expectApplications();fixedValue='557.123456';qaVersion=3;const markerBefore=markerCalls;await page.evaluate(()=>window.__qaPriceSignal('PRICES',3));
   // Offscreen source events verify the lightweight owner marker and notify;
   // the heavy formula monitor is intentionally deferred until actual entry.
   const badge=page.locator('#N [data-go="prices"] .section-event-dot');await badge.waitFor({state:'visible'});assert.equal(markerCalls,markerBefore+1);assert.equal(calls,stable);assert.equal(await page.locator('.offers').count(),0);
@@ -141,18 +143,18 @@ try {
   // Monitor failure on an actual version advance; reopening retries even if the socket stays healthy.
   monitorFails=true;fixedValue='558.123456';qaVersion=4;const beforeRetry=calls;
   await page.evaluate(()=>window.__qaPriceSignal('PRICES',4));await page.locator('.price-unbound').filter({hasText:/Не удалось обновить монитор|Unable to refresh monitor|无法刷新监测/}).waitFor();assert.equal(calls,beforeRetry+1);
-  await page.locator('#N [data-go="apps"]').click();await page.locator('.hold').waitFor();await page.locator('#N [data-go="prices"]').click();
+  await page.locator('#N [data-go="apps"]').click();await expectApplications();await page.locator('#N [data-go="prices"]').click();
   await page.locator('.goods button').filter({hasText:'QA FIXED PRODUCT'}).click();await page.locator('.last .prices-native-num[data-price-value="558.123456"]').waitFor();assert.equal(calls,beforeRetry+2);
   // A selected Prices tab hidden by the browser must not read the full monitor
   // until it is visible; a second focus event cannot duplicate the resumed read.
   await assertRegistryReads(page,1);assert.equal(await page.evaluate(()=>__qaRegistryJoins),1);const hiddenBefore=calls,hiddenMarker=markerCalls;await page.evaluate(()=>{let hidden=true;Object.defineProperties(document,{hidden:{configurable:true,get:()=>hidden},visibilityState:{configurable:true,get:()=>hidden?'hidden':'visible'}});window.__qaSetHidden=v=>{hidden=v;document.dispatchEvent(new Event('visibilitychange'));};window.__qaSetHidden(true);});
   fixedValue='559.123456';qaVersion=5;await page.evaluate(()=>window.__qaPriceSignal('PRICES',5));for(let n=0;n<100&&markerCalls===hiddenMarker;n++)await page.waitForTimeout(20);assert.equal(markerCalls,hiddenMarker+1);await page.waitForTimeout(350);assert.equal(calls,hiddenBefore,'hidden selected section must not fetch monitor');await assertRegistryReads(page,1);assert.equal(await page.evaluate(()=>__qaRegistryJoins),1,'no registry rejoin while hidden');assert.equal(await page.locator('.last .prices-native-num').getAttribute('data-price-value'),'558.123456');
   await page.evaluate(()=>{window.__qaSetHidden(false);window.dispatchEvent(new Event('focus'));window.dispatchEvent(new Event('focus'));});await page.locator('.last .prices-native-num[data-price-value="559.123456"]').waitFor();await page.waitForTimeout(200);assert.equal(calls,hiddenBefore+1,'resume same selected section reads current monitor exactly once');assert.equal(markerCalls,hiddenMarker+1,'duplicate visibility/focus cannot issue new marker verification');await assertRegistryReads(page,2);assert.equal(await page.evaluate(()=>__qaRegistryJoins),2,'one genuine registry rejoin');assert.equal(calls,hiddenBefore+1);assert.equal(markerCalls,hiddenMarker+1);console.log('ADMIN_REGISTRY_INITIAL_REJOIN_EXACT_PASS',width,height);
-  assert.deepEqual(errors,[]);await page.close();console.log('ADMIN_PRIVATE_FORMULA_MONITOR_BROWSER_PASS',width,height,lang);
+  assert.equal(await page.locator('#fx').evaluate(c=>c.width>0&&c.height>0),true);assert.deepEqual(errors,[]);await page.close();console.log('ADMIN_PRIVATE_FORMULA_MONITOR_BROWSER_PASS',width,height,lang);
  }
  // Each session deliberately hides and resumes the browser: the registry
  // subscription reconnects and reconciles exactly once, in addition to its
  // initial baseline. No other authority reads are permitted.
- assert.ok(all.every(x=>['/portal/admin-authority/prices/formula-monitor','/portal/admin-authority/prices/publication-preview','/portal/admin-authority/prices/versions','/portal/market-native-v1',...registryBaseline].includes(x.path)&&x.method==='GET'),JSON.stringify(all));
+ assert.ok(all.every(x=>['/portal/admin-authority/prices/formula-monitor','/portal/admin-authority/prices/publication-preview','/portal/admin-authority/prices/versions','/portal/market-native-v1','/portal/api/v1/admin/bootstrap',...registryBaseline].includes(x.path)&&x.method==='GET'),JSON.stringify(all));
  for(const path of registryBaseline)assert.equal(all.filter(x=>x.path===path).length,6,'one initial and one reconnect registry baseline per tested session: '+path);
 }finally{await browser.close();await new Promise(r=>server.close(r));}

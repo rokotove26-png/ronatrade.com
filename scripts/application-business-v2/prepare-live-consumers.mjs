@@ -38,11 +38,11 @@ const edits=[
       },
       {
         "before": "ageObjectId??null;return out}\nfunction safeClientApplication(a){return{application_id:a?.application_id??null,product:a?.product??null,quantity_tonnes:a?.quantity_tonnes?",
-        "after": "ageObjectId??null;return out}\nfunction safeClientApplication(a){return {application_id:a?.application_id??null,business_contract:a?.business_contract??null,record_kind:a?.record_kind??null,client_id:a?.client_id??null,client_name:a?.client_name??null,legal_name:a?.legal_name??null,contract_id:a?.contract_id??null,product:a?.product??null,quantity_tonnes:a?.quantity_tonnes?"
+        "after": "ageObjectId??null;return out}\nfunction safeClientApplication(a){return {...safePublishedOfferRequest(a),...safeAlternativeInquiryRequest(a),...safeRequestResponse(a),application_id:a?.application_id??null,business_contract:a?.business_contract??null,record_kind:a?.record_kind??null,client_id:a?.client_id??null,client_name:a?.client_name??null,legal_name:a?.legal_name??null,contract_id:a?.contract_id??null,product:a?.product??null,quantity_tonnes:a?.quantity_tonnes?"
       },
       {
         "before": "destination:a?.destination??null,payment_terms:a?.payment_terms??null,price_mode:a?.price_mode??null,proposed_price:a?.proposed_price??null,proposed_currency:a?.proposed_currency??null,application_price:a?.application_price??null,application_currency:a?.application_currency??null,resource_status:a?.resource_status??null,resource_label:a?.reso",
-        "after": "destination:a?.destination??null,payment_terms:a?.payment_terms??null,application_price:a?.application_price??null,application_currency:a?.application_currency??null,price_is_agreed:a?.price_is_agreed??null,price_is_owner_agreed:a?.price_is_owner_agreed??null,price_source:a?.price_source??null,price_unit:a?.price_unit??null,counter_offer_active:a?.counter_offer_active??null,counter_price:a?.counter_price??null,counter_currency:a?.counter_currency??null,client_counter_response:a?.client_counter_response??null,supplier_approved_at:a?.supplier_approved_at??null,resource_status:a?.resource_status??null,resource_label:a?.reso"
+        "after": "destination:a?.destination??null,payment_terms:a?.payment_terms??null,price_mode:['ACCEPT_PUBLISHED_PRICE','CLIENT_PROPOSED_PRICE','REQUEST_DELIVERED_PRICE','REQUEST_PUBLISHED_OFFER','REQUEST_ALTERNATIVE_INQUIRY'].includes(a?.price_mode)?a.price_mode:null,application_price:a?.application_price??null,application_currency:a?.application_currency??null,price_is_agreed:a?.price_is_agreed??null,price_is_owner_agreed:a?.price_is_owner_agreed??null,price_source:a?.price_source??null,price_unit:a?.price_unit??null,counter_offer_active:a?.counter_offer_active??null,counter_price:a?.counter_price??null,counter_currency:a?.counter_currency??null,client_counter_response:a?.client_counter_response??null,supplier_approved_at:a?.supplier_approved_at??null,resource_status:a?.resource_status??null,resource_label:a?.reso"
       },
       {
         "before": "ce_confirmed_at:a?.resource_confirmed_at??null,status:a?.status??null,deal_id:a?.deal_id??null,submitted_at:a?.submitted_at??null,updated_at:a?.updated_at??null}}\nfunction safeCompanyMetrics(m){if(!m||typeof m!=='object')ret",
@@ -80,11 +80,11 @@ const edits=[
     "edits": [
       {
         "before": "import { readFile } from 'node:fs/promises';\nimport vm from 'node:vm';",
-        "after": "import {validateApplicationProjection,projectionFromData} from '../functions/portal/application-business-contract-v2.js';\nimport { readFile } from 'node:fs/promises';\nimport vm from 'node:vm';"
+        "after": "import {validateApplicationProjection,projectionFromData} from '../functions/portal/application-business-contract-v2.js';\nimport {safePublishedOfferRequest,safeAlternativeInquiryRequest,safeRequestResponse} from '../functions/portal/client-published-offer-projection-v1.js';\nimport { readFile } from 'node:fs/promises';\nimport vm from 'node:vm';"
       },
       {
         "before": "_MISSING');\n\nconst sandbox={URL,Headers,Response,Blob,FormData,console};vm.createContext(sandbox);\nconst executable=text.proxy.replace('export async function onRequest','async function onRequest')",
-        "after": "_MISSING');\n\nconst sandbox={URL,Headers,Response,Blob,FormData,console,validateApplicationProjection,projectionFromData};vm.createContext(sandbox);\nconst executable=text.proxy.replace(/^import .*application-business-contract-v2.*;\\n/m,'').replace('export async function onRequest','async function onRequest')"
+        "after": "_MISSING');\n\nconst sandbox={URL,Headers,Response,Blob,FormData,console,validateApplicationProjection,projectionFromData,safePublishedOfferRequest,safeAlternativeInquiryRequest,safeRequestResponse};vm.createContext(sandbox);\nconst executable=text.proxy.replace(/^import .*application-business-contract-v2.*;\\n/m,'').replace(\"import {safePublishedOfferRequest,safeAlternativeInquiryRequest,safeRequestResponse} from '../client-published-offer-projection-v1.js';\\n\",'').replace('export async function onRequest','async function onRequest')"
       }
     ]
   }

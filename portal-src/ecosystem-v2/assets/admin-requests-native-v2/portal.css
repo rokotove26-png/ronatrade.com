@@ -1,0 +1,11 @@
+/* The old portal visual scene must never paint in native Requests. */
+html[data-admin-requests-boot="true"] body[data-role="admin"]>:is(#bg,#map,#gl,#fx,.veil,#pins,#kartoteka-source-wall,.tape),
+body.rd[data-admin-requests-native="true"]>:is(#bg,#map,#gl,#fx,.veil,#pins,#kartoteka-source-wall,.tape){display:none!important;visibility:hidden!important;pointer-events:none!important}
+html[data-admin-requests-boot="true"] body[data-role="admin"]{background:#060917!important}
+html[data-admin-requests-boot="true"] body[data-role="admin"]>:is(.top,#N,main){visibility:hidden!important}
+/* Owner exception: ONLY actual long canonical registration and actual formula text can wrap. */
+body.rd[data-admin-requests-native="true"] .cap9 h1[data-full-registration="true"]{min-width:0;white-space:normal;overflow-wrap:anywhere}
+body.rd[data-admin-requests-native="true"] .deal .formula-native{min-width:0}
+body.rd[data-admin-requests-native="true"] .deal .formula-native p{white-space:normal;overflow-wrap:anywhere}
+/* Owner-approved compact viewport exception: keep original two-row header geometry; scroll within the header, never the document. */
+@media(max-width:360px){body.rd[data-admin-requests-native="true"] .top{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:rgba(170,190,228,.55) transparent;pointer-events:auto}body.rd[data-admin-requests-native="true"] .top .tongue>div{position:fixed;right:1rem;top:calc(4.2rem + 10px)}}

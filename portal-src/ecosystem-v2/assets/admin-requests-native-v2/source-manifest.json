@@ -1,0 +1,24 @@
+{
+  "archive_sha256": "1fb110adb417351e584a4de66878b0dd82b559e451e74ca1101e9d3cc3901e20",
+  "source_exact": {
+    "desk.css": "7d8adc91db3f7e015c90a75c46d4469249396961516bad15fe22fd8d76ccc672",
+    "shell.css": "d5dc3495ba76db8bbbf46aac70e62dc0a0a74638adefb1adddeaf028eae7eb7c",
+    "desk-map.js": "b98f222bab543816c0de6ed755ec5d5b7564892cbca2d8dda9d67eb7458cbf22",
+    "desk-tank.js": "92505c38ab7925fd001c1a5d9c9156f644fc1d559840a6bc6bba71421b59215a",
+    "desk-lang.js": "d626a7305c88043c1b1e3458bdd4a02174acb9560bb7ee5fd7636b452b956093",
+    "art-rail.js": "6fd7bc28d87081da86b9201be44f3e55654dc7f1962dc6aa6160818d007769a4",
+    "art-lpg.js": "36be3a048959df045512db8ae023a1d6210dd95545b08abed02ce4c0053d53e2",
+    "art-oil.js": "3e715ad2f7679f6985811202c27e8e3dec22adf1d7174c3162dabb4c3739ca86",
+    "art-gas.js": "e91f9b344e1f53aab94c6c2172bdcd45a2f5c748a144feda193f3183b2308af5",
+    "art-box.js": "e6599d0e06336a6ad65e2d6385951e6fe65499cb761d24a07992585ba03e442b"
+  },
+  "source_original_js_sha256": "36019828fb27f4310275b3323abb42995c62e10494a64864dd73853a83611403",
+  "source_reference_only": [
+    "desk.css",
+    "shell.css",
+    "desk-map.js",
+    "desk-tank.js",
+    "desk-lang.js"
+  ],
+  "native_scope": "Admin only; synthetic fixture never runtime"
+}

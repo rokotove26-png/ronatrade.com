@@ -1,3 +1,5 @@
+import {responseInput,submitRequestResponse,dealDraftInput,readDealDraft,readAdminRequestCapabilities} from './request-response-v1.mjs';
+import {publishedOfferRequestInput,alternativeInquiryInput,requestPreviewInput,previewRequest,submitPublishedOfferRequest,readRequestCapabilities} from './published-offer-request-v1.mjs';
 import {applyCanonicalApplications,APPLICATION_BUSINESS_CONTRACT} from '../../../../functions/portal/application-business-contract-v2.js';
 const businessId=/^.+-IN-[0-9]{4}-[0-9]{3,}$/;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -99,7 +101,15 @@ async function applicationProjection(sql,ctx,client,clientId,contractId){
 export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiRoute}){
  return async function applicationBusinessHandler(request,info){
   const url=new URL(request.url),route=apiRoute(url);
+  const adminRequestCapabilities=request.method==='GET'&&route==='/v1/admin/applications/request-capabilities';
+  const requestCapabilities=request.method==='GET'&&route==='/v1/client/applications/request-capabilities';
   const capabilities=request.method==='GET'&&route==='/v1/client/applications/capabilities';
+  const dealDraft=request.method==='POST'&&route==='/v1/admin/applications/deal-draft-preview';
+  const adminRequestResponse=request.method==='POST'&&route==='/v1/admin/applications/request-response';
+  const clientRequestResponse=request.method==='POST'&&route==='/v1/client/applications/request-response';
+  const requestPreview=request.method==='POST'&&route==='/v1/client/applications/request-preview';
+  const alternative=request.method==='POST'&&route==='/v1/client/applications/alternative-inquiry';
+  const publishedOffer=request.method==='POST'&&(route==='/v1/client/applications/published-offer'||alternative);
   const collection=request.method==='GET'&&(route==='/v1/client/context'||route==='/v1/admin/bootstrap');
   const passport=request.method==='GET'?route.match(/^\/v1\/(client|admin)\/applications\/([^/]+)\/passport$/):null;
   let body=null,kind=null;
@@ -108,7 +118,7 @@ export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiR
    if(route==='/v1/client/applications')kind='STANDARD';
    else if(body?.payload?.message_type==='DELIVERED_PRICE_CALCULATION_REQUEST_V1'||body?.authority_domain==='PRICE_CALCULATION')kind='DELIVERED';
   }
-  if(!collection&&!passport&&!kind&&!capabilities)return delegate(request,info);
+  if(!collection&&!passport&&!kind&&!capabilities&&!publishedOffer&&!requestPreview&&!adminRequestResponse&&!clientRequestResponse&&!dealDraft&&!requestCapabilities&&!adminRequestCapabilities)return delegate(request,info);
   const origin=request.headers.get('origin');
   if(origin&&!origins.has(origin))return response({ok:false,code:'ORIGIN_DENIED'},403);
   let ctx;
@@ -118,8 +128,55 @@ export function createApplicationBusinessHandler(delegate,{sql,authenticate,apiR
    return response({ok:false,code:'APPLICATION_SESSION_DENIED'},401);
   }
   if(!ctx?.auth||!ctx?.sid)return response({ok:false,code:'APPLICATION_SESSION_DENIED'},401);
-  const client=capabilities||kind||passport?.[1]==='client'||route==='/v1/client/context';
+  const client=requestCapabilities||clientRequestResponse||publishedOffer||requestPreview||capabilities||kind||passport?.[1]==='client'||route==='/v1/client/context';
   if(!ctx?.roles?.includes(client?'CLIENT':'ADMIN'))return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);
+  if(adminRequestCapabilities){
+   const keys=[...url.searchParams.keys()];if(keys.length!==1||keys[0]!=='applicationId')return response({ok:false,code:'REQUEST_ADMIN_CAPABILITIES_SCOPE_REQUIRED'},400);
+   try{const data=await readAdminRequestCapabilities(sql,ctx,url.searchParams.get('applicationId'));return data?response({ok:true,data}):response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403)}catch(error){const v=String(error?.message||error||'');if(v.includes('REQUEST_ADMIN_CAPABILITIES_SCOPE_DENIED')||v.includes('REQUEST_RESPONSE_ADMIN_SCOPE_DENIED'))return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);return failure(error)}
+  }
+  if(requestCapabilities){
+   const keys=[...url.searchParams.keys()];if(keys.length!==2||!keys.includes('clientId')||!keys.includes('contractId'))return response({ok:false,code:'REQUEST_CAPABILITIES_SCOPE_REQUIRED'},400);
+   try{const data=await readRequestCapabilities(sql,ctx,url.searchParams.get('clientId'),url.searchParams.get('contractId'));return data?response({ok:true,data}):response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403)}catch(error){const v=String(error?.message||error||'');if(v.includes('REQUEST_CAPABILITIES_SCOPE_DENIED')||v.includes('PUBLISHED_OFFER_SCOPE_DENIED')||v.includes('APPLICATION_IMPERSONATION_AUTHORITY_DENIED'))return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);return failure(error)}
+  }
+  if(dealDraft){
+   if(ctx.impersonation)return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);
+   if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return response({ok:false,code:'REQUEST_DEAL_DRAFT_INVALID'},400);
+   const raw=await request.text();let input;if(raw.length>1000)return response({ok:false,code:'REQUEST_DEAL_DRAFT_INVALID'},400);
+   try{input=dealDraftInput(JSON.parse(raw))}catch{return response({ok:false,code:'REQUEST_DEAL_DRAFT_INVALID'},400)}
+   if(!input)return response({ok:false,code:'REQUEST_DEAL_DRAFT_INVALID'},400);
+   try{const result=await readDealDraft(sql,ctx,input);return result?response({ok:true,draft:result}):response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403)}catch(error){const v=String(error?.message||error||'');if(v.includes('REQUEST_DEAL_DRAFT_SCOPE')||v.includes('REQUEST_RESPONSE_ADMIN_SCOPE'))return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);if(v.includes('REQUEST_DEAL_DRAFT_')||v.includes('PUBLISHED_OFFER_REQUEST_NOT_ENABLED'))return response({ok:false,code:'REQUEST_DEAL_DRAFT_CONFLICT'},409);return failure(error)}
+  }
+  if(adminRequestResponse||clientRequestResponse){
+   if(ctx.impersonation)return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);
+   if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return response({ok:false,code:'REQUEST_RESPONSE_INVALID'},400);
+   const raw=await request.text();let input;if(raw.length>16000)return response({ok:false,code:'REQUEST_RESPONSE_INVALID'},400);
+   try{input=responseInput(JSON.parse(raw),adminRequestResponse)}catch{return response({ok:false,code:'REQUEST_RESPONSE_INVALID'},400)}
+   if(!input||request.headers.get('x-idempotency-key')!==input.idempotencyKey)return response({ok:false,code:'REQUEST_RESPONSE_INVALID'},400);
+   try{const result=await submitRequestResponse(sql,ctx,input,requestId(request,'x-request-id'),requestId(request,'x-correlation-id'),adminRequestResponse);return result?response({ok:true,response:result}):response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403)}catch(error){const v=String(error?.message||error||'');if(v.includes('REQUEST_RESPONSE_')&&v.includes('SCOPE'))return response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);if(v.includes('REQUEST_RESPONSE_')||v.includes('PUBLISHED_OFFER_REQUEST_NOT_ENABLED'))return response({ok:false,code:'REQUEST_RESPONSE_CONFLICT'},409);return failure(error)}
+  }
+  if(requestPreview){
+   if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return response({ok:false,code:'PUBLISHED_OFFER_PREVIEW_INVALID'},400);
+   const raw=await request.text();let input;if(raw.length>24500)return response({ok:false,code:'PUBLISHED_OFFER_PREVIEW_INVALID'},400);
+   try{input=requestPreviewInput(JSON.parse(raw))}catch{return response({ok:false,code:'PUBLISHED_OFFER_PREVIEW_INVALID'},400)}
+   if(!input)return response({ok:false,code:'PUBLISHED_OFFER_PREVIEW_INVALID'},400);
+   try{const result=await previewRequest(sql,ctx,input);return result?response({ok:true,preview:result}):response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403)}catch(error){const v=String(error?.message||error||'');if((v.includes('PUBLISHED_OFFER_')||v.includes('ALTERNATIVE_')||v.includes('CUSTOM_PRODUCT_')||v.includes('VEHICLE_PLANNING_'))&&!v.includes('SCOPE'))return response({ok:false,code:'PUBLISHED_OFFER_PREVIEW_CONFLICT'},409);return failure(error)}
+  }
+  if(publishedOffer){
+   if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')||''))return response({ok:false,code:'PUBLISHED_OFFER_REQUEST_INVALID'},400);
+   const raw=await request.text();let input;
+   if(raw.length>(alternative?24000:16000))return response({ok:false,code:'PUBLISHED_OFFER_REQUEST_INVALID'},400);
+   try{input=(alternative?alternativeInquiryInput:publishedOfferRequestInput)(JSON.parse(raw))}catch{return response({ok:false,code:'PUBLISHED_OFFER_REQUEST_INVALID'},400)}
+   if(!input||request.headers.get('x-idempotency-key')!==input.idempotencyKey)return response({ok:false,code:'PUBLISHED_OFFER_REQUEST_INVALID'},400);
+   try{
+    const result=await submitPublishedOfferRequest(sql,ctx,input,requestId(request,'x-request-id'),ctx?.impersonation?.correlationId||requestId(request,'x-correlation-id'),alternative);
+    return result?response({ok:true,...result,application:result}):response({ok:false,code:'APPLICATION_SCOPE_DENIED'},403);
+   }catch(error){
+    const value=String(error?.message||error||'');
+    if(value.includes('PUBLISHED_OFFER_REQUEST_NOT_ENABLED'))return response({ok:false,code:'PUBLISHED_OFFER_REQUEST_NOT_ENABLED'},409);
+    if((value.includes('PUBLISHED_OFFER_')||value.includes('ALTERNATIVE_')||value.includes('CUSTOM_PRODUCT_')||value.includes('VEHICLE_PLANNING_'))&&!value.includes('SCOPE'))return response({ok:false,code:'PUBLISHED_OFFER_REQUEST_CONFLICT'},409);
+    return failure(error);
+   }
+  }
   if(capabilities){try{await sql`select portal_private.application_operations_authority_v2() as authority`;return response({ok:true,business_contract:APPLICATION_BUSINESS_CONTRACT,atomic_submit:true})}catch(error){return failure(error)}}
   if(kind){
    const key=request.headers.get('x-idempotency-key');
