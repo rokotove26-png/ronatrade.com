@@ -1,0 +1,17 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "a9b3f5571c6409125708b19e0cc7e4daaa59643b",
+  "purpose": "Owner-approved name of the Prices section becomes Рынок / Market / 市场 in the existing Admin, Client and Agent navigation/title/accessibility only. Preserve internal prices route, API, current data, rights, functions, chart, monitor and all design. Software-only source labels, exact cache stamps, synthetic browser localization proof and this exact release-scope registration. No business data or new access.",
+  "files": {
+    "portal-src/ecosystem-v2/admin.html": "c823e617faf62b76909fd6669758db4b890bed6754d67b055556583b00f53c4e",
+    "portal-src/ecosystem-v2/agent.html": "cadeb0bb0fc69405cbd3f9ddcbedfb219376ddedfe99741dd946c9d29dc3d515",
+    "portal-src/ecosystem-v2/assets/admin-sections.js": "f0f94ae3d56549b230183a5cf429391b56d448accd1565978a3e5f3107b3497b",
+    "portal-src/ecosystem-v2/assets/agent-canonical-live.js": "a6260e3e4e32a494311195180ea646ae767f27895cce5986100afa30b352ae63",
+    "portal-src/ecosystem-v2/assets/agent-sections.js": "e4172718be72823ce133c9c5c61a55830c74aabfff6903a9b09ea3f0e7270f7e",
+    "portal-src/ecosystem-v2/assets/client-canonical-live.js": "49c20dcb47847b3cc8ce0bec9a26fd79c264783d3b5b1e49580a22c6ddf5e444",
+    "portal-src/ecosystem-v2/assets/client-sections.js": "288ceec1e50e9612fa4d5987e1357a30e135493639ee416f16ce6c631a32f1e2",
+    "portal-src/ecosystem-v2/client.html": "ccfbbd0261550e4d6cc34af3238fc4d44f21e3f37d40d19c693cdab726fdc50a",
+    "scripts/qa-owner-approved-release-scope.mjs": "b1d7f2ab81f1bdfe16f80c3bddb01679d32635d0e891bf260bd4e3e83650a89a",
+    "scripts/qa-prices-single-source-browser.mjs": "a84d1b4cc08ef81220c9996ac5833d1091754243a1c02f29e54a53a8c7e4c286"
+  }
+}
