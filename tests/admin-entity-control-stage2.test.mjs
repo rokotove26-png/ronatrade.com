@@ -279,7 +279,7 @@ assertIncludes(shell,"upstreamPath==='/impersonation/end'&&UUID_RE.test(tabId)",
 const historicalHead='99b956171fb803963dfa92e1452095be4e2cd15f';
 assert.equal(git('merge-base',historicalHead,releaseBase),historicalHead,'current production must contain accepted Stage 2 release');
 const changed=git('diff','--name-only',BASE,historicalHead).split('\n').filter(Boolean);
-verifyOwnerApprovedReleaseScope(releaseBase,head);
+const releaseProof=verifyOwnerApprovedReleaseScope(releaseBase,head);
 const currentChanged=git('diff','--name-only',releaseBase,head).split('\n').filter(Boolean);
 const allowedStage2EntrypointBridges=new Set([
   'supabase/functions/rona-portal-api/payments-v8-production-hardening.ts',
@@ -292,10 +292,34 @@ const forbidden=[
   /^supabase\/migrations\/.*finance/i,
   /^supabase\/migrations\/.*payments/i,
 ];
-for(const p of [...changed,...currentChanged]){
-  if(allowedStage2EntrypointBridges.has(p))continue;
-  for(const re of forbidden)assert.ok(!re.test(p),`forbidden subsystem modified: ${p}`);
+// Only the approved Client Requests individual-load review migration has "rail"
+// in its filename. It is not a Rail subsystem edit. The historical Stage 2
+// check never receives this exception; the current release must first pass the
+// exact full owner approval contract, including this migration's frozen bytes.
+const individualLoadReviewPath='supabase/migrations/20270101220800_client_request_individual_rail_load_v1.sql';
+const individualLoadReviewApproval='governance/owner-approved-applications-owner-feedback-release-20270102.json';
+const individualLoadReviewBase='d3054e93f69e940307fde2b57b408d138803cd10';
+const individualLoadReviewSha='b81bbb6a202721b481f4a85f1d1549ade92e71066d6d8ea2b02e04a395fb4a23';
+function isExactIndividualLoadReview(path,proof){
+  if(path!==individualLoadReviewPath||releaseBase!==individualLoadReviewBase||proof.base!==individualLoadReviewBase||proof.head!==head||proof.approval!==individualLoadReviewApproval)return false;
+  const approved=JSON.parse(execFileSync('git',['show',`${head}:${individualLoadReviewApproval}`],{encoding:'utf8'}));
+  return approved.productionBase===individualLoadReviewBase&&approved.files[path]===individualLoadReviewSha;
 }
+function assertNoForbiddenSubsystem(paths,proof=null){
+  for(const path of paths){
+    if(allowedStage2EntrypointBridges.has(path))continue;
+    if(proof&&isExactIndividualLoadReview(path,proof))continue;
+    for(const re of forbidden)assert.ok(!re.test(path),`forbidden subsystem modified: ${path}`);
+  }
+}
+assertNoForbiddenSubsystem(changed);
+assertNoForbiddenSubsystem(currentChanged,releaseProof);
+// Negative controls: the same path is still forbidden in historical Stage 2
+// and without exact current approval; sibling Rail/Finance/Payments paths
+// cannot use the exception even when the real release proof is supplied.
+assert.throws(()=>assertNoForbiddenSubsystem([individualLoadReviewPath]),/forbidden subsystem modified/);
+assert.throws(()=>assertNoForbiddenSubsystem([individualLoadReviewPath],{...releaseProof,approval:'other'}),/forbidden subsystem modified/);
+for(const sibling of ['supabase/migrations/20270101220801_client_request_individual_rail_load_v1.sql','supabase/functions/rail-current/index.ts','supabase/migrations/20270101220800_finance.sql','supabase/migrations/20270101220800_payments.sql'])assert.throws(()=>assertNoForbiddenSubsystem([sibling],releaseProof),/forbidden subsystem modified/);
 
 // No production deployment/mutation artifact is introduced by this PR.
 assert.ok(changed.some(p=>p==='supabase/migrations/20260919223000_admin_impersonation_entity_retirement_v1.sql'),'Stage 2 migration source is present');

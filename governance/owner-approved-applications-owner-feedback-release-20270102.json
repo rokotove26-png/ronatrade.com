@@ -18,6 +18,7 @@
     "supabase/functions/_shared/client-application-business-v2/published-offer-request-v1.mjs": "efc3dc47a5b997e178cde6b0b8f5f3bef525a49c8b26ee7426ef7fd3c19b5a70",
     "supabase/migrations/20270101220800_client_request_individual_rail_load_v1.sql": "b81bbb6a202721b481f4a85f1d1549ade92e71066d6d8ea2b02e04a395fb4a23",
     "supabase/migrations/20270101220900_client_request_current_price_product_gate_v1.sql": "c56e2b6d93235bf005b37a15af6f11da48c63033f8ca92ce85f4afdef1e6e0e2",
+    "tests/admin-entity-control-stage2.test.mjs": "8e7a87f2006f329b7dafed49cef181c9a5386cb57569011bad5fe9f20b9b678f",
     "tests/client-published-offer-request-v1/gateway.test.mjs": "9a0aebe5e1a30f2aec8eaf782e2d1d612900391c84e1f3084a00420c77c104a4",
     "tests/client-published-offer-request-v1/pg17/README.md": "181842b010c7c6ac5f405093bc7e9b1790ad2b49d21959177f714c5d16224aef",
     "tests/client-published-offer-request-v1/pg17/current-price-product-gate-regression.sql": "517419866864fed6d1a2b695d898d8fe9c11e3a65da42f45ee0b910d68ffcafe",
