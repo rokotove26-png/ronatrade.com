@@ -76,6 +76,8 @@ on:
       - 'tests/unified-cash-header-authority.test.mjs'
       - 'tests/unified-header-monitor-cancel.test.mjs'
       - 'tests/monitoring-data-v1.test.mjs'
+      - 'tests/monitoring-overview-camera-source-v1.test.mjs'
+      - 'scripts/qa-monitoring-portal-native-browser.mjs'
       - 'portal-src/ecosystem-v2/assets/news-native-v1/**'
       - 'portal-src/ecosystem-v2/assets/news-live.js'
       - 'portal-src/ecosystem-v2/assets/news-live.css'
@@ -194,6 +196,8 @@ jobs:
       - run: npm install --no-save --ignore-scripts playwright@1.54.2
       - run: node --test tests/monitor-semantic-actions.test.mjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-monitor-semantic-actions-browser.mjs
+      - run: node --test tests/monitoring-overview-camera-source-v1.test.mjs
+      - run: QA_MONITOR_CAMERA_SCENARIO=mid QA_MONITOR_WIDTHS=1366 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-monitoring-portal-native-browser.mjs
 
   unified-cash-header-browser:
     runs-on: ubuntu-latest
@@ -241,3 +245,5 @@ jobs:
       - run: npm install --no-save --ignore-scripts playwright@1.54.2
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-news-native-shell-v1.cjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-news-native-states-v1.cjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-news-native-entry-v1.cjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-news-native-volume-v1.cjs
