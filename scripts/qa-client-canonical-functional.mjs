@@ -81,7 +81,7 @@ try {
  for(const section of ['mon','prices','apps','msgs','stats','news','firms']){
    await nativeGo(p,section);
    await p.waitForFunction(k=>document.body.dataset.lens===k,section);
-   assert.doesNotMatch(await p.locator('main').textContent(),/DEMO-\d|Компания А|Раздел подготовлен|Завод 1|QA-HISTORIC-IN-2030-001|DEAL-2030-899/);
+   const mainTexts=await p.locator('main').allTextContents();assert.ok(mainTexts.length>0);assert.doesNotMatch(mainTexts.join('\n'),/DEMO-\d|Компания А|Раздел подготовлен|Завод 1|QA-HISTORIC-IN-2030-001|DEAL-2030-899/);
    if(section==='mon'){await p.locator('body[data-monitoring-native=true] #Q').waitFor({state:'visible'});await p.waitForFunction(()=>document.querySelector('#Q')?.textContent.includes('Сделок нет'));assert.equal(await p.locator('#P .pin').count(),0);assert.ok(seen.some(r=>r.path==='/portal/monitoring-v1'&&r.params.clientId==='TEST-A'&&r.params.contractId==='CON-A'&&r.imp==='synthetic-tab'));}
    if(section==='prices'){
      await p.locator('body[data-cooperation="active"][data-state="price-native-empty"]').waitFor({state:'attached'});

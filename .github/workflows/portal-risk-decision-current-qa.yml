@@ -76,6 +76,14 @@ on:
       - 'tests/unified-cash-header-authority.test.mjs'
       - 'tests/unified-header-monitor-cancel.test.mjs'
       - 'tests/monitoring-data-v1.test.mjs'
+      - 'portal-src/ecosystem-v2/assets/news-native-v1/**'
+      - 'portal-src/ecosystem-v2/assets/news-live.js'
+      - 'portal-src/ecosystem-v2/assets/news-live.css'
+      - 'functions/portal/news-feed.js'
+      - 'scripts/qa-news-native-*.cjs'
+      - 'tests/news-native-source-v1.test.mjs'
+      - 'tests/news-verified-source-projection-v1.sql'
+      - 'supabase/migrations/20270102142000_market_news_verified_source_projection_v1.sql'
       - '.github/workflows/portal-risk-decision-current-qa.yml'
   workflow_dispatch:
 permissions:
@@ -200,3 +208,36 @@ jobs:
       - run: npm install --no-save --ignore-scripts playwright@1.54.2
       - run: node --test tests/unified-cash-header-authority.test.mjs tests/monitoring-data-v1.test.mjs tests/market-native-session-recovery.test.mjs tests/unified-header-monitor-cancel.test.mjs
       - run: QA_BADGES=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-unified-cash-header-browser.mjs
+
+  news-native-verified-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-ci-no-real-data
+          POSTGRES_DB: rona_news_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rona_news_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:local-ci-no-real-data@127.0.0.1:5432/rona_news_qa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: node --test tests/news-native-source-v1.test.mjs tests/agent-market-news-stage.test.mjs
+      - run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
+      - run: psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/news-verified-source-projection-v1.sql
+      - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
+      - run: npm install --no-save --ignore-scripts playwright@1.54.2
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-news-native-shell-v1.cjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-news-native-states-v1.cjs

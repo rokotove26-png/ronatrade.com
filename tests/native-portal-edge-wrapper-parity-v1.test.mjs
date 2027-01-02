@@ -21,6 +21,18 @@ const approved={
 };
 test('live wrapper bytes and exact import chain remain unchanged; verified JWT is mandatory',()=>{
  for(const [p,h] of Object.entries(approved)){
+  if(p==='rona-portal-api/application-business-bootstrap-v2.ts'&&sha(p)!==h){
+   // Exact owner-approved application-only PDF validator wiring. Prove the
+   // import and injected dependency reverse to the original live wrapper;
+   // no prior finance/payment behavior or verified JWT requirement may change.
+   const current=read(p),newHash='80a7e3025d0b81243632ee96086b82333c7a01c52e700532e824797748e62590';
+   const manifest=JSON.parse(readFileSync('governance/owner-approved-next-five-package-20270102.json','utf8'));
+   assert.equal(manifest.productionBase,'e939f28d07afa8c000ef82bb801a170db6330836');assert.equal(manifest.files[base+p],newHash);assert.equal(sha(p),newHash,p);
+   const addedImport="import {createApplicationPdfValidator} from '../_shared/client-application-business-v2/application-pdf-v1.mjs';\n";
+   const addedDependency=",validateApplicationPdf:async (bytes:Uint8Array)=>createApplicationPdfValidator(await import('npm:pdf-lib@1.17.1'))(bytes)";
+   assert.equal(current.split(addedImport).length,2);assert.equal(current.split(addedDependency).length,2);
+   assert.equal(createHash('sha256').update(current.replace(addedImport,'').replace(addedDependency,'')).digest('hex'),h,p);continue;
+  }
   if(p!=='rona-portal-api/bootstrap.ts'||sha(p)===h){assert.equal(sha(p),h,p);continue;}
   // Exact owner-approved, count-only Monitor enrichment. Prove the two
   // additions reverse byte-for-byte to the deployed wrapper; all other

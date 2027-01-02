@@ -347,3 +347,6 @@ Object.assign(window.RONA_CASH_DICT.zh,{
 
 Object.assign(window.RONA_CASH_DICT.en,{"Данные обновлены {0}, {1} UTC.":"Data updated {0}, {1} UTC."});
 Object.assign(window.RONA_CASH_DICT.zh,{"Данные обновлены {0}, {1} UTC.":"数据更新于{0}，{1} UTC。"});
+
+Object.assign(window.RONA_CASH_DICT.en, {"Валовой банковский оборот, включая внутренние переводы и конвертации; не выручка и расходы. Эквивалент округлён по остаткам.": "Gross bank turnover, including internal transfers and conversions; not revenue or expenses. Equivalents rounded on balances."});
+Object.assign(window.RONA_CASH_DICT.zh, {"Валовой банковский оборот, включая внутренние переводы и конвертации; не выручка и расходы. Эквивалент округлён по остаткам.": "银行总流水（含内部转账和换汇），不代表收入或费用。按余额折算并取整。"});

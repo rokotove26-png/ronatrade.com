@@ -26,17 +26,31 @@ test('safe response projection retains formula, exact consent and only owner att
 });
 test('read-only Deal draft requires current direct Admin and exact immutable resource CAS; no registration write',async()=>{
  const b={applicationId:customer.applicationId,expectedRevision:3,expectedEventId:id(9),expectedTermsSha256:h};
- const d={applicationId:b.applicationId,revision:b.expectedRevision,eventId:b.expectedEventId,termsSha256:h,state:'RESOURCE_CONFIRMED',client:{clientId:'QA-C',legalName:'QA COMPANY'},contract:{contractId:'QA-CTR',externalNumber:'QA-EXT',status:'ACTIVE',effectiveFrom:null,effectiveTo:null},terms:{price:owner.price},planning:{planningOnly:true,actualLoadConfirmed:false},resource:{kind:'OWNER_ATTESTATION',externalProofVerified:false},clientConsent:{termsSha256:h},amountPreview:null,missingInputs:['OWNER_DEAL_REGISTRATION','VERIFIED_SHIPMENT_DATE_INDEX_OBSERVATION'],nonbinding:true,dealAuthorized:false,dealId:null};
+ const d={applicationId:b.applicationId,revision:b.expectedRevision,eventId:b.expectedEventId,termsSha256:h,state:'RESOURCE_CONFIRMED',client:{clientId:'QA-C',legalName:'QA COMPANY'},contract:{contractId:'QA-CTR',externalNumber:'QA-EXT',status:'ACTIVE',effectiveFrom:null,effectiveTo:null},terms:{price:owner.price},planning:{planningOnly:true,actualLoadConfirmed:false},resource:{kind:'OWNER_ATTESTATION',externalProofVerified:false,at:'2031-01-30T12:00:00Z'},clientConsent:{kind:'AUTHENTIC_CLIENT_ACCEPTANCE',revision:2,eventId:id(15),termsSha256:h,at:'2031-01-30T10:00:00Z'},amountPreview:null,missingInputs:['OWNER_DEAL_REGISTRATION','VERIFIED_SHIPMENT_DATE_INDEX_OBSERVATION'],nonbinding:true,dealAuthorized:false,dealId:null};
  const calls=[];const make=(c,result=d)=>createApplicationBusinessHandler(async()=>{throw Error('delegate must not receive draft route')},{sql:async(q,...a)=>{calls.push({q:q.join('?'),a});return [{draft:result}]},authenticate:async()=>c,apiRoute:u=>u.pathname});
  const request=x=>new Request('https://ronaoil.com/v1/admin/applications/deal-draft-preview',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(x)});
  let result=await make(admin)(request(b));assert.equal(result.status,200);assert.deepEqual(await result.json(),{ok:true,draft:d});assert.match(calls[0].q,/^select portal_private.client_request_deal_draft_preview_v1/);assert.deepEqual(JSON.parse(calls[0].a[3]),b);assert.equal(result.headers.get('cache-control'),'no-store');
  const n=calls.length;for(const c of [direct,{...admin,actorUser:direct.user},{...admin,impersonation:{id:id(11)}}])assert.equal((await make(c)(request(b))).status,403);
  for(const body of [{...b,expectedRevision:0},{...b,expectedEventId:null},{...b,dealAuthorized:true},{...b,expectedTermsSha256:'bad'}])assert.equal((await make(admin)(request(body))).status,400);
  assert.equal(calls.length,n);assert.equal((await make(admin,{...d,dealAuthorized:true})(request(b))).status,403);assert.equal((await make(admin,{...d,dealId:'DEAL-QA'})(request(b))).status,403);
+ for(const kind of ['ORIGINAL_TERMS_ALREADY_REQUESTED','ADMIN_ON_BEHALF']){const x=make(admin,{...d,clientConsent:{...d.clientConsent,kind}});assert.equal((await x(request(b))).status,200);}
+ for(const bad of [{kind:'FAKE'},{termsSha256:'f'.repeat(64)},{revision:d.revision},{eventId:d.eventId},{at:'2031-01-30T13:00:00Z'}]){const x=make(admin,{...d,clientConsent:{...d.clientConsent,...bad}});assert.equal((await x(request(b))).status,403);}
+
 });
 test('actual Admin capability is direct scope and exact per-request state; manual hold cannot fake DECIDE',async()=>{
  const cap={source:'RONA_ADMIN_REQUEST_CAPABILITIES_V1',enabled:true,applicationId:customer.applicationId,state:'REVIEW',revision:0,eventId:null,termsSha256:h,actions:{decide:false,reject:true,confirmResource:false,refuseResource:false,dealDraftPreview:false}};
  const calls=[];const make=(c,result=cap)=>createApplicationBusinessHandler(async()=>{throw Error('delegate must not receive Admin capability')},{sql:async(q,...a)=>{calls.push(q.join('?'));return [{data:result}]},authenticate:async()=>c,apiRoute:u=>u.pathname});const req=new Request('https://ronaoil.com/v1/admin/applications/request-capabilities?applicationId='+customer.applicationId);
  const res=await make(admin)(req);assert.equal(res.status,200);assert.deepEqual(await res.json(),{ok:true,data:cap});assert.match(calls[0],/client_request_admin_capabilities_v1/);assert.equal(res.headers.get('cache-control'),'no-store');const n=calls.length;assert.equal((await make(direct)(req)).status,403);assert.equal((await make({...admin,impersonation:{id:id(9)}})(req)).status,403);assert.equal((await make(admin)(new Request(req.url+'&unexpected=x'))).status,400);assert.equal(calls.length,n);
  assert.equal((await make(admin,{...cap,actions:{...cap.actions,dealDraftPreview:true}})(req)).status,403);assert.equal((await make(admin,{...cap,enabled:false})(req)).status,403);
+});
+test('explicit Admin-on-behalf action binds authenticated actor, effective user, exact Client preview and rejects direct/agent/ambiguous roles',async()=>{
+ const b={...customer,action:'ADMIN_ON_BEHALF_ACCEPT'};
+ const preview={...direct,auth:admin.auth,sid:admin.sid,actorUser:admin.user,actorAuth:admin.auth,actorRoles:['ADMIN'],impersonation:{id:id(9),subjectMode:'PORTAL_USER',readOnly:false,effectiveRole:'CLIENT',effectiveUserId:direct.user,targetClientKey:id(10),targetAgentPersonKey:null}};
+ for(const c of [preview,{...preview,user:admin.user,impersonation:{...preview.impersonation,subjectMode:'ADMIN_ENTITY',readOnly:true,effectiveUserId:admin.user}}]){
+  const x=harness(c);assert.equal((await x.h(req(b,false))).status,200);assert.match(x.calls[0].q,/client_request_admin_on_behalf_response_v1/);assert.deepEqual(x.calls[0].a.slice(0,5),[admin.user,admin.auth,admin.sid,c.user,id(9)]);assert.deepEqual(JSON.parse(x.calls[0].a[5]),b);
+  assert.equal((await x.h(req(customer,false))).status,403);assert.equal(x.calls.length,1);
+ }
+ for(const c of [admin,direct,{...preview,actorRoles:['CLIENT']},{...preview,impersonation:{...preview.impersonation,effectiveRole:'AGENT',targetAgentPersonKey:id(11)}},{...preview,impersonation:{...preview.impersonation,subjectMode:'ADMIN_ENTITY',readOnly:true}}]){
+  const x=harness(c);assert.equal((await x.h(req(b,false))).status,403);assert.equal(x.calls.length,0);
+ }
 });
