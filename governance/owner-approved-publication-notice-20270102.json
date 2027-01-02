@@ -1,0 +1,12 @@
+{
+  "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
+  "productionBase": "a85e207ca70afd972beb64c3d5d85cb7f2d4f04a",
+  "purpose": "Owner-approved deletion of only the obsolete new-applications-not-connected sentence from the existing Admin publication confirmation in RU, EN and ZH. Preserve the first notice sentence, all remaining text, styling, geometry, modal authority and actions. Refresh exact source dependency cache stamps and add synthetic preview/cancel assertions. No financial or commercial data, authorization or publication change.",
+  "files": {
+    "portal-src/ecosystem-v2/assets/price-publication.js": "9e1eb10eca6b36a36838a6dbaaa86f694d9d57c086ee829381ebdec118e43d4c",
+    "portal-src/ecosystem-v2/assets/ecosystem-stage.js": "e042a2d55d5fb21a90a0adcc865c1b5a47390aaca11b0a9124b10c5391023dab",
+    "portal-src/ecosystem-v2/admin.html": "e0c665bf3d6c9957f84e639bb1a89e9b289acc1888f61ce30ea74ef8d63f0166",
+    "scripts/qa-admin-formula-publication-browser.mjs": "eca91d70e7723f1d9089dc3bc6acc57c91118c917e2457c5a7e8cd81095758ea",
+    "scripts/qa-owner-approved-release-scope.mjs": "0f7f9ee6fee5c4c04d6659191767881a7e26b8f4631a7a645dd45338bd0ad3e2"
+  }
+}

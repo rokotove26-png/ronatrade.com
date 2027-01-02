@@ -80,7 +80,7 @@ function invalidatePublication(){publicationModule?.invalidatePricePublication()
 async function refreshPublication(items){
  const g=priceDraftGeneration;
  try{
-  publicationModuleLoad??=import(new URL('./price-publication.js?v=103dda28f6aa5a8a',location.origin+'/assets/portal-ecosystem-v2/ecosystem-stage.js').href);
+  publicationModuleLoad??=import(new URL('./price-publication.js?v=9e1eb10eca6b36a3',location.origin+'/assets/portal-ecosystem-v2/ecosystem-stage.js').href);
   publicationModule=await publicationModuleLoad;
   if(g!==priceDraftGeneration||!priceSessionLive()||priceEventPending)return;
   await publicationModule.refreshPricePublication(items,{locale,isCurrent:()=>g===priceDraftGeneration&&priceSessionLive()&&!priceEventPending,canOpen:monitorVisible,onState:applyPublicationState,onDenied:()=>stopPriceEvents(true),onPublished:()=>{if(g===priceDraftGeneration&&priceSessionLive())void readPriceVersions();}});
