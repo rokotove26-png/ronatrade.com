@@ -68,6 +68,10 @@ on:
       - 'scripts/qa-admin-prices-canonical-visual.mjs'
       - 'scripts/qa-role-cooperation-lock-browser.mjs'
       - 'scripts/qa-client-companies-visual.mjs'
+      - 'portal-src/ecosystem-v2/assets/monitor-semantic-actions-v1.css'
+      - 'scripts/qa-monitor-semantic-actions-browser.mjs'
+      - 'tests/monitor-semantic-actions.test.mjs'
+      - 'tests/fixtures/monitor-semantic-actions-qa.mjs'
       - '.github/workflows/portal-risk-decision-current-qa.yml'
   workflow_dispatch:
 permissions:
@@ -163,3 +167,17 @@ jobs:
           python -m pip install PyMuPDF==1.26.6 Pillow==13.0.0 reportlab==4.4.10 lxml==6.1.1 numpy==2.3.5
           python tests/agent-cp-master-synthetic-v1.py
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" python scripts/qa-agent-people-visual.py
+
+  monitor-semantic-actions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
+      - run: npm install --no-save --ignore-scripts playwright@1.54.2
+      - run: node --test tests/monitor-semantic-actions.test.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-monitor-semantic-actions-browser.mjs
