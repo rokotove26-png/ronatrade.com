@@ -9,3 +9,14 @@ body.rd[data-admin-requests-native="true"] .deal .formula-native{min-width:0}
 body.rd[data-admin-requests-native="true"] .deal .formula-native p{white-space:normal;overflow-wrap:anywhere}
 /* Owner-approved compact viewport exception: keep original two-row header geometry; scroll within the header, never the document. */
 @media(max-width:360px){body.rd[data-admin-requests-native="true"]:where(:not([data-monitor-nav=true])) .top{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:rgba(170,190,228,.55) transparent;pointer-events:auto}body.rd[data-admin-requests-native="true"]:where(:not([data-monitor-nav=true])) .top .tongue>div{position:fixed;right:1rem;top:calc(4.2rem + 10px)}}
+
+/* Owner-approved compact real request details, never the source list or animation. */
+body.rd[data-admin-requests-native="true"] #R:has(.request-detail-cap) .request-detail-cap{display:grid;grid-template-columns:minmax(0,1fr);gap:.22rem;container:request-detail / inline-size}
+body.rd[data-admin-requests-native="true"] #R .request-detail-meta{display:flex;align-items:center;justify-content:space-between;gap:.45rem;min-width:0;color:var(--mu);font-size:.78rem;line-height:1.2}
+body.rd[data-admin-requests-native="true"] #R .request-detail-meta .state{margin:0;gap:.35rem;white-space:nowrap;flex-shrink:0;font-size:clamp(.65rem,4.2cqi,.78rem);line-height:1.2}
+body.rd[data-admin-requests-native="true"] #R .request-detail-cap h1[data-full-registration="true"]{font-size:clamp(.9rem,7.2cqi,1.3rem);line-height:1.2;font-weight:350;white-space:normal;overflow-wrap:break-word;word-break:normal;margin:0}
+body.rd[data-admin-requests-native="true"] #R:has(.request-detail-cap) .facts{grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:.6rem;font-size:.86rem;align-items:start}
+body.rd[data-admin-requests-native="true"] #R:has(.request-detail-cap) .facts :is(dt,dd){min-width:0;text-align:left;overflow-wrap:anywhere;word-break:normal}
+body.rd[data-admin-requests-native="true"] #R .deal:has(.request-quote-reason){row-gap:.3rem}
+body.rd[data-admin-requests-native="true"] #R .deal:has(.request-quote-reason)>p:first-child,body.rd[data-admin-requests-native="true"] #R .request-quote-reason{grid-column:1/-1}
+body.rd[data-admin-requests-native="true"] #R .request-quote-reason{font-size:.82rem;line-height:1.35;white-space:normal;overflow-wrap:anywhere}

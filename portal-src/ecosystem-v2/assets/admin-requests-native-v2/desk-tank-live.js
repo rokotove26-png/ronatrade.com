@@ -25,7 +25,7 @@ c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.62,.72,1.)*.75+vec3(.5,.05,.02)*ln*sca
 vec2 y=gl_FragCoord.xy/RS-.5;c*=1.-.8*dot(y*vec2(.75,.9),y*vec2(.75,.9));c+=(hs(gl_FragCoord.xy)-.5)/255.*1.6;o=vec4(c,1.);}`;
   /* the stream. q: along the fibre 0..1, side; f: place across -1..1, sheet, two random numbers. Every sheet is a wide ribbon in the depth behind the vehicle, metres */
   const SVS = `#version 300 es
-precision highp float;layout(location=0) in vec2 q;layout(location=1) in vec4 f;uniform vec2 RS;uniform float t,front,live,off,mir;${FLOOR}out vec3 C;out float E,W,VX,Q;flat out float H,L;
+precision highp float;layout(location=0) in vec2 q;layout(location=1) in vec4 f;uniform vec2 RS;uniform float t,front,live,off,mir;${FLOOR}out vec3 C;out float E,W,VX,Q;flat out float H,L,goldClass;
 vec3 P(float X){float T=t*.055,x=X*1.9,v=f.x,s=f.y,F=front*2.-1.,y,w,k,z;
 if(s<.5){z=30.;y=7.4+2.6*sin(x*1.02+.5+T)+.5*sin(x*2.7-T*1.7);w=5.4;k=x*.95+.7+.34*sin(T*1.3);}else if(s<1.5){z=40.;y=6.4+3.4*sin(x*.92+2.5-T*.8)+.6*sin(x*2.3+1.+T*1.4);w=7.2;k=-x*.86+2.1+.36*sin(T+1.);}else{z=56.;y=12.+5.*sin(x*.66+4.3+T*.6);w=10.;k=x*.52+.9+.3*sin(T*.8+2.);}
 float D=z;k+=v*.55;y+=v*w*cos(k)+.24*sin(x*5.1+v*9.+T*4.+s*2.)*(1.-.5*abs(v));z+=v*w*sin(k)*.9;
@@ -34,16 +34,20 @@ float o=smoothstep(F-.50,F+.04,X),a=max(0.,X-F);/* one calm wave for all of them
 vec2 pr(vec3 p,float X,out float z){float c=sqrt(1.-CZ.y*CZ.y),h=p.y*mir-CO.y;z=p.z*c+h*CZ.y;return vec2(HB.x+(X*.5+.5)*HB.z,HB.y+((h*c-p.z*CZ.y)/z/TN.y*.5+.5)*HB.w);}
 void main(){float X=q.x*2.5-1.25,za,zb;vec3 p=P(X);vec2 a=pr(p,X,za),b=pr(P(X+.012),X+.012,zb),d=normalize(b-a),n=vec2(-d.y,d.x);float e=abs(za-(f.y<.5?30.:f.y<1.5?40.:56.))/24.+(f.y>1.5?.25:0.),u=HB.w/1080.,wd=(.74+e*2.4)*(mir<0.?2.6:1.);
 W=wd*u+1.;E=q.y*W;H=wd*u;L=f.z;Q=q.x;VX=X;float g=smoothstep(-.012,.012,X-(front*2.-1.));
-vec3 bl=mix(vec3(.26,.47,1.),vec3(.30,.84,.95),f.w*f.w*.7),gd=mix(vec3(1.,.60,.22),vec3(1.,.82,.54),f.w);if(f.w>.965)bl=vec3(1.,.70,.32);
+vec3 bl=mix(vec3(.26,.47,1.),vec3(.30,.84,.95),f.w*f.w*.7),gd=mix(vec3(1.,.60,.22),vec3(1.,.82,.54),f.w);goldClass=f.w>.965?1.:0.;if(f.w>.965)bl=vec3(1.,.70,.32);
 /* behind the plane fewer fibres are seen, but clear ones */C=mix(bl,gd*mix(1.25,1.75,live)*(fract(L*7.7)<.42?1.75:.20),g)*(f.y>1.5?.12:.22)/(1.+e*3.)*(.50+.9*f.z*f.z)*(1.-.30*abs(f.x))*smoothstep(-.15,.9,p.y);C=mix(C,vec3(dot(C,vec3(.33)))*vec3(.55,.66,.95)*.8,off);
 if(mir<0.)C*=.30*exp(-p.y*.055);gl_Position=vec4((a+n*E)/RS*2.-1.,0.,1.);}`, SFS = `#version 300 es
-precision highp float;in vec3 C;in float E,W,VX,Q;flat in float H,L;uniform float t,front,live,scan,off,mir;${FLOOR}out vec4 o;
+precision highp float;in vec3 C;in float E,W,VX,Q;flat in float H,L,goldClass;uniform float t,front,live,scan,off,mir;${FLOOR}out vec4 o;
 void main(){float a=clamp(H*.5+.5-abs(E)+.25,0.,1.)*min(1.,H),p=0.,w=0.,u=(VX-front*2.+1.)*HB.z*.5;
 /* lights run to the plane; behind it they run only when the request is approved */
 if(fract(L*57.3)<.34){float v=.018+.030*fract(L*91.7),x=fract(L*13.1+t*v)*1.3-.1,d=x-Q,k=mix(1.,.30+.70*live,step(0.,u))*(1.-off);if(d>0.){p=exp(-d*24.)*k;w=exp(-d*190.)*k;}}
 /* where a fibre goes through the plane there is a small light */
 float n=exp(-u*u/(5.*H*H+3.))*scan*(1.-.7*off);vec3 c=C*(1.+p*5.)+(C*2.2+.16)*w*1.6+(C*3.+mix(vec3(1.,.82,.52),vec3(1.,.2,.1),off)*.30)*n;
-if(mir<0.){vec3 g;c=C*(1.+p*2.5)+C*n*2.;c*=shade(ray((gl_FragCoord.xy-HB.xy)/HB.zw),g);}o=vec4(c*a,0.);}`;
+if(mir<0.){vec3 g;c=C*(1.+p*2.5)+C*n*2.;c*=shade(ray((gl_FragCoord.xy-HB.xy)/HB.zw),g);}
+/* Owner-approved exception: omit pre-plane blue ribbons and their pulse only;
+   retain the independent golden plane-cross sparkle, golden minority and post-plane fibres. */
+if(u<0. && goldClass<.5)c=mir<0.?vec3(0.):mix(vec3(1.,.82,.52),vec3(1.,.2,.1),off)*.30*n;
+o=vec4(c*a,0.);}`;
   const CAR = `#version 300 es
 precision highp float;in vec2 uv;out vec4 o;uniform sampler2D E,F,A;uniform vec3 CO,CX,CY,CZ;uniform vec2 TN;uniform vec4 TK;uniform vec2 TR;uniform int N;uniform float RX[6],RL[5];uniform float t,wave,tilt,mid,all,al,lit,pour;uniform vec3 mulc,tint;uniform float pale;uniform vec4 JX[5];uniform sampler2D Q;uniform vec2 QX;uniform float cut,scan,ghost;
 bool cap(vec3 a,vec3 d,float cx,float s,bool near,out float t1){vec3 k=1./vec3(TK.w,TR.x,TR.y),p=(a-vec3(cx,TK.z,0.))*k,q=d*k;float A1=dot(q,q),b=dot(p,q),c=dot(p,p)-1.,D=b*b-A1*c;if(D<0.)return false;D=sqrt(D);t1=(near?-b-D:-b+D)/A1;return (a.x+d.x*t1-cx)*s>-1e-4;}
@@ -156,5 +160,5 @@ window.RONA_ADMIN_REQUESTS_FLAT.box = (n, q, w, h) => { const J = n.J, L = J.slo
 window.RONA_ADMIN_REQUESTS_FLAT.stream = (S, p, w) => { const h = w >> 1, c = document.createElement('canvas'), x = c.getContext('2d'), F = p.front * 2 - 1, f = S.fibres(), cz = S.cam.z[1], cc = Math.sqrt(1 - cz * cz), { sin, cos, min, max, exp, abs } = Math, ss = (a, b, v) => { v = min(1, max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); }; c.width = w; c.height = h; const bg = x.createLinearGradient(0, 0, 0, h); for (const [k, v] of [[0, '#04081a'], [.43, p.off ? '#0a0f1f' : '#0a1434'], [1, '#03050f']]) bg.addColorStop(k, v); x.fillStyle = bg; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'lighter';
   const M = window.RONA_ADMIN_REQUESTS_MAP, b = atob(M.bits), s = w * 1.12 / M.nx; x.fillStyle = 'rgba(70,120,255,.20)'; for (let k = 0; k < M.nx * M.ny; k++) if (b.charCodeAt(k >> 3) >> (k & 7) & 1) { const X = (k % M.nx + .5) * s - w * .06, Y = ((k / M.nx | 0) + .5) * s - h * .01; if (Y < h * .46) x.fillRect(X - s * .22, Y - s * .22, s * .44, s * .44); }
   const at = (v, q, X, m) => { const T = 2.2, a = X * 1.9, D = [30, 40, 56][q], W = [5.4, 7.2, 10][q]; let y = [7.4 + 2.6 * sin(a * 1.02 + .5 + T), 6.4 + 3.4 * sin(a * .92 + 2.5 - T * .8), 12 + 5 * sin(a * .66 + 4.3 + T * .6)][q], k = [a * .95 + .7 + .34 * sin(T * 1.3), -a * .86 + 2.1 + .36 * sin(T + 1), a * .52 + .9 + .3 * sin(T * .8 + 2)][q] + v * .55, z = D + v * W * sin(k) * .9; y += v * W * cos(k); const o = ss(F - .5, F + .04, X), yo = .7 + (D * .43 - .7) * (v * .5 + .5) + .35 * sin(a * .8 + v * 1.3 - T * 2 + q), zo = D * (1 + .42 * max(0, X - F)); y += (yo - y) * o; z += (zo - z) * o; const e = y * m - S.cam.o[1]; return [(X * .5 + .5) * w, (.5 - (e * cc - z * cz) / (z * cc + e * cz) / S.cam.t[1] * .5) * h, y]; };
-  for (const m of [-1, 1]) for (let i = 0; i < f.length; i += 4) for (const r of [0, 1]) { const A = r ? max(-1.1, F) : -1.1, B = r ? 1.1 : min(1.1, F); if (B <= A) continue; x.beginPath(); let on = 0; for (let k = 0; k <= 60; k++) { const q = at(f[i], f[i + 1], A + (B - A) * k / 60, m); if (q[2] < .1) { on = 0; continue; } x[on ? 'lineTo' : 'moveTo'](q[0], q[1]); on = 1; } const a = (f[i + 1] > 1 ? .10 : .20) * (.5 + .9 * f[i + 2] ** 2) * (m < 0 ? .25 : 1); x.strokeStyle = p.off ? `rgba(120,140,190,${a * .6})` : r ? `rgba(255,178,90,${a * (.6 + .4 * p.live)})` : `rgba(84,146,255,${a})`; x.lineWidth = m < 0 ? 2.4 : 1; x.stroke(); }
+  for (const m of [-1, 1]) for (let i = 0; i < f.length; i += 4) for (const r of [1]) { const A = r ? max(-1.1, F) : -1.1, B = r ? 1.1 : min(1.1, F); if (B <= A) continue; x.beginPath(); let on = 0; for (let k = 0; k <= 60; k++) { const q = at(f[i], f[i + 1], A + (B - A) * k / 60, m); if (q[2] < .1) { on = 0; continue; } x[on ? 'lineTo' : 'moveTo'](q[0], q[1]); on = 1; } const a = (f[i + 1] > 1 ? .10 : .20) * (.5 + .9 * f[i + 2] ** 2) * (m < 0 ? .25 : 1); x.strokeStyle = p.off ? `rgba(120,140,190,${a * .6})` : r ? `rgba(255,178,90,${a * (.6 + .4 * p.live)})` : `rgba(84,146,255,${a})`; x.lineWidth = m < 0 ? 2.4 : 1; x.stroke(); }
   if (p.scan > .01) { const X = (F * .5 + .5) * w; for (const [u, a] of [[1.4, .8], [9, .12]]) { const g = x.createLinearGradient(0, 0, 0, h), k = p.off ? '255,50,30' : '255,214,150'; g.addColorStop(0, `rgba(${k},0)`); g.addColorStop(.35, `rgba(${k},${a * p.scan})`); g.addColorStop(1, `rgba(${k},0)`); x.fillStyle = g; x.fillRect(X - u / 2, 0, u, h); } } return c; };
