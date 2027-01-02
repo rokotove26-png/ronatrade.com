@@ -23,7 +23,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const num=v=>{const n=Number(v);return Number.isFinite(n)?n:null};
 const fmtNumber=v=>{const n=num(v);return n===null?'—':new Intl.NumberFormat('ru-RU',{maximumFractionDigits:3}).format(n)};
 const fmtDate=v=>{const s=String(v||'');const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}.${m[2]}.${m[1]}`:s||'—'};
-const fmtDateTime=v=>{if(!v)return'—';const d=new Date(v);return Number.isNaN(d.getTime())?String(v):new Intl.DateTimeFormat('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(d)};
+const fmtDateTime=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,9})?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?$/.test(v))return'—';const calendar=new Date(v.slice(0,10)+'T00:00:00Z');if(!Number.isFinite(calendar.getTime())||calendar.toISOString().slice(0,10)!==v.slice(0,10)||v.startsWith('0000-'))return'—';const d=new Date(v),pad=n=>String(n).padStart(2,'0');return Number.isFinite(d.getTime())?`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${String(d.getFullYear()).slice(-2).padStart(2,'0')}, ${pad(d.getHours())}:${pad(d.getMinutes())}`:'—'};
 const statusCode=a=>norm(a?.status).toUpperCase();
 const statusLabel=a=>STATUS_LABELS[statusCode(a)]||norm(a?.status)||'Статус уточняется';
 const isActive=a=>!TERMINAL.has(statusCode(a))&&!norm(a?.deal_id);

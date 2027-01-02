@@ -32,7 +32,7 @@ const local=lang=>lang==='ru'?'ru-RU':lang==='zh'?'zh-CN':'en-US';
 function number(value,lang='ru'){if(!validNumber(value))return '—';const v=Math.abs(value),digits=v>=100?2:v>=10?3:v>=.01||v===0?4:Math.min(10,Math.max(4,Math.ceil(-Math.log10(v))+2));return value.toLocaleString(local(lang),{minimumFractionDigits:digits,maximumFractionDigits:digits});}
 function pct(v,lang){return validNumber(v)?(v>0?'+':v<0?'−':'')+Math.abs(v).toLocaleString(local(lang),{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—';}
 function shortDate(s){return typeof s==='string'?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(2,4):'—';}
-function actualDate(s){return typeof s==='string'?shortDate(s)+(s.includes('T')?' '+s.slice(11,16)+' UTC':''):'—';}
+function actualDate(s){return typeof s==='string'?(s.includes('T')?(window.RONA_DISPLAY_DATETIME_V1?.source(s)??'—')+' UTC':shortDate(s)):'—';}
 function spark(history,kind){
  if(!Array.isArray(history)||history.length<5)return [];
  const a=history.slice(-30),lo=Math.min(...a.map(p=>p.value)),hi=Math.max(...a.map(p=>p.value)),limit=kind==='INDICATIVE_SPOT'?10*60e3:4*864e5,runs=[];let run=[];

@@ -7,3 +7,12 @@ body[data-monitoring-native=true] #N .bd.act{background:var(--am);color:#2b1600}
 body[data-monitoring-native=true] #N .bd.dot{min-width:10px;width:10px;height:10px;top:6px;left:calc(50% + 9px);padding:0;border-radius:50%}
 /* Verified PDF bytes occupy the existing source paper viewport, not a second modal. */
 body[data-monitoring-native=true] #M .paper>.actual-pdf{display:block;width:100%;height:auto;border:0}
+
+/* Owner-approved readability exception: never overlap a full deal number and status. Retain the source single row when both fit; wrap only the status as a whole when needed. */
+body[data-monitoring-native=true] #L .list-title{grid-column:2/4;min-width:0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.05rem .7rem}
+@media(max-width:1400px){body[data-monitoring-native=true] #L .list-title{column-gap:.5rem}}
+body[data-monitoring-native=true] #L .list-title>b{flex:none}
+body[data-monitoring-native=true] #L .list-title>em{min-width:0;max-width:100%;white-space:normal}
+body[data-monitoring-native=true] #L .cap9{flex-wrap:wrap;row-gap:.3rem}
+body[data-monitoring-native=true] #L .cap9 h1{flex:none}
+body[data-monitoring-native=true] #L .cap9 .state{max-width:100%;text-align:left}

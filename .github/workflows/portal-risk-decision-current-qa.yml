@@ -78,6 +78,14 @@ on:
       - 'tests/monitoring-data-v1.test.mjs'
       - 'tests/monitoring-overview-camera-source-v1.test.mjs'
       - 'scripts/qa-monitoring-portal-native-browser.mjs'
+      - 'tests/display-datetime-v1.test.mjs'
+      - 'tests/admin-requests-native-model-v2.test.mjs'
+      - 'scripts/qa-admin-requests-actual-stage-browser.mjs'
+      - 'scripts/qa-admin-requests-blue-background-browser.mjs'
+      - 'scripts/qa-admin-requests-product-flow-browser.mjs'
+      - 'scripts/qa-admin-requests-left-meta-browser.mjs'
+      - 'scripts/qa-admin-requests-agreement-stage-browser.mjs'
+      - 'scripts/qa-client-requests-live-authority-browser.mjs'
       - 'portal-src/ecosystem-v2/assets/news-native-v1/**'
       - 'portal-src/ecosystem-v2/assets/news-live.js'
       - 'portal-src/ecosystem-v2/assets/news-live.css'
@@ -90,6 +98,9 @@ on:
       - 'tests/news-native-source-v1.test.mjs'
       - 'tests/news-verified-source-projection-v1.sql'
       - 'supabase/migrations/20270102142000_market_news_verified_source_projection_v1.sql'
+      - 'supabase/migrations/20270102143000_market_news_verified_geo_projection_v1.sql'
+      - 'tests/news-verified-geo-projection-v1.sql'
+      - 'tests/news-verified-geo-api-v1.test.mjs'
       - '.github/workflows/portal-risk-decision-current-qa.yml'
   workflow_dispatch:
 permissions:
@@ -242,15 +253,49 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci
-      - run: node --test tests/news-native-source-v1.test.mjs tests/agent-market-news-stage.test.mjs
+      - run: node --test tests/news-native-source-v1.test.mjs tests/agent-market-news-stage.test.mjs tests/news-verified-geo-api-v1.test.mjs
       - run: sudo apt-get update -qq && sudo apt-get install -y postgresql-client
       - run: psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/news-verified-source-projection-v1.sql
+      - run: psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE rona_news_geo_qa"
+      - run: psql "${TEST_DATABASE_URL%/*}/rona_news_geo_qa" -v ON_ERROR_STOP=1 -f tests/news-verified-geo-projection-v1.sql
       - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
       - run: npm install --no-save --ignore-scripts playwright@1.54.2
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-news-native-shell-v1.cjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-news-native-states-v1.cjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-news-native-verified-geo-v1.cjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-news-native-entry-v1.cjs
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-news-native-volume-v1.cjs
+
+  request-detail-datetime-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
+      - run: npm install --no-save --ignore-scripts playwright@1.54.2
+      - run: node --test tests/display-datetime-v1.test.mjs tests/admin-requests-native-model-v2.test.mjs tests/client-requests-response-ui.test.mjs
+      - run: QA_ADMIN_DETAIL=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-requests-actual-stage-browser.mjs
+      - run: QA_SUBMISSION_DATE_ONLY=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-requests-actual-stage-browser.mjs
+      - run: QA_SUBMISSION_DATE_ONLY=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-client-requests-live-authority-browser.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-requests-actual-stage-browser.mjs
+
+  monitoring-typography-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
+      - run: npm install --no-save --ignore-scripts playwright@1.54.2
+      - run: QA_MONITOR_TYPOGRAPHY=long CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-monitoring-portal-native-browser.mjs
+      - run: QA_MONITOR_TYPOGRAPHY=short CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-monitoring-portal-native-browser.mjs
 
   analytics-native-source-browser:
     runs-on: ubuntu-latest
@@ -266,3 +311,19 @@ jobs:
       - run: npm install --no-save --ignore-scripts playwright@1.54.2
       - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-analytics-native-v2-browser.mjs
       - run: QA_ROLES=admin QA_WIDTHS=1366 QA_LANGS=en QA_WEBGL=1 CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-analytics-native-v2-browser.mjs
+
+  admin-request-flow-visual-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
+      - run: npm install --no-save --ignore-scripts playwright@1.54.2
+      - run: QA_BLUE_SHOTS="$RUNNER_TEMP/qa-blue" CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-requests-blue-background-browser.mjs
+      - run: QA_FLOW_SHOTS="$RUNNER_TEMP/qa-flow" CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-requests-product-flow-browser.mjs
+      - run: QA_LIST_SHOTS="$RUNNER_TEMP/qa-list" CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-requests-left-meta-browser.mjs
+      - run: CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)" node scripts/qa-admin-requests-agreement-stage-browser.mjs
