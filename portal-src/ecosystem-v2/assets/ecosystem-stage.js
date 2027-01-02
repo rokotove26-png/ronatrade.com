@@ -283,6 +283,9 @@ async function loadPriceDrafts(){if(!priceSessionLive()||!priceMarkerReady||pric
 
 function adminPricesVisual(){
  D.body.classList.remove('held');
+ // A native section may have hidden the shared canvas and made its backing dimensions zero.
+ // Restore the actual visible size before a cached monitor can synchronously render its first frame.
+ if(fx.width===0||fx.height===0)size();
  const transport='<div class="via" role="group" aria-label="'+_t("Как везём")+'">'+[['rail','ЖД'],['oil','Авто']].map(([key,label])=>'<button class="key" type="button" disabled aria-pressed="false"><svg class="haul" viewBox="0 0 46 20" aria-hidden="true">'+priceIcons[key]+'</svg><span>'+_t(label)+'</span></button>').join('')+'</div>';
  const products=priceKeys([priceText.allProducts],'goods');
  const countries=priceKeys([_t("Все страны")],'lands');
