@@ -388,3 +388,6 @@ Object.assign(window.RONA_REQUESTS_DICT.zh,{"Вид транспорта": "运�
 
 Object.assign(window.RONA_REQUESTS_DICT.en,{'Запрошено единиц транспорта':'Requested vehicle units','Норма загрузки':'Loading norm'});
 Object.assign(window.RONA_REQUESTS_DICT.zh,{'Запрошено единиц транспорта':'申请运输车辆数量','Норма загрузки':'装载定额'});
+
+Object.assign(window.RONA_REQUESTS_DICT.en,{'Отсутствует в прайсе':'Not in the current price list'});
+Object.assign(window.RONA_REQUESTS_DICT.zh,{'Отсутствует в прайсе':'当前价目表中无此产品'});
