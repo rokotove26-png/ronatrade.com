@@ -73,6 +73,15 @@ jobs:
             git diff --exit-code "$BASE_SHA" HEAD -- functions/portal/agent-rewards-v1-ui.js functions/portal/agent-reward-workflow.js functions/portal/agent-reward-act-pdf-engine.js supabase/functions/rona-agent-reward-workflow 'supabase/migrations/*agent_rewards*' 'tests/admin-agent-rewards-*' 'tests/admin-agent-act-*' 'tests/fixtures/agent-rewards-*'
             node --test tests/monitoring-operations-v1/gateway.test.mjs
             git diff --name-only 47cc5fe874f633837e29c2f96834dfa93c3f6bbc 5c5824159d9b54a33d5795c8b4fea4f009a2a526 > /tmp/agent-rewards-ui-files.txt
+          elif test "$BASE_SHA" = f9ed4f082395121b24172d38832f4be941dc815c && test -f governance/owner-approved-unified-header-cash-batch-20270102.json; then
+            # Exact approved header/Cash batch changes only the shared owner gateway's
+            # protected read cancellation. Preserve all original finance checks below.
+            node scripts/qa-owner-approved-release-scope.mjs "$BASE_SHA"
+            test "$(git show "$BASE_SHA":functions/portal/owner-api.js | sha256sum | cut -d' ' -f1)" = '6be789a5ce7b1cd6bf181cdb19382ef030e451743e34c7e091ed95d355f59ed9'
+            test "$(git show HEAD:functions/portal/owner-api.js | sha256sum | cut -d' ' -f1)" = 'ab59a923758b1715c6ecafe13de574716305926f00060340fffa9f75202e9588'
+            git diff --exit-code "$BASE_SHA" HEAD -- functions/portal/agent-rewards-v1-ui.js functions/portal/agent-reward-workflow.js functions/portal/agent-reward-act-pdf-engine.js supabase/functions/rona-agent-reward-workflow 'supabase/migrations/*agent_rewards*' 'tests/admin-agent-rewards-*' 'tests/admin-agent-act-*' 'tests/fixtures/agent-rewards-*'
+            node --test tests/unified-header-monitor-cancel.test.mjs tests/monitoring-operations-v1/gateway.test.mjs
+            git diff --name-only 47cc5fe874f633837e29c2f96834dfa93c3f6bbc 5c5824159d9b54a33d5795c8b4fea4f009a2a526 > /tmp/agent-rewards-ui-files.txt
           else
             git diff --name-only "$BASE_SHA" HEAD > /tmp/agent-rewards-ui-files.txt
           fi

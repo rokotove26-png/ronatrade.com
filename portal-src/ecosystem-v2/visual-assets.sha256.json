@@ -38,7 +38,7 @@
     "monitoring-native-v1/mon-lang-agent.js": "983be695247acee830bd131806f53d92de7298ca65ae827dcea14b17294a43d1",
     "monitoring-native-v1/mon-lang-client.js": "df013f51e73841849a04597ea96c76b27d351095f322a8d6943dc9b093dda9db",
     "monitoring-native-v1/mon.css": "80e68833f9b5c1ef94078edf784f2ba707ce8d3becf926fe82255de96b3c6532",
-    "monitoring-native-v1/nav.js": "faa94567a44d8ac6ca1fbcf24e5e5fca1124621daa6408c63561582d6db37a66",
+    "monitoring-native-v1/nav.js": "80af13985fabd592c873be26d9ecb98cb0b63469152eefff9c3acb6cdc81eac0",
     "monitoring-native-v1/panel.js": "01dbcf35dffdcfedb46740eb0e921ab23dc71e9fa22d6004111909710fb1196f",
     "monitoring-native-v1/pic/rail_92.webp": "77a8edae42401260ae4f610e9ff053eb86d74a7d7fc06c4a017876114ae18ca7",
     "monitoring-native-v1/pic/rail_95.webp": "a100ebbc8a192568dd0143033b01c71e4932406315fadcb477d3f9f8cf501cce",
@@ -77,5 +77,13 @@
   "published_dictionary": {
     "lang/en.js": "13b30df4c779ea0096bee0757081893b94d3c31f87df5fdb9b8dccbe82affed2",
     "lang/zh.js": "be2e9ab7127b7ff9291b696e796124f10e5ef0bee60b19fddf92aea29ed975c1"
+  },
+  "owner_approved_source_replacements": {
+    "monitoring-native-v1/nav.js": {
+      "previous_sha256": "faa94567a44d8ac6ca1fbcf24e5e5fca1124621daa6408c63561582d6db37a66",
+      "source_archive_sha256": "c1a34bbd6487e74bf402f02c16d9020606264ae1220f1ecbdbb45210596375e1",
+      "source_path": "RONA_Cash_design_v1/assets/nav.js",
+      "current_sha256": "80af13985fabd592c873be26d9ecb98cb0b63469152eefff9c3acb6cdc81eac0"
+    }
   }
 }

@@ -1,0 +1,2 @@
+/* Exact note from the approved Cash shell, shared navigation supplied separately. */
+.note{position:fixed;z-index:50;left:50%;bottom:2rem;translate:-50% 1rem;padding:.75rem 1.2rem;border-radius:1rem;background:rgba(238,245,255,.95);box-shadow:0 14px 36px rgba(0,0,0,.4);color:#16223a;opacity:0;pointer-events:none;transition:opacity .25s,translate .25s}.note.on{opacity:1;translate:-50% 0}

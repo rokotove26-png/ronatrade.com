@@ -10,6 +10,15 @@ on:
       - 'tests/admin-cash-source-projection/**'
       - 'tests/admin-cash-one-entity-grouping-629.test.mjs'
       - 'functions/portal/cash-r2-ui.js'
+      - 'portal-src/ecosystem-v2/assets/cash-native-v1/**'
+      - 'portal-src/ecosystem-v2/admin.html'
+      - 'portal-src/ecosystem-v2/assets/ecosystem-stage.js'
+      - 'portal-src/ecosystem-v2/assets/monitoring-native-v1/navigation.*'
+      - 'portal-src/ecosystem-v2/assets/monitoring-native-v1/mon-portal.js'
+      - 'scripts/build-ecosystem-v2-stage.mjs'
+      - 'scripts/qa-cash-native-v1-*.mjs'
+      - 'tests/admin-cash-native-v1/**'
+      - 'supabase/migrations/*admin_cash_exact_classification*.sql'
       - '.github/workflows/admin-cash-source-projection-qa.yml'
   push:
     branches:
@@ -22,7 +31,19 @@ on:
       - 'tests/admin-cash-source-projection/**'
       - 'tests/admin-cash-one-entity-grouping-629.test.mjs'
       - 'functions/portal/cash-r2-ui.js'
+      - 'portal-src/ecosystem-v2/assets/cash-native-v1/**'
+      - 'portal-src/ecosystem-v2/admin.html'
+      - 'portal-src/ecosystem-v2/assets/ecosystem-stage.js'
+      - 'portal-src/ecosystem-v2/assets/monitoring-native-v1/navigation.*'
+      - 'portal-src/ecosystem-v2/assets/monitoring-native-v1/mon-portal.js'
+      - 'scripts/build-ecosystem-v2-stage.mjs'
+      - 'scripts/qa-cash-native-v1-*.mjs'
+      - 'tests/admin-cash-native-v1/**'
+      - 'supabase/migrations/*admin_cash_exact_classification*.sql'
       - '.github/workflows/admin-cash-source-projection-qa.yml'
+
+permissions:
+  contents: read
 
 jobs:
   cash-source-projection-qa:
@@ -36,3 +57,69 @@ jobs:
         run: |
           node --test tests/admin-cash-source-projection/*.test.mjs
           node --test tests/admin-cash-one-entity-grouping-629.test.mjs
+
+  cash-native-source-authority-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: qa_rona_cash
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d qa_rona_cash"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      QA_CASH_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      RONA_CASH_QA: SYNTHETIC_PG17
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGDATABASE: qa_rona_cash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Bind exact Cash release candidate and previous base
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git cat-file -e "$QA_CASH_BASE_SHA^{commit}"
+          test "$(git merge-base "$QA_CASH_BASE_SHA" HEAD)" = "$QA_CASH_BASE_SHA"
+          echo "CASH_NATIVE_EXACT_BASE=$QA_CASH_BASE_SHA"
+          echo "CASH_NATIVE_EXACT_HEAD=$EXPECTED_HEAD"
+      - run: npm ci
+      - name: Install pinned isolated synthetic QA dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cash-native-qa" --no-save --ignore-scripts --no-audit --no-fund postgres@3.4.7 playwright@1.54.2
+          for p in postgres playwright playwright-core; do ln -s "$RUNNER_TEMP/cash-native-qa/node_modules/$p" "node_modules/$p"; done
+      - name: Build exact canonical production artifact
+        run: CF_PAGES=1 CF_PAGES_BRANCH=release/public-go-live-v1.1 npm run build
+      - name: Source and legacy authority contracts
+        run: |
+          node --test tests/admin-cash-native-v1/source-contract.test.mjs tests/admin-cash-native-v1/source-scope.test.mjs tests/admin-cash-finance-projection-v1.test.mjs tests/admin-cash-one-entity-grouping-629.test.mjs tests/admin-cash-source-projection/*.test.mjs
+      - name: Actual PostgreSQL 17 additive projection and unchanged access guard
+        run: |
+          node --input-type=module - <<'JS'
+          import postgres from 'postgres';
+          import fs from 'node:fs/promises';
+          const sql=postgres({host:process.env.PGHOST,port:Number(process.env.PGPORT),user:process.env.PGUSER,database:process.env.PGDATABASE,max:1});
+          try { await sql.unsafe(await fs.readFile('tests/admin-cash-native-v1/classification-fixture.sql','utf8')); } finally { await sql.end(); }
+          JS
+          node --test tests/admin-cash-native-v1/classification-pg17.test.mjs
+      - name: Real browser native Cash states, rules and scope (synthetic only)
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable)"
+          QA_CASH_WIDTHS=1366,390,320 QA_CASH_LANGS=ru,en,zh node scripts/qa-cash-native-v1-browser.mjs
+          node scripts/qa-cash-native-v1-header-combined.mjs
+          QA_CASH_NORMAL_PROFILES=1366:ru,390:en,320:zh node scripts/qa-cash-native-v1-normal-baseline.mjs
+          QA_CASH_HEADER_WEBGL=1 node scripts/qa-cash-native-v1-header-combined.mjs

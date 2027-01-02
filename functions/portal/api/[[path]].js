@@ -24,7 +24,7 @@ function tokenCookies(t){const e=Math.min(Math.max(Number(t?.expires_in||3600),6
 function secureHeaders(base=new Headers()){const h=new Headers(base);for(const[k,v]of Object.entries(SECURITY_HEADERS))h.set(k,v);h.delete('access-control-allow-origin');h.delete('access-control-allow-credentials');h.delete('content-length');h.delete('etag');return h}
 function json(body,status=200,cookies=[]){const h=secureHeaders(new Headers({'content-type':'application/json; charset=utf-8'}));for(const c of cookies)h.append('set-cookie',c);return new Response(JSON.stringify(body),{status,headers:h})}
 function sameOrigin(request){const u=new URL(request.url),origin=request.headers.get('origin');if(origin)return origin===u.origin;const ref=request.headers.get('referer');if(!ref)return ['GET','HEAD'].includes(request.method);try{return new URL(ref).origin===u.origin}catch{return false}}
-async function authRefresh(refreshToken){const r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'content-type':'application/json'},body:JSON.stringify({refresh_token:refreshToken})});const data=await r.json().catch(()=>({}));return{ok:r.ok,data}}
+async function authRefresh(refreshToken,signal){signal?.throwIfAborted();const r=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'content-type':'application/json'},body:JSON.stringify({refresh_token:refreshToken}),...(signal?{signal}:{})});signal?.throwIfAborted();const data=await r.json().catch(()=>({}));signal?.throwIfAborted();return{ok:r.ok,data}}
 function hostName(host){return String(host||'').trim().toLowerCase()}
 function isProductionHost(host){return hostName(host)==='rona-trade-public.pages.dev'}
 function isPreviewHost(host){const h=hostName(host);return h.endsWith('.rona-trade-public.pages.dev')&&!isProductionHost(h)}
@@ -119,20 +119,24 @@ export async function onRequest(context){
   if(!path.startsWith('/')||path.includes('..'))return json({ok:false,code:'ROUTE_NOT_ALLOWED'},404);
   const query=url.search||'';
   const cookies=parseCookies(request.headers.get('cookie'));
-  const targetRoleRoute=/^\/v1\/(client|agent)(\/|$)/.test(path)||path==='/v1/events';
-  const impersonationToken=targetRoleRoute?String(cookies[IMPERSONATION_COOKIE]||'').trim():'';
   const impersonationTabHeader=String(request.headers.get('x-rona-impersonation-tab')||'').trim();
+  // Passive informational profile proof: never compete with canonical Market/session cookie recovery or terminate a preview on a status read.
+  const headerProfileRead=request.method==='GET'&&path==='/session/authority'&&request.headers.get('x-rona-client-source')==='CASH_HEADER_PROFILE_V1';
+  const monitoringSignal=context.monitoringReadSignal===true&&request.method==='GET'?request.signal:undefined;
+  const targetRoleRoute=/^\/v1\/(client|agent)(\/|$)/.test(path)||path==='/v1/events'||(headerProfileRead&&!!impersonationTabHeader);
+  const impersonationToken=targetRoleRoute?String(cookies[IMPERSONATION_COOKIE]||'').trim():'';
   const impersonationTab=impersonationToken&&UUID_RE.test(impersonationTabHeader)?impersonationTabHeader:'';
   // A tab identifier is never an authorization credential. Losing the short-lived
   // preview cookie must not silently turn a scoped request into a normal role read.
   if(targetRoleRoute&&impersonationTabHeader&&!impersonationToken){
+    if(headerProfileRead)return json({ok:false,code:'IMPERSONATION_SESSION_INVALID'},409);
     const endedHeaders=secureHeaders(new Headers({'content-type':'application/json; charset=utf-8','x-rona-impersonation-ended':'1'}));
     return new Response(JSON.stringify({ok:false,code:'IMPERSONATION_SESSION_INVALID',returnTo:'/portal/admin'}),{status:409,headers:endedHeaders});
   }
   if(impersonationToken&&!impersonationTab)return json({ok:false,code:'IMPERSONATION_TAB_INVALID',returnTo:'/portal/admin'},409);
   let access=cookies[ACCESS_COOKIE]||'',refresh=cookies[REFRESH_COOKIE]||'',setCookies=[];
-  if(!access&&refresh){const next=await authRefresh(refresh);if(next.ok&&next.data?.access_token&&next.data?.refresh_token){access=next.data.access_token;refresh=next.data.refresh_token;setCookies=tokenCookies(next.data)}}
-  if(!access)return json({ok:false,code:'PORTAL_ACCESS_DENIED'},401,clearCookies());
+  if(!headerProfileRead&&!access&&refresh){const next=await authRefresh(refresh,monitoringSignal);if(next.ok&&next.data?.access_token&&next.data?.refresh_token){access=next.data.access_token;refresh=next.data.refresh_token;setCookies=tokenCookies(next.data)}}
+  if(!access)return json({ok:false,code:'PORTAL_ACCESS_DENIED'},401,headerProfileRead?[]:clearCookies());
   const signedAddendumUpload=isSignedAddendumUpload(path,request.method);
   const closeoutUpload=isClientCloseoutUpload(path,request.method);
   const multipartUpload=signedAddendumUpload||closeoutUpload;
@@ -158,10 +162,10 @@ export async function onRequest(context){
       if(!h.has('x-request-id'))h.set('x-request-id',crypto.randomUUID());
       if(!h.has('x-correlation-id'))h.set('x-correlation-id',crypto.randomUUID());
     }
-    const init={method:request.method,headers:h};
+    const init={method:request.method,headers:h,...(monitoringSignal?{signal:monitoringSignal}:{})};monitoringSignal?.throwIfAborted();
     // Only the internal market authority call uses this fixed, credential-bearing
     // canonical proxy transport with no redirect or expired-session refresh.
-    if(((context.marketAuthorityOnly===true&&path==='/session/authority')||(context.marketNativeReferenceOnly===true&&path==='/v1/market-native-reference'))&&request.method==='GET'){init.redirect='manual';init.signal=request.signal;}
+    if((headerProfileRead||(context.marketAuthorityOnly===true&&path==='/session/authority')||(context.marketNativeReferenceOnly===true&&path==='/v1/market-native-reference'))&&request.method==='GET'){init.redirect='manual';init.signal=request.signal;}
     if(uploadParts){
       h.delete('content-type');
       const fd=new FormData();
@@ -189,7 +193,16 @@ export async function onRequest(context){
     }
   }
   let response=await forward(access);
-  if(response.status===401&&refresh){const next=await authRefresh(refresh);if(next.ok&&next.data?.access_token&&next.data?.refresh_token){access=next.data.access_token;setCookies=tokenCookies(next.data);response=await forward(access)}}
+  if(response.status===401&&refresh&&!headerProfileRead){const next=await authRefresh(refresh,monitoringSignal);if(next.ok&&next.data?.access_token&&next.data?.refresh_token){access=next.data.access_token;setCookies=tokenCookies(next.data);response=await forward(access)}}
+  monitoringSignal?.throwIfAborted();
+  // Only the same DB-backed authority result, narrowed to what the approved label needs.
+  // A revoked/expired or malformed proof leaves the label off; the normal business route remains owner of session recovery.
+  if(headerProfileRead){
+    if(!response.ok)return json({ok:false,code:'HEADER_SESSION_AUTHORITY_UNAVAILABLE'},response.status);
+    const j=await response.json().catch(()=>null);
+    if(j?.ok!==true||j.authority!=='PORTAL_SESSION_AUTHORITY_V1'||j.session?.state!=='ACTIVE'||!Array.isArray(j.user?.roles)||!j.user.roles.every(v=>typeof v==='string')||typeof j.user.display_name!=='string')return json({ok:false,code:'HEADER_SESSION_AUTHORITY_INVALID'},502);
+    return json({ok:true,authority:j.authority,user:{display_name:j.user.display_name,roles:j.user.roles},session:{state:'ACTIVE'}},200);
+  }
   if(impersonationToken&&response.status===401){const endedHeaders=secureHeaders(new Headers({'content-type':'application/json; charset=utf-8','x-rona-impersonation-ended':'1'}));for(const cookie of setCookies)endedHeaders.append('set-cookie',cookie);return new Response(JSON.stringify({ok:false,code:'IMPERSONATION_SESSION_INVALID',returnTo:'/portal/admin'}),{status:409,headers:endedHeaders})}
   if(path==='/v1/client/context')response=await enrichClientExecutionExitAtEdge(response,access,query,request,impersonationToken,impersonationTab);
   response=await sanitize(path,response);
