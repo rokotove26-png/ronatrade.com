@@ -449,7 +449,7 @@ function drawAdminPriceHall(now){
 }
 
 let pricesLastFrame=0;
-function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;if(role==='admin'&&(lens==='people'||lens==='apps'))return;if(!calm&&role==='admin'&&lens==='prices'&&!D.body.classList.contains('held')){if(now-pricesLastFrame<=30)return;pricesLastFrame=now;}f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawAdminPriceHall(now);else live(calm?0:now/1000);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawPricesBackdrop();else glyph(calm?0:now/1000);}
+function frame(now){if(!calm)requestAnimationFrame(frame);if(D.hidden)return;if(lens==='mon'||role==='admin'&&(lens==='people'||lens==='apps'))return;if(!calm&&role==='admin'&&lens==='prices'&&!D.body.classList.contains('held')){if(now-pricesLastFrame<=30)return;pricesLastFrame=now;}f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawAdminPriceHall(now);else live(calm?0:now/1000);if(role==='admin'&&lens==='prices'&&!D.body.classList.contains('held'))drawPricesBackdrop();else glyph(calm?0:now/1000);}
 const ADMIN_HOLD = { empty: {
   home: [_t("Активных сделок нет"), _t("Здесь будет всё, что требует решения."), 'apps', _t("Открыть заявки")], prices: [_t("Прайс не опубликован"), _t("После публикации здесь появятся цены по странам, заводам и базисам.")], apps: [_t("Заявок нет"), _t("Здесь появится первая же заявка клиента.")], deals: [_t("Сделок нет"), _t("Сделка появится, когда вы примете заявку клиента."), 'apps', _t("Открыть заявки")], payments: [_t("Платежей нет"), _t("Здесь будут поступления и ожидаемые оплаты по сделкам."), 'deals', _t("Открыть сделки")], rail: [_t("Груза в пути нет"), _t("Путь появится на карте после погрузки."), 'deals', _t("Открыть сделки")], cash: [_t("Операций нет"), _t("За этот период деньги не приходили и не уходили.")], people: [_t("Клиентов нет"), _t("Здесь будут компании, их договоры и доступы."), 'people:new', _t("Новая компания")], bonus: [_t("Расчётов с агентами нет"), _t("Вознаграждение появится со сделкой, у которой есть агент.")], radio: [_t("Сообщений нет"), _t("Напишите первое: форма рядом.")], stats: [_t("Котировок нет"), _t("График построится, как только придут данные источника.")], news: [_t("Свежих новостей нет"), _t("Выпуск соберётся, когда источник пришлёт первые статьи.")] },
   what: { home: _t("главную"), prices: _t("цены"), apps: _t("заявки"), deals: _t("сделки"), payments: _t("платежи"), rail: _t("движение груза"), cash: _t("операции по счетам"), people: _t("клиентов"), bonus: _t("расчёты с агентами"), radio: _t("сообщения"), stats: _t("котировки"), news: _t("новости"), msgs: _t("сообщения"), firms: _t("компании") } };
@@ -467,7 +467,7 @@ function adminEmptyView(){
 }
 D.addEventListener('click',e=>{const b=e.target.closest('[data-visual-radio-mode]');if(!b)return;D.querySelectorAll('[data-visual-radio-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
 D.addEventListener('input',e=>{if(e.target.matches('[data-visual-radio-text]')){const n=R.querySelector('.count');if(n)n.textContent=e.target.value.length+' '+_t("из 1000");}});
-function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k]||(sectionMounted&&k===lens))return;if(k!==lens&&!back)trail.push(lens);sectionMounted=true;
+function go(k,back=false){if(['home','deals','payments','rail'].includes(k))k='mon';if(k!=='mon')window.RONA_MONITORING_PORTAL_V1?.leave();if(k!=='mon'&&(!Object.hasOwn(routes,k)||!I[k])||(sectionMounted&&k===lens))return;if(k!==lens&&!back)trail.push(lens);sectionMounted=true;
  // A section change must never retain the previous drawer's screenshot or
  // layout classes. Card-to-card animation remains available within its section.
  if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.leave?.();
@@ -478,12 +478,13 @@ function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k]||(sectionMounted&&k
  D.body.classList.remove('news-live');
  D.querySelector('main')?.style.removeProperty('--registry-rail-height');
  f.setTransform(dp,0,0,dp,0,0);f.clearRect(0,0,W,H);
- lens=k;D.body.dataset.lens=lens;window.RONA_KARTOTEKA_SHELL?.sync();window.RONA_PRICES_DESIGN_V1?.syncHeader();D.body.dataset.state='setup';D.body.id='page-'+routes[lens];D.body.classList.add('held');D.body.style.setProperty('--sec',SEC[lens]);D.body.classList.remove('inside');
- for(const b of D.querySelectorAll('#N [data-go]'))b.setAttribute('aria-current',b.dataset.go===lens?'page':'false');
+ lens=k;D.body.dataset.lens=lens;window.RONA_MONITOR_NAV_V1?.sync(lens);window.RONA_KARTOTEKA_SHELL?.sync();window.RONA_PRICES_DESIGN_V1?.syncHeader();D.body.dataset.state='setup';D.body.id='page-'+(lens==='mon'?'monitoring':routes[lens]);D.body.classList.add('held');if(lens==='mon')D.body.style.removeProperty('--sec');else D.body.style.setProperty('--sec',SEC[lens]);D.body.classList.remove('inside');
+ if(!window.RONA_MONITOR_NAV_V1?.active)for(const b of D.querySelectorAll('#N [data-go]'))b.setAttribute('aria-current',b.dataset.go===lens?'page':'false');
  const nav=D.querySelector('#N'),current=nav?.querySelector('[aria-current=page]');if(current&&nav.scrollWidth>nav.clientWidth){const nr=nav.getBoundingClientRect(),ar=current.getBoundingClientRect();if(ar.left<nr.left||ar.right>nr.right)nav.scrollLeft+=ar.left-nr.left-(nav.clientWidth-ar.width)/2;}
  $('#back').hidden=!trail.length;
  const liveSection=lens==='stats'||lens==='news'||(role==='admin'&&lens==='people');
  R.replaceChildren();$('#pins').replaceChildren();
+ if(lens==='mon'){window.RONA_MONITORING_PORTAL_V1?.show({role,scope:null,current:()=>lens==='mon'&&!gone,headers:()=>({accept:'application/json'})});return;}
  if(role==='admin'&&lens==='apps')window.RONA_ADMIN_REQUESTS_PORTAL_V2?.enter?.();
  else if(role==='admin'&&lens==='prices')adminPricesVisual();
  else{
@@ -495,6 +496,7 @@ function go(k,back=false){if(!Object.hasOwn(routes,k)||!I[k]||(sectionMounted&&k
  }window.RONA_PRICES_DESIGN_V1?.syncHeader();/* The Back button can wrap the mobile header immediately; commit measured navigation before the next first paint. */syncPortalHeader();size();if(role==='admin'&&lens==='prices'){if(calm)frame(performance.now());}else if(!(role==='admin'&&lens==='apps'))glyph(calm?0:performance.now()/1000);if(role==='admin'&&lens==='people')window.RONA_CLIENT_REGISTER?.enter();
 }
 $('#N').innerHTML=NAV.map(([k,t])=>`<button type="button" data-go="${k}" data-page="${routes[k]}" title="${t}" style="--s:${SEC[k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg><span>${t}</span></button>`).join('');
+window.RONA_MONITOR_NAV_V1?.mount({role,activeRoute:'mon',go:k=>go(k)});
 const firm=$('#firm');if(firm)firm.textContent=role==='agent'?words.agent:words.client;
 if(role==='admin'){
  const tape=D.createElement('section');tape.className='tape';tape.setAttribute('aria-label',_t('Объявления RONA'));
@@ -502,7 +504,8 @@ if(role==='admin'){
  D.body.insertBefore(tape,$('#T'));
 }
 D.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();go(b.dataset.go);}});
-$('#back').onclick=()=>{if(window.RONA_CLIENT_REGISTER?.back())return;if(trail.length)go(trail.pop(),true)};
+window.RONA_OPEN_MONITOR_DRAFT=id=>{if(role!=='admin'||lens!=='apps')return;go('mon');window.RONA_MONITORING_PORTAL_V1?.openDraft(id);};
+$('#back').onclick=()=>{if(window.RONA_MONITORING_PORTAL_V1?.back())return;if(window.RONA_CLIENT_REGISTER?.back())return;if(trail.length)go(trail.pop(),true)};
 D.addEventListener('keydown',e=>{if(role==='admin'&&lens==='people'&&e.target.closest?.('.tongue'))return;if(e.key==='Escape'&&trail.length&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))go(trail.pop(),true)});
 let gone=false;
 window.RONA_LOGOUT=async()=>{if(role==='admin'){stopPriceEvents(true);window.RONA_CLIENT_REGISTER?.stopEvents?.();}const imp=role!=='admin'&&new URLSearchParams(location.search).get('impSession')&&$('#ronaReturnAdmin');if(imp){let tab=new URLSearchParams(location.search).get('impSession');const r=await fetch('/portal/admin-authority/impersonation/end',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json','x-rona-impersonation-tab':tab}});if(!r.ok)throw Error('IMPERSONATION_END_FAILED');$('#exit').dataset.to='/portal/admin?accessView='+(role==='agent'?'agents':'companies');}else{const r=await fetch('/portal/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}});if(!r.ok)throw Error('LOGOUT_FAILED');}};
@@ -512,7 +515,7 @@ window.RONA_ROUTE=()=>false; // No fabricated movement; mapping is not connected
 window.RONA_STATE=()=>false; // Stage gate: actual states wired only when section approved.
 /* Visual-only header measurement: the original logo and controls determine its size. */
 const portalHeader=$('.top'),portalNav=$('#N'),portalLogo=portalHeader?.querySelector('.logo'),portalWho=portalHeader?.querySelector('.who');let portalLayoutKey='';
-function syncPortalHeader(){
+function syncPortalHeader(){if(window.RONA_MONITOR_NAV_V1?.active){window.RONA_MONITOR_NAV_V1.measure();return;}
  if(!portalHeader||!portalNav||!portalLogo||!portalWho)return;
  if(role==='admin'&&lens==='apps'&&window.RONA_ADMIN_REQUESTS_PORTAL_V2?.active){D.body.dataset.topNavLayout=innerWidth<=900?'stacked':'inline';return;}
  if(role==='admin'&&lens==='people'){

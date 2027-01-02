@@ -172,7 +172,11 @@ const nativeServe:any = Deno.serve.bind(Deno);
         const directory=await authoritativeCompanyDirectory(contexts);
         if(contexts.length&&directory.length!==contexts.length)throw new Error('CLIENT_COMPANY_DIRECTORY_INCOMPLETE');
         if(payload?.data&&typeof payload.data==='object'){
-          payload.data.company_directory=directory;
+          payload.data.company_directory=directory.map((row:any,i:number)=>{
+            const ctx=contexts[i];
+            const count=ctx?.client_id===row.client_id&&ctx?.contract_id===row.contract_id?ctx.monitoring_deals_total:null;
+            return {...row,monitoring_deals_total:Number.isSafeInteger(count)&&count>=0?count:null};
+          });
           payload.data.company_directory_source=DIRECTORY_SOURCE;
           payload.data.company_directory_documents_predicate=DOCUMENTS_PREDICATE;
           payload.data.company_directory_generation='PR431_ALL_AUTHORIZED_CONTEXTS_V1';
@@ -325,6 +329,7 @@ const nativeServe:any = Deno.serve.bind(Deno);
             payload.data.company_metrics = {
               applications_total:Number(metrics.applications_total||0),
               deals_total:Number(metrics.deals_total||0),
+              monitoring_deals_total:Number.isSafeInteger(payload.data.monitoring_deals_total)&&payload.data.monitoring_deals_total>=0?payload.data.monitoring_deals_total:null,
               documents_total:Number(metrics.documents_total||0),
               documents_predicate:'CURRENT_EFFECTIVE_CONTRACTUAL_ONLY',
               source:'AUTHORITATIVE_CURRENT_CONTEXT_DB',

@@ -67,6 +67,12 @@ jobs:
             node --test tests/admin-preview-expiry-gateway.test.mjs
             # Exact current finance source is unchanged; retain historical scope proof and current finance tests.
             git diff --name-only 47cc5fe874f633837e29c2f96834dfa93c3f6bbc 5c5824159d9b54a33d5795c8b4fea4f009a2a526 > /tmp/agent-rewards-ui-files.txt
+          elif test "$BASE_SHA" = ca8766f4856727f67eb967b5b0e1defe839447aa && test -f governance/owner-approved-native-monitoring-center-release-20270102.json; then
+            # Separate exact Monitoring release; retain historical finance-specific scope proof and all current tests.
+            node scripts/qa-owner-approved-release-scope.mjs "$BASE_SHA"
+            git diff --exit-code "$BASE_SHA" HEAD -- functions/portal/agent-rewards-v1-ui.js functions/portal/agent-reward-workflow.js functions/portal/agent-reward-act-pdf-engine.js supabase/functions/rona-agent-reward-workflow 'supabase/migrations/*agent_rewards*' 'tests/admin-agent-rewards-*' 'tests/admin-agent-act-*' 'tests/fixtures/agent-rewards-*'
+            node --test tests/monitoring-operations-v1/gateway.test.mjs
+            git diff --name-only 47cc5fe874f633837e29c2f96834dfa93c3f6bbc 5c5824159d9b54a33d5795c8b4fea4f009a2a526 > /tmp/agent-rewards-ui-files.txt
           else
             git diff --name-only "$BASE_SHA" HEAD > /tmp/agent-rewards-ui-files.txt
           fi

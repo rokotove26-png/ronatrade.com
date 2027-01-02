@@ -65,7 +65,7 @@ test('Admin CLOSEOUT closing documents are a separate Owner workspace',async()=>
   const response=await closeoutRuntime();
   const ui=await response.text();
   assert.match(ui,/ADMIN_CLOSEOUT_DOCUMENTS_V1/);
-  assert.match(ui,/admin-closeout-documents-v1\.js\?v=20261005-v4/);
+  assert.match(ui,/admin-closeout-documents-v1\.js\?v=20270102-rail-closeout-v1/);
   for(const label of [
     'Закрывающие документы',
     'Подписанное дополнительное соглашение',
@@ -85,7 +85,8 @@ test('Admin CLOSEOUT closing documents are a separate Owner workspace',async()=>
 
 test('Admin CLOSEOUT completion is gated by the canonical CLOSEOUT projection and audited',()=>{
   assert.match(ownerAcceptance,/async function completeDealFromCloseout/);
-  assert.match(ownerAcceptance,/select public\.owner_deals_current_v4\(\) as data/);
+  assert.match(ownerAcceptance,/closeoutProjectionForDealKey\(current\.id,tx\)/);
+  assert.match(ownerAcceptance,/assertRailCloseoutCurrent\(readiness,body\)/);
   assert.match(ownerAcceptance,/post_rail_completion_attention!==true/);
   assert.match(ownerAcceptance,/closeout_stage/);
   assert.match(ownerAcceptance,/DEAL_NOT_IN_CLOSEOUT/);

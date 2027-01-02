@@ -17,6 +17,14 @@ const suspensionMigration=await readFile('supabase/migrations/20261230134500_ris
 const suspensionStart=suspensionMigration.indexOf('create function portal_private.risk_monitor_company_suspended_v1('), suspensionEnd=suspensionMigration.indexOf('revoke all on function portal_private.risk_monitor_company_suspended_v1',suspensionStart);
 assert.ok(suspensionStart>=0&&suspensionEnd>suspensionStart);
 await db.unsafe(suspensionMigration.slice(suspensionStart,suspensionEnd));
+// Actual invoice eligibility SQL is required by the current document projection,
+// even for legacy documents. The synthetic relation is deliberately empty.
+const invoiceMigration=await readFile('supabase/migrations/20270102063000_monitoring_invoice_upload_send_v1.sql','utf8');
+const invoiceStart=invoiceMigration.indexOf('CREATE FUNCTION portal_private.monitoring_invoice_registered_deal_v1('),invoiceEnd=invoiceMigration.indexOf('REVOKE ALL ON FUNCTION portal_private.monitoring_invoice_registered_deal_v1',invoiceStart);
+assert.ok(invoiceStart>=0&&invoiceEnd>invoiceStart);
+await db.unsafe(invoiceMigration.slice(invoiceStart,invoiceEnd));
+
+const {monitoringCompanyCounts}=await import('../../supabase/functions/rona-portal-api/monitoring-company-metric-v1.mjs');
 const {readClientCooperationStatus}=await import('../../supabase/functions/rona-portal-api/cooperation-status-v1.mjs');
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const jwt=n=>[Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify({sub:id(100+n),session_id:id(200+n),exp:Math.floor(Date.now()/1000)+3600})).toString('base64url'),'SYNTHETIC_LOCAL_SIGNATURE'].join('.');
@@ -56,12 +64,17 @@ try{
  // isolate only the bounded routine, without copying or rewriting its SQL.
  const source=await readFile('supabase/functions/rona-portal-api/bootstrap.ts','utf8');
  const begin=source.indexOf('async function authoritativeCompanyDirectory('),end=source.indexOf('const nativeServe:any',begin);assert.ok(begin>=0&&end>begin);
- const routine=source.slice(begin,end).replace('(contexts:any[]):Promise<any[]>','(contexts)').replaceAll('ctx:any','ctx').replaceAll('index:number','index').replaceAll('row:any','row');
+ const routine=source.slice(begin,end).replace('(contexts:any[]):Promise<any[]>','(contexts)').replaceAll('ctx:any','ctx').replaceAll('index:number','index').replaceAll('row:any','row').replaceAll('x:any','x');
  const directory=new Function('enrichmentSql','DIRECTORY_SOURCE','DOCUMENTS_PREDICATE',routine+';return authoritativeCompanyDirectory;')(db,'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB','CURRENT_EFFECTIVE_CONTRACTUAL_ONLY');
+ // Use the actual current outer Edge's exact scoped count attachment, not a
+ // fabricated company row or duplicated eligibility rule.
+ const enrichStart=source.indexOf('payload.data.company_directory=directory.map('),enrichEnd=source.indexOf('payload.data.company_directory_source=',enrichStart);assert.ok(enrichStart>=0&&enrichEnd>enrichStart);
+ const enrich=new Function('directory','contexts','const payload={data:{}};'+source.slice(enrichStart,enrichEnd).replaceAll('row:any','row').replaceAll('i:number','i')+'return payload.data.company_directory;');
+
  shared=await import('../../supabase/functions/rona-portal-api/shared.ts');
  ({clientBootstrap:bootstrapFn}=await import('../../supabase/functions/rona-portal-api/client.ts'));
  ({clientContext:contextFn}=await import('../../supabase/functions/rona-portal-api/phase5d.ts'));
- directoryHandler=async request=>{const c=await shared.authenticate(request);if(!c||!c.roles.includes('CLIENT'))return json({ok:false},401);const data=await bootstrapFn(c);return json({ok:true,data:{...data,company_directory:await directory(data.contexts),company_directory_source:'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB',company_directory_documents_predicate:'CURRENT_EFFECTIVE_CONTRACTUAL_ONLY'}});};
+ directoryHandler=async request=>{const c=await shared.authenticate(request);if(!c||!c.roles.includes('CLIENT'))return json({ok:false},401);const data=await bootstrapFn(c),counts=await monitoringCompanyCounts(db,c,data.contexts);assert.ok(Array.isArray(counts));data.contexts=data.contexts.map((row,i)=>({...row,monitoring_deals_total:counts[i]}));return json({ok:true,data:{...data,company_directory:enrich(await directory(data.contexts),data.contexts),company_directory_source:'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB',company_directory_documents_predicate:'CURRENT_EFFECTIVE_CONTRACTUAL_ONLY'}});};
  globalThis.fetch=async (input,init)=>{
   const u=new URL(typeof input==='string'||input instanceof URL?String(input):input.url);
   if(u.origin===origin)return nativeFetch(input,init);
@@ -79,7 +92,7 @@ try{
   if(u.pathname.endsWith('/v1/client/context')){
    const c=await shared.authenticate(request);if(!c)return json({ok:false},401);
    const clientId=u.searchParams.get('clientId'),contractId=u.searchParams.get('contractId');
-   try{const data=await contextFn(c,clientId,contractId);apiLog.push({clientId,contractId,payments:data.payments.map(p=>p.payment_id),deals:data.deals.map(d=>d.deal_id)});if(clientId==='QA-B'&&delayB)await new Promise(r=>setTimeout(r,delayB));return json({ok:true,data:{...data,projection_contract:'ADMIN_CLIENT_SERVER_V1'}});}
+   try{const data=await contextFn(c,clientId,contractId);if(data.contract?.client_id===clientId&&data.contract?.contract_id===contractId){const counts=await monitoringCompanyCounts(db,c,[data.contract]);assert.ok(Array.isArray(counts));data.monitoring_deals_total=counts[0];}apiLog.push({clientId,contractId,payments:data.payments.map(p=>p.payment_id),deals:data.deals.map(d=>d.deal_id)});if(clientId==='QA-B'&&delayB)await new Promise(r=>setTimeout(r,delayB));return json({ok:true,data:{...data,projection_contract:'ADMIN_CLIENT_SERVER_V1'}});}
    catch(e){if(e.code==='CONTEXT_NOT_FOUND')return json({ok:false,code:'CONTEXT_NOT_FOUND'},404);throw e;}
   }
   if(u.pathname.endsWith('/portal_client_recent_event_results_v1'))return json([]);
@@ -105,8 +118,8 @@ try{
   const ready=async()=>{await page.locator('#N [data-go="firms"]').click();await page.locator('#L .cf-firms button').first().waitFor();assert.equal(await page.locator('#L .cf-firms button').count(),2);assert.equal(await page.locator('.pass,.passes').count(),0);await poll(()=>window.RONA_CLIENT_FIRMS_VIEW?.shown.length===2);assert.equal(await page.evaluate(()=>window.RONA_CLIENT_CONTEXT.getAuthorizedContexts().map(c=>c.client_id).join(',')),'QA-A,QA-B');};
   await page.goto(origin+'/portal/client',{waitUntil:'domcontentloaded'});await ready();
   const select=async i=>{await page.locator(`#L [data-x="open:${i}"]`).click();await page.locator('[data-x="use"]').click();await poll(i=>window.RONA_CLIENT_CONTEXT.getCurrentContext()?.client_id===['QA-A','QA-B'][i],i);await poll(i=>window.RONA_CLIENT_FIRMS_VIEW?.working===i&&window.RONA_CLIENT_FIRMS_VIEW.selected===i&&document.querySelector('#L .cf-firms [aria-current=true]')?.getAttribute('data-x')==='open:'+i,i);};
-  await select(0);const metrics=await page.locator('#R .cf-facts').first().evaluate(dl=>Object.fromEntries([...dl.querySelectorAll('dt')].map(dt=>[dt.textContent,dt.nextElementSibling.textContent])));assert.equal(metrics['Сделок'],'1');assert.equal(metrics['Документов'],'3');
-  const boot=await page.evaluate(async()=>await (await fetch('/portal/api/v1/client/bootstrap')).json());assert.equal(boot.data.company_directory_source,'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB');assert.deepEqual(boot.data.company_directory.map(d=>[d.client_id,d.applications_total,d.deals_total,d.documents_total]),[['QA-A',1,1,3],['QA-B',2,1,2]]);
+  await select(0);const boot=await page.evaluate(async()=>await (await fetch('/portal/api/v1/client/bootstrap')).json());assert.equal(boot.data.company_directory_source,'AUTHORITATIVE_AUTHORIZED_CONTEXT_DIRECTORY_DB');assert.deepEqual(boot.data.company_directory.map(d=>[d.client_id,d.applications_total,d.deals_total,d.monitoring_deals_total,d.documents_total]),[['QA-A',1,1,0,3],['QA-B',2,1,0,2]]);
+  const metrics=await poll(()=>{const dl=document.querySelector('#R .cf-facts');if(!dl)return false;const m=Object.fromEntries([...dl.querySelectorAll('dt')].map(dt=>[dt.textContent,dt.nextElementSibling.textContent]));return m['Сделок']==='0'&&m['Документов']==='3'?m:false;});assert.equal(metrics['Сделок'],'0');assert.equal(metrics['Документов'],'3');
   // Read the current selected card geometry and identity in the same frame;
   // reactive directory repaint can replace a node between locator calls.
   const selectedRect=async(clientId)=>{return await poll(id=>{const view=window.RONA_CLIENT_FIRMS_VIEW,scene=document.querySelector('#client-firms-scene'),el=document.querySelector('#L .cf-firms [aria-current=true]');if(window.RONA_CLIENT_CONTEXT.getCurrentContext()?.client_id!==id||!view?.active||!scene?.isConnected||scene.hidden||!el?.isConnected||view.selected!==view.working)return false;const card=view.shown.find(x=>x.i===view.working);const h=card?.hull;if(h?.length!==4||Math.abs(card.x)>.01||card.use<.99)return false;const xs=h.map(x=>x[0]),ys=h.map(x=>x[1]),width=Math.max(...xs)-Math.min(...xs),height=Math.max(...ys)-Math.min(...ys);return width>0&&height>0?{width,height}:false;},clientId);};

@@ -1,0 +1,1 @@
+html[data-monitor-boot=true] body{background:#040914!important}html[data-monitor-boot=true] body>:is(#kartoteka-source-wall,#bg,#map,#gl,#fx,.veil,#pins,.tape,main,.top,#N,.firm){visibility:hidden!important}

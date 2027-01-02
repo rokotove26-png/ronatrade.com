@@ -20,7 +20,25 @@ const approved={
  'rona-admin-control-plane/deno.json':'969f03f7291b5451268b71367243776c829cb56e3bc3f06fab88f23d1b81623a'
 };
 test('live wrapper bytes and exact import chain remain unchanged; verified JWT is mandatory',()=>{
- for(const [p,h] of Object.entries(approved))assert.equal(sha(p),h,p);
+ for(const [p,h] of Object.entries(approved)){
+  if(p!=='rona-portal-api/bootstrap.ts'||sha(p)===h){assert.equal(sha(p),h,p);continue;}
+  // Exact owner-approved, count-only Monitor enrichment. Prove the two
+  // additions reverse byte-for-byte to the deployed wrapper; all other
+  // wrappers and the import/JWT assertions below remain unchanged.
+  const current=read(p),newHash='74e68eda0d84d0196a7e9088ce34402d1e52669801acf76a224df265e3f8be5b';
+  const manifest=JSON.parse(readFileSync('governance/owner-approved-native-monitoring-center-release-20270102.json','utf8'));
+  assert.equal(manifest.productionBase,'ca8766f4856727f67eb967b5b0e1defe839447aa');
+  assert.equal(manifest.files[base+p],newHash);assert.equal(sha(p),newHash,p);
+  const addedDirectory=`          payload.data.company_directory=directory.map((row:any,i:number)=>{
+            const ctx=contexts[i];
+            const count=ctx?.client_id===row.client_id&&ctx?.contract_id===row.contract_id?ctx.monitoring_deals_total:null;
+            return {...row,monitoring_deals_total:Number.isSafeInteger(count)&&count>=0?count:null};
+          });`;
+  const addedMetric='              monitoring_deals_total:Number.isSafeInteger(payload.data.monitoring_deals_total)&&payload.data.monitoring_deals_total>=0?payload.data.monitoring_deals_total:null,\n';
+  assert.equal(current.split(addedDirectory).length,2);assert.equal(current.split(addedMetric).length,2);
+  const historical=current.replace(addedDirectory,'          payload.data.company_directory=directory;').replace(addedMetric,'');
+  assert.equal(createHash('sha256').update(historical).digest('hex'),h,p);
+ }
  const chain=['payments-v8-production-hardening.ts','application-business-bootstrap-v2.ts','stage24-bootstrap.ts','stage23-bootstrap.ts','stage21-bootstrap.ts','bootstrap.ts'];
  for(let i=0;i<chain.length-1;i++)assert.ok(read('rona-portal-api/'+chain[i]).includes('./'+chain[i+1]));
  assert.match(read('rona-portal-api/bootstrap.ts'),/import "\.\/index\.ts"/);
