@@ -1,14 +1,14 @@
 {
   "version": "RONA_OWNER_APPROVED_EXACT_DELTA_V1",
   "productionBase": "ca8766f4856727f67eb967b5b0e1defe839447aa",
-  "purpose": "Owner-approved source-native Monitoring center in all three role cabinets; exact new registered-deal collection only, legacy records preserved, scoped document exchange and registered PDF download, operational and read-only payment authority, synthetic checks, exact responsive header and profile passport containment, short Admin preview label, source-native Agent Clients alignment and stable document-coordinate header measurement. No live business data writes or automatic feature activation. Historical functional and authority tests retained; exact historical scope chain and accepted semantic action button release unchanged. Exact owner-approved ordinary SMGS Admin-only current byte/hash/download authority with revocation reread, new working registration-only Client Companies count and history separation, canonical January numbering synthetic proof, and source-native two-field delivered net tonnes and final settlement amount requiring independent Finance evidence and exact confirmed full payment before active rail closure. No live business data writes, automatic finance decisions or feature activation. Historical QA scope and CSP retained.",
+  "purpose": "Owner-approved source-native Monitoring center in all three role cabinets; exact new registered-deal collection only, legacy records preserved, scoped document exchange and registered PDF download, operational and read-only payment authority, synthetic checks, exact responsive header and profile passport containment, short Admin preview label, source-native Agent Clients alignment and stable document-coordinate header measurement. No live business data writes or automatic feature activation. Historical functional and authority tests retained; exact historical scope chain and accepted semantic action button release unchanged. Exact owner-approved ordinary SMGS Admin-only current byte/hash/download authority with revocation reread, new working registration-only Client Companies count and history separation, canonical January numbering synthetic proof, and source-native two-field delivered net tonnes and final settlement amount requiring independent Finance evidence and exact confirmed full payment before active rail closure. No live business data writes, automatic finance decisions or feature activation. Historical QA scope and CSP retained. Historical QA compatibility: exact separately approved rail final evidence helper and migration, exact reversible count-only wrapper validation, and source-native unified header shell parity. Runtime and authority remain byte-identical to reviewed R4.",
   "files": {
     ".github/workflows/admin-agent-rewards-executive-visual-qa.yml": "313e604aed3afa826bcd83b857050ec99b8a24b7a53b04a298b5e81537048812",
     ".github/workflows/admin-deal-document-status-indicators-qa.yml": "86ce557fa2b2d8f6a38772d86c66917903398f57ee2c16dd61606218fbe859d9",
     ".github/workflows/admin-prices-premium-visual-only-qa.yml": "3dd504b6c28d609d85abd6dd07ce721f83e63402a3648f317c25eacf0dc50eb3",
     ".github/workflows/admin-radio-message-stage2a-qa.yml": "bb088f710a2bfd7fae8531fe1e4a666a8659896c983961e967cb1da45d79706a",
     ".github/workflows/admin-radio-stage2b-qa.yml": "36200ac7b47dd67c5c1efd325d3b20f1f50269d87a02510fc28283de879dd4c4",
-    ".github/workflows/admin-radio-stage2c1-qa.yml": "5306add939b6e93f8ff95ddedfeee811f54fcc728c93366fee25f87d25c2b7bf",
+    ".github/workflows/admin-radio-stage2c1-qa.yml": "93d0509cb832a69aaafbec340bbc76e0f2c8611e88b5e6647b71a4e82357f29a",
     ".github/workflows/ai-read-only-contour-qa.yml": "535e78281818b651329c7d881ca4f50c1f040a03292d45cd93add8eeb0718334",
     "MONITORING_DS_EXCHANGE_V1.md": "d6c54a59783d29b2be5d2393729bc74aa8746ba27b29195766fc5eb568917677",
     "assets/portal-runtime/admin-closeout-documents-v1.js": "3fc271d79d31fb2472ec85269e37a9838f9031a1cbb61b89ef725f9d097027d4",
@@ -102,6 +102,7 @@
     "scripts/qa-client-canonical-functional.mjs": "fded77c47e2e5440a3e264f444ce66ad76a5f44313566b4360b7b4725904ffd2",
     "scripts/qa-client-companies-visual.mjs": "6f45e0195672889f235579edbf26cac0b0a1f405f6401308571c9130649d54a8",
     "scripts/qa-kartoteka-motion-v2.mjs": "33a9fa4d80dc9839502d4ce7d7798ee91e83d5049e8ef69989abd2f57e1d35dd",
+    "scripts/qa-kartoteka-source-shell-v2.mjs": "d1844c9681c8c515759b6103ad68ad7afdc37ad6f1ba39fa4552ba7e7007cd04",
     "scripts/qa-monitor-semantic-actions-browser.mjs": "ebc23fbe7e24ed71c78d23f8c5bd32b9480a77f0053126d06a935523a2d983a4",
     "scripts/qa-monitoring-native-navigation-source.cjs": "0457387cc54492c54a5fcee38b5847c7ce49ed259887831008b9ad061d3a1ee3",
     "scripts/qa-monitoring-portal-native-browser.mjs": "fb72293c673666efb096928ae0ffe2f75dc57fac5029cba37bb1a32aea525047",
@@ -145,7 +146,7 @@
     "supabase/migrations/20270102065000_monitoring_rail_final_evidence_v1.sql": "e3b735f726c6c3209d69c3b541e4bc8f25b1d75b4d5c006189b2ecf9d7af65b3",
     "tests/admin-closeout-documents-v1.test.mjs": "38e361f704f0f826eca39d13336ccf78b49f4f6c20d3291d60400a4838935a0d",
     "tests/admin-deal-closeout-projection-v1.test.mjs": "2cda10444702264b5068b2f40e51368f2ed9a7f513487e7b3df9aa43d9434863",
-    "tests/admin-entity-control-stage2.test.mjs": "b569925c93adc267ca49b12809386279a614e08c9e556b1ec2ccd90612f2bfb6",
+    "tests/admin-entity-control-stage2.test.mjs": "2db45083550e845258906af2325a7ee354e2540c1437f23701d596f002afbe95",
     "tests/client-closeout-documents-v1.test.mjs": "a4f22db83e51124efc391519343041bad031b93e9891ada8ef0456ee1e9f2fd2",
     "tests/client-published-offer-request-v1/monitoring-draft-gateway.test.mjs": "c734ac0667638684247cf11d5785e13648c8eafd8964cef7209cbefd23b4d5db",
     "tests/client-published-offer-request-v1/pg17/monitoring-draft-plan-regression.sql": "a321f3fc7b6b3fab6cfee9ec997192d9252472ea3cd74d1368281333159c3003",
@@ -184,6 +185,7 @@
     "tests/monitoring-sensitive-document-gate-pg17.test.mjs": "7d070afa8f1bf693da63899de7930986d54857d681cb37fb18294be68858f042",
     "tests/monitoring-smgs-upload-pg17.test.mjs": "98d9f2ffa9800430915f5ab45628785d3b8fe0a01695edd8f67e45c4c926cb35",
     "tests/monitoring-smgs-upload-v1.test.mjs": "35cc483c6a5d85f1a71c8359446abfbb5be4a7832b60e9e15b4c8892689b6601",
+    "tests/native-portal-edge-wrapper-parity-v1.test.mjs": "c873f781de815b56fe4092764b977b34a98a7f94e075caf2d2e74b4758a606fb",
     "tests/road-transport-v1/pg/road-closeout-qa.mjs": "3be007c0de9d35545cca7bbe897d0e7de0f87528a043080039a21c6e699da829"
   }
 }

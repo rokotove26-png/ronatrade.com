@@ -311,10 +311,16 @@ const monitoringCloseoutPath='supabase/functions/rona-owner-acceptance/monitorin
 const monitoringCloseoutBase='ca8766f4856727f67eb967b5b0e1defe839447aa';
 const monitoringCloseoutApproval='governance/owner-approved-native-monitoring-center-release-20270102.json';
 const monitoringCloseoutSha='c9e4f3bb1843dc6e9904685f32082b51d60a8dc8c295ef752d21e911fa74add8';
+const monitoringFinalEvidencePath='supabase/functions/rona-owner-acceptance/monitoring-rail-final-evidence-v1.mjs';
+const monitoringFinalEvidenceSha='156401cde5d055a3d148c2258e67401c8ea653ece0c57599cde7e2c00797195c';
+const monitoringFinalEvidenceMigration='supabase/migrations/20270102065000_monitoring_rail_final_evidence_v1.sql';
+const monitoringFinalEvidenceMigrationSha='e3b735f726c6c3209d69c3b541e4bc8f25b1d75b4d5c006189b2ecf9d7af65b3';
+
 function isExactMonitoringCloseout(path,proof){
-  if(path!==monitoringCloseoutPath||releaseBase!==monitoringCloseoutBase||proof.base!==monitoringCloseoutBase||proof.head!==head||proof.approval!==monitoringCloseoutApproval)return false;
+  const expected=path===monitoringCloseoutPath?monitoringCloseoutSha:path===monitoringFinalEvidencePath?monitoringFinalEvidenceSha:path===monitoringFinalEvidenceMigration?monitoringFinalEvidenceMigrationSha:null;
+  if(!expected||releaseBase!==monitoringCloseoutBase||proof.base!==monitoringCloseoutBase||proof.head!==head||proof.approval!==monitoringCloseoutApproval)return false;
   const approved=JSON.parse(execFileSync('git',['show',`${head}:${monitoringCloseoutApproval}`],{encoding:'utf8'}));
-  return approved.productionBase===monitoringCloseoutBase&&approved.files[path]===monitoringCloseoutSha;
+  return approved.productionBase===monitoringCloseoutBase&&approved.files[path]===expected;
 }
 function assertNoForbiddenSubsystem(paths,proof=null){
   for(const path of paths){
@@ -332,6 +338,12 @@ assertNoForbiddenSubsystem(currentChanged,releaseProof);
 assert.throws(()=>assertNoForbiddenSubsystem([individualLoadReviewPath]),/forbidden subsystem modified/);
 assert.throws(()=>assertNoForbiddenSubsystem([monitoringCloseoutPath]),/forbidden subsystem modified/);
 assert.throws(()=>assertNoForbiddenSubsystem([monitoringCloseoutPath],{...releaseProof,approval:'other'}),/forbidden subsystem modified/);
+for(const approvedPath of [monitoringFinalEvidencePath,monitoringFinalEvidenceMigration]){
+  assert.throws(()=>assertNoForbiddenSubsystem([approvedPath]),/forbidden subsystem modified/);
+  assert.throws(()=>assertNoForbiddenSubsystem([approvedPath],{...releaseProof,approval:'other'}),/forbidden subsystem modified/);
+}
+assert.throws(()=>assertNoForbiddenSubsystem(['supabase/functions/rona-owner-acceptance/monitoring-rail-final-evidence-other-v1.mjs'],releaseProof),/forbidden subsystem modified/);
+
 assert.throws(()=>assertNoForbiddenSubsystem(['supabase/functions/rona-owner-acceptance/monitoring-rail-closeout-other-v1.mjs'],releaseProof),/forbidden subsystem modified/);
 assert.throws(()=>assertNoForbiddenSubsystem([individualLoadReviewPath],{...releaseProof,approval:'other'}),/forbidden subsystem modified/);
 for(const sibling of ['supabase/migrations/20270101220801_client_request_individual_rail_load_v1.sql','supabase/functions/rail-current/index.ts','supabase/migrations/20270101220800_finance.sql','supabase/migrations/20270101220800_payments.sql'])assert.throws(()=>assertNoForbiddenSubsystem([sibling],releaseProof),/forbidden subsystem modified/);

@@ -74,6 +74,9 @@ jobs:
             # The exact approved Monitoring registration/document migrations are outside the historic Radio-only scope.
             node scripts/qa-owner-approved-release-scope.mjs ca8766f4856727f67eb967b5b0e1defe839447aa
             sed -i -e '\|^functions/portal/deals-current-state-ui\.js$|d' -e '\|^supabase/migrations/20270102060000_monitoring_deal_draft_plan_v1\.sql$|d' -e '\|^supabase/migrations/20270102060200_monitoring_deal_registration_v1\.sql$|d' -e '\|^supabase/migrations/20270102060700_monitoring_ds_registered_deal_guard_v1\.sql$|d' /tmp/changed.txt
+            # The separately owner-approved rail final evidence migration is exact; it does not change Radio authority.
+            test "$(sha256sum supabase/migrations/20270102065000_monitoring_rail_final_evidence_v1.sql | awk '{print $1}')" = e3b735f726c6c3209d69c3b541e4bc8f25b1d75b4d5c006189b2ecf9d7af65b3
+            sed -i -e '\|^supabase/migrations/20270102065000_monitoring_rail_final_evidence_v1\.sql$|d' /tmp/changed.txt
           fi
           if grep -E '^(functions/portal/deals-current-state-ui\.js|functions/portal/admin-payments|supabase/functions/.*/rail|supabase/migrations/.*(finance|payment|rail|deal))' /tmp/changed.txt; then
             echo 'STAGE2C1_SCOPE_GUARD=FAIL' >&2
